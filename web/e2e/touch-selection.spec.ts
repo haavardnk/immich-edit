@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { edgeSpeed } from '../src/lib/browse/edgeScroll';
 import { DEFAULT_THRESHOLDS } from '../src/lib/gestures/thresholds';
 import { bulkBar, loupeToolbar, selectedNames, tile } from './browse';
 import { numberedAssets } from './helpers';
@@ -31,6 +32,18 @@ async function centre(page: Page, name: string): Promise<TouchPoint> {
   const box = await tile(page, name).boundingBox();
   if (!box) throw new Error(`no tile ${name}`);
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+async function scrollerBounds(page: Page): Promise<{ top: number; bottom: number }> {
+  return tile(page, 'IMG_0001.ARW').evaluate((node) => {
+    let scroller = node.parentElement;
+    while (scroller && !['auto', 'scroll'].includes(getComputedStyle(scroller).overflowY)) {
+      scroller = scroller.parentElement;
+    }
+    if (!scroller) throw new Error('no grid scroller');
+    const { top, bottom } = scroller.getBoundingClientRect();
+    return { top, bottom };
+  });
 }
 
 async function holdPastLongPress(page: Page, point: TouchPoint): Promise<void> {
@@ -80,19 +93,24 @@ test.describe('touch selection', () => {
     await openTouchTimeline(page, MOCKS);
     await touchDown(page, await centre(page, 'IMG_0001.ARW'));
     await expect(appBar(page)).toContainText('1 selected');
-    await touchMoveTo(page, await centre(page, 'IMG_0005.ARW'));
-    await expect(page.getByText('+4 in range')).toBeVisible();
+    const end = await centre(page, 'IMG_0004.ARW');
+    const { top, bottom } = await scrollerBounds(page);
+    const first = await tile(page, 'IMG_0001.ARW').boundingBox();
+    if (!first) throw new Error('no tile IMG_0001.ARW');
+    expect(end.y).toBeGreaterThan(first.y + first.height);
+    expect(edgeSpeed(end.y, top, bottom)).toBe(0);
+    await touchMoveTo(page, end);
+    await expect(page.getByText('+3 in range')).toBeVisible();
     await expect(tile(page, 'IMG_0003.ARW')).toHaveAttribute('data-range-preview', 'true');
-    await expect(appBar(page)).toContainText('5 selected');
+    await expect(appBar(page)).toContainText('4 selected');
     await touchUp(page);
 
-    await expect(appBar(page)).toContainText('5 selected');
+    await expect(appBar(page)).toContainText('4 selected');
     expect(await selectedNames(page)).toEqual([
       'IMG_0001.ARW',
       'IMG_0002.ARW',
       'IMG_0003.ARW',
-      'IMG_0004.ARW',
-      'IMG_0005.ARW'
+      'IMG_0004.ARW'
     ]);
     await expect(page.getByText(/in range/)).toHaveCount(0);
   });
