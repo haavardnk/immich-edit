@@ -38,14 +38,14 @@ async function leave(info = true): Promise<void> {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  browseView.setCompact(true);
+  browseView.setLayout({ mode: 'touch', compact: true });
   state.url = PHOTOS;
 });
 
 afterEach(() => {
   returnToLoupe(MAP, new URL('http://x/library'), { complete: Promise.resolve() });
   browseView.closeLoupe();
-  browseView.setCompact(false);
+  browseView.setLayout({ mode: 'touch', compact: false });
   vi.useRealTimers();
   vi.mocked(skipZoomIn).mockClear();
 });

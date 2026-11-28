@@ -52,6 +52,7 @@
 
   onNavigate((navigation) => {
     peek.hide();
+    browseView.navigated(navigation.from?.url, navigation.to?.url);
     holdPhoto(handoffId(navigation.from?.url, navigation.to?.url));
     let turn: PageTurn | null = null;
     if (navigation.to) {
@@ -67,7 +68,7 @@
   });
 
   $effect.pre(() => {
-    browseView.setCompact(layout.compact);
+    browseView.setLayout({ mode: layout.mode, compact: layout.compact });
   });
 
   $effect.pre(() => {
