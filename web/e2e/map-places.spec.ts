@@ -228,8 +228,10 @@ test('New place in the Places tab saves the map centre', async ({ page }) => {
   await openPlacesTab(page, places);
   await placesPanel(page).getByRole('button', { name: 'New place' }).click();
   const card = page.getByRole('dialog', { name: 'New place' });
-  await card.getByRole('textbox', { name: 'Place name' }).fill('Midt i');
-  await card.getByRole('textbox', { name: 'Place name' }).press('Enter');
+  const name = card.getByRole('textbox', { name: 'Place name' });
+  await expect(name).toHaveValue('Bergen');
+  await name.fill('Midt i');
+  await name.press('Enter');
   await expect.poll(() => places.saved.map((p) => p.name)).toEqual(['Midt i']);
 });
 
