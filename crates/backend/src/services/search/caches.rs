@@ -1,4 +1,4 @@
-use crate::services::membership::{Albums, MembershipCache};
+use crate::services::membership::{Albums, MembershipCache, Memberships, Tags};
 use crate::services::search::added::TimelineCache;
 use crate::services::search::local_taken::LocalBoundsCache;
 use crate::services::search::months::MonthCountCache;
@@ -8,7 +8,7 @@ pub struct SearchCaches {
     pub(super) timelines: TimelineCache,
     pub(super) months: MonthCountCache,
     pub(super) local_taken: LocalBoundsCache,
-    album_membership: MembershipCache<Albums>,
+    memberships: Memberships,
 }
 
 impl SearchCaches {
@@ -19,10 +19,14 @@ impl SearchCaches {
     }
 
     pub fn names_changed(&self) {
-        self.album_membership.invalidate();
+        self.memberships.invalidate();
     }
 
     pub fn album_membership(&self) -> &MembershipCache<Albums> {
-        &self.album_membership
+        self.memberships.albums()
+    }
+
+    pub fn tag_membership(&self) -> &MembershipCache<Tags> {
+        self.memberships.tags()
     }
 }
