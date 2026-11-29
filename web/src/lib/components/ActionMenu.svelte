@@ -2,6 +2,7 @@
   import type { MenuActionInfo, MenuGroups } from '#lib/browse/menuActions.ts';
   import ContextMenuItem from '#lib/components/ContextMenuItem.svelte';
   import MenuRow from '#lib/components/MenuRow.svelte';
+  import MenuSeparator from '#lib/components/MenuSeparator.svelte';
 
   let {
     groups,
@@ -18,7 +19,7 @@
 
 {#each groups as group, index (group.join())}
   {#if index > 0}
-    <div class="my-1 h-px bg-hairline touch:hidden" role="separator"></div>
+    <MenuSeparator />
   {/if}
   {#each group as action (action)}
     {@const info = actions[action]}

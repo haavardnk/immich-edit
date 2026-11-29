@@ -4,41 +4,32 @@
   import Popover from '#lib/components/Popover.svelte';
   import BulkEditsMenu from '#lib/components/browse/bulk/BulkEditsMenu.svelte';
   import BulkMetadataMenu from '#lib/components/browse/bulk/BulkMetadataMenu.svelte';
+  import BulkOrganiseRows from '#lib/components/browse/bulk/BulkOrganiseRows.svelte';
   import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
   import { ROOMY_ONLY, TIGHT_ONLY } from '#lib/browse/bulk/bulkBarFit.ts';
+  import type { BulkMenuAction } from '#lib/browse/bulk/bulkMenu.ts';
+  import {
+    bulkOrganise,
+    type BulkPicker,
+    type BulkPickerRow
+  } from '#lib/browse/bulk/bulkOrganise.svelte.ts';
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
-  import { hint } from '#lib/shortcuts/labels.ts';
   import { Icon, IconButton } from '@immich/ui';
   import {
     mdiChevronRight,
-    mdiContentDuplicate,
     mdiDotsHorizontal,
     mdiFileDocumentEditOutline,
-    mdiImageAlbum,
-    mdiTagOutline,
     mdiTuneVariant
   } from '@mdi/js';
 
-  type Band = 'tags' | 'albums';
-
-  type Tool = {
-    label: string;
-    tooltip: string;
-    icon: string;
-    ownerOnly: boolean;
-    pressed?: boolean;
-    disabled: boolean;
-    run: () => void;
-  };
-
-  const EDITS_TOOLTIP = 'Apply a preset, paste or reset edits';
+  const EDITS_TOOLTIP = 'Apply a preset, copy, paste or reset edits';
 
   let {
     band,
     onBand
   }: {
-    band: Band | null;
-    onBand: (band: Band | null) => void;
+    band: BulkPicker | null;
+    onBand: (band: BulkPicker | null) => void;
   } = $props();
 
   let menu = $state(false);
@@ -49,47 +40,23 @@
   const actions = bulkActions;
   const shared = $derived(!scope.allOwned);
 
-  const copyTool: Tool = $derived({
-    label: 'Create virtual copy',
-    tooltip: hint(
-      scope.targetCount === 1 ? 'Create a virtual copy' : 'Create a virtual copy of each',
-      'createVirtualCopy'
-    ),
-    icon: mdiContentDuplicate,
-    ownerOnly: false,
-    disabled: actions.metaBusy,
-    run: () => void actions.createCopies()
-  });
-
-  const tagsTool: Tool = $derived({
-    label: 'Tags',
-    tooltip: 'Tags',
-    icon: mdiTagOutline,
-    ownerOnly: true,
-    pressed: band === 'tags',
-    disabled: actions.metaBusy,
-    run: () => onBand(band === 'tags' ? null : 'tags')
-  });
-
-  const albumsTool: Tool = $derived({
-    label: 'Albums',
-    tooltip: 'Albums',
-    icon: mdiImageAlbum,
-    ownerOnly: false,
-    pressed: band === 'albums',
-    disabled: actions.metaBusy,
-    run: () => onBand(band === 'albums' ? null : 'albums')
-  });
+  function toggle(picker: BulkPicker): void {
+    onBand(band === picker ? null : picker);
+  }
 
   function openMetadata(where: 'bar' | 'menu', open: boolean): void {
     if (open && !actions.ownedOrExplain()) return;
     metadata = open ? where : null;
   }
 
-  function pick(tool: Tool): void {
+  function choose(picker: BulkPicker): void {
     menu = false;
-    if (tool.ownerOnly && !actions.ownedOrExplain()) return;
-    tool.run();
+    toggle(picker);
+  }
+
+  function run(action: BulkMenuAction): void {
+    menu = false;
+    action.run();
   }
 
   function setMenu(open: boolean): void {
@@ -99,45 +66,25 @@
   }
 </script>
 
-{#snippet button(tool: Tool)}
-  <IconButton
-    size="medium"
-    variant={tool.pressed ? 'filled' : 'ghost'}
-    color={tool.pressed ? 'primary' : 'secondary'}
-    icon={tool.icon}
-    title={tool.tooltip}
-    aria-label={tool.label}
-    aria-pressed={tool.pressed}
-    disabled={tool.disabled || (tool.ownerOnly && shared)}
-    onclick={tool.run}
-  />
-{/snippet}
-
-{#snippet barTool(tool: Tool)}
-  {#if tool.ownerOnly}
-    <DisabledReason locked={shared} reason={scope.notOwnedReason} class="flex">
-      {@render button(tool)}
-    </DisabledReason>
-  {:else}
-    {@render button(tool)}
-  {/if}
-{/snippet}
-
-{#snippet row(tool: Tool)}
-  <MenuRow
-    icon={tool.icon}
-    label={tool.label}
-    pressed={tool.pressed}
-    class={tool.ownerOnly && shared ? 'opacity-50' : ''}
-    aria-label={tool.label}
-    aria-disabled={(tool.ownerOnly && shared) || undefined}
-    disabled={tool.disabled}
-    onclick={() => pick(tool)}
-  />
+{#snippet pickerButton(row: BulkPickerRow)}
+  {@const pressed = band === row.picker}
+  {@const locked = row.ownerOnly && shared}
+  <DisabledReason {locked} reason={scope.notOwnedReason} class="flex">
+    <IconButton
+      size="medium"
+      variant={pressed ? 'filled' : 'ghost'}
+      color={pressed ? 'primary' : 'secondary'}
+      icon={row.icon}
+      title={row.label}
+      aria-label={row.label}
+      aria-pressed={pressed}
+      disabled={row.disabled || locked}
+      onclick={() => toggle(row.picker)}
+    />
+  </DisabledReason>
 {/snippet}
 
 <div class="{ROOMY_ONLY} shrink-0 items-center gap-1">
-  {@render barTool(copyTool)}
   <BulkEditsMenu
     open={edits === 'bar'}
     onOpenChange={(open) => (edits = open ? 'bar' : null)}
@@ -156,8 +103,8 @@
       />
     {/snippet}
   </BulkEditsMenu>
-  {@render barTool(tagsTool)}
-  {@render barTool(albumsTool)}
+  {@render pickerButton(bulkOrganise.tags)}
+  {@render pickerButton(bulkOrganise.albums)}
   <DisabledReason locked={shared} reason={scope.notOwnedReason} class="flex">
     <BulkMetadataMenu
       open={metadata === 'bar'}
@@ -200,7 +147,13 @@
     />
   {/snippet}
   <div class="flex flex-col">
-    {@render row(copyTool)}
+    <BulkOrganiseRows
+      open={band}
+      remove={false}
+      onPicker={choose}
+      onPick={run}
+      onLocked={() => (menu = false)}
+    />
     <BulkEditsMenu
       open={edits === 'menu'}
       anchor="right"
@@ -220,8 +173,6 @@
         </MenuRow>
       {/snippet}
     </BulkEditsMenu>
-    {@render row(tagsTool)}
-    {@render row(albumsTool)}
     <BulkMetadataMenu
       open={metadata === 'menu'}
       anchor="right"
