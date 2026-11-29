@@ -13,9 +13,17 @@
     size?: number;
     mixed?: boolean;
     disabled?: boolean;
+    starClass?: string;
   }
 
-  let { rating, onchange, size = 15, mixed = false, disabled = false }: Props = $props();
+  let {
+    rating,
+    onchange,
+    size = 15,
+    mixed = false,
+    disabled = false,
+    starClass = 'p-0.5'
+  }: Props = $props();
 
   let hover = $state<number>(0);
 
@@ -66,7 +74,7 @@
           'flex items-center px-1 rounded outline-none focus-visible:ring-1 focus-visible:ring-light-950/20',
         oncontextmenu: disabled ? undefined : onGroupContext,
         onkeydown: disabled ? undefined : onGroupKey,
-        onmouseleave: () => (hover = 0)
+        onpointerleave: () => (hover = 0)
       })}
     >
       {#each [1, 2, 3, 4, 5] as n (n)}
@@ -77,12 +85,16 @@
           role="radio"
           aria-checked={n === rating}
           tabindex="-1"
-          class="p-0.5 leading-none transition-colors disabled:opacity-50 {active || disabled
+          class="{starClass} leading-none transition-colors disabled:opacity-50 {active || disabled
             ? 'text-dark'
             : 'text-dark/45 hover:text-dark/65'} {preview ? 'opacity-70' : ''}"
           aria-label={countOf(n, 'star')}
           {disabled}
-          onmouseenter={disabled ? undefined : () => (hover = n)}
+          onpointerenter={disabled
+            ? undefined
+            : (e: PointerEvent) => {
+                if (e.pointerType === 'mouse') hover = n;
+              }}
           onclick={(e) => onStarClick(n, e)}
         >
           <Icon icon={active ? mdiStar : mdiStarOutline} size={`${size}px`} aria-hidden="true" />

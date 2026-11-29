@@ -5,7 +5,7 @@ import { openFirstLoupe, openLastLoupe, selectViewMode, stepLoupe } from '#lib/b
 import { loupeCommand } from '#lib/commands/loupe/context.ts';
 import type { Command, CommandTrigger } from '#lib/commands/types.ts';
 import { compare, type CompareMode } from '#lib/stores/compare.svelte.ts';
-import { mdiCompare, mdiImageOutline, mdiPencilOutline, mdiViewGridOutline } from '@mdi/js';
+import { mdiCompare, mdiGrid, mdiImageOutline, mdiPencilOutline } from '@mdi/js';
 
 function toEdge(trigger?: CommandTrigger): void {
   void (trigger?.key === 'Home' ? openFirstLoupe() : openLastLoupe());
@@ -52,7 +52,7 @@ export const loupeSurvey = loupeCommand({
   id: 'loupe.survey',
   contexts: ['loupe'],
   label: 'Survey',
-  icon: mdiViewGridOutline,
+  icon: mdiGrid,
   bind: 'enterSurvey',
   shown: () => compare.surveyAvailable || compare.mode === 'survey',
   unavailable: surveyUnavailable,

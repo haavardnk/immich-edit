@@ -8,10 +8,18 @@
     mixed?: boolean;
     size?: 'tiny' | 'small' | 'medium';
     disabled?: boolean;
+    class?: string;
     ontoggle: () => void;
   }
 
-  let { isFavorite, mixed = false, size = 'tiny', disabled = false, ontoggle }: Props = $props();
+  let {
+    isFavorite,
+    mixed = false,
+    size = 'tiny',
+    disabled = false,
+    class: className = '',
+    ontoggle
+  }: Props = $props();
 
   const mark = $derived(favoriteMark(coverageOf(isFavorite, mixed)));
   const label = $derived(hint(mark.label, 'favorite'));
@@ -21,7 +29,7 @@
   {size}
   variant="ghost"
   color="secondary"
-  class={mark.tone}
+  class="{mark.tone} {className}"
   icon={mark.icon}
   title={label}
   aria-label={label}

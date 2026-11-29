@@ -63,11 +63,11 @@ function names(index: number): string {
   return ASSETS[index]?.originalFileName ?? '';
 }
 
-async function removeThroughMoreSheet(page: Page): Promise<void> {
+async function removeThroughOrganiseSheet(page: Page): Promise<void> {
   const calls = await openAlbum(page, NORWAY);
   await selectTwo(page);
-  await bulkBar(page).getByRole('button', { name: 'More', exact: true }).tap();
-  const sheet = page.getByRole('dialog', { name: 'More actions' });
+  await bulkBar(page).getByRole('button', { name: 'Organise', exact: true }).tap();
+  const sheet = page.getByRole('dialog', { name: 'Organise' });
   const remove = sheet.getByRole('button', { name: 'Remove from Norway 2026' });
   await expect(remove).toBeVisible();
   const rows = sheet.locator('[data-menu-row]');
@@ -133,16 +133,16 @@ test.describe('remove from album', () => {
     await expect(photos.getByRole('button', { name: /^Remove from/ })).toHaveCount(0);
   });
 
-  test('@touch the More sheet removes the selection above Move to trash', async ({ page }) => {
-    await removeThroughMoreSheet(page);
+  test('@touch the Organise sheet removes the selection below Tags', async ({ page }) => {
+    await removeThroughOrganiseSheet(page);
   });
 
   test('@touch viewers get no Remove from album row', async ({ page }) => {
     await openAlbum(page, FAMILY);
     await selectTwo(page);
-    await bulkBar(page).getByRole('button', { name: 'More', exact: true }).tap();
-    const sheet = page.getByRole('dialog', { name: 'More actions' });
-    await expect(sheet.getByRole('button', { name: 'Move to trash' })).toBeVisible();
+    await bulkBar(page).getByRole('button', { name: 'Organise', exact: true }).tap();
+    const sheet = page.getByRole('dialog', { name: 'Organise' });
+    await expect(sheet.getByRole('button', { name: 'Albums…', exact: true })).toBeVisible();
     await expect(sheet.getByRole('button', { name: /^Remove from/ })).toHaveCount(0);
   });
 });
@@ -150,7 +150,7 @@ test.describe('remove from album', () => {
 test.describe('remove from album in phone landscape', { tag: ['@touch', '@phone'] }, () => {
   test.use({ viewport: { width: 915, height: 412 } });
 
-  test('the More sheet removes the selection', async ({ page }) => {
-    await removeThroughMoreSheet(page);
+  test('the Organise sheet removes the selection', async ({ page }) => {
+    await removeThroughOrganiseSheet(page);
   });
 });

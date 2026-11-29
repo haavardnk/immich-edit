@@ -13,16 +13,25 @@
     onchange,
     disabled = false,
     size = 'tiny',
+    class: className = '',
+    canOpen,
     trigger: customTrigger
   }: {
     label: LabelColor | null;
     onchange: (color: LabelColor | null) => void;
     disabled?: boolean;
     size?: 'tiny' | 'small' | 'medium';
+    class?: string;
+    canOpen?: () => boolean;
     trigger?: Snippet<[Record<string, unknown>]>;
   } = $props();
 
   let open = $state(false);
+
+  function setOpen(next: boolean): void {
+    if (next && canOpen && !canOpen()) return;
+    open = next;
+  }
 
   function pick(color: LabelColor | null): void {
     open = false;
@@ -32,7 +41,7 @@
 
 <Popover
   {open}
-  onOpenChange={(v) => (open = v)}
+  onOpenChange={setOpen}
   appearance="control"
   anchor="top"
   title="Colour label"
@@ -50,7 +59,7 @@
         data-label={label ?? undefined}
         variant="ghost"
         color="secondary"
-        class={labelLook(label).tone}
+        class="{labelLook(label).tone} {className}"
         icon={labelLook(label).icon}
         title=""
         aria-label={label ? `${LABEL_NAMES[label]} label` : 'Colour label'}

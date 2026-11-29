@@ -1,5 +1,5 @@
 import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
-import type { BulkMenuAction, BulkMenuRow } from '#lib/browse/bulk/bulkMenu.ts';
+import type { BulkMenuAction, BulkSheetRow } from '#lib/browse/bulk/bulkMenu.ts';
 import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
 import { captureEditor } from '#lib/stores/captureEditor.svelte.ts';
 import { descriptionEditor } from '#lib/stores/descriptionEditor.svelte.ts';
@@ -34,8 +34,9 @@ class BulkMetadata {
     run: () => void descriptionEditor.openIds([...selection.selected])
   });
 
-  readonly location: BulkMenuRow = $derived({
+  readonly location: BulkSheetRow = $derived({
     label: 'Location…',
+    title: 'Location',
     icon: mdiMapMarkerOutline,
     bind: null,
     detail: null,

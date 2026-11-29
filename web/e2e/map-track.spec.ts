@@ -499,7 +499,7 @@ test.describe('track matching on touch', { tag: '@touch' }, () => {
     await expect(page.getByText('Hardangervidda')).toBeVisible();
   });
 
-  test('the More sheet opens track matching for a selection', async ({ page }) => {
+  test('the Location sheet opens track matching for a selection', async ({ page }) => {
     const written: Written[] = [];
     await open(page, written);
     await page.goto('/photos');

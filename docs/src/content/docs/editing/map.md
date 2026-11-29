@@ -33,7 +33,7 @@ in bulk, so a location can be moved but not removed):
   or a Google Maps, Apple Maps, OpenStreetMap, or `geo:` link into search and choose **Go to**
   (parsed locally in your browser, even with place search disabled).
 - **Multiple photos**: select photos in the grid and open **Metadata** > **Location…** in the
-  selection bar (or **More** > **Metadata** on touch), then **Choose on map…**.
+  selection bar, then **Choose on map…**.
 - **Drag onto the map**: drag tiles from **In view** or **No location** onto the map, or drag an
   existing marker to refine it (press and hold first on touch).
 - **Copy and paste**: copy a photo's location from **Photo info**, the **Location** menu, or

@@ -1,6 +1,7 @@
 <script lang="ts">
   import MenuRow from '#lib/components/MenuRow.svelte';
   import Popover from '#lib/components/Popover.svelte';
+  import { layout } from '#lib/device/layout.svelte.ts';
   import { firstFocusable } from '#lib/utils/focusable.ts';
   import { Icon } from '@immich/ui';
   import { mdiChevronRight } from '@mdi/js';
@@ -106,6 +107,10 @@
     {disabled}
     onclick={() => onLocked?.()}
   >
+    {@render chevron()}
+  </MenuRow>
+{:else if layout.mode === 'touch'}
+  <MenuRow {icon} {label} aria-label={label} {disabled} onclick={() => onOpenChange(true)}>
     {@render chevron()}
   </MenuRow>
 {:else}

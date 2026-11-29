@@ -215,7 +215,7 @@ describe('TouchBrowseShell', () => {
     expect(pill?.textContent).toContain('1 h 7 min left');
   });
 
-  it('gives the tab bar up to the bulk bar while a grid is selecting and keeps the bars', async () => {
+  it('gives the tab bar up to the culling bar while a grid is selecting and keeps the bars', async () => {
     layoutState.landscape = true;
     const detach = bulkScope.attach({
       items: () => [],

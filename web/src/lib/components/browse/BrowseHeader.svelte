@@ -5,6 +5,7 @@
   import SelectionAppBar from '#lib/components/browse/bulk/SelectionAppBar.svelte';
   import PageHeader from '#lib/components/shell/PageHeader.svelte';
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
+  import { layout } from '#lib/device/layout.svelte.ts';
   import { photoCountBadge, photoCountLabel } from '#lib/browse/filterChips.ts';
   import type { PageParent } from '#lib/components/shell/pageParent.ts';
   import type { Snippet } from 'svelte';
@@ -60,4 +61,6 @@
     <BrowseBarActions />
   {/snippet}
 </PageHeader>
-<FilterChipRow {onTrashRejected} />
+{#if !(bulkScope.selecting && layout.mode === 'touch')}
+  <FilterChipRow {onTrashRejected} />
+{/if}

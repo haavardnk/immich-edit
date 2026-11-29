@@ -9,11 +9,7 @@ async function openTrashDialog(page: Page) {
     metadataPushConsented: true
   });
   await selectTwo(page);
-  await bulkBar(page).getByRole('button', { name: 'More', exact: true }).tap();
-  await page
-    .getByRole('dialog', { name: 'More actions' })
-    .getByRole('button', { name: 'Move to trash', exact: true })
-    .tap();
+  await bulkBar(page).getByRole('button', { name: 'Move to Immich trash', exact: true }).tap();
   const dialog = page.getByRole('dialog', { name: 'Move to Immich trash' });
   await expect(dialog).toBeVisible();
   await page.evaluate(() => {

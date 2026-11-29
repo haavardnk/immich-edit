@@ -74,12 +74,23 @@ test('@touch the owner toast deselects the shared photos', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-layout', 'touch');
   await selectTwo(page);
 
-  await bulkBar(page).getByRole('button', { name: 'Favorite', exact: true }).tap();
+  await expect(bulkCullBar(page)).toHaveAttribute('aria-disabled', 'true');
+  const metadata = bulkBar(page).getByRole('button', { name: 'Metadata', exact: true });
+  await expect(metadata).toHaveAttribute('aria-disabled', 'true');
+  await metadata.tap({ force: true });
   const toast = page.getByRole('status').filter({ hasText: 'Some selected photos are shared' });
+  await expect(toast).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Metadata' })).toHaveCount(0);
+
+  await bulkCullBar(page)
+    .getByRole('button', { name: /^Favorite/ })
+    .tap({ force: true });
+  await expect(toast).toHaveCount(1);
   await toast.getByRole('button', { name: 'Deselect shared' }).tap();
 
   await expect(appBar(page)).toContainText('1 selected');
   expect(await selectedNames(page)).toEqual([OWN.originalFileName]);
+  await expect(bulkCullBar(page)).not.toHaveAttribute('aria-disabled');
 });
 
 test('the culling pill explains a shared selection and deselects it', async ({ page }) => {

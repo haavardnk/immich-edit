@@ -18,7 +18,7 @@ roadmap promise.
 | Saved views and per-view sort order | ✓ Yes | Stored per account |
 | Configurable grid thumbnail overlays (Hover only, Icons, Full) | ✓ Yes | Choose icons and up to 4 detail lines; stored per account |
 | Ratings, favorites, tags, color labels, rejects, descriptions | ✓ Yes | Written to Immich after one-time consent; owned photos only |
-| Selection bar (Organise, Edits, Metadata, compare, export, trash) and culling bar | ✓ Yes | Shared photos show their owner and can be deselected |
+| Selection bar (Organise, Edits, Metadata, compare, export, trash) and culling bar | ✓ Yes | Every layout; shared photos show their owner and can be deselected |
 | Bulk capture time: shift, set by a photo, sync cameras, one time for all, from file names | ✓ Yes | [Metadata](../editing/metadata.md); owned photos |
 | Bulk descriptions and copy/paste of description, location, tags, and rating | ✓ Yes | [Metadata](../editing/metadata.md) |
 | Title, creator, copyright, camera, lens, and exposure fields | ✗ No | Immich cannot store them |
