@@ -185,7 +185,7 @@ test('the preset picker opens above the edits menu', async ({ page }) => {
   await page.goto('/photos');
   await selectBoth(page);
   const menu = await openBulkEdits(page);
-  await expect(menu.getByRole('button', { name: 'Paste only…', exact: true })).toBeDisabled();
+  await expect(menu.getByRole('button', { name: 'Paste only…', exact: true })).toHaveCount(0);
   await menu.getByRole('button', { name: 'Apply preset', exact: true }).click();
   const flyout = page
     .locator('[data-popover-content]')

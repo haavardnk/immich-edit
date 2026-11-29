@@ -11,11 +11,19 @@
 
 <MenuGroup label="Edits">
   {@render preset()}
-  <BulkActionRow action={bulkEdits.copy} {onPick} />
-  <BulkActionRow action={bulkEdits.paste} {onPick} />
-  <BulkActionRow action={bulkEdits.pasteOnly} {onPick} />
-  <MenuSeparator />
-  <BulkActionRow action={bulkEdits.reset} {onPick} />
+  {#if bulkEdits.copy}
+    <BulkActionRow action={bulkEdits.copy} {onPick} />
+  {/if}
+  {#if bulkEdits.paste}
+    <BulkActionRow action={bulkEdits.paste} {onPick} />
+  {/if}
+  {#if bulkEdits.pasteOnly}
+    <BulkActionRow action={bulkEdits.pasteOnly} {onPick} />
+  {/if}
+  {#if bulkEdits.reset}
+    <MenuSeparator />
+    <BulkActionRow action={bulkEdits.reset} {onPick} />
+  {/if}
   <MenuSeparator />
   <BulkActionRow action={bulkEdits.copies} {onPick} />
 </MenuGroup>
