@@ -438,10 +438,9 @@ test.describe('touch selection', () => {
     ]) {
       await expect(sheet.getByRole('button', { name, exact: true })).toBeEnabled();
     }
-    const paste = sheet.getByRole('button', { name: /^Paste edits/ });
-    await expect(paste).toBeDisabled();
-    await expect(paste).toContainText('Nothing copied');
-    await expect(sheet.getByRole('button', { name: 'Paste only…', exact: true })).toBeDisabled();
+    for (const name of [/^Paste edits/, /^Paste only/, /^Copy edits/]) {
+      await expect(sheet.getByRole('button', { name })).toHaveCount(0);
+    }
     for (const name of ['Tags', 'Create virtual copy']) {
       await expect(sheet.getByRole('button', { name, exact: true })).toHaveCSS(
         'border-bottom-width',

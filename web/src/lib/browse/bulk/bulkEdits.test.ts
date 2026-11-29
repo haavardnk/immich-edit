@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_COPY_SELECTION } from '#lib/editor/copyTools.ts';
-import { clipboard, NO_EDITS_TO_COPY, NOTHING_COPIED } from '#lib/stores/clipboard.svelte.ts';
+import { clipboard } from '#lib/stores/clipboard.svelte.ts';
 import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
 import { selection } from '#lib/stores/selection.svelte.ts';
 import { asset } from '#lib/testing/assets.ts';
 import { neutralEdits } from '#lib/types/edits.ts';
-import { bulkEdits, SELECT_ONE_PHOTO } from './bulkEdits.svelte';
+import { bulkEdits } from './bulkEdits.svelte';
 import { bulkScope } from './bulkScope.svelte';
 
 const copyPaste = vi.hoisted(() => ({
@@ -40,55 +40,61 @@ afterEach(() => {
 });
 
 describe('bulkEdits', () => {
-  it('blocks every row while nothing is selected', () => {
+  it('blocks every shown row while nothing is selected', () => {
+    clipboard.copy(neutralEdits(), DEFAULT_COPY_SELECTION);
     for (const row of [
       bulkEdits.applyPreset,
       bulkEdits.paste,
       bulkEdits.pasteOnly,
-      bulkEdits.copy,
-      bulkEdits.reset
+      bulkEdits.copies
     ]) {
-      expect(row.disabled).toBe(true);
+      expect(row?.disabled).toBe(true);
     }
   });
 
-  it('says nothing is copied on both paste rows until edits are copied', () => {
+  it('shows both paste rows only once edits are copied', () => {
     selection.replace(['a', 'b']);
-    expect(bulkEdits.paste).toMatchObject({ disabled: true, detail: NOTHING_COPIED });
-    expect(bulkEdits.pasteOnly).toMatchObject({ disabled: true, detail: NOTHING_COPIED });
+    expect(bulkEdits.paste).toBeNull();
+    expect(bulkEdits.pasteOnly).toBeNull();
 
     clipboard.copy(neutralEdits(), DEFAULT_COPY_SELECTION, 'DSCF4120.RAF');
     expect(bulkEdits.paste).toMatchObject({ disabled: false, detail: 'from DSCF4120' });
     expect(bulkEdits.pasteOnly).toMatchObject({ disabled: false, detail: null });
   });
 
-  it('copies only from one selected photo that has edits', () => {
+  it('shows copy only for one selected photo that has edits', () => {
+    editedThumbs.upsert('a', 'h1', '2024-05-01T00:00:00Z');
     selection.replace(['a', 'b']);
-    expect(bulkEdits.copy).toMatchObject({ disabled: true, detail: SELECT_ONE_PHOTO });
+    expect(bulkEdits.copy).toBeNull();
+
+    selection.replace(['b']);
+    expect(bulkEdits.copy).toBeNull();
 
     selection.replace(['a']);
-    expect(bulkEdits.copy).toMatchObject({ disabled: true, detail: NO_EDITS_TO_COPY });
-
-    editedThumbs.upsert('a', 'h1', '2024-05-01T00:00:00Z');
     expect(bulkEdits.copy).toMatchObject({ disabled: false, detail: null });
-    bulkEdits.copy.run();
+    bulkEdits.copy?.run();
     expect(copyPaste.copyEditsFrom).toHaveBeenCalledWith('a');
   });
 
-  it('resets only a selection that has edits', () => {
+  it('shows reset only for a selection that has edits', () => {
     selection.replace(['a', 'b']);
-    expect(bulkEdits.reset.disabled).toBe(true);
+    expect(bulkEdits.reset).toBeNull();
 
     editedThumbs.upsert('a', 'h1', '2024-05-01T00:00:00Z');
-    expect(bulkEdits.reset.disabled).toBe(false);
+    expect(bulkEdits.reset).toMatchObject({ disabled: false });
+  });
+
+  it('always offers virtual copies of the selection', () => {
+    selection.replace(['a']);
+    expect(bulkEdits.copies).toMatchObject({ disabled: false, label: 'Create virtual copy' });
   });
 
   it('pastes onto the whole selection', async () => {
     selection.replace(['a', 'c']);
     clipboard.copy(neutralEdits(), DEFAULT_COPY_SELECTION);
-    bulkEdits.paste.run();
+    bulkEdits.paste?.run();
     await vi.waitFor(() => expect(copyPaste.pasteEditsTo).toHaveBeenCalledWith(['a', 'c']));
-    bulkEdits.pasteOnly.run();
+    bulkEdits.pasteOnly?.run();
     expect(copyPaste.pasteOnlyTo).toHaveBeenCalledWith(['a', 'c']);
   });
 });
