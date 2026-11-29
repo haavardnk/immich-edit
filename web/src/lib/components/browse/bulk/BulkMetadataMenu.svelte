@@ -1,85 +1,68 @@
 <script lang="ts">
+  import DisabledReason from '#lib/components/DisabledReason.svelte';
   import MenuRow from '#lib/components/MenuRow.svelte';
-  import Popover from '#lib/components/Popover.svelte';
   import BulkLocationMenu from '#lib/components/browse/bulk/BulkLocationMenu.svelte';
+  import BulkMenu from '#lib/components/browse/bulk/BulkMenu.svelte';
   import BulkMetadataRows from '#lib/components/browse/bulk/BulkMetadataRows.svelte';
+  import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
   import type { BulkMenuAction } from '#lib/browse/bulk/bulkMenu.ts';
   import { bulkMetadata } from '#lib/browse/bulk/bulkMetadata.svelte.ts';
+  import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
   import { Icon } from '@immich/ui';
-  import { mdiChevronRight } from '@mdi/js';
-  import type { Snippet } from 'svelte';
+  import { mdiChevronRight, mdiFileDocumentEditOutline } from '@mdi/js';
 
-  let {
-    open,
-    onOpenChange,
-    onDone,
-    anchor = 'top',
-    tooltip,
-    trigger
-  }: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    onDone?: () => void;
-    anchor?: 'top' | 'right';
-    tooltip?: string;
-    trigger: Snippet<[Record<string, unknown>]>;
-  } = $props();
-
+  let open = $state(false);
   let locating = $state(false);
 
-  function finish(): void {
-    locating = false;
-    onOpenChange(false);
-    onDone?.();
+  const shared = $derived(!bulkScope.allOwned);
+
+  function setOpen(next: boolean): void {
+    if (next && !bulkActions.ownedOrExplain()) return;
+    if (!next) locating = false;
+    open = next;
   }
 
   function pick(action: BulkMenuAction): void {
-    finish();
+    setOpen(false);
     action.run();
-  }
-
-  function setOpen(next: boolean): void {
-    if (!next) locating = false;
-    onOpenChange(next);
   }
 </script>
 
-<Popover
-  {open}
-  {anchor}
-  align="end"
-  onOpenChange={setOpen}
-  contentClass="w-60 py-1"
-  {tooltip}
-  {trigger}
->
-  <BulkMetadataRows onPick={pick}>
-    {#snippet location()}
-      {@const row = bulkMetadata.location}
-      <BulkLocationMenu
-        open={locating}
-        anchor="right"
-        onOpenChange={(next) => (locating = next)}
-        onDone={finish}
-      >
-        {#snippet trigger(props)}
-          <MenuRow
-            {...props}
-            icon={row.icon}
-            label={row.label}
-            aria-label={row.label}
-            pressed={locating}
-            disabled={row.disabled}
-          >
-            <Icon
-              icon={mdiChevronRight}
-              size="14px"
-              class="shrink-0 opacity-70"
-              aria-hidden="true"
-            />
-          </MenuRow>
-        {/snippet}
-      </BulkLocationMenu>
-    {/snippet}
-  </BulkMetadataRows>
-</Popover>
+<DisabledReason locked={shared} reason={bulkScope.notOwnedReason} class="flex shrink-0">
+  <BulkMenu
+    {open}
+    onOpenChange={setOpen}
+    label="Metadata"
+    icon={mdiFileDocumentEditOutline}
+    disabled={bulkActions.metaBusy || shared}
+  >
+    <BulkMetadataRows onPick={pick}>
+      {#snippet location()}
+        {@const row = bulkMetadata.location}
+        <BulkLocationMenu
+          open={locating}
+          onOpenChange={(next) => (locating = next)}
+          onDone={() => setOpen(false)}
+        >
+          {#snippet trigger(props)}
+            <MenuRow
+              {...props}
+              icon={row.icon}
+              label={row.label}
+              aria-label={row.label}
+              pressed={locating}
+              disabled={row.disabled}
+            >
+              <Icon
+                icon={mdiChevronRight}
+                size="14px"
+                class="shrink-0 opacity-70"
+                aria-hidden="true"
+              />
+            </MenuRow>
+          {/snippet}
+        </BulkLocationMenu>
+      {/snippet}
+    </BulkMetadataRows>
+  </BulkMenu>
+</DisabledReason>

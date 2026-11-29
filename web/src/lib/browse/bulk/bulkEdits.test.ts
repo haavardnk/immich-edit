@@ -87,6 +87,8 @@ describe('bulkEdits', () => {
   it('always offers virtual copies of the selection', () => {
     selection.replace(['a']);
     expect(bulkEdits.copies).toMatchObject({ disabled: false, label: 'Create virtual copy' });
+    selection.replace(['a', 'b']);
+    expect(bulkEdits.copies).toMatchObject({ label: 'Create virtual copies' });
   });
 
   it('pastes onto the whole selection', async () => {

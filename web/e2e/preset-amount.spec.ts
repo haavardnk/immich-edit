@@ -119,7 +119,7 @@ test('the bulk preset job carries the chosen amount', async ({ page }) => {
   await page.goto('/photos');
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   const menu = await openBulkEdits(page);
-  await menu.getByRole('button', { name: 'Apply preset', exact: true }).click();
+  await menu.getByRole('button', { name: 'Apply preset…', exact: true }).click();
   const flyout = page
     .locator('[data-popover-content]')
     .filter({ has: page.getByRole('combobox', { name: 'Select a preset…' }) });

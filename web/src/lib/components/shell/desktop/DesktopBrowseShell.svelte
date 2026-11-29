@@ -8,6 +8,8 @@
   import { navSidebar } from '#lib/components/shell/desktop/navSidebar.svelte.ts';
   import JobsDock from '#lib/components/jobs/JobsDock.svelte';
   import BulkExportDock from '#lib/components/browse/bulk/BulkExportDock.svelte';
+  import BulkSelectionBar from '#lib/components/browse/bulk/BulkSelectionBar.svelte';
+  import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
   import { AppShell, AppShellBar, AppShellSidebar } from '@immich/ui';
 
   let { children }: { children: Snippet } = $props();
@@ -20,8 +22,16 @@
 </script>
 
 <AppShell class="app-frame h-(--app-height)">
-  <AppShellBar class="min-h-18 border-b border-hairline bg-light-50 py-1">
-    <TopBar onToggleSidebar={navSidebar.toggle} />
+  <AppShellBar
+    class="min-h-18 border-b bg-light-50 py-1 {bulkScope.selecting
+      ? 'border-primary/20 bg-linear-to-b from-primary/8 to-primary/8'
+      : 'border-hairline'}"
+  >
+    {#if bulkScope.selecting}
+      <BulkSelectionBar />
+    {:else}
+      <TopBar onToggleSidebar={navSidebar.toggle} />
+    {/if}
   </AppShellBar>
   <AppShellSidebar bind:open={navSidebar.open} border={false} class="bg-light-50">
     {#if navSidebar.open}

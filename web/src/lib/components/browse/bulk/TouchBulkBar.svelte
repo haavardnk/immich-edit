@@ -4,12 +4,12 @@
   import Popover from '#lib/components/Popover.svelte';
   import RatingSwatches from '#lib/components/RatingSwatches.svelte';
   import BarAction from '#lib/components/browse/BarAction.svelte';
-  import BulkAlbumBand from '#lib/components/browse/bulk/BulkAlbumBand.svelte';
+  import BulkAlbumPicker from '#lib/components/browse/bulk/BulkAlbumPicker.svelte';
   import BulkApplyPreset from '#lib/components/browse/bulk/BulkApplyPreset.svelte';
   import BulkLocationRows from '#lib/components/browse/bulk/BulkLocationRows.svelte';
   import BulkMetadataRows from '#lib/components/browse/bulk/BulkMetadataRows.svelte';
   import BulkMoreSheet from '#lib/components/browse/bulk/BulkMoreSheet.svelte';
-  import BulkTagBand from '#lib/components/browse/bulk/BulkTagBand.svelte';
+  import BulkTagPicker from '#lib/components/browse/bulk/BulkTagPicker.svelte';
   import TouchBulkExportSheet from '#lib/components/browse/bulk/TouchBulkExportSheet.svelte';
   import ActionSheet from '#lib/components/sheet/ActionSheet.svelte';
   import { presence } from '#lib/components/sheet/presence.svelte.ts';
@@ -158,7 +158,7 @@
         disabled={busy}
       />
     {/snippet}
-    <BulkAlbumBand onDone={() => (sheet = null)} />
+    <BulkAlbumPicker onDone={() => (sheet = null)} />
   </Popover>
   <Popover
     open={sheet === 'tags'}
@@ -180,7 +180,7 @@
         disabled={busy}
       />
     {/snippet}
-    <BulkTagBand onDone={() => (sheet = null)} />
+    <BulkTagPicker onDone={() => (sheet = null)} />
   </Popover>
   <BarAction
     icon={mdiExportVariant}

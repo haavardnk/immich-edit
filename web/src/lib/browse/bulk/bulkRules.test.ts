@@ -3,11 +3,10 @@ import { fileStem, multiDetail, scopeLine } from './bulkRules';
 
 describe('scopeLine', () => {
   it.each([
-    ['part of the view is loaded', 200, 1204, true, '200 of 1204 loaded'],
-    ['everything is loaded', 1204, 1204, false, null],
-    ['the feed has no more pages', 30, 1204, false, null],
-    ['the total is unknown', 200, undefined, true, null],
-    ['the loaded count already reaches the total', 40, 40, true, null]
+    ['part of the view is loaded', 200, 1204, true, 'of 1204'],
+    ['everything is loaded', 1204, 1204, false, 'of 1204'],
+    ['the total is unknown while pages remain', 200, undefined, true, null],
+    ['the total is unknown and every page is loaded', 30, undefined, false, 'of 30']
   ])('reads %s', (_name, loaded, total, partial, expected) => {
     expect(scopeLine(loaded, total, partial)).toBe(expected);
   });

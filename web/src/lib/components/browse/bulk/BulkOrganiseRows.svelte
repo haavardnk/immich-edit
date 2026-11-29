@@ -11,16 +11,14 @@
     type BulkPickerRow
   } from '#lib/browse/bulk/bulkOrganise.svelte.ts';
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
+  import { Icon } from '@immich/ui';
+  import { mdiChevronRight } from '@mdi/js';
 
   let {
-    open = null,
-    remove = true,
     onPicker,
     onPick,
     onLocked
   }: {
-    open?: BulkPicker | null;
-    remove?: boolean;
     onPicker: (picker: BulkPicker) => void;
     onPick: (action: BulkMenuAction) => void;
     onLocked?: () => void;
@@ -40,18 +38,19 @@
     icon={row.icon}
     label={row.label}
     aria-label={row.label}
-    pressed={open === row.picker}
     class={locked ? 'opacity-50' : ''}
     aria-disabled={locked || undefined}
     disabled={row.disabled}
     onclick={() => choose(row)}
-  />
+  >
+    <Icon icon={mdiChevronRight} size="14px" class="shrink-0 opacity-70" aria-hidden="true" />
+  </MenuRow>
 {/snippet}
 
 <MenuGroup label="Organise">
   {@render picker(bulkOrganise.albums)}
   {@render picker(bulkOrganise.tags)}
-  {#if remove && bulkOrganise.remove}
+  {#if bulkOrganise.remove}
     <MenuSeparator />
     <BulkActionRow action={bulkOrganise.remove} {onPick} />
   {/if}

@@ -88,30 +88,23 @@ test('one side panel at a time: export, filters and jobs replace each other', as
   await expect(panel).toBeHidden();
 });
 
-test('the bar keeps export and folds the organise tools beside the panel', async ({ page }) => {
+test('the selection bar keeps every action on one row beside the panel', async ({ page }) => {
   for (const width of [1440, 1024]) {
     await page.setViewportSize({ width, height: 900 });
     await selectTwo(page);
     await openBulkExport(page);
     const bar = bulkBar(page);
-    await expect(bar.getByRole('button', { name: 'More actions' })).toBeVisible();
-    await expect(bar.getByRole('button', { name: 'Edits', exact: true })).toBeHidden();
+    await expect(bar.getByRole('button', { name: 'Edits', exact: true })).toBeVisible();
+    await expect(bar.getByRole('button', { name: 'More actions' })).toHaveCount(0);
     await expect(exportButton(page)).toBeVisible();
     const box = await bar.boundingBox();
+    const middle = (box?.y ?? 0) + (box?.height ?? 0) / 2;
     for (const button of await bar.getByRole('button').all()) {
       if (!(await button.isVisible())) continue;
       const r = await button.boundingBox();
       expect((r?.x ?? 0) + (r?.width ?? 0)).toBeLessThanOrEqual((box?.x ?? 0) + (box?.width ?? 0));
-      expect(r?.y ?? 0).toBeGreaterThanOrEqual((box?.y ?? 0) - 0.5);
+      expect(Math.abs((r?.y ?? 0) + (r?.height ?? 0) / 2 - middle)).toBeLessThan(2);
     }
-    const rows = new Set(
-      await Promise.all(
-        ['Compare selected', 'Colour label', 'More actions'].map(
-          async (name) => (await bar.getByRole('button', { name }).boundingBox())?.y
-        )
-      )
-    );
-    expect(rows.size).toBe(1);
   }
 });
 

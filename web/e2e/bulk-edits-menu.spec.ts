@@ -44,7 +44,7 @@ test('the edits menu shows only the rows that apply to the selection', async ({ 
     'true'
   );
 
-  await expect(rows(menu)).toHaveText(['Apply preset', "Create virtual copy Ctrl+'"]);
+  await expect(rows(menu)).toHaveText(['Apply preset…', "Create virtual copies Ctrl+'"]);
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
 
@@ -52,7 +52,7 @@ test('the edits menu shows only the rows that apply to the selection', async ({ 
   await pick(page, SOURCE.originalFileName);
   const single = await openBulkEdits(page);
   await expect(rows(single)).toHaveText([
-    'Apply preset',
+    'Apply preset…',
     'Copy edits Ctrl+C',
     'Reset edits',
     "Create virtual copy Ctrl+'"
@@ -92,7 +92,7 @@ test('apply preset opens beside the menu and starting it opens Jobs', async ({ p
   await pick(page, SECOND.originalFileName);
   await pick(page, THIRD.originalFileName);
   const menu = await openBulkEdits(page);
-  const apply = menu.getByRole('button', { name: 'Apply preset', exact: true });
+  const apply = menu.getByRole('button', { name: 'Apply preset…', exact: true });
   await apply.click();
   const flyout = presetFlyout(page);
   await expect(flyout).toContainText('2 photos');
@@ -115,18 +115,13 @@ test('apply preset opens beside the menu and starting it opens Jobs', async ({ p
   await expect(jobsPanel(page)).toBeVisible();
 });
 
-test('a tight bar opens the same edits menu from More actions', async ({ page }) => {
+test('a narrow window opens the same edits menu from the selection bar', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 900 });
   await openPhotos(page);
   await openFilters(page);
   await pick(page, SOURCE.originalFileName);
   await pick(page, THIRD.originalFileName);
-  const bar = bulkBar(page);
-  await expect(bar.getByRole('button', { name: 'Edits', exact: true })).toBeHidden();
-  await bar.getByRole('button', { name: 'More actions' }).click();
-  const more = page.locator('[data-popover-content]').first();
-  await more.getByRole('button', { name: 'Edits', exact: true }).click();
-  const menu = page.getByRole('group', { name: 'Edits', exact: true });
+  const menu = await openBulkEdits(page);
   await expect(rows(menu)).toHaveCount(3);
 
   const job = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/jobs'));
@@ -147,8 +142,8 @@ test('create virtual copy in the edits menu copies every selected photo', async 
   });
 
   const menu = await openBulkEdits(page);
-  await menu.getByRole('button', { name: 'Create virtual copy', exact: true }).click();
+  await menu.getByRole('button', { name: 'Create virtual copies', exact: true }).click();
   await expect(menu).toBeHidden();
   await expect.poll(() => [...posted].sort()).toEqual([SECOND.id, THIRD.id].sort());
-  await expect(bulkBar(page).getByRole('button', { name: 'Create virtual copy' })).toHaveCount(0);
+  await expect(bulkBar(page).getByRole('button', { name: /^Create virtual cop/ })).toHaveCount(0);
 });

@@ -4,29 +4,15 @@
   import Popover from '#lib/components/Popover.svelte';
   import BulkApplyPreset from '#lib/components/browse/bulk/BulkApplyPreset.svelte';
   import BulkEditsRows from '#lib/components/browse/bulk/BulkEditsRows.svelte';
+  import BulkMenu from '#lib/components/browse/bulk/BulkMenu.svelte';
   import { bulkEdits } from '#lib/browse/bulk/bulkEdits.svelte.ts';
   import type { BulkMenuAction } from '#lib/browse/bulk/bulkMenu.ts';
+  import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
   import { jobs } from '#lib/stores/jobs.svelte.ts';
   import { Icon } from '@immich/ui';
-  import { mdiChevronRight } from '@mdi/js';
-  import type { Snippet } from 'svelte';
+  import { mdiChevronRight, mdiTuneVariant } from '@mdi/js';
 
-  let {
-    open,
-    onOpenChange,
-    onDone,
-    anchor = 'top',
-    tooltip,
-    trigger: opener
-  }: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    onDone?: () => void;
-    anchor?: 'top' | 'right';
-    tooltip?: string;
-    trigger: Snippet<[Record<string, unknown>]>;
-  } = $props();
-
+  let open = $state(false);
   let flyout = $state(false);
   let menu = $state<HTMLElement | null>(null);
 
@@ -34,33 +20,27 @@
 
   function setOpen(next: boolean): void {
     if (!next) flyout = false;
-    onOpenChange(next);
-  }
-
-  function finish(): void {
-    setOpen(false);
-    onDone?.();
+    open = next;
   }
 
   function pick(action: BulkMenuAction): void {
-    finish();
+    setOpen(false);
     action.run();
   }
 
   function applied(job: Job): void {
-    finish();
+    setOpen(false);
     jobs.showJob(job.id);
   }
 </script>
 
-<Popover
+<BulkMenu
   {open}
-  {anchor}
-  align="end"
   onOpenChange={setOpen}
+  label="Edits"
+  icon={mdiTuneVariant}
   contentClass="w-72 py-1"
-  {tooltip}
-  trigger={opener}
+  disabled={bulkScope.selectingAll}
 >
   <div bind:this={menu}>
     <BulkEditsRows onPick={pick}>
@@ -68,7 +48,7 @@
         <Popover
           open={flyout}
           anchor="right"
-          align="end"
+          align="start"
           appearance="panel"
           contentClass="w-80"
           customAnchor={menu}
@@ -96,4 +76,4 @@
       {/snippet}
     </BulkEditsRows>
   </div>
-</Popover>
+</BulkMenu>

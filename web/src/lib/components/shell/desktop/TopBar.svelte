@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ui } from '#lib/stores/ui.svelte.ts';
   import GlobalSearch from '#lib/components/GlobalSearch.svelte';
-  import AttentionDot from '#lib/components/jobs/AttentionDot.svelte';
+  import JobsButton from '#lib/components/jobs/JobsButton.svelte';
   import Wordmark from '#lib/components/Wordmark.svelte';
   import CloseSettingsButton from '#lib/components/shell/CloseSettingsButton.svelte';
   import AccountMenu from '#lib/components/shell/account/AccountMenu.svelte';
@@ -12,9 +12,8 @@
     ControlBarOverflow,
     IconButton
   } from '@immich/ui';
-  import { mdiMenu, mdiFormatListChecks } from '@mdi/js';
+  import { mdiMenu } from '@mdi/js';
   import { page } from '$app/state';
-  import { jobs } from '#lib/stores/jobs.svelte.ts';
   import { SearchInput } from '#lib/browse/searchInput.svelte.ts';
 
   let { onToggleSidebar }: { onToggleSidebar?: () => void } = $props();
@@ -62,30 +61,7 @@
   </ControlBarContent>
 
   <ControlBarOverflow class="gap-0.5">
-    <div class="relative">
-      <IconButton
-        size="medium"
-        variant="ghost"
-        color="secondary"
-        shape="rectangle"
-        class={jobs.open ? 'bg-light-200' : ''}
-        icon={mdiFormatListChecks}
-        title={jobs.attention ? 'Jobs: a job finished with failures' : 'Jobs'}
-        aria-label="Jobs"
-        aria-expanded={jobs.open}
-        aria-controls={jobs.open ? 'jobs-panel' : undefined}
-        onclick={jobs.toggle}
-      />
-      {#if jobs.activeCount > 0}
-        <span
-          class="pointer-events-none absolute -right-1 -top-1 min-w-4 rounded-full bg-primary px-1 text-center text-micro leading-4 text-light"
-        >
-          {jobs.activeCount}
-        </span>
-      {:else if jobs.attention}
-        <AttentionDot class="absolute -right-0.5 -top-0.5" />
-      {/if}
-    </div>
+    <JobsButton />
 
     <CloseSettingsButton />
 

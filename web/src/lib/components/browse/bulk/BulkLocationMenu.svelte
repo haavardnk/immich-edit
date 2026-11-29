@@ -7,15 +7,11 @@
     open,
     onOpenChange,
     onDone,
-    anchor = 'top',
-    tooltip,
     trigger
   }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onDone?: () => void;
-    anchor?: 'top' | 'right';
-    tooltip?: string;
     trigger: Snippet<[Record<string, unknown>]>;
   } = $props();
 
@@ -25,6 +21,6 @@
   }
 </script>
 
-<Popover {open} {anchor} align="end" {onOpenChange} contentClass="w-72 py-1" {tooltip} {trigger}>
+<Popover {open} anchor="right" align="start" {onOpenChange} contentClass="w-72 py-1" {trigger}>
   <BulkLocationRows onDone={finish} />
 </Popover>

@@ -25,7 +25,7 @@ class BulkEdits {
   readonly #edited = $derived([...selection.selected].some((id) => editedThumbs.has(id)));
 
   readonly applyPreset: BulkMenuRow = $derived({
-    label: 'Apply preset',
+    label: 'Apply preset…',
     icon: mdiViewGridPlusOutline,
     bind: null,
     detail: null,
@@ -85,7 +85,7 @@ class BulkEdits {
   );
 
   readonly copies: BulkMenuAction = $derived({
-    label: 'Create virtual copy',
+    label: bulkScope.count === 1 ? 'Create virtual copy' : 'Create virtual copies',
     icon: mdiContentDuplicate,
     bind: 'createVirtualCopy',
     detail: null,

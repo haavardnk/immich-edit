@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AssetGrid from './AssetGrid.svelte';
 import BrowseDock from './BrowseDock.svelte';
 import BulkBar from './bulk/BulkBar.svelte';
+import BulkSelectionBar from './bulk/BulkSelectionBar.svelte';
 
 vi.mock('$app/navigation', () => ({
   afterNavigate: (): void => {},
@@ -53,6 +54,9 @@ type BarProps = ComponentProps<typeof BulkBar>;
 
 const BarHost: Component<{ component: Component<BarProps>; props: BarProps }> = ComponentHost;
 
+const SelectionHost: Component<{ component: Component; props: Record<string, never> }> =
+  ComponentHost;
+
 type PanelProps = ComponentProps<typeof BrowseDock>;
 
 const PanelHost: Component<{ component: Component<PanelProps>; props: PanelProps }> = ComponentHost;
@@ -63,6 +67,7 @@ let scroller: HTMLDivElement;
 let target: HTMLDivElement;
 let component: Record<string, unknown> | null = null;
 let bar: Record<string, unknown> | null = null;
+let selectionBar: Record<string, unknown> | null = null;
 
 function render(props: Partial<GridProps> = {}): void {
   component = mount(Host, {
@@ -72,6 +77,10 @@ function render(props: Partial<GridProps> = {}): void {
   bar ??= mount(BarHost, {
     target: document.body,
     props: { component: BulkBar, props: { placement: 'float' } }
+  });
+  selectionBar ??= mount(SelectionHost, {
+    target: document.body,
+    props: { component: BulkSelectionBar, props: {} }
   });
   flushSync();
 }
@@ -127,6 +136,8 @@ afterEach(() => {
   component = null;
   if (bar) void unmount(bar);
   bar = null;
+  if (selectionBar) void unmount(selectionBar);
+  selectionBar = null;
   scroller.remove();
   window.getSelection()?.removeAllRanges();
   editedThumbs.remove('b');
@@ -321,14 +332,26 @@ describe('AssetGrid', () => {
     );
     expect(starsDisabled).toEqual([false, true]);
     click(selectButton(0));
-    const bar = document.querySelector('[aria-label="Selection actions"]');
-    const tags = (): HTMLButtonElement | null | undefined =>
-      bar?.querySelector<HTMLButtonElement>('[aria-label="Tags"]');
-    expect(tags()?.disabled).toBe(false);
+    const pill = document.querySelector('[aria-label="Culling"]');
+    const star = (): HTMLButtonElement | null | undefined =>
+      pill?.querySelector<HTMLButtonElement>('[role="radio"]');
+    const deselectShared = (): HTMLButtonElement | undefined =>
+      [...(pill?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
+        (button) => button.textContent?.trim() === 'Deselect shared'
+      );
+    const metadata = (): HTMLButtonElement | null =>
+      document.querySelector<HTMLButtonElement>(
+        '[aria-label="Selection actions"] [aria-label="Metadata"]'
+      );
+    expect(star()?.disabled).toBe(false);
+    expect(metadata()?.disabled).toBe(false);
+    expect(deselectShared()).toBeUndefined();
     click(selectButton(1));
-    expect(tags()?.disabled).toBe(true);
-    expect(bar?.querySelector<HTMLButtonElement>('[role="radio"]')?.disabled).toBe(true);
-    expect(bar?.querySelector<HTMLButtonElement>('[aria-label="Albums"]')?.disabled).toBe(false);
+    expect(star()?.disabled).toBe(true);
+    expect(metadata()?.disabled).toBe(true);
+    click(deselectShared()!);
+    expect([...selection.selected]).toEqual(['a']);
+    expect(star()?.disabled).toBe(false);
   });
 
   it('steps the thumbnail size from the keyboard and shows the size HUD', () => {

@@ -197,7 +197,7 @@ test.describe('touch sheets', { tag: '@touch' }, () => {
     await bar.getByRole('button', { name: 'More', exact: true }).tap();
     await page
       .getByRole('dialog', { name: 'More actions' })
-      .getByRole('button', { name: 'Apply preset' })
+      .getByRole('button', { name: 'Apply preset…' })
       .tap();
     await page.getByRole('button', { name: 'Select a preset…' }).tap();
 

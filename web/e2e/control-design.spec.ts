@@ -414,10 +414,7 @@ test('browse and loupe controls name their shortcuts', async ({ page }) => {
   await page.getByRole('button', { name: 'Select', exact: true }).first().click();
   await page.getByRole('button', { name: /^Favorite \(/ }).hover();
   await expect(page.getByText('Favorite (P)')).toBeVisible();
-  await page
-    .getByLabel('Selection actions')
-    .getByRole('radio', { name: '3 stars', exact: true })
-    .hover();
+  await page.getByLabel('Culling').getByRole('radio', { name: '3 stars', exact: true }).hover();
   await expect(page.getByText('3 stars (0 – 5)')).toBeVisible();
   await page.getByRole('button', { name: /^Reject \(/ }).hover();
   await expect(page.getByText('Reject (X)')).toBeVisible();

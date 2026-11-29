@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { bulkBar } from './browse';
+import { bulkBar, bulkCullBar } from './browse';
 import { installMocks } from './helpers';
 import { datedAssets, dayHeader, dayShots, openTimeline } from './timeline';
 import { expectBarDockedUnderGrid, open } from './touchShell';
@@ -21,7 +21,7 @@ function headers(page: Page) {
 }
 
 async function expectBarInGridColumn(page: Page): Promise<void> {
-  const bar = await bulkBar(page).boundingBox();
+  const bar = await bulkCullBar(page).boundingBox();
   const column = await page.getByTestId('grid-column').boundingBox();
   if (!bar || !column) throw new Error('no bar or grid column');
   expect(Math.abs(bar.x + bar.width / 2 - (column.x + column.width / 2))).toBeLessThan(1.5);

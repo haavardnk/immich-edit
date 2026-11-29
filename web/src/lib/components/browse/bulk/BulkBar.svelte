@@ -1,5 +1,5 @@
 <script lang="ts">
-  import BulkActionBar from '#lib/components/browse/bulk/BulkActionBar.svelte';
+  import BulkCullPill from '#lib/components/browse/bulk/BulkCullPill.svelte';
   import TouchBulkBar from '#lib/components/browse/bulk/TouchBulkBar.svelte';
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
@@ -14,5 +14,5 @@
     <TouchBulkBar />
   {/if}
 {:else if !docked && bulkScope.selecting}
-  <BulkActionBar />
+  <BulkCullPill />
 {/if}
