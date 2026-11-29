@@ -1,6 +1,5 @@
 import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
 import type { BulkMenuAction, BulkMenuRow } from '#lib/browse/bulk/bulkMenu.ts';
-import { fileStem } from '#lib/browse/bulk/bulkRules.ts';
 import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
 import { copyEditsFrom } from '#lib/browse/copyPaste.ts';
 import { clipboard } from '#lib/stores/clipboard.svelte.ts';
@@ -17,7 +16,7 @@ import {
 
 class BulkEdits {
   readonly #blocked = $derived(bulkScope.count === 0 || bulkActions.metaBusy);
-  readonly #source = $derived(clipboard.source ? `from ${fileStem(clipboard.source)}` : null);
+  readonly #source = $derived(clipboard.source ?? null);
   readonly #copyId = $derived.by(() => {
     const id = bulkScope.single?.id;
     return id !== undefined && editedThumbs.getHash(id) !== undefined ? id : null;
@@ -25,7 +24,7 @@ class BulkEdits {
   readonly #edited = $derived([...selection.selected].some((id) => editedThumbs.has(id)));
 
   readonly applyPreset: BulkMenuRow = $derived({
-    label: 'Apply preset',
+    label: 'Apply preset…',
     icon: mdiViewGridPlusOutline,
     bind: null,
     detail: null,
@@ -85,7 +84,7 @@ class BulkEdits {
   );
 
   readonly copies: BulkMenuAction = $derived({
-    label: 'Create virtual copy',
+    label: bulkScope.count === 1 ? 'Create virtual copy' : 'Create virtual copies',
     icon: mdiContentDuplicate,
     bind: 'createVirtualCopy',
     detail: null,

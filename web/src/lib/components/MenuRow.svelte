@@ -40,7 +40,7 @@
     <Icon {icon} size="14px" class="shrink-0 opacity-70 touch:size-5" aria-hidden="true" />
   {/if}
   {#if label}
-    <span class="min-w-0 flex-1 truncate">{label}</span>
+    <span class="min-w-0 flex-auto truncate">{label}</span>
   {/if}
   {@render children?.()}
   {#if showKeys}

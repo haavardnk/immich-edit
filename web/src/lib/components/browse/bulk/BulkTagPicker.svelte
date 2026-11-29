@@ -5,12 +5,11 @@
   import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
   import { MEMBERSHIP_CAP, heldCounts } from '#lib/browse/bulk/heldMembership.ts';
   import { nextStage, type Stage } from '#lib/browse/bulk/pickStage.ts';
-  import { sourceId } from '#lib/browse/assetKey.ts';
+  import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
   import { toTagRef, userTags } from '#lib/browse/managedTags.ts';
   import { loadTagMembership } from '#lib/browse/tagMembership.ts';
   import { library } from '#lib/stores/library.svelte.ts';
   import { recentTags } from '#lib/stores/recentTags.svelte.ts';
-  import { selection } from '#lib/stores/selection.svelte.ts';
   import { tagCache } from '#lib/stores/tagCache.svelte.ts';
   import { toasts } from '#lib/stores/toasts.svelte.ts';
   import { mdiTagOutline } from '@mdi/js';
@@ -21,7 +20,7 @@
   const tags = $derived(userTags(library.tags).sort((a, b) => a.value.localeCompare(b.value)));
   const stages = new SvelteMap<string, Stage>();
 
-  const sources = $derived([...new Set([...selection.selected].map(sourceId))]);
+  const sources = $derived(bulkScope.sources);
   const total = $derived(sources.length);
   const counts = $derived(heldCounts(sources, (id) => tagCache.get(id)));
   const items = $derived<PickItem[]>(
@@ -76,19 +75,15 @@
   {/if}
 {/snippet}
 
-<div
-  class="max-h-96 overflow-y-auto border-t border-hairline touch:flex touch:max-h-none touch:flex-1 touch:flex-col touch:overflow-visible touch:border-t-0"
->
-  <BulkPickList
-    {items}
-    {total}
-    {holding}
-    {stages}
-    searchLabel="Search tags"
-    allTitle="All tags"
-    busy={bulkActions.metaBusy}
-    lead={recentChips}
-    onToggle={toggle}
-    onApply={() => void apply()}
-  />
-</div>
+<BulkPickList
+  {items}
+  {total}
+  {holding}
+  {stages}
+  searchLabel="Search tags"
+  allTitle="All tags"
+  busy={bulkActions.metaBusy}
+  lead={recentChips}
+  onToggle={toggle}
+  onApply={() => void apply()}
+/>

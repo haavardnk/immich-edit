@@ -20,7 +20,7 @@
   onclick={() => onPick(action)}
 >
   {#if action.detail}
-    <span class="max-w-32 shrink-0 truncate text-caption text-dark/65 touch:text-label">
+    <span class="min-w-0 shrink-[999] truncate text-caption text-dark/65 touch:text-label">
       {action.detail}
     </span>
   {/if}

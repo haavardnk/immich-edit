@@ -19,6 +19,7 @@ export type BulkPicker = 'albums' | 'tags';
 export interface BulkPickerRow {
   picker: BulkPicker;
   label: string;
+  title: string;
   icon: string;
   ownerOnly: boolean;
   disabled: boolean;
@@ -37,7 +38,8 @@ class BulkOrganise {
 
   readonly albums: BulkPickerRow = $derived({
     picker: 'albums',
-    label: 'Albums',
+    label: 'Albums…',
+    title: 'Albums',
     icon: mdiImageAlbum,
     ownerOnly: false,
     disabled: this.#blocked
@@ -45,7 +47,8 @@ class BulkOrganise {
 
   readonly tags: BulkPickerRow = $derived({
     picker: 'tags',
-    label: 'Tags',
+    label: 'Tags…',
+    title: 'Tags',
     icon: mdiTagOutline,
     ownerOnly: true,
     disabled: this.#blocked
@@ -55,7 +58,7 @@ class BulkOrganise {
     const album = editableViewedAlbum();
     if (!album) return null;
     return {
-      label: 'Remove from album',
+      label: `Remove from ${album.albumName}`,
       icon: mdiMinusBoxOutline,
       bind: null,
       detail: null,

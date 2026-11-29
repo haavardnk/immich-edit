@@ -83,14 +83,14 @@ describe('bulkScope', () => {
   });
 
   it.each([
-    ['everything loaded and picked', false, ['a', 'b', 'c'], false, null],
-    ['some loaded photos unpicked', false, ['a'], true, null],
-    ['more pages to load', true, ['a', 'b', 'c'], true, '3 of 40 loaded']
-  ])('with %s offers Select all and reads the scope', (_name, partial, picked, all, scope) => {
+    ['everything loaded and picked', false, ['a', 'b', 'c'], false],
+    ['some loaded photos unpicked', false, ['a'], true],
+    ['more pages to load', true, ['a', 'b', 'c'], true]
+  ])('with %s offers Select all and reads the scope', (_name, partial, picked, all) => {
     detach = bulkScope.attach(source({ partial: () => partial, total: () => 40 }));
     selection.replace(picked);
     expect(bulkScope.canSelectAll).toBe(all);
-    expect(bulkScope.scope).toBe(partial ? scope : null);
+    expect(bulkScope.scope).toBe('of 40');
   });
 
   it('targets every listed photo while selecting all', () => {

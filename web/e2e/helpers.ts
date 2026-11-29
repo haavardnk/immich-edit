@@ -189,6 +189,15 @@ export function jobsPanel(page: Page): Locator {
     .or(page.getByRole('dialog', { name: 'Jobs' }));
 }
 
+export function jobToasts(page: Page): Locator {
+  return page.getByTestId('job-toast-outcome');
+}
+
+export async function openToastedJob(page: Page): Promise<Locator> {
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  return jobsPanel(page);
+}
+
 export function json(data: unknown, status = 200): Parameters<Route['fulfill']>[0] {
   return { status, contentType: 'application/json', body: JSON.stringify(data) };
 }

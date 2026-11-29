@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { bulkBar, pick, tile } from './browse';
+import { bulkBar, openBulkOrganise, pick, tile } from './browse';
 import { installMocks, json, numberedAssets } from './helpers';
 import type { MockAlbum } from './searchMocks';
 import { selectTwo } from './touchShell';
@@ -68,11 +68,11 @@ async function removeThroughMoreSheet(page: Page): Promise<void> {
   await selectTwo(page);
   await bulkBar(page).getByRole('button', { name: 'More', exact: true }).tap();
   const sheet = page.getByRole('dialog', { name: 'More actions' });
-  const remove = sheet.getByRole('button', { name: 'Remove from album' });
+  const remove = sheet.getByRole('button', { name: 'Remove from Norway 2026' });
   await expect(remove).toBeVisible();
   const rows = sheet.locator('[data-menu-row]');
   const labels = await rows.allInnerTexts();
-  const at = labels.findIndex((text) => text.includes('Remove from album'));
+  const at = labels.findIndex((text) => text.includes('Remove from Norway 2026'));
   expect(labels[at - 1]).toContain('Tags');
 
   await remove.tap();
@@ -89,7 +89,8 @@ test.describe('remove from album', () => {
     const calls = await openAlbum(page, NORWAY);
     await pick(page, names(0));
     await pick(page, names(1));
-    await bulkBar(page).getByRole('button', { name: 'Remove from album' }).click();
+    const organise = await openBulkOrganise(page);
+    await organise.getByRole('button', { name: 'Remove from Norway 2026' }).click();
 
     const removed = toast(page, 'Removed 2 photos from Norway 2026');
     await expect(removed).toBeVisible();
@@ -109,7 +110,8 @@ test.describe('remove from album', () => {
     await openAlbum(page, NORWAY, IDS.slice(1, 2));
     await pick(page, names(0));
     await pick(page, names(1));
-    await bulkBar(page).getByRole('button', { name: 'Remove from album' }).click();
+    const organise = await openBulkOrganise(page);
+    await organise.getByRole('button', { name: 'Remove from Norway 2026' }).click();
 
     const removed = toast(page, 'Removed 1 photo from Norway 2026');
     await expect(removed).toContainText('1 belongs to someone else and stays');
@@ -120,13 +122,15 @@ test.describe('remove from album', () => {
   test('is offered only on albums the user can edit', async ({ page }) => {
     await openAlbum(page, FAMILY);
     await pick(page, names(2));
-    await expect(bulkBar(page).getByRole('button', { name: /^Move/ })).toBeVisible();
-    await expect(bulkBar(page).getByRole('button', { name: 'Remove from album' })).toHaveCount(0);
+    const organise = await openBulkOrganise(page);
+    await expect(organise.getByRole('button', { name: 'Albums…', exact: true })).toBeVisible();
+    await expect(organise.getByRole('button', { name: /^Remove from/ })).toHaveCount(0);
 
     await page.goto('/photos');
     await pick(page, names(2));
-    await expect(bulkBar(page).getByRole('button', { name: /^Move/ })).toBeVisible();
-    await expect(bulkBar(page).getByRole('button', { name: 'Remove from album' })).toHaveCount(0);
+    const photos = await openBulkOrganise(page);
+    await expect(photos.getByRole('button', { name: 'Albums…', exact: true })).toBeVisible();
+    await expect(photos.getByRole('button', { name: /^Remove from/ })).toHaveCount(0);
   });
 
   test('@touch the More sheet removes the selection above Move to trash', async ({ page }) => {
@@ -139,7 +143,7 @@ test.describe('remove from album', () => {
     await bulkBar(page).getByRole('button', { name: 'More', exact: true }).tap();
     const sheet = page.getByRole('dialog', { name: 'More actions' });
     await expect(sheet.getByRole('button', { name: 'Move to trash' })).toBeVisible();
-    await expect(sheet.getByRole('button', { name: 'Remove from album' })).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: /^Remove from/ })).toHaveCount(0);
   });
 });
 

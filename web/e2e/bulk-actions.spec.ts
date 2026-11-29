@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openBulkEdits, openBulkExport } from './browse';
+import { bulkCullBar, openBulkEdits, openBulkExport, openBulkPicker } from './browse';
 import { installMocks, json, mockAlbumSummary, numberedAssets } from './helpers';
 
 const ASSETS = numberedAssets(2);
@@ -54,9 +54,7 @@ test('the bulk bar favorites every selected asset', async ({ page }) => {
 
   await page.goto('/photos');
   await selectBoth(page);
-  const heart = page.getByRole('toolbar', { name: 'Selection actions' }).getByRole('button', {
-    name: /^Favorite \(/
-  });
+  const heart = bulkCullBar(page).getByRole('button', { name: /^Favorite \(/ });
   await expect(heart).toHaveAttribute('aria-pressed', 'false');
   await heart.click();
 
@@ -64,11 +62,10 @@ test('the bulk bar favorites every selected asset', async ({ page }) => {
   expect(updates.map((update) => update.id).sort()).toEqual(ASSETS.map((a) => a.id).sort());
   expect(updates.every((update) => update.isFavorite === true)).toBe(true);
   await expect(page.getByRole('img', { name: 'Favorite' })).toHaveCount(2);
-  await expect(
-    page.getByRole('toolbar', { name: 'Selection actions' }).getByRole('button', {
-      name: /^Unfavorite \(/
-    })
-  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(bulkCullBar(page).getByRole('button', { name: /^Unfavorite \(/ })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
 });
 
 test('a mixed selection shows mixed state and sets every asset the same way', async ({ page }) => {
@@ -81,7 +78,7 @@ test('a mixed selection shows mixed state and sets every asset the same way', as
 
   await page.goto('/photos');
   await selectBoth(page);
-  const bar = page.getByRole('toolbar', { name: 'Selection actions' });
+  const bar = bulkCullBar(page);
   const heart = bar.getByRole('button', { name: /^Favorite \(/ });
   await expect(heart).toHaveAttribute('aria-pressed', 'mixed');
   await expect(bar.getByRole('radiogroup', { name: 'Rating, mixed' })).toBeVisible();
@@ -100,7 +97,7 @@ test('the bulk bar rates and then clears the rating of a selection', async ({ pa
 
   await page.goto('/photos');
   await selectBoth(page);
-  const bar = page.getByRole('toolbar', { name: 'Selection actions' });
+  const bar = bulkCullBar(page);
   await bar.getByRole('radio', { name: '3 stars', exact: true }).click();
   await expect(page.getByText('Updated 2 assets')).toBeVisible();
   await expect(bar.getByRole('radio', { name: '3 stars', exact: true })).toBeChecked();
@@ -142,7 +139,7 @@ test('removing a selection from the open album drops its tiles', async ({ page }
   await page.goto('/albums/album-1');
   await selectBoth(page);
 
-  await page.getByRole('button', { name: 'Albums', exact: true }).click();
+  await openBulkPicker(page, 'Albums…');
   const review = page.getByRole('checkbox', { name: /^Review album/ });
   await expect(review).toHaveAttribute('aria-checked', 'true');
   await review.click();
@@ -186,12 +183,16 @@ test('the preset picker opens above the edits menu', async ({ page }) => {
   await selectBoth(page);
   const menu = await openBulkEdits(page);
   await expect(menu.getByRole('button', { name: 'Paste only…', exact: true })).toHaveCount(0);
-  await menu.getByRole('button', { name: 'Apply preset', exact: true }).click();
+  await menu.getByRole('button', { name: 'Apply preset…', exact: true }).click();
   const flyout = page
     .locator('[data-popover-content]')
-    .filter({ has: page.getByRole('combobox', { name: 'Select a preset…' }) });
-  await flyout.getByRole('combobox', { name: 'Select a preset…' }).click();
-  await page.getByRole('option', { name: 'Warm', exact: true }).click();
+    .filter({ has: page.getByRole('textbox', { name: 'Search presets' }) });
+  await expect(flyout.getByRole('button', { name: 'Apply', exact: true })).toBeDisabled();
+  await flyout.getByRole('button', { name: 'Warm', exact: true }).click();
+  await expect(flyout.getByRole('button', { name: 'Warm', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
 
   await expect(flyout.getByRole('button', { name: 'Apply Warm to 2' })).toBeEnabled();
   await expect(menu).toBeVisible();

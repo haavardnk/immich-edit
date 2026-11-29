@@ -6,10 +6,9 @@
   import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
   import { MEMBERSHIP_CAP, heldCounts } from '#lib/browse/bulk/heldMembership.ts';
   import { nextStage, type Stage } from '#lib/browse/bulk/pickStage.ts';
-  import { sourceId } from '#lib/browse/assetKey.ts';
+  import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
   import { viewedAlbumId } from '#lib/browse/viewedAlbum.ts';
   import { assetAlbums } from '#lib/stores/assetAlbums.svelte.ts';
-  import { selection } from '#lib/stores/selection.svelte.ts';
   import { toasts } from '#lib/stores/toasts.svelte.ts';
   import type { AlbumSummary } from '#lib/types/album.ts';
   import { countOf } from '#lib/utils/plural.ts';
@@ -20,7 +19,7 @@
   let albums = $state<AlbumSummary[]>([]);
   const stages = new SvelteMap<string, Stage>();
 
-  const sources = $derived([...new Set([...selection.selected].map(sourceId))]);
+  const sources = $derived(bulkScope.sources);
   const total = $derived(sources.length);
   const membership = $derived(heldCounts(sources, (id) => assetAlbums.albumsOf(id)));
   const viewing = $derived(viewedAlbumId());
@@ -65,18 +64,14 @@
   }
 </script>
 
-<div
-  class="max-h-96 overflow-y-auto border-t border-hairline touch:flex touch:max-h-none touch:flex-1 touch:flex-col touch:overflow-visible touch:border-t-0"
->
-  <BulkPickList
-    {items}
-    {total}
-    {holding}
-    {stages}
-    searchLabel="Search albums"
-    allTitle="All albums"
-    busy={bulkActions.metaBusy}
-    onToggle={toggle}
-    onApply={() => void apply()}
-  />
-</div>
+<BulkPickList
+  {items}
+  {total}
+  {holding}
+  {stages}
+  searchLabel="Search albums"
+  allTitle="All albums"
+  busy={bulkActions.metaBusy}
+  onToggle={toggle}
+  onApply={() => void apply()}
+/>

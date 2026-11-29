@@ -35,7 +35,7 @@ class BulkMetadata {
   });
 
   readonly location: BulkMenuRow = $derived({
-    label: 'Location',
+    label: 'Location…',
     icon: mdiMapMarkerOutline,
     bind: null,
     detail: null,

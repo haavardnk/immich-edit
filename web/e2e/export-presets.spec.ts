@@ -4,6 +4,7 @@ import {
   gotoAsset,
   installMocks,
   jobsPanel,
+  jobToasts,
   numberedAssets,
   type InstallOpts
 } from './helpers';
@@ -181,7 +182,8 @@ test('the bulk export panel keeps presets in the menu and exports them from it',
   await page.getByRole('button', { name: 'Export with 2 presets' }).click();
 
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole('complementary', { name: 'Jobs' })).toBeVisible();
+  await expect(jobToasts(page).first()).toBeVisible();
+  await expect(jobsPanel(page)).toHaveCount(0);
   expect(jobs.map((job) => [job.kind, job.asset_ids.length])).toEqual([
     ['download_zip', 2],
     ['export_immich', 2]
@@ -313,7 +315,8 @@ for (const device of ['phone', 'tablet'] as const) {
       await presets.getByRole('button', { name: 'Export with 1 preset' }).tap();
 
       await expect(presets).toBeHidden();
-      await expect(jobsPanel(page)).toBeVisible();
+      await expect(jobToasts(page)).toHaveCount(1);
+      await expect(jobsPanel(page)).toHaveCount(0);
       expect(jobs.map((job) => [job.kind, job.params.variants?.map((v) => v.preset)])).toEqual([
         ['export_immich', ['Family album']]
       ]);

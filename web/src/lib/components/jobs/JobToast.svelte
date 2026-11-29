@@ -52,37 +52,39 @@
         stop={false}
         aria-label={`${label} progress`}
       />
-    {:else if failed || zip}
-      <div class="mt-2 flex justify-end gap-1">
-        {#if zip}
-          <Button
-            size="tiny"
-            variant="ghost"
-            color="secondary"
-            href={jobDownloadUrl(job.id)}
-            download
-          >
-            Download
-          </Button>
-        {/if}
-        {#if failed}
-          <Button size="tiny" variant="ghost" color="danger" onclick={() => jobs.showJob(job.id)}>
-            Details
-          </Button>
-        {/if}
-        {#if jobRetryable(job)}
-          <Button
-            size="tiny"
-            variant="outline"
-            color="secondary"
-            leadingIcon={mdiRefresh}
-            aria-label="Retry {job.failed} failed"
-            onclick={() => jobs.retry(job.id)}
-          >
-            Retry
-          </Button>
-        {/if}
-      </div>
     {/if}
+    <div class="mt-2 flex justify-end gap-1">
+      {#if zip}
+        <Button
+          size="tiny"
+          variant="ghost"
+          color="secondary"
+          href={jobDownloadUrl(job.id)}
+          download
+        >
+          Download
+        </Button>
+      {/if}
+      <Button
+        size="tiny"
+        variant="ghost"
+        color={failed ? 'danger' : 'secondary'}
+        onclick={() => jobs.showJob(job.id)}
+      >
+        Details
+      </Button>
+      {#if jobRetryable(job)}
+        <Button
+          size="tiny"
+          variant="outline"
+          color="secondary"
+          leadingIcon={mdiRefresh}
+          aria-label="Retry {job.failed} failed"
+          onclick={() => jobs.retry(job.id)}
+        >
+          Retry
+        </Button>
+      {/if}
+    </div>
   </ToastContainer>
 </div>

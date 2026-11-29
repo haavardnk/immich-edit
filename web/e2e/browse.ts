@@ -21,11 +21,36 @@ export function bulkBar(page: Page): Locator {
   return page.getByRole('toolbar', { name: 'Selection actions' });
 }
 
+export function bulkCullBar(page: Page): Locator {
+  return page.getByRole('toolbar', { name: 'Culling' });
+}
+
 export async function openBulkExport(page: Page): Promise<Locator> {
   await bulkBar(page).getByRole('button', { name: 'Export selected photos' }).click();
   const panel = page.getByRole('complementary', { name: 'Export', exact: true });
   await expect(panel).toBeVisible();
   return panel;
+}
+
+export async function openBulkOrganise(page: Page): Promise<Locator> {
+  await bulkBar(page).getByRole('button', { name: 'Organise', exact: true }).click();
+  const menu = page.getByRole('group', { name: 'Organise', exact: true });
+  await expect(menu).toBeVisible();
+  return menu;
+}
+
+export async function openBulkPicker(page: Page, name: 'Albums…' | 'Tags…'): Promise<Locator> {
+  const menu = await openBulkOrganise(page);
+  await menu.getByRole('button', { name, exact: true }).click();
+  const picker = page.locator('[data-bulk-pick]');
+  await expect(picker).toBeVisible();
+  return picker;
+}
+
+export async function glideTo(page: Page, target: Locator, x = 0.5): Promise<void> {
+  const box = await target.boundingBox();
+  if (!box) throw new Error('glide target is not visible');
+  await page.mouse.move(box.x + box.width * x, box.y + box.height / 2, { steps: 8 });
 }
 
 export async function openBulkEdits(page: Page): Promise<Locator> {
@@ -44,7 +69,7 @@ export async function openBulkMetadata(page: Page): Promise<Locator> {
 
 export async function openBulkLocation(page: Page): Promise<Locator> {
   const metadata = await openBulkMetadata(page);
-  await metadata.getByRole('button', { name: 'Location', exact: true }).click();
+  await metadata.getByRole('button', { name: 'Location…', exact: true }).click();
   const menu = page.getByRole('group', { name: 'Location', exact: true });
   await expect(menu).toBeVisible();
   return menu;

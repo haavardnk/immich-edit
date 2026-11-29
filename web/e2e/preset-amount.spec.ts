@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
   ASSET_SUMMARY,
   installMocks,
@@ -22,11 +22,6 @@ function warmPreset(): Record<string, unknown> {
     created_at: '2024-01-01T00:00:00Z',
     updated_at: '2024-01-01T00:00:00Z'
   };
-}
-
-async function pickWarm(page: Page): Promise<void> {
-  await page.getByRole('combobox', { name: 'Select a preset…' }).click();
-  await page.getByRole('option', { name: 'Warm', exact: true }).click();
 }
 
 function previewExposure(requests: PreviewRequest[]): unknown {
@@ -119,18 +114,20 @@ test('the bulk preset job carries the chosen amount', async ({ page }) => {
   await page.goto('/photos');
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   const menu = await openBulkEdits(page);
-  await menu.getByRole('button', { name: 'Apply preset', exact: true }).click();
+  await menu.getByRole('button', { name: 'Apply preset…', exact: true }).click();
   const flyout = page
     .locator('[data-popover-content]')
-    .filter({ has: page.getByRole('combobox', { name: 'Select a preset…' }) });
+    .filter({ has: page.getByRole('textbox', { name: 'Search presets' }) });
+  await expect(flyout.getByText('Film', { exact: true })).toBeVisible();
   await expect(flyout.getByRole('slider', { name: 'Preset amount' })).toHaveCount(0);
-  await pickWarm(page);
+  await flyout.getByRole('button', { name: 'Warm', exact: true }).click();
   await flyout.getByRole('slider', { name: 'Preset amount' }).fill('150');
   await flyout.getByRole('button', { name: 'Apply Warm to 1' }).click();
 
   await expect.poll(() => jobs.length).toBe(1);
   await expect(menu).toBeHidden();
-  await expect(page.getByRole('complementary', { name: 'Jobs' })).toBeVisible();
+  await expect(page.getByTestId('job-toast-outcome')).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Jobs' })).toHaveCount(0);
   expect(jobs[0]).toMatchObject({
     kind: 'apply_preset',
     asset_ids: [ASSET_SUMMARY.id],

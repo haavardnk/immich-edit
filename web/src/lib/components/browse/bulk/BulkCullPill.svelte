@@ -1,0 +1,45 @@
+<script lang="ts">
+  import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
+  import { PILL, PILL_FOLDED, PILL_INLINE } from '#lib/browse/bulk/bulkBarFit.ts';
+  import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
+  import { shift } from '#lib/motion/shift.ts';
+  import DisabledReason from '#lib/components/DisabledReason.svelte';
+  import BulkDivider from '#lib/components/browse/bulk/BulkDivider.svelte';
+  import BulkCullControls from '#lib/components/browse/bulk/BulkCullControls.svelte';
+  import { Button } from '@immich/ui';
+
+  const scope = bulkScope;
+</script>
+
+{#if scope.selecting}
+  <div
+    class="pointer-events-none absolute inset-x-0 bottom-[calc(1rem+var(--chrome-inset,0px))] z-40 flex justify-center px-4 {PILL}"
+    transition:shift={{ y: 16 }}
+  >
+    <div
+      role="toolbar"
+      aria-label="Culling"
+      class="pointer-events-auto flex max-w-full items-center rounded-2xl bg-light-100 px-2 py-1.5 shadow-2xl ring-1 ring-hairline"
+    >
+      <DisabledReason
+        locked={!scope.allOwned}
+        reason={scope.notOwnedReason}
+        class="flex min-w-0 items-center"
+      >
+        <BulkCullControls inline={PILL_INLINE} folded={PILL_FOLDED} />
+      </DisabledReason>
+      {#if scope.partlyShared}
+        <BulkDivider />
+        <Button
+          size="small"
+          variant="ghost"
+          color="primary"
+          class="shrink-0"
+          onclick={bulkActions.deselectShared}
+        >
+          Deselect shared
+        </Button>
+      {/if}
+    </div>
+  </div>
+{/if}

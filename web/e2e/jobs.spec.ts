@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openBulkEdits, pick } from './browse';
+import { bulkBar, openBulkEdits, pick } from './browse';
 import { installMocks, json, numberedAssets } from './helpers';
 
 const RUNNING_JOB = {
@@ -179,8 +179,9 @@ test('a bulk job reports progress in a toast and leaves the drawer closed', asyn
   delivery.send?.();
   await expect(page.getByTestId('job-toast-outcome')).toHaveText('1 of 2 failed');
   await expect(progress).toBeHidden();
-  await expect(page.getByTestId('jobs-attention')).toBeVisible();
   await expect(page).toHaveTitle('(!) immich-edit');
+  await bulkBar(page).getByRole('button', { name: 'Clear selection' }).click();
+  await expect(page.getByTestId('jobs-attention')).toBeVisible();
 
   await page.getByRole('button', { name: 'Details' }).click();
   const drawer = page.getByRole('complementary', { name: 'Jobs' });
@@ -221,7 +222,8 @@ test('the jobs panel docks beside the grid and leaves it usable', async ({ page 
   await expect(page.getByText('1 selected')).toBeVisible();
   await expect(panel).toBeVisible();
 
-  await trigger.click();
+  await panel.getByRole('button', { name: 'Close jobs' }).click();
   await expect(panel).toBeHidden();
+  await bulkBar(page).getByRole('button', { name: 'Clear selection' }).click();
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 });

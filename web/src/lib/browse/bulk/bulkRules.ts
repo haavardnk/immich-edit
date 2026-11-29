@@ -6,8 +6,8 @@ export function scopeLine(
   total: number | undefined,
   partial: boolean
 ): string | null {
-  if (!partial || total === undefined || loaded >= total) return null;
-  return `${loaded} of ${total} loaded`;
+  const all = total ?? (partial ? undefined : loaded);
+  return all === undefined ? null : `of ${all}`;
 }
 
 function multiCap(mode: MultiMode, panes: number): number {
