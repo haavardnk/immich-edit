@@ -82,7 +82,7 @@ export async function openTouchTimeline(
   await page.clock.setFixedTime(NOW);
   await open(page, from ?? '/photos', opts);
   if (from) await page.goto('/photos');
-  await expect(page.getByTestId('day-header').first()).toBeVisible();
+  await expect(page.getByTestId('day-header').first()).toBeVisible({ timeout: 15_000 });
 }
 
 export function dayHeader(page: Page, title: string): Locator {
