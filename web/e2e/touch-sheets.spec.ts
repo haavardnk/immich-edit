@@ -181,7 +181,7 @@ test.describe('touch sheets', { tag: '@touch' }, () => {
       .toBeCloseTo(start.y, 0);
   });
 
-  test('a searchable select opens a full-height picker with its search field', async ({ page }) => {
+  test('the apply preset sheet opens full height with its search field', async ({ page }) => {
     await installMocks(page, {
       assets: numberedAssets(2),
       presets: [
@@ -197,25 +197,23 @@ test.describe('touch sheets', { tag: '@touch' }, () => {
     await bar.getByRole('button', { name: 'More', exact: true }).tap();
     await page
       .getByRole('dialog', { name: 'More actions' })
-      .getByRole('button', { name: 'Apply preset' })
+      .getByRole('button', { name: 'Apply preset…' })
       .tap();
-    await page.getByRole('button', { name: 'Select a preset…' }).tap();
 
-    const sheet = page.getByRole('dialog', { name: 'Select a preset…' });
+    const sheet = page.getByRole('dialog', { name: 'Apply preset' });
     await expect(sheet).toBeVisible();
     await expectAtBottom(page, sheet);
     const box = await sheet.boundingBox();
     const viewport = page.viewportSize();
     expect((box?.height ?? 0) / (viewport?.height ?? 1)).toBeGreaterThan(0.85);
 
-    const search = sheet.getByRole('combobox', { name: 'Select a preset…' });
+    const search = sheet.getByRole('textbox', { name: 'Search presets' });
     await expect(search).toBeVisible();
     await search.fill('war');
-    await expect(sheet.getByRole('option')).toHaveText(['Warm']);
-    await sheet.getByRole('option', { name: 'Warm' }).tap();
+    await expect(sheet.locator('button[aria-pressed]')).toHaveText(['Warm']);
+    await sheet.getByRole('button', { name: 'Warm', exact: true }).tap();
 
-    await expect(sheet).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Select a preset…' })).toContainText('Warm');
+    await expect(sheet.getByRole('button', { name: 'Apply Warm to 1' })).toBeEnabled();
   });
 });
 

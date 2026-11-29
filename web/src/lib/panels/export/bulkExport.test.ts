@@ -193,6 +193,7 @@ describe('BulkExporter', () => {
     finish(JOB);
     await submitted;
     expect(exporter.busy).toBe(false);
+    expect(mocks.showJob).not.toHaveBeenCalled();
   });
 
   it('uploads a single photo to Immich directly with its stored edits', async () => {

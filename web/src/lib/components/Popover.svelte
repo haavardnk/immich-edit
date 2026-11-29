@@ -2,6 +2,7 @@
   import { Tooltip } from '@immich/ui';
   import { Popover as Bits, mergeProps } from 'bits-ui';
   import type { Snippet } from 'svelte';
+  import { on } from 'svelte/events';
   import ActionSheet from '#lib/components/sheet/ActionSheet.svelte';
   import BottomSheet from '#lib/components/sheet/BottomSheet.svelte';
   import { providePickerHost } from '#lib/components/sheet/pickerHost.ts';
@@ -12,6 +13,19 @@
   type Anchor = 'top' | 'bottom' | 'right';
   type Align = 'start' | 'end' | 'center';
   type Appearance = 'menu' | 'panel' | 'control';
+
+  const HOVER_OPEN_MS = 150;
+  const HOVER_CLOSE_MS = 150;
+  const NAVIGATION_KEYS = new Set([
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'Home',
+    'End',
+    'PageUp',
+    'PageDown'
+  ]);
 
   let {
     open,
@@ -28,7 +42,11 @@
     title,
     subtitle,
     tooltip,
-    customAnchor
+    customAnchor,
+    hover = false,
+    content = $bindable(null),
+    onCloseAutoFocus,
+    onInteractOutside
   }: {
     open: boolean;
     anchor?: Anchor;
@@ -45,6 +63,10 @@
     subtitle?: string;
     tooltip?: string;
     customAnchor?: HTMLElement | null;
+    hover?: boolean;
+    content?: HTMLElement | null;
+    onCloseAutoFocus?: (event: Event) => void;
+    onInteractOutside?: (event: PointerEvent) => void;
   } = $props();
 
   const appearanceClass = $derived(
@@ -74,6 +96,14 @@
 
   $effect(() => {
     if (open && layout.mode !== 'touch') return holdEscape();
+  });
+
+  function keepNavigation(event: KeyboardEvent): void {
+    if (NAVIGATION_KEYS.has(event.key)) event.stopPropagation();
+  }
+
+  $effect(() => {
+    if (content) return on(content, 'keydown', keepNavigation);
   });
 </script>
 
@@ -137,7 +167,7 @@
 {:else}
   <Bits.Root bind:open={() => open, onOpenChange}>
     {#if trigger}
-      <Bits.Trigger>
+      <Bits.Trigger openOnHover={hover} openDelay={HOVER_OPEN_MS} closeDelay={HOVER_CLOSE_MS}>
         {#snippet child({ props })}
           {@render tooltipTrigger(props)}
         {/snippet}
@@ -145,12 +175,15 @@
     {/if}
     <Bits.Portal>
       <Bits.Content
+        bind:ref={content}
         data-popover-content
         side={anchor}
         {customAnchor}
         {align}
         sideOffset={4}
         collisionPadding={8}
+        {onCloseAutoFocus}
+        {onInteractOutside}
         class="z-50 {appearanceClass} {contentClass}"
       >
         {@render children()}

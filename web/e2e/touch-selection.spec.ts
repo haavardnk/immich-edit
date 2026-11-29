@@ -407,7 +407,7 @@ test.describe('touch selection', () => {
     await bulkBar(page).getByRole('button', { name: 'More', exact: true }).tap();
     await page
       .getByRole('dialog', { name: 'More actions' })
-      .getByRole('button', { name: 'Albums', exact: true })
+      .getByRole('button', { name: 'Albums…', exact: true })
       .tap();
     const sheet = page.getByRole('dialog', { name: 'Albums' });
     await expect(sheet).toBeVisible();
@@ -430,10 +430,10 @@ test.describe('touch selection', () => {
     await expect(sheet).toBeVisible();
     await expect(sheet).not.toContainText('2 photos');
     for (const name of [
-      'Apply preset',
+      'Apply preset…',
       'Reset edits',
       'Compare',
-      'Create virtual copy',
+      'Create virtual copies',
       'Move to trash'
     ]) {
       await expect(sheet.getByRole('button', { name, exact: true })).toBeEnabled();
@@ -441,7 +441,7 @@ test.describe('touch selection', () => {
     for (const name of [/^Paste edits/, /^Paste only/, /^Copy edits/]) {
       await expect(sheet.getByRole('button', { name })).toHaveCount(0);
     }
-    for (const name of ['Tags', 'Create virtual copy']) {
+    for (const name of ['Tags…', 'Create virtual copies']) {
       await expect(sheet.getByRole('button', { name, exact: true })).toHaveCSS(
         'border-bottom-width',
         '1px'
@@ -459,7 +459,7 @@ test.describe('touch selection', () => {
     await bulkBar(page).getByRole('button', { name: 'More', exact: true }).tap();
     await page
       .getByRole('dialog', { name: 'More actions' })
-      .getByRole('button', { name: 'Tags', exact: true })
+      .getByRole('button', { name: 'Tags…', exact: true })
       .tap();
 
     const sheet = page.getByRole('dialog', { name: 'Tags' });

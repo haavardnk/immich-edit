@@ -328,13 +328,49 @@
     [data-combobox-content],
     [data-dialog-content]
   ) {
+  transform-origin: var(--bits-floating-transform-origin, center);
   transition:
-    opacity var(--transition-duration-fast) var(--ease-standard),
-    scale var(--transition-duration-fast) var(--ease-standard);
+    opacity var(--transition-duration-base) var(--ease-standard),
+    scale var(--transition-duration-base) var(--ease-standard),
+    translate var(--transition-duration-base) var(--ease-standard);
 
   @starting-style {
     opacity: 0;
-    scale: 0.97;
+    scale: 0.96;
+  }
+
+  &[data-ending-style] {
+    opacity: 0;
+    scale: 0.96;
+    pointer-events: none !important;
+    transition-duration: var(--transition-duration-fast);
+    transition-timing-function: var(--ease-exit);
+  }
+
+  &[data-side]:not([data-context-menu-content]) {
+    @starting-style {
+      translate: var(--overlay-shift);
+    }
+
+    &[data-ending-style] {
+      translate: var(--overlay-shift);
+    }
+  }
+
+  &[data-side='bottom'] {
+    --overlay-shift: 0 -4px;
+  }
+
+  &[data-side='top'] {
+    --overlay-shift: 0 4px;
+  }
+
+  &[data-side='right'] {
+    --overlay-shift: -4px 0;
+  }
+
+  &[data-side='left'] {
+    --overlay-shift: 4px 0;
   }
 }
 

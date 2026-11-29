@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { pick } from './browse';
+import { openBulkPicker, pick } from './browse';
 import { installMocks, json, numberedAssets, type MockAssetSummary } from './helpers';
 
 const LANDSCAPE = { id: 'tag-1', name: 'Landscape', value: 'Landscape' };
@@ -42,7 +42,7 @@ test('the album checklist stages adds and removals and applies them together', a
     return route.fulfill(json(ids.map((id) => ({ id, success: true }))));
   });
   await selectBoth(page);
-  await page.getByRole('button', { name: 'Albums', exact: true }).click();
+  await openBulkPicker(page, 'Albums…');
 
   const review = row(page, 'Review');
   const trips = row(page, 'Trips');
@@ -79,7 +79,7 @@ test('the albums page counts the photos just added to an album', async ({ page }
   await page.getByRole('link', { name: 'Photos', exact: true }).click();
   await pick(page, FIRST.originalFileName);
   await pick(page, SECOND.originalFileName);
-  await page.getByRole('button', { name: 'Albums', exact: true }).click();
+  await openBulkPicker(page, 'Albums…');
   await row(page, 'Test').click();
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await expect(page.getByText('Updated albums for 2 photos')).toBeVisible();
@@ -97,7 +97,7 @@ test('the tag checklist searches, adds one tag and removes another', async ({ pa
     onTagAsset: (change) => changes.push(change)
   });
   await selectBoth(page);
-  await page.getByRole('button', { name: 'Tags', exact: true }).click();
+  await openBulkPicker(page, 'Tags…');
 
   await page.getByRole('textbox', { name: 'Search tags' }).fill('land');
   await expect(row(page, 'Portrait')).toHaveCount(0);
@@ -122,7 +122,7 @@ test('the tag checklist counts tags that only the membership route reports', asy
     route.fulfill(json({ [FIRST.id]: [LANDSCAPE], [SECOND.id]: [LANDSCAPE, PORTRAIT] }))
   );
   await selectBoth(page);
-  await page.getByRole('button', { name: 'Tags', exact: true }).click();
+  await openBulkPicker(page, 'Tags…');
 
   await expect(row(page, 'Landscape')).toHaveAttribute('aria-checked', 'true');
   await expect(note(page, 'Landscape')).toContainText('All 2 photos');
@@ -142,7 +142,7 @@ test('a failed membership load leaves the tag checklist adding only', async ({ p
     return route.fulfill(json({ [FIRST.id]: [LANDSCAPE] }));
   });
   await selectBoth(page);
-  await page.getByRole('button', { name: 'Tags', exact: true }).click();
+  await openBulkPicker(page, 'Tags…');
 
   await expect.poll(() => loads).toEqual([IDS]);
   await expect(row(page, 'Landscape')).toHaveAttribute('aria-checked', 'false');
@@ -164,7 +164,7 @@ test('a recent tag chip only stages an add, even for a tag every photo holds', a
     route.fulfill(json({ [FIRST.id]: [LANDSCAPE], [SECOND.id]: [LANDSCAPE] }))
   );
   await selectBoth(page);
-  await page.getByRole('button', { name: 'Tags', exact: true }).click();
+  await openBulkPicker(page, 'Tags…');
   await expect(row(page, 'Landscape')).toHaveAttribute('aria-checked', 'true');
 
   const chip = page.locator('[data-bulk-pick]').getByRole('button', { name: 'Landscape' });
@@ -177,7 +177,7 @@ test('a recent tag chip only stages an add, even for a tag every photo holds', a
   await expect(page.locator('[data-bulk-pick]')).not.toContainText('Remove');
 });
 
-test('the tag checklist counts a photo selected while it is open', async ({ page }) => {
+test('the tag checklist counts a photo selected since it last opened', async ({ page }) => {
   await installMocks(page, {
     assets: [FIRST, SECOND],
     metadataPushConsented: true,
@@ -189,9 +189,13 @@ test('the tag checklist counts a photo selected while it is open', async ({ page
   });
   await page.goto('/photos');
   await pick(page, FIRST.originalFileName);
-  await page.getByRole('button', { name: 'Tags', exact: true }).click();
+  await openBulkPicker(page, 'Tags…');
   await expect(note(page, 'Landscape')).toContainText('All 1 photo');
 
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-bulk-pick]')).toHaveCount(0);
   await pick(page, SECOND.originalFileName);
+  await openBulkPicker(page, 'Tags…');
   await expect(note(page, 'Landscape')).toContainText('All 2 photos');
 });

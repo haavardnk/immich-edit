@@ -19,6 +19,13 @@
 
   const clipboard = metadataClipboard;
 
+  const values = $derived(
+    METADATA_FIELDS.flatMap((field) => {
+      const value = valueOf(field);
+      return value === null ? [] : [{ field, value }];
+    })
+  );
+
   function valueOf(field: MetadataField): string | null {
     const copied = clipboard.copied;
     if (!copied) return null;
@@ -36,21 +43,22 @@
     onClose={clipboard.close}
     bodyClass="flex flex-col gap-3"
   >
-    <p class="text-sm text-light-950">From {clipboard.copied.name}</p>
+    <p class="truncate text-caption text-dark/65 touch:text-sm">From {clipboard.copied.name}</p>
+    {#if values.length === 0}
+      <p class="text-caption text-dark/80 touch:text-sm">It has no metadata to paste.</p>
+    {/if}
     <div class="flex flex-col" role="group" aria-label="Fields to paste">
-      {#each METADATA_FIELDS as field (field)}
-        {@const value = valueOf(field)}
+      {#each values as { field, value } (field)}
         <CheckboxRow
           checked={clipboard.fields.includes(field)}
           label={LABELS[field]}
-          disabled={value === null}
           onChange={(on) => clipboard.toggle(field, on)}
         >
-          {#if value}
-            <span class="ms-auto max-w-56 truncate text-xs text-dark/65 touch:text-sm">
+          {#snippet trailing()}
+            <span class="ms-auto min-w-0 truncate ps-4 text-xs text-dark/65 touch:text-sm">
               {value}
             </span>
-          {/if}
+          {/snippet}
         </CheckboxRow>
       {/each}
     </div>
@@ -68,7 +76,7 @@
         <Button
           class="touch:h-12 touch:flex-1 touch:rounded-full"
           loading={clipboard.busy}
-          disabled={!clipboard.fields.some((field) => valueOf(field) !== null)}
+          disabled={!values.some(({ field }) => clipboard.fields.includes(field))}
           onclick={clipboard.paste}
         >
           Paste

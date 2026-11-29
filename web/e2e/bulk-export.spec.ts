@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { installMocks, jobsPanel, json, numberedAssets, type InstallOpts } from './helpers';
+import {
+  installMocks,
+  jobsPanel,
+  json,
+  numberedAssets,
+  openToastedJob,
+  type InstallOpts
+} from './helpers';
 import { unfoldExport } from './exportSections';
 import { openBulkExport } from './browse';
 import { tapCentre } from './touch';
@@ -63,6 +70,11 @@ async function expectJobsOn(page: Page, label: string): Promise<void> {
   await expect(drawer.getByRole('progressbar', { name: `${label} progress` })).toBeVisible();
 }
 
+async function expectToastOn(page: Page, label: string): Promise<void> {
+  await expect(page.getByRole('progressbar', { name: `${label} progress` })).toBeVisible();
+  await expect(jobsPanel(page)).toHaveCount(0);
+}
+
 async function openDesktopExport(page: Page, count = 2, opts: InstallOpts = {}) {
   await installMocks(page, { assets: ASSETS, ...opts });
   const queue = await mockJobQueue(page);
@@ -91,13 +103,15 @@ async function openTouchExport(page: Page, count = 2, opts: InstallOpts = {}) {
   return { dialog: sheet, queue };
 }
 
-test('a ZIP export opens Jobs on the job and downloads the ZIP when it finishes', async ({
+test('a ZIP export toasts a job that links to Jobs and downloads the ZIP when it finishes', async ({
   page
 }) => {
   const { dialog, queue } = await openDesktopExport(page);
   await dialog.getByRole('button', { name: 'Download 2 as JPEG ZIP' }).click();
 
   await expect(dialog).toBeHidden();
+  await expectToastOn(page, 'Download ZIP');
+  await openToastedJob(page);
   await expectJobsOn(page, 'Download ZIP');
   const download = page.waitForEvent('download');
   queue.finish();
@@ -105,33 +119,35 @@ test('a ZIP export opens Jobs on the job and downloads the ZIP when it finishes'
   await expect(jobsPanel(page).getByRole('link', { name: 'Download ZIP' })).toBeVisible();
 });
 
-test('an export to Immich opens Jobs on the job', async ({ page }) => {
+test('an export to Immich toasts the job without opening Jobs', async ({ page }) => {
   const { dialog } = await openDesktopExport(page);
   await dialog.getByRole('radio', { name: 'To Immich' }).click();
   await dialog.getByRole('button', { name: 'Export 2 to Immich' }).click();
 
   await expect(dialog).toBeHidden();
-  await expectJobsOn(page, 'Export to Immich');
+  await expectToastOn(page, 'Export to Immich');
 });
 
-test('@touch a ZIP export closes the sheet, opens Jobs and downloads the ZIP', async ({ page }) => {
+test('@touch a ZIP export closes the sheet, toasts the job and downloads the ZIP', async ({
+  page
+}) => {
   const { dialog, queue } = await openTouchExport(page);
   await dialog.getByRole('button', { name: 'Download 2 as JPEG ZIP' }).tap();
 
   await expect(dialog).toBeHidden();
-  await expectJobsOn(page, 'Download ZIP');
+  await expectToastOn(page, 'Download ZIP');
   const download = page.waitForEvent('download');
   queue.finish();
   expect((await download).url()).toMatch(/\/api\/jobs\/job-queued\/download$/);
 });
 
-test('@touch an export to Immich closes the sheet and opens Jobs', async ({ page }) => {
+test('@touch an export to Immich closes the sheet and toasts the job', async ({ page }) => {
   const { dialog } = await openTouchExport(page);
   await dialog.getByRole('radio', { name: 'Immich', exact: true }).tap();
   await dialog.getByRole('button', { name: 'Export 2 to Immich' }).tap();
 
   await expect(dialog).toBeHidden();
-  await expectJobsOn(page, 'Export to Immich');
+  await expectToastOn(page, 'Export to Immich');
 });
 
 test('@touch the sheet opens at full height with presets beside the close button', async ({

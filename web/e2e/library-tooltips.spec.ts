@@ -8,6 +8,7 @@ const LONG_FOLDERS = [`/photos/${LONG}/${LONG}`, '/photos/2026/Bergen'];
 
 async function expectTooltipTwice(page: Page, target: Locator, text: string | RegExp) {
   const tooltip = page.locator('[data-tooltip-content]', { hasText: text });
+  await target.scrollIntoViewIfNeeded();
   for (let pass = 0; pass < 2; pass++) {
     await target.hover();
     await expect(tooltip).toBeVisible();
@@ -36,65 +37,75 @@ async function mockLongNames(page: Page): Promise<void> {
   await page.route('**/api/folders/paths', (route) => route.fulfill({ json: LONG_FOLDERS }));
 }
 
-test('library, album, folder, tag and search triggers show styled tooltips', async ({ page }) => {
-  await mockLongNames(page);
-  const main = page.locator('main');
+test.describe('styled tooltips', () => {
+  test.beforeEach(async ({ page }) => mockLongNames(page));
 
-  await page.goto('/library');
-  await expectTooltipTwice(
-    page,
-    main.getByRole('link', { name: 'See all people' }),
-    'See all people'
-  );
-  await expectTooltipTwice(
-    page,
-    main.getByRole('list', { name: 'People' }).getByRole('link', { name: LONG_PERSON }),
-    LONG_PERSON
-  );
-  await expectTooltipTwice(
-    page,
-    main.getByRole('list', { name: 'Recently edited' }).getByRole('link').first(),
-    /^(IMG_\d{4}\.ARW|Open recent edit)$/
-  );
+  test('library triggers show styled tooltips', async ({ page }) => {
+    const main = page.locator('main');
+    await page.goto('/library');
+    await expectTooltipTwice(
+      page,
+      main.getByRole('link', { name: 'See all people' }),
+      'See all people'
+    );
+    await expectTooltipTwice(
+      page,
+      main.getByRole('list', { name: 'People' }).getByRole('link', { name: LONG_PERSON }),
+      LONG_PERSON
+    );
+    await expectTooltipTwice(
+      page,
+      main.getByRole('list', { name: 'Recently edited' }).getByRole('link').first(),
+      /^(IMG_\d{4}\.ARW|Open recent edit)$/
+    );
+  });
 
-  await page.goto('/albums');
-  await expectTooltipTwice(
-    page,
-    main.getByRole('list', { name: 'Albums' }).getByRole('link', { name: /^Lofoten winter/ }),
-    LONG
-  );
-  await expectTooltipTwice(
-    page,
-    main.getByRole('button', { name: /^Sort albums/ }),
-    /^Sort albums:/
-  );
+  test('album triggers show styled tooltips', async ({ page }) => {
+    const main = page.locator('main');
+    await page.goto('/albums');
+    await expectTooltipTwice(
+      page,
+      main.getByRole('list', { name: 'Albums' }).getByRole('link', { name: /^Lofoten winter/ }),
+      LONG
+    );
+    await expectTooltipTwice(
+      page,
+      main.getByRole('button', { name: /^Sort albums/ }),
+      /^Sort albums:/
+    );
+  });
 
-  const deep = `/folders?path=${encodeURIComponent(`/photos/${LONG}/${LONG}`)}`;
-  await page.goto(deep);
-  await expectTooltipTwice(
-    page,
-    main.getByRole('navigation', { name: 'Folder path' }).getByRole('link').nth(2),
-    LONG
-  );
+  test('folder triggers show styled tooltips', async ({ page }) => {
+    const main = page.locator('main');
+    await page.goto(`/folders?path=${encodeURIComponent(`/photos/${LONG}/${LONG}`)}`);
+    await expectTooltipTwice(
+      page,
+      main.getByRole('navigation', { name: 'Folder path' }).getByRole('link').nth(2),
+      LONG
+    );
 
-  await page.goto(`/folders?path=${encodeURIComponent('/photos')}`);
-  await expectTooltipTwice(
-    page,
-    main.getByRole('list', { name: 'Subfolders' }).getByRole('link', { name: /^Lofoten/ }),
-    LONG
-  );
+    await page.goto(`/folders?path=${encodeURIComponent('/photos')}`);
+    await expectTooltipTwice(
+      page,
+      main.getByRole('list', { name: 'Subfolders' }).getByRole('link', { name: /^Lofoten/ }),
+      LONG
+    );
+  });
 
-  await page.goto('/tags');
-  await expectTooltipTwice(page, main.getByRole('link', { name: /^Lofoten/ }), LONG);
+  test('tag and search triggers show styled tooltips', async ({ page }) => {
+    const main = page.locator('main');
+    await page.goto('/tags');
+    await expectTooltipTwice(page, main.getByRole('link', { name: /^Lofoten/ }), LONG);
 
-  await page.goto('/search');
-  const recent = main.getByRole('region', { name: 'Recent' });
-  await expectTooltipTwice(page, recent.getByRole('button', { name: LONG, exact: true }), LONG);
-  await expectTooltipTwice(
-    page,
-    recent.getByRole('button', { name: 'Remove fjord from recent searches' }),
-    'Remove fjord from recent searches'
-  );
+    await page.goto('/search');
+    const recent = main.getByRole('region', { name: 'Recent' });
+    await expectTooltipTwice(page, recent.getByRole('button', { name: LONG, exact: true }), LONG);
+    await expectTooltipTwice(
+      page,
+      recent.getByRole('button', { name: 'Remove fjord from recent searches' }),
+      'Remove fjord from recent searches'
+    );
+  });
 });
 
 test('names that fit show no tooltip', async ({ page }) => {

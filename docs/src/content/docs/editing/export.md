@@ -55,4 +55,4 @@ description, and rating:
 Save named **Export presets** from the export panel (manage them under **Settings** > **Account** >
 **Export presets**). You can run multiple export presets at once — each destination runs as a
 persistent background job with progress, retry for failed photos, and optional browser completion
-notifications.
+notifications. A toast follows each job started from a selection; **Details** opens it in **Jobs**.

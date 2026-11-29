@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { bulkBar, pick, selectedNames, tile } from './browse';
+import { bulkBar, bulkCullBar, pick, selectedNames, tile } from './browse';
 import { installMocks, json, numberedAssets, type MockAssetSummary } from './helpers';
 import { appBar, mockLibrary, selectTwo } from './touchShell';
 
@@ -80,4 +80,24 @@ test('@touch the owner toast deselects the shared photos', async ({ page }) => {
 
   await expect(appBar(page)).toContainText('1 selected');
   expect(await selectedNames(page)).toEqual([OWN.originalFileName]);
+});
+
+test('the culling pill explains a shared selection and deselects it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await installMocks(page, { assets: ASSETS, metadataPushConsented: true });
+  await mockOla(page);
+  await page.goto('/photos');
+  for (const asset of ASSETS) await pick(page, asset.originalFileName);
+
+  const pill = bulkCullBar(page);
+  const favorite = pill.getByRole('button', { name: /^Favorite/ });
+  await expect(favorite).toBeDisabled();
+  await favorite.hover({ force: true });
+  await expect(page.getByText(/^Some selected photos are shared/)).toBeVisible();
+
+  await pill.getByRole('button', { name: 'Deselect shared' }).click();
+  await expect(bulkBar(page)).toContainText('2 selected');
+  expect(await selectedNames(page)).toEqual([OWN.originalFileName, THIRD.originalFileName]);
+  await expect(favorite).toBeEnabled();
+  await expect(pill.getByRole('button', { name: 'Deselect shared' })).toHaveCount(0);
 });

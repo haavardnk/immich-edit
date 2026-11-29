@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { bulkBar, openBulkEdits, pick } from './browse';
+import { bulkBar, glideTo, openBulkEdits, pick } from './browse';
 import {
   installMocks,
   jobsPanel,
@@ -27,7 +27,7 @@ async function openPhotos(page: Page): Promise<void> {
 function presetFlyout(page: Page): Locator {
   return page
     .locator('[data-popover-content]')
-    .filter({ has: page.getByRole('combobox', { name: 'Select a preset…' }) });
+    .filter({ has: page.getByRole('textbox', { name: 'Search presets' }) });
 }
 
 function rows(menu: Locator): Locator {
@@ -44,7 +44,7 @@ test('the edits menu shows only the rows that apply to the selection', async ({ 
     'true'
   );
 
-  await expect(rows(menu)).toHaveText(['Apply preset', "Create virtual copy Ctrl+'"]);
+  await expect(rows(menu)).toHaveText(['Apply preset…', "Create virtual copies Ctrl+'"]);
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
 
@@ -52,7 +52,7 @@ test('the edits menu shows only the rows that apply to the selection', async ({ 
   await pick(page, SOURCE.originalFileName);
   const single = await openBulkEdits(page);
   await expect(rows(single)).toHaveText([
-    'Apply preset',
+    'Apply preset…',
     'Copy edits Ctrl+C',
     'Reset edits',
     "Create virtual copy Ctrl+'"
@@ -76,7 +76,7 @@ test('copy from one edited photo, then paste from the menu onto a selection', as
   await pick(page, THIRD.originalFileName);
   menu = await openBulkEdits(page);
   const paste = menu.getByRole('button', { name: 'Paste edits', exact: true });
-  await expect(paste).toContainText('from IMG_0001');
+  await expect(paste).toContainText('IMG_0001.ARW');
   await expect(paste).toContainText(/(Ctrl\+|⌘)V/);
   await expect(menu.getByRole('button', { name: 'Copy edits', exact: true })).toHaveCount(0);
   const job = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/jobs'));
@@ -87,46 +87,96 @@ test('copy from one edited photo, then paste from the menu onto a selection', as
   await expect(menu).toBeHidden();
 });
 
-test('apply preset opens beside the menu and starting it opens Jobs', async ({ page }) => {
+test('apply preset opens beside the menu and starting it shows a job toast', async ({ page }) => {
   await openPhotos(page);
   await pick(page, SECOND.originalFileName);
   await pick(page, THIRD.originalFileName);
   const menu = await openBulkEdits(page);
-  const apply = menu.getByRole('button', { name: 'Apply preset', exact: true });
+  const apply = menu.getByRole('button', { name: 'Apply preset…', exact: true });
   await apply.click();
   const flyout = presetFlyout(page);
   await expect(flyout).toContainText('2 photos');
   await expect(apply).toHaveAttribute('aria-expanded', 'true');
-  const side = await flyout.boundingBox();
-  const list = await menu.boundingBox();
-  expect(side?.x ?? 0).toBeGreaterThanOrEqual((list?.x ?? 0) + (list?.width ?? 0) - 1);
+  await expect
+    .poll(async () => {
+      const side = (await flyout.boundingBox())!;
+      const list = (await menu.boundingBox())!;
+      return side.x >= list.x + list.width - 1 || side.x + side.width <= list.x + 1;
+    })
+    .toBe(true);
 
   await page.keyboard.press('Escape');
   await expect(flyout).toBeHidden();
   await expect(menu).toBeVisible();
 
   await apply.click();
-  await flyout.getByRole('combobox', { name: 'Select a preset…' }).click();
-  await page.getByRole('option', { name: 'Warm', exact: true }).click();
+  await expect(flyout.getByRole('textbox', { name: 'Search presets' })).toBeFocused();
+  await flyout.getByRole('button', { name: 'Warm', exact: true }).click();
   await expect(menu).toBeVisible();
   await flyout.getByRole('button', { name: 'Apply Warm to 2' }).click();
   await expect(menu).toBeHidden();
   await expect(flyout).toBeHidden();
+  await expect(page.getByTestId('job-toast-outcome')).toBeVisible();
+  await expect(jobsPanel(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
   await expect(jobsPanel(page)).toBeVisible();
+  await expect(page.getByTestId('job-toast-outcome')).toHaveCount(0);
 });
 
-test('a tight bar opens the same edits menu from More actions', async ({ page }) => {
+test('choosing a preset slides its options in above a single footer border', async ({ page }) => {
+  await openPhotos(page);
+  await pick(page, SECOND.originalFileName);
+  const menu = await openBulkEdits(page);
+  await menu.getByRole('button', { name: 'Apply preset…', exact: true }).click();
+  const flyout = presetFlyout(page);
+  const warm = flyout.getByRole('button', { name: 'Warm', exact: true });
+  await expect(warm).toHaveCSS('border-bottom-width', '0px');
+  await page.evaluate(() => {
+    const slides: number[] = [];
+    Reflect.set(window, '__presetSlides', slides);
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args: Parameters<Element['animate']>) {
+      if (this.querySelector('[aria-label="Preset amount"]')) slides.push(1);
+      return animate.apply(this, args);
+    };
+  });
+  const slides = () =>
+    page.evaluate(() => (Reflect.get(window, '__presetSlides') as number[]).length);
+  const amount = flyout.getByRole('slider', { name: 'Preset amount' });
+
+  await warm.click();
+  await expect(amount).toBeVisible();
+  await expect.poll(slides).toBeGreaterThan(0);
+  const opened = await slides();
+
+  await warm.click();
+  await expect(amount).toHaveCount(0);
+  expect(await slides()).toBeGreaterThan(opened);
+});
+
+test('hovering Apply preset opens it and the next row closes it', async ({ page }) => {
+  await openPhotos(page);
+  await pick(page, SECOND.originalFileName);
+  await pick(page, THIRD.originalFileName);
+  const menu = await openBulkEdits(page);
+  const flyout = presetFlyout(page);
+
+  await glideTo(page, menu.getByRole('button', { name: 'Apply preset…', exact: true }), 0.3);
+  await expect(flyout).toBeVisible();
+  await expect(flyout.getByRole('textbox', { name: 'Search presets' })).not.toBeFocused();
+
+  await glideTo(page, menu.getByRole('button', { name: /^Create virtual copies/ }), 0.3);
+  await expect(flyout).toHaveCount(0);
+  await expect(menu).toBeVisible();
+});
+
+test('a narrow window opens the same edits menu from the selection bar', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 900 });
   await openPhotos(page);
   await openFilters(page);
   await pick(page, SOURCE.originalFileName);
   await pick(page, THIRD.originalFileName);
-  const bar = bulkBar(page);
-  await expect(bar.getByRole('button', { name: 'Edits', exact: true })).toBeHidden();
-  await bar.getByRole('button', { name: 'More actions' }).click();
-  const more = page.locator('[data-popover-content]').first();
-  await more.getByRole('button', { name: 'Edits', exact: true }).click();
-  const menu = page.getByRole('group', { name: 'Edits', exact: true });
+  const menu = await openBulkEdits(page);
   await expect(rows(menu)).toHaveCount(3);
 
   const job = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/jobs'));
@@ -147,8 +197,8 @@ test('create virtual copy in the edits menu copies every selected photo', async 
   });
 
   const menu = await openBulkEdits(page);
-  await menu.getByRole('button', { name: 'Create virtual copy', exact: true }).click();
+  await menu.getByRole('button', { name: 'Create virtual copies', exact: true }).click();
   await expect(menu).toBeHidden();
   await expect.poll(() => [...posted].sort()).toEqual([SECOND.id, THIRD.id].sort());
-  await expect(bulkBar(page).getByRole('button', { name: 'Create virtual copy' })).toHaveCount(0);
+  await expect(bulkBar(page).getByRole('button', { name: /^Create virtual cop/ })).toHaveCount(0);
 });

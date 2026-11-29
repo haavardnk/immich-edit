@@ -172,7 +172,7 @@ test('holding the box at the bottom edge scrolls the grid and keeps selecting', 
   await expect(bulkBar(page).getByText(/^\d+ selected$/)).toBeVisible();
 });
 
-test('the bar says how much of the view is loaded until everything is', async ({ page }) => {
+test('the bar counts the whole view beside the selection', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.clock.setFixedTime(new Date('2026-11-05T12:00:00Z'));
   await installMocks(page, { assets: ASSETS });
@@ -180,10 +180,12 @@ test('the bar says how much of the view is loaded until everything is', async ({
   await page.goto('/photos');
   await expect(page.getByTestId('day-header').first()).toBeVisible();
   await pick(page, 'IMG_0001.ARW');
+  await pick(page, 'IMG_0002.ARW');
 
   const bar = bulkBar(page);
-  await expect(bar).toContainText(/\d+ of 38 loaded/);
+  await expect(bar.getByText('of 38', { exact: true })).toBeVisible();
   await bar.getByRole('button', { name: 'Select all' }).click();
   await expect(bar.getByText('38 selected')).toBeVisible();
-  await expect(bar).not.toContainText('loaded');
+  await expect(bar.getByText('of 38', { exact: true })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Select all' })).toHaveCount(0);
 });

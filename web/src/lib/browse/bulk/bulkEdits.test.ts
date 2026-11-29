@@ -58,7 +58,7 @@ describe('bulkEdits', () => {
     expect(bulkEdits.pasteOnly).toBeNull();
 
     clipboard.copy(neutralEdits(), DEFAULT_COPY_SELECTION, 'DSCF4120.RAF');
-    expect(bulkEdits.paste).toMatchObject({ disabled: false, detail: 'from DSCF4120' });
+    expect(bulkEdits.paste).toMatchObject({ disabled: false, detail: 'DSCF4120.RAF' });
     expect(bulkEdits.pasteOnly).toMatchObject({ disabled: false, detail: null });
   });
 
@@ -87,6 +87,8 @@ describe('bulkEdits', () => {
   it('always offers virtual copies of the selection', () => {
     selection.replace(['a']);
     expect(bulkEdits.copies).toMatchObject({ disabled: false, label: 'Create virtual copy' });
+    selection.replace(['a', 'b']);
+    expect(bulkEdits.copies).toMatchObject({ label: 'Create virtual copies' });
   });
 
   it('pastes onto the whole selection', async () => {

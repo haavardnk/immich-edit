@@ -54,6 +54,28 @@ test('a description replaces mixed ones and Undo puts them back', async ({ page 
   expect(writes[1]).toEqual({ path: `/api/assets/${PHOTOS[2]!.id}`, body: { description: '' } });
 });
 
+test('a long copied file name truncates before the paste label', async ({ page }) => {
+  const long = 'DSCF_2026_11_29_evening_walk_0001.RAF';
+  const assets = PHOTOS.map((asset, index) =>
+    index === 0 ? { ...asset, originalFileName: long } : asset
+  );
+  await installMocks(page, { assets, metadataPushConsented: true });
+  await page.goto('/photos');
+  await pick(page, long);
+  let menu = await openBulkMetadata(page);
+  await menu.getByRole('button', { name: 'Copy metadata' }).click();
+  await bulkBar(page).getByRole('button', { name: 'Clear selection' }).click();
+
+  await pick(page, 'IMG_0002.ARW');
+  menu = await openBulkMetadata(page);
+  const paste = menu.getByRole('button', { name: 'Paste metadata…' });
+  const clipped = (text: string) =>
+    paste.getByText(text, { exact: true }).evaluate((node) => node.scrollWidth > node.clientWidth);
+  await expect(paste).toContainText(long);
+  expect(await clipped('Paste metadata…')).toBe(false);
+  expect(await clipped(long)).toBe(true);
+});
+
 test('metadata copied from one photo pastes the chosen fields onto others', async ({ page }) => {
   const writes = await open(page);
   await pick(page, 'IMG_0001.ARW');
@@ -71,7 +93,11 @@ test('metadata copied from one photo pastes the chosen fields onto others', asyn
   await expect(paste).toContainText('IMG_0001.ARW');
   await paste.click();
   const dialog = page.getByRole('dialog', { name: 'Paste metadata' });
-  await expect(dialog.getByRole('checkbox', { name: 'Tags' })).toBeDisabled();
+  const fields = dialog.getByRole('group', { name: 'Fields to paste' });
+  await expect(fields.getByRole('checkbox')).toHaveCount(3);
+  await expect(fields.getByRole('checkbox', { name: 'Tags' })).toHaveCount(0);
+  await expect(fields.locator('label')).toHaveText(['Description', 'Location', 'Rating']);
+  await expect(fields).toContainText('Bergen');
   await dialog.getByRole('checkbox', { name: 'Rating' }).check();
   await dialog.getByRole('button', { name: 'Paste', exact: true }).click();
 

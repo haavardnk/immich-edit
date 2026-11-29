@@ -50,10 +50,24 @@ Click or tap a photo to open the loupe, then cull with keyboard or touch control
 <!-- SCREENSHOT: capture.cjs browse-phone + loupe-phone + compose.cjs browse-touch -->
 ![Phone grid and loupe views for touch browsing, rating, and culling](../../../assets/shots/browse-touch.png)
 
-## Compare, survey, and virtual copies
+## Act on a selection
 
-Select multiple photos (box-drag between tiles on desktop, or press-and-hold on touch) to act in
-bulk:
+Select photos (box-drag between tiles on desktop, or press and hold on touch) to act in bulk. On
+desktop, selecting photos replaces the top bar with the **selection bar** and floats a **culling
+bar** over the grid:
+
+- **Selection bar**: **Organise** (**Albums…**, **Tags…**, **Remove from** the open album),
+  **Edits** (**Apply preset…**, copy/paste edits, **Create virtual copies**), **Metadata**,
+  **Compare** / **Survey**, **Export**, and **Trash** (**Open** replaces compare for one photo).
+- **Culling bar**: favorite, stars, reject, and color labels for every selected photo using the
+  same keys as the loupe.
+- **Shared photos**: a photo owned by another Immich user shows their avatar on its tile and cannot
+  be rated, labelled, or tagged. Select **Deselect shared** to keep only your own photos.
+
+<!-- SCREENSHOT: capture.cjs selection-desktop + compose.cjs selection-desktop -->
+![Desktop grid selection showing the top selection bar and floating culling bar](../../../assets/shots/selection-desktop.png)
+
+## Compare, survey, and virtual copies
 
 - **Compare**: inspect two photos side by side with synchronized or independent zoom and pan.
 - **Survey**: view up to 9 photos together (4 on portrait tablets) to pick the strongest frame.
@@ -63,8 +77,6 @@ bulk:
 - **Trash**: move owned photos to the Immich trash (with **Undo**). Permanent deletion stays in
   Immich. For a photo from an external library, Immich needs write access to the library folder
   to delete the file; without it, the next library scan imports the photo again.
-- **Shared photos**: a photo owned by another Immich user shows their avatar on its tile and cannot
-  be rated, labelled, or tagged. Select **Deselect shared** to keep only your own photos.
 
 <!-- SCREENSHOT: capture.cjs cull-desktop + compose.cjs cull-desktop -->
 ![Loupe Compare mode showing Select and Candidate panes, rating controls, linked zoom, and filmstrip](../../../assets/shots/cull-desktop.png)

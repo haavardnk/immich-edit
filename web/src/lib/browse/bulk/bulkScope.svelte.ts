@@ -1,4 +1,4 @@
-import { isCopy } from '#lib/browse/assetKey.ts';
+import { isCopy, sourceId } from '#lib/browse/assetKey.ts';
 import { trashReason } from '#lib/browse/bulk/bulkMarks.ts';
 import { scopeLine } from '#lib/browse/bulk/bulkRules.ts';
 import { NOT_OWNER, SOME_NOT_OWNER, ownsAsset } from '#lib/browse/ownership.ts';
@@ -38,6 +38,8 @@ class BulkScope {
   );
   readonly allOwned = $derived(this.picked.every(ownsAsset));
   readonly shared = $derived(this.picked.filter((asset) => !ownsAsset(asset)));
+  readonly partlyShared = $derived(this.shared.length > 0 && this.shared.length < this.count);
+  readonly sources = $derived([...new Set([...selection.selected].map(sourceId))]);
   readonly trashable = $derived(this.picked.some((a) => isCopy(a.id) || ownsAsset(a)));
   readonly trashReason = $derived(trashReason(this.trashable));
   readonly notOwnedReason = $derived(this.count === 1 ? NOT_OWNER : SOME_NOT_OWNER);

@@ -193,3 +193,36 @@ test('the filmstrip menu removes a photo from the survey', async ({ page }) => {
   await thumb.click({ button: 'right' });
   await expect(page.getByRole('menuitem', { name: 'Add to survey' })).toBeVisible();
 });
+
+test('the filmstrip menu never opens under the pointer', async ({ page }) => {
+  await openSurvey(page);
+  const box = await page
+    .getByTestId('filmstrip-scroll')
+    .getByRole('button', { name: 'IMG_0002.ARW', exact: true })
+    .boundingBox();
+  if (!box) throw new Error('filmstrip thumb has no box');
+  const pointer = box.x + box.width / 2;
+
+  await page.mouse.move(pointer, box.y + box.height / 2);
+  const lefts = page.evaluate(
+    () =>
+      new Promise<number[]>((resolve) => {
+        const lefts: number[] = [];
+        let seen = 0;
+        const sample = (now: number): void => {
+          const menu = document.querySelector('[data-context-menu-content]');
+          if (menu) {
+            seen ||= now;
+            lefts.push(menu.getBoundingClientRect().left);
+          }
+          if (seen && now - seen > 300) resolve(lefts);
+          else requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      })
+  );
+  await page.mouse.down({ button: 'right' });
+
+  expect(Math.min(...(await lefts))).toBeGreaterThan(pointer);
+  await expect(page.getByRole('menuitem', { name: 'Remove from survey' })).toBeVisible();
+});

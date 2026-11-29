@@ -49,6 +49,19 @@ describe('JobToast', () => {
   it('offers no retry after a cancel or a clean finish', () => {
     expect(render({ ...failed, status: 'cancelled' })).not.toContain('Retry 3 failed');
     void unmount(toast!);
-    expect(render({ ...failed, failed: 0, completed: 48 })).toEqual(['Dismiss Export to Immich']);
+    expect(render({ ...failed, failed: 0, completed: 48 })).toEqual([
+      'Dismiss Export to Immich',
+      'Details'
+    ]);
+  });
+
+  it('links a running job to its details in Jobs', () => {
+    const show = vi.spyOn(jobs, 'showJob').mockImplementation(() => {});
+    expect(render({ ...failed, status: 'running', failed: 0, completed: 10 })).toEqual([
+      'Dismiss Export to Immich',
+      'Details'
+    ]);
+    target.querySelector<HTMLButtonElement>('button:not([aria-label])')?.click();
+    expect(show).toHaveBeenCalledWith('job-1');
   });
 });

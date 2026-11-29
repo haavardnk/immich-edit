@@ -26,7 +26,7 @@ async function openDesktop(page: Page, opts: InstallOpts = {}): Promise<void> {
 
 async function rowMenu(page: Page, row: Locator): Promise<Locator> {
   await row.locator('button').first().click({ button: 'right' });
-  const menu = page.getByRole('menu');
+  const menu = page.locator('[role="menu"][data-state="open"]');
   await expect(menu).toBeVisible();
   return menu;
 }

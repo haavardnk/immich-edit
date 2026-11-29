@@ -152,9 +152,7 @@ export class BulkExporter implements PresetExporter {
     this.busy = true;
     const started = await this.submitCurrent();
     this.busy = false;
-    if (started === null) return;
-    this.onStarted();
-    if (started) jobs.showJob(started.id);
+    if (started !== null) this.onStarted();
   };
 
   exportPresets = async (): Promise<boolean> => {
@@ -168,10 +166,8 @@ export class BulkExporter implements PresetExporter {
     );
     this.exportingPresets = false;
     for (const { destination } of started) this.presets.drop(destination);
-    const [first] = started;
-    if (!first) return false;
+    if (started.length === 0) return false;
     this.onStarted();
-    jobs.showJob(first.job.id);
     return this.presets.picked.length === 0;
   };
 

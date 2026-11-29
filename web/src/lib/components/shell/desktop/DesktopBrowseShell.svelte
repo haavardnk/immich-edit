@@ -1,5 +1,6 @@
 <script lang="ts">
   import { reveal } from '#lib/motion/reveal.ts';
+  import { shift } from '#lib/motion/shift.ts';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
   import TopBar from '#lib/components/shell/desktop/TopBar.svelte';
@@ -8,6 +9,8 @@
   import { navSidebar } from '#lib/components/shell/desktop/navSidebar.svelte.ts';
   import JobsDock from '#lib/components/jobs/JobsDock.svelte';
   import BulkExportDock from '#lib/components/browse/bulk/BulkExportDock.svelte';
+  import BulkSelectionBar from '#lib/components/browse/bulk/BulkSelectionBar.svelte';
+  import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
   import { AppShell, AppShellBar, AppShellSidebar } from '@immich/ui';
 
   let { children }: { children: Snippet } = $props();
@@ -20,8 +23,20 @@
 </script>
 
 <AppShell class="app-frame h-(--app-height)">
-  <AppShellBar class="min-h-18 border-b border-hairline bg-light-50 py-1">
-    <TopBar onToggleSidebar={navSidebar.toggle} />
+  <AppShellBar
+    class="relative isolate grid min-h-18 border-b bg-light-50 py-1 before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-primary/8 motion-safe:transition-colors motion-safe:duration-base motion-safe:ease-standard motion-safe:before:transition-opacity motion-safe:before:duration-base motion-safe:before:ease-standard {bulkScope.selecting
+      ? 'border-primary/20 before:opacity-100'
+      : 'border-hairline before:opacity-0'}"
+  >
+    {#if bulkScope.selecting}
+      <div class="col-start-1 row-start-1 flex min-w-0 items-center" transition:shift={{ y: -6 }}>
+        <BulkSelectionBar />
+      </div>
+    {:else}
+      <div class="col-start-1 row-start-1 min-w-0" transition:shift>
+        <TopBar onToggleSidebar={navSidebar.toggle} />
+      </div>
+    {/if}
   </AppShellBar>
   <AppShellSidebar bind:open={navSidebar.open} border={false} class="bg-light-50">
     {#if navSidebar.open}

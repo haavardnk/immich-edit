@@ -55,7 +55,7 @@ describe('bulkOrganise', () => {
     selection.replace(['a']);
     const remove = vi.spyOn(bulkActions, 'removeFromAlbum').mockResolvedValue(true);
     expect(bulkOrganise.remove).toMatchObject({
-      label: 'Remove from album',
+      label: 'Remove from Norway 2026',
       albumName: 'Norway 2026',
       detail: null,
       disabled: false

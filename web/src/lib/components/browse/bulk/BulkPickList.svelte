@@ -101,18 +101,20 @@
     <SearchField bind:value={query} label={searchLabel} onkeydown={applyOnEnter} />
   </div>
   {@render lead?.()}
-  {#if held.length > 0}
-    <div class={heading}>In this selection</div>
-    {#each held as item (item.id)}
-      {@render row(item)}
-    {/each}
-  {/if}
-  {#if rest.length > 0}
-    <div class={heading}>{allTitle}</div>
-    {#each rest as item (item.id)}
-      {@render row(item)}
-    {/each}
-  {/if}
+  <div class="flex flex-col [&>:last-child]:border-b-0">
+    {#if held.length > 0}
+      <div class={heading}>In this selection</div>
+      {#each held as item (item.id)}
+        {@render row(item)}
+      {/each}
+    {/if}
+    {#if rest.length > 0}
+      <div class={heading}>{allTitle}</div>
+      {#each rest as item (item.id)}
+        {@render row(item)}
+      {/each}
+    {/if}
+  </div>
   <div
     class="sticky bottom-0 z-10 mt-auto flex items-center gap-3 border-t border-hairline bg-light-100 touch:bg-light-50 px-3 py-2 touch:px-0 touch:py-3"
   >

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { bulkCullBar } from './browse';
 import {
   ASSET_ID,
   focusRingClipped,
@@ -107,9 +108,7 @@ test('the bulk bar labels every selected photo', async ({ page }) => {
     await page.locator(`[data-name="${name}"]`).getByRole('button', { name: 'Select' }).click();
   }
 
-  const toolbar = page.getByRole('toolbar', { name: 'Selection actions' });
-  await toolbar.getByRole('button', { name: 'Colour label' }).click();
-  await page.getByRole('button', { name: 'Yellow label' }).click();
+  await bulkCullBar(page).getByRole('button', { name: 'Yellow label' }).click();
 
   await expect(page.getByText('Yellow label on 2 photos')).toBeVisible();
   expect(changes.filter((c) => c.added)).toHaveLength(2);

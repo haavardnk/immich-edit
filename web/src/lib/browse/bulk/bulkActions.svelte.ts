@@ -117,11 +117,10 @@ class BulkActions {
 
   ownedOrExplain = (): boolean => {
     if (bulkScope.allOwned) return true;
-    const keepsSome = bulkScope.shared.length < bulkScope.count;
     toasts.push(
       'info',
       bulkScope.notOwnedReason,
-      keepsSome
+      bulkScope.partlyShared
         ? { action: { label: 'Deselect shared', run: this.deselectShared }, replaces: 'not-owned' }
         : {}
     );
