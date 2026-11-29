@@ -22,6 +22,16 @@ describe('toast store', () => {
     expect(store.items.map((toast) => toast.message)).toEqual(['Second', 'Third', 'Fourth']);
   });
 
+  it('replaces a visible toast pushed again with the same replaces key', () => {
+    const store = new ToastStore();
+    const run = vi.fn();
+    store.push('info', 'Blocked', { ttlMs: 0, action: { label: 'Fix', run }, replaces: 'blocked' });
+    store.push('info', 'Other', { ttlMs: 0 });
+    store.push('info', 'Blocked', { ttlMs: 0, action: { label: 'Fix', run }, replaces: 'blocked' });
+
+    expect(store.items.map((toast) => toast.message)).toEqual(['Other', 'Blocked']);
+  });
+
   it.each<[ToastKind, number]>([
     ['info', 3000],
     ['success', 3000],

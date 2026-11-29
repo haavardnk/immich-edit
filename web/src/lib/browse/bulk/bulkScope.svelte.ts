@@ -37,6 +37,7 @@ class BulkScope {
     !this.selectingAll && this.count === 1 ? (this.picked[0] ?? null) : null
   );
   readonly allOwned = $derived(this.picked.every(ownsAsset));
+  readonly shared = $derived(this.picked.filter((asset) => !ownsAsset(asset)));
   readonly trashable = $derived(this.picked.some((a) => isCopy(a.id) || ownsAsset(a)));
   readonly trashReason = $derived(trashReason(this.trashable));
   readonly notOwnedReason = $derived(this.count === 1 ? NOT_OWNER : SOME_NOT_OWNER);

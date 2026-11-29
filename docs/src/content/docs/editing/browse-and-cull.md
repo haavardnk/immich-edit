@@ -63,6 +63,8 @@ bulk:
 - **Trash**: move owned photos to the Immich trash (with **Undo**). Permanent deletion stays in
   Immich. For a photo from an external library, Immich needs write access to the library folder
   to delete the file; without it, the next library scan imports the photo again.
+- **Shared photos**: a photo owned by another Immich user shows their avatar on its tile and cannot
+  be rated, labelled, or tagged. Select **Deselect shared** to keep only your own photos.
 
 <!-- SCREENSHOT: capture.cjs cull-desktop + compose.cjs cull-desktop -->
 ![Loupe Compare mode showing Select and Candidate panes, rating controls, linked zoom, and filmstrip](../../../assets/shots/cull-desktop.png)
