@@ -118,7 +118,7 @@ for (const { width, filters, roomy } of LAYOUTS) {
   });
 }
 
-test('an album bar keeps Remove from album inside the bar at 1024 with the filter panel open', async ({
+test('an album bar keeps Remove from album inside the bar, not in More, at 1024 with filters', async ({
   page
 }) => {
   await page.setViewportSize({ width: 1024, height: 900 });
@@ -134,6 +134,34 @@ test('an album bar keeps Remove from album inside the bar at 1024 with the filte
     await pick(page, (await tiles.nth(index).getAttribute('data-name')) ?? '');
   await expect(bulkBar(page).getByRole('button', { name: 'Remove from album' })).toBeVisible();
   await expectBarFits(page, false);
+
+  await bulkBar(page).getByRole('button', { name: 'More actions' }).click();
+  const menu = page.locator('[data-popover-content]');
+  await expect(menu.getByRole('button', { name: 'Tags', exact: true })).toBeVisible();
+  await expect(menu.getByRole('button', { name: 'Remove from album' })).toHaveCount(0);
+});
+
+test('Tags in a tight More menu explains a shared selection and closes the menu', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  const shared = ASSETS.slice(0, 2).map((asset, index) => ({
+    ...asset,
+    ownerId: index === 0 ? undefined : 'partner'
+  }));
+  await installMocks(page, { assets: shared, metadataPushConsented: true });
+  await page.goto('/photos');
+  await openFilters(page);
+  for (const asset of shared) await pick(page, asset.originalFileName);
+
+  await bulkBar(page).getByRole('button', { name: 'More actions' }).click();
+  const menu = page.locator('[data-popover-content]');
+  const tags = menu.getByRole('button', { name: 'Tags', exact: true });
+  await expect(tags).toHaveClass(/opacity-50/);
+  await tags.click();
+  await expect(menu).toHaveCount(0);
+  await expect(page.getByText(/^Some selected photos are shared/)).toBeVisible();
+  await expect(bulkBar(page).getByRole('textbox', { name: 'Search tags' })).toHaveCount(0);
 });
 
 test('a narrow column folds the stars and the organise group into menus', async ({ page }) => {
@@ -149,7 +177,7 @@ test('a narrow column folds the stars and the organise group into menus', async 
 
   await bar.getByRole('button', { name: 'More actions' }).click();
   const menu = page.locator('[data-popover-content]');
-  for (const name of ['Create virtual copy', 'Edits', 'Tags']) {
+  for (const name of ['Tags', 'Edits', 'Metadata']) {
     await expect(menu.getByRole('button', { name, exact: true })).toBeVisible();
   }
   await menu.getByRole('button', { name: 'Albums', exact: true }).click();

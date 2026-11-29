@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MenuSeparator from '#lib/components/MenuSeparator.svelte';
   import BulkActionRow from '#lib/components/browse/bulk/BulkActionRow.svelte';
   import { bulkLocation } from '#lib/browse/bulk/bulkLocation.svelte.ts';
   import type { BulkMenuAction } from '#lib/browse/bulk/bulkMenu.ts';
@@ -40,6 +41,6 @@
   {/if}
   {@render section('Saved places', bulkLocation.saved)}
   {@render section('Recent', bulkLocation.recent)}
-  <div class="my-1 h-px bg-hairline touch:hidden" role="separator"></div>
+  <MenuSeparator />
   <BulkActionRow action={bulkLocation.track} onPick={pick} />
 </div>

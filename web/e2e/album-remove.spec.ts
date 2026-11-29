@@ -73,7 +73,7 @@ async function removeThroughMoreSheet(page: Page): Promise<void> {
   const rows = sheet.locator('[data-menu-row]');
   const labels = await rows.allInnerTexts();
   const at = labels.findIndex((text) => text.includes('Remove from album'));
-  expect(labels[at + 1]).toContain('Move to trash');
+  expect(labels[at - 1]).toContain('Tags');
 
   await remove.tap();
   await expect(toast(page, 'Removed 2 photos from Norway 2026')).toBeVisible();

@@ -46,10 +46,11 @@ test('the edits menu lists the bulk edit actions with their reasons and keys', a
 
   await expect(rows(menu)).toHaveText([
     'Apply preset',
+    'Copy edits Select one photo',
     'Paste edits Nothing copied',
     'Paste only… Nothing copied',
-    'Copy edits Select one photo',
-    'Reset edits'
+    'Reset edits',
+    "Create virtual copy Ctrl+'"
   ]);
   for (const name of ['Paste edits', 'Paste only…', 'Copy edits', 'Reset edits']) {
     await expect(menu.getByRole('button', { name, exact: true })).toBeDisabled();
@@ -126,11 +127,28 @@ test('a tight bar opens the same edits menu from More actions', async ({ page })
   const more = page.locator('[data-popover-content]').first();
   await more.getByRole('button', { name: 'Edits', exact: true }).click();
   const menu = page.getByRole('group', { name: 'Edits', exact: true });
-  await expect(rows(menu)).toHaveCount(5);
+  await expect(rows(menu)).toHaveCount(6);
 
   const job = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/jobs'));
   await menu.getByRole('button', { name: 'Reset edits' }).click();
   expect(((await job).postDataJSON() as { kind: string }).kind).toBe('reset_edits');
   await expect(menu).toBeHidden();
   await expect(page.locator('[data-popover-content]')).toHaveCount(0);
+});
+
+test('create virtual copy in the edits menu copies every selected photo', async ({ page }) => {
+  await openPhotos(page);
+  await pick(page, SECOND.originalFileName);
+  await pick(page, THIRD.originalFileName);
+  const posted: string[] = [];
+  page.on('request', (r) => {
+    const match = /\/api\/assets\/([^/]+)\/copies$/.exec(r.url());
+    if (match && r.method() === 'POST') posted.push(match[1] ?? '');
+  });
+
+  const menu = await openBulkEdits(page);
+  await menu.getByRole('button', { name: 'Create virtual copy', exact: true }).click();
+  await expect(menu).toBeHidden();
+  await expect.poll(() => [...posted].sort()).toEqual([SECOND.id, THIRD.id].sort());
+  await expect(bulkBar(page).getByRole('button', { name: 'Create virtual copy' })).toHaveCount(0);
 });

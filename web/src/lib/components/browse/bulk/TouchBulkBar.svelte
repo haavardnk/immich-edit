@@ -1,5 +1,6 @@
 <script lang="ts">
   import LabelSwatches from '#lib/components/LabelSwatches.svelte';
+  import MenuRow from '#lib/components/MenuRow.svelte';
   import Popover from '#lib/components/Popover.svelte';
   import RatingSwatches from '#lib/components/RatingSwatches.svelte';
   import BarAction from '#lib/components/browse/BarAction.svelte';
@@ -14,13 +15,22 @@
   import { presence } from '#lib/components/sheet/presence.svelte.ts';
   import { TAB_BAR_BOTTOM } from '#lib/components/shell/touch/touchChrome.ts';
   import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
+  import type { BulkMenuAction } from '#lib/browse/bulk/bulkMenu.ts';
+  import { bulkMetadata } from '#lib/browse/bulk/bulkMetadata.svelte.ts';
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
   import { favoriteMark, labelLook, ratingLook, rejectMark } from '#lib/browse/bulk/bulkMarks.ts';
   import type { LabelColor } from '#lib/stores/labels.ts';
   import { countOf } from '#lib/utils/plural.ts';
-  import { mdiDotsHorizontal, mdiExportVariant, mdiImageAlbum, mdiTagOutline } from '@mdi/js';
+  import { Icon } from '@immich/ui';
+  import {
+    mdiChevronRight,
+    mdiDotsHorizontal,
+    mdiExportVariant,
+    mdiImageAlbum,
+    mdiTagOutline
+  } from '@mdi/js';
 
-  type Sheet = 'rate' | 'label' | 'album' | 'tags' | 'metadata' | 'location' | 'export' | 'preset';
+  type Sheet = 'rate' | 'label' | 'albums' | 'tags' | 'metadata' | 'location' | 'export' | 'preset';
 
   const OWNER_ONLY: readonly Sheet[] = ['rate', 'label', 'tags', 'metadata', 'location'];
 
@@ -71,6 +81,11 @@
   function label(color: LabelColor | null): void {
     sheet = null;
     void actions.setLabel(color);
+  }
+
+  function runMetadata(action: BulkMenuAction): void {
+    sheet = null;
+    action.run();
   }
 </script>
 
@@ -125,8 +140,8 @@
     onclick={toggleReject}
   />
   <Popover
-    open={sheet === 'album'}
-    onOpenChange={opener('album')}
+    open={sheet === 'albums'}
+    onOpenChange={opener('albums')}
     appearance="panel"
     title="Albums"
     subtitle={photos}
@@ -201,7 +216,20 @@
   title="Metadata"
   subtitle={photos}
 >
-  <BulkMetadataRows onDone={() => (sheet = null)} onLocation={() => (sheet = 'location')} />
+  <BulkMetadataRows onPick={runMetadata}>
+    {#snippet location()}
+      {@const row = bulkMetadata.location}
+      <MenuRow
+        icon={row.icon}
+        label={row.label}
+        aria-label={row.label}
+        disabled={row.disabled}
+        onclick={() => (sheet = 'location')}
+      >
+        <Icon icon={mdiChevronRight} size="16px" class="shrink-0 opacity-70" aria-hidden="true" />
+      </MenuRow>
+    {/snippet}
+  </BulkMetadataRows>
 </ActionSheet>
 
 <ActionSheet
