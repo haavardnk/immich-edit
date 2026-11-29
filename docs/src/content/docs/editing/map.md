@@ -32,8 +32,8 @@ in bulk, so a location can be moved but not removed):
 - **Coordinates and map links**: paste coordinates (`60.3913, 5.3221` or `60°23'29"N 5°19'20"E`)
   or a Google Maps, Apple Maps, OpenStreetMap, or `geo:` link into search and choose **Go to**
   (parsed locally in your browser, even with place search disabled).
-- **Multiple photos**: select photos in the grid and open **Metadata** > **Location** in the bulk
-  bar (or **More** > **Metadata** on touch), then **Choose on map**.
+- **Multiple photos**: select photos in the grid and open **Metadata** > **Location…** in the
+  selection bar, then **Choose on map…**.
 - **Drag onto the map**: drag tiles from **In view** or **No location** onto the map, or drag an
   existing marker to refine it (press and hold first on touch).
 - **Copy and paste**: copy a photo's location from **Photo info**, the **Location** menu, or
@@ -46,7 +46,7 @@ in bulk, so a location can be moved but not removed):
   choose **Save place** — or select **New place** in the **Places** tab, or right-click (press and
   hold on touch) anywhere on the map and choose **Save place here**.
 - **Reuse**: open **Saved** beside the search field, type part of a name, or pick a saved or recent
-  place directly from **Metadata** > **Location** in the bulk bar.
+  place directly from **Metadata** > **Location…** in the selection bar.
 - **On the map**: toggle saved place stars from the map view bar. Photos dropped near a star snap to
   it; selecting a star copies its location, moves or renames it, or places the current selection
   there.

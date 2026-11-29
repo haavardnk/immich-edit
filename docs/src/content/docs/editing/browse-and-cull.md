@@ -50,10 +50,23 @@ Click or tap a photo to open the loupe, then cull with keyboard or touch control
 <!-- SCREENSHOT: capture.cjs browse-phone + loupe-phone + compose.cjs browse-touch -->
 ![Phone grid and loupe views for touch browsing, rating, and culling](../../../assets/shots/browse-touch.png)
 
-## Compare, survey, and virtual copies
+## Act on a selection
 
-Select multiple photos (box-drag between tiles on desktop, or press-and-hold on touch) to act in
-bulk:
+Select photos (box-drag between tiles on desktop, or press and hold on touch) to replace the top
+bar with the selection bar and show the culling bar:
+
+- **Selection bar**: **Organise** (**Albums…**, **Tags…**, **Remove from** the open album),
+  **Edits** (**Apply preset…**, copy and paste edits, **Create virtual copies**), **Metadata**,
+  **Compare**, **Survey**, export, and trash. With one photo selected, **Open** replaces Compare
+  and Survey. On a portrait phone, or when the bar runs out of room, the three menus move to a
+  second row.
+- **Culling bar**: favorite, stars, reject, and color labels for every selected photo, with the
+  same keys as the loupe. Each control sets every selected photo the same way. It floats over the
+  grid on desktop and replaces the tab bar on touch.
+- **Shared photos**: a photo another Immich user owns shows their avatar on its tile and cannot be
+  rated, labelled, or tagged. **Deselect shared** keeps only your own photos.
+
+## Compare, survey, and virtual copies
 
 - **Compare**: inspect two photos side by side with synchronized or independent zoom and pan.
 - **Survey**: view up to 9 photos together (4 on portrait tablets) to pick the strongest frame.
