@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TileOwner from '#lib/components/browse/tile/TileOwner.svelte';
   import type { TopMark } from '#lib/browse/tileContent.ts';
   import { OVERLAY_ICON_PATHS } from '#lib/browse/overlayIcons.ts';
   import { LABEL_NAMES, LABEL_TEXT, type LabelColor } from '#lib/stores/labels.ts';
@@ -8,26 +9,31 @@
     marks,
     label,
     low,
+    owner = null,
     class: className = ''
   }: {
     marks: readonly TopMark[];
     label: LabelColor | null;
     low: boolean;
+    owner?: string | null;
     class?: string;
   } = $props();
 </script>
 
 <div
-  class="pointer-events-none absolute top-1 right-1 flex items-center gap-1 text-white drop-shadow-md transition-opacity {low
+  class="pointer-events-none absolute top-1 right-1 flex items-center gap-1 text-white drop-shadow-md {low
     ? 'h-5 max-w-[calc(100%-2.125rem)] flex-row-reverse flex-wrap content-start overflow-hidden'
-    : 'flex-col'} {className}"
+    : 'flex-col'}"
 >
+  {#if owner}
+    <TileOwner id={owner} />
+  {/if}
   {#each marks as mark (mark)}
     {#if mark === 'edited'}
       <div
         role="img"
         aria-label="Edited"
-        class="grid size-5 shrink-0 place-items-center rounded-full bg-black/55"
+        class="grid size-5 shrink-0 place-items-center rounded-full bg-black/55 transition-opacity {className}"
       >
         <Icon icon={OVERLAY_ICON_PATHS.edited} size="12px" aria-hidden="true" />
       </div>
@@ -35,7 +41,9 @@
       <div
         role="img"
         aria-label="{LABEL_NAMES[label]} label"
-        class="grid size-5 shrink-0 place-items-center {LABEL_TEXT[label]}"
+        class="grid size-5 shrink-0 place-items-center transition-opacity {LABEL_TEXT[
+          label
+        ]} {className}"
       >
         <Icon icon={OVERLAY_ICON_PATHS.label} size="14px" aria-hidden="true" />
       </div>
@@ -43,7 +51,7 @@
       <div
         role="img"
         aria-label={mark === 'favorite' ? 'Favorite' : 'Rejected'}
-        class="grid size-5 shrink-0 place-items-center"
+        class="grid size-5 shrink-0 place-items-center transition-opacity {className}"
       >
         <Icon icon={OVERLAY_ICON_PATHS[mark]} size="16px" aria-hidden="true" />
       </div>

@@ -186,6 +186,7 @@ pub fn router_with_web_dir(state: AppState, web_dir: &Path) -> Router {
         )
         .route("/people", get(routes::people::list))
         .route("/people/{id}/thumb", get(routes::people::thumbnail))
+        .route("/users/{id}", get(routes::users::detail))
         .route(
             "/tags",
             get(routes::tags::list)

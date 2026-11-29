@@ -70,6 +70,7 @@
   const src = $derived(assetThumbUrl(asset));
   const placeholder = $derived(assetPlaceholder(asset));
   const marked = $derived(selected || rangePreview);
+  const sharedBy = $derived(selected && !owned ? (asset.ownerId ?? null) : null);
   const shape = $derived(tileLayout(info, overlay, { width, height }));
   const marks = $derived(topMarks(overlay, asset, facts));
   const cluster = $derived(clusterItems(overlay, asset, facts));
@@ -180,8 +181,14 @@
       <Icon icon={mdiCheck} size="16px" aria-hidden="true" />
     {/if}
   </button>
-  {#if marks.length > 0}
-    <TileMarks {marks} {label} low={shape.low} class={info === 'none' ? hoverOnly : ''} />
+  {#if marks.length > 0 || sharedBy}
+    <TileMarks
+      {marks}
+      {label}
+      low={shape.low}
+      owner={sharedBy}
+      class={info === 'none' ? hoverOnly : ''}
+    />
   {/if}
   {#if !selectMode}
     <div

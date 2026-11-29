@@ -181,10 +181,10 @@ test.describe('grid sizing on desktop', () => {
     await expect(page.getByRole('button', { name: 'Thumbnail info: hover only' })).toBeVisible();
     await page.mouse.move(0, 0);
     await expect(marks).toHaveCount(2);
-    await expect(marks.first().locator('..')).toHaveCSS('opacity', '0');
+    await expect(marks.first()).toHaveCSS('opacity', '0');
     await page.locator('[data-name="IMG_0001.ARW"]').hover();
     await expect(
-      page.locator('[data-name="IMG_0001.ARW"]').getByRole('img', { name: 'Edited' }).locator('..')
+      page.locator('[data-name="IMG_0001.ARW"]').getByRole('img', { name: 'Edited' })
     ).toHaveCSS('opacity', '1');
   });
 });
