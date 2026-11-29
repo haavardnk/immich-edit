@@ -24,6 +24,7 @@ import {
 } from './searchMocks';
 import { PlacesMock, type MockPlaces } from './placesMocks';
 import { CaptureTimeMock } from './captureTimeMocks';
+import { ReplacingUploads } from './replaceMocks';
 
 const CRC_TABLE: number[] = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -313,6 +314,7 @@ export interface InstallOpts {
   smartSearch?: boolean;
   ocr?: boolean;
   trash?: boolean;
+  replacingUploads?: boolean;
   appearance?: MockAppearance;
   onAppearance?: (body: MockAppearance) => void;
   pinnedSettings?: string[] | null;
@@ -408,6 +410,7 @@ export async function installMocks(
   };
   const copies: CopyRecord[] = [];
   const trashed = new Set<string>();
+  const replacing = opts.replacingUploads ? new ReplacingUploads(assets, trashed) : null;
   const tagList: MockTag[] = [...(opts.tags ?? [])];
   const assetTags = new Map<string, MockTag[]>();
   const mapMarkers: MockMapMarker[] = [...(opts.mapMarkers ?? [])];
@@ -876,6 +879,7 @@ export async function installMocks(
       );
     }
     if (await places.handle(route, req, p, method)) return;
+    if (replacing && (await replacing.handle(route, req, p, method))) return;
     if (await (opts.captureTime ?? new CaptureTimeMock()).handle(route, req, p, method)) return;
     if (p === '/api/map/reverse-geocode') {
       return route.fulfill(json(opts.placeName ?? null));

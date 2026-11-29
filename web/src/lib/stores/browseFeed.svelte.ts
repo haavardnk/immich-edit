@@ -26,6 +26,7 @@ import {
   type WindowEnd
 } from '#lib/browse/feedWindow.ts';
 import { feedCache, type FeedSnapshot } from '#lib/browse/feedCache.ts';
+import { heldIds, PROBE_REACH } from '#lib/browse/heldIds.ts';
 
 const JUMP_REACH: WindowReach = { before: 100, after: 400 };
 const EDGE_REACH: WindowReach = { before: 400, after: 0 };
@@ -270,6 +271,13 @@ export class BrowseFeed implements BrowsePager {
         this.loadedOnce = true;
         if (!this.loadingAll) this.loadingMore = false;
       });
+  }
+
+  holds(ids: readonly string[]): Promise<ReadonlySet<string>> {
+    if (!this.metadataBacked) return Promise.resolve(new Set());
+    const fetchWindowed = this.opts.windowFetcher ?? fetchWindow;
+    const filter = this.currentFilter();
+    return heldIds(ids, (id) => fetchWindowed(id, filter, PROBE_REACH));
   }
 
   async jumpTo(assetId: string, options: JumpOptions = {}): Promise<boolean> {

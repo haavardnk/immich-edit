@@ -219,7 +219,7 @@ class BrowseViewStore {
     this.loupeTagsOpen = false;
   }
 
-  leaveLoupeForEditor(id: string): void {
+  setEditorReturnLoupe(id: string | null): void {
     this.editorReturnLoupeId = id;
   }
 

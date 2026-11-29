@@ -16,6 +16,7 @@ import {
   type JobItem
 } from '#lib/api/jobs.ts';
 import { sourceId } from '#lib/browse/assetKey.ts';
+import { listedReplacements } from '#lib/browse/replacements.ts';
 import { downloadUrl } from '#lib/utils/download.ts';
 import { countOf } from '#lib/utils/plural.ts';
 import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
@@ -191,9 +192,15 @@ class JobsStore {
       exports.length > 0 ? countOf(exports.length, 'earlier export') : null
     ].filter((part) => part !== null);
     if (moved.length === 0) return;
+    const successors = await listedReplacements(
+      items.flatMap(({ asset_id, result }) =>
+        result ? [{ source: asset_id, upload: result }] : []
+      )
+    );
     trash.removeTrashed(
       [...originals, ...exports],
-      `Moved ${moved.join(' and ')} to the Immich trash`
+      `Moved ${moved.join(' and ')} to the Immich trash`,
+      { successors }
     );
   }
 

@@ -187,14 +187,15 @@ describe('editor export results', () => {
       warnings: [],
       original_trashed: false
     });
-    await expect(upload).resolves.toBe(false);
+    await expect(upload).resolves.toBeNull();
     expect(editor.exports.lastUpload).toBeNull();
     expect(editor.asset).toBeNull();
     editor.unload();
   });
 
-  it('takes a replaced original out of the grid with an undo', async () => {
+  it('takes a replaced original out of the grid and lands where it went', async () => {
     editor.assetId = '11111111-1111-1111-1111-111111111111_2';
+    mocks.removeTrashed.mockReturnValueOnce(new Map([[editor.assetId, 'new']]));
     mocks.uploadToImmich.mockResolvedValueOnce({
       asset_id: 'new',
       filename: 'IMG_0001_edit.jpg',
@@ -215,10 +216,11 @@ describe('editor export results', () => {
     const message = 'Uploaded IMG_0001_edit.jpg to Immich; the original moved to the Immich trash';
     expect(mocks.removeTrashed).toHaveBeenCalledWith(
       ['11111111-1111-1111-1111-111111111111'],
-      message
+      message,
+      { successors: new Map(), follow: ['11111111-1111-1111-1111-111111111111_2'] }
     );
     expect(editor.exports.lastUpload).toEqual({ kind: 'success', message, warnings: [] });
-    expect(trashed).toBe(true);
+    expect(trashed).toEqual({ to: 'new' });
   });
 
   it('warns when an upload was skipped and lists kept previous exports', async () => {
@@ -268,6 +270,7 @@ describe('editor export results', () => {
   it('takes a replaced earlier export out of the grid with an undo', async () => {
     editor.assetId = 'asset-1';
     mocks.removeTrashed.mockClear();
+    mocks.removeTrashed.mockReturnValueOnce(new Map());
     mocks.uploadToImmich.mockResolvedValueOnce({
       asset_id: 'new',
       filename: 'IMG_0001_edit.jpg',
@@ -276,7 +279,7 @@ describe('editor export results', () => {
       original_trashed: false,
       replaced_asset_id: 'old'
     });
-    await editor.exports.upload({
+    const stay = await editor.exports.upload({
       ...JPEG,
       albumIds: [],
       tagIds: [],
@@ -288,8 +291,10 @@ describe('editor export results', () => {
     });
     expect(mocks.removeTrashed).toHaveBeenCalledWith(
       ['old'],
-      'Uploaded IMG_0001_edit.jpg to Immich; the earlier export moved to the Immich trash'
+      'Uploaded IMG_0001_edit.jpg to Immich; the earlier export moved to the Immich trash',
+      { successors: new Map(), follow: ['asset-1'] }
     );
+    expect(stay).toBeNull();
     editor.unload();
   });
 });

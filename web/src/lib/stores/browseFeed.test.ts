@@ -278,6 +278,22 @@ describe('BrowseFeed window mode', () => {
     expect(browsing.hasPrevious).toBe(true);
   });
 
+  it('says which ids its filter holds with zero-reach probes', async () => {
+    const { feed, windowFetcher } = windowFeed();
+
+    expect([...(await feed.holds(['p3', 'gone']))]).toEqual(['p3']);
+    expect(windowFetcher).toHaveBeenCalledWith('p3', expect.any(Object), { before: 0, after: 0 });
+    const searched = new BrowseFeed({
+      baseFilter: () => ({}),
+      includeStats: false,
+      fetcher: vi.fn(),
+      windowFetcher
+    });
+    windowFetcher.mockClear();
+    expect((await searched.holds(['p3'])).size).toBe(0);
+    expect(windowFetcher).not.toHaveBeenCalled();
+  });
+
   it('extends each end from its edge master without duplicates', async () => {
     const { feed, windowFetcher } = windowFeed();
     await feed.jumpTo('p10', { reach: { before: 2, after: 3 } });

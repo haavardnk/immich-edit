@@ -1,5 +1,6 @@
 import type { ImmichExportResult } from '#lib/api/export.ts';
 import { sourceId } from '#lib/browse/assetKey.ts';
+import { listedReplacements } from '#lib/browse/replacements.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 import { trash } from '#lib/stores/trash.svelte.ts';
 
@@ -26,22 +27,32 @@ export function uploadOutcome(result: ImmichExportResult): {
   };
 }
 
-export function reportUpload(
+export interface UploadReport {
+  kind: 'success' | 'warning';
+  message: string;
+  landing: string | null;
+}
+
+export async function reportUpload(
   assetId: string,
   result: ImmichExportResult
-): { kind: 'success' | 'warning'; message: string } {
+): Promise<UploadReport> {
   const outcome = uploadOutcome(result);
   const trashed = [
     ...(result.original_trashed ? [sourceId(assetId)] : []),
     ...(result.replaced_asset_id ? [result.replaced_asset_id] : [])
   ];
   if (trashed.length > 0) {
-    trash.removeTrashed(trashed, outcome.message);
-    return outcome;
+    const successors = await listedReplacements([{ source: assetId, upload: result }]);
+    const landings = trash.removeTrashed(trashed, outcome.message, {
+      successors,
+      follow: [assetId]
+    });
+    return { ...outcome, landing: landings.get(assetId) ?? null };
   }
   const warned = outcome.kind === 'warning' || result.warnings.length > 0;
   toasts.push(warned ? 'warn' : 'success', outcome.message, {
     description: result.warnings.length > 0 ? result.warnings.join('\n') : undefined
   });
-  return outcome;
+  return { ...outcome, landing: null };
 }

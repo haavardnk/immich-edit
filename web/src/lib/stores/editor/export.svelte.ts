@@ -35,6 +35,8 @@ export interface ExportedFile {
   warnings: string[];
 }
 
+export type UploadLanding = { to: string | null } | null;
+
 export interface ExportCtx {
   readonly assetId: string | null;
   asset: AssetDetail | null;
@@ -113,37 +115,37 @@ export class EditorExports {
     this.rendered = { ...file, saved: true };
   };
 
-  upload = async (options: ImmichExportOptions): Promise<boolean> => {
+  upload = async (options: ImmichExportOptions): Promise<UploadLanding> => {
     const assetId = this.ctx.assetId;
-    if (!assetId) return false;
+    if (!assetId) return null;
     const session = this.session;
     this.lastUploadOptions = options;
     this.uploading = true;
     this.lastUpload = null;
     try {
       const result = await uploadToImmich(assetId, $state.snapshot(this.ctx.edits), options);
-      const { kind, message } = reportUpload(assetId, result);
-      if (session !== this.session) return false;
+      const { kind, message, landing } = await reportUpload(assetId, result);
+      if (session !== this.session) return null;
       this.lastUpload = { kind, message, warnings: result.warnings };
-      if (result.original_trashed) return true;
+      if (result.original_trashed) return { to: landing };
       if (options.stackWithOriginal || options.favorite) {
         const asset = await getAsset(assetId).catch(() => null);
         if (asset && session === this.session) this.ctx.asset = asset;
       }
-      return false;
+      return null;
     } catch (e) {
       const message = errorMessage(e);
       toasts.push('error', `Upload failed: ${message}`);
-      if (session !== this.session) return false;
+      if (session !== this.session) return null;
       this.lastUpload = { kind: 'error', message: `Upload failed: ${message}`, warnings: [] };
-      return false;
+      return null;
     } finally {
       if (session === this.session) this.uploading = false;
     }
   };
 
-  retryUpload = async (): Promise<boolean> =>
-    this.lastUploadOptions ? this.upload(this.lastUploadOptions) : false;
+  retryUpload = async (): Promise<UploadLanding> =>
+    this.lastUploadOptions ? this.upload(this.lastUploadOptions) : null;
 
   reset(): void {
     this.session += 1;

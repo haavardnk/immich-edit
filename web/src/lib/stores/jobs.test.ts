@@ -6,8 +6,14 @@ import { ApiError } from '#lib/api/client.ts';
 import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
 import { trash } from '#lib/stores/trash.svelte.ts';
 import { downloadUrl } from '#lib/utils/download.ts';
+import { assetSummaries } from '#lib/api/map.ts';
+import { browsing } from '#lib/stores/browsing.svelte.ts';
+import { stubPager } from '#lib/testing/pager.ts';
+import type { AssetSummary } from '#lib/types/album.ts';
 
 vi.mock('#lib/stores/trash.svelte.ts', () => ({ trash: { removeTrashed: vi.fn() } }));
+
+vi.mock('#lib/api/map.ts', () => ({ assetSummaries: vi.fn() }));
 
 vi.mock('#lib/utils/download.ts', () => ({ downloadUrl: vi.fn() }));
 
@@ -210,8 +216,40 @@ describe('tracked jobs', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(trash.removeTrashed).toHaveBeenCalledWith(
       ['11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333'],
-      'Moved 2 originals to the Immich trash'
+      'Moved 2 originals to the Immich trash',
+      { successors: new Map() }
     );
+  });
+
+  it('puts the uploads in place of the listed originals they replaced', async () => {
+    const A = '11111111-1111-1111-1111-111111111111';
+    const C = '33333333-3333-3333-3333-333333333333';
+    const listed = (id: string) => ({ id }) as AssetSummary;
+    browsing.set([listed(A), listed(`${A}_1`), listed('b')], stubPager());
+    vi.mocked(assetSummaries).mockResolvedValueOnce([listed('new-a')]);
+    const replace = job({
+      id: 'job-swap',
+      kind: 'export_immich',
+      params: { replace_original: true }
+    });
+    mockedGetJob.mockResolvedValue({
+      job: replace,
+      items: [
+        { asset_id: `${A}_1`, result: { asset_id: 'new-a', original_trashed: true } } as JobItem,
+        { asset_id: C, result: { asset_id: 'new-c', original_trashed: true } } as JobItem
+      ]
+    });
+    vi.mocked(trash.removeTrashed).mockClear();
+    jobs.track(replace);
+    jobs.receive({ ...replace, status: 'completed', completed: 2 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(assetSummaries).toHaveBeenCalledWith(['new-a']);
+    expect(trash.removeTrashed).toHaveBeenCalledWith(
+      [A, C],
+      'Moved 2 originals to the Immich trash',
+      { successors: new Map([[A, listed('new-a')]]) }
+    );
+    browsing.clear();
   });
 
   it('takes earlier exports a preset job replaced out of the grid', async () => {
@@ -233,7 +271,8 @@ describe('tracked jobs', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(trash.removeTrashed).toHaveBeenCalledWith(
       ['old-a'],
-      'Moved 1 earlier export to the Immich trash'
+      'Moved 1 earlier export to the Immich trash',
+      { successors: new Map() }
     );
   });
 

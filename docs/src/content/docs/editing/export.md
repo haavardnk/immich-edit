@@ -38,6 +38,8 @@ description, and rating:
   then moves the original to the Immich trash. Requires Immich trash to be enabled and owner
   permissions. For an original from an external library, Immich needs write access to the library
   folder to delete the file; without it, the next library scan imports the original again.
+  The upload takes the original's place in the grid, and the editor returns where **Back** would,
+  on the upload.
 - **Upload conflict policy**: when re-exporting a photo, choose **Keep both**, **Replace**, or
   **Skip**.
 

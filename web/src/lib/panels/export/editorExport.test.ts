@@ -120,8 +120,8 @@ describe('EditorExporter upload', () => {
     expect(exporter.label).toBe('Uploading…');
   });
 
-  it('uploads, resets replace original and returns to the grid', async () => {
-    const upload = vi.spyOn(editor.exports, 'upload').mockResolvedValue(true);
+  it('uploads, resets replace original and lands on the new photo', async () => {
+    const upload = vi.spyOn(editor.exports, 'upload').mockResolvedValue({ to: 'a2' });
     const exporter = new EditorExporter();
     exporter.replaceOriginal = true;
     const expected = uploadOptions(exportSettings.form, exporter.scope, true);
@@ -130,11 +130,21 @@ describe('EditorExporter upload', () => {
     expect(upload).toHaveBeenCalledWith(expected);
     expect(expected.replaceOriginal).toBe(true);
     expect(exporter.replaceOriginal).toBe(false);
-    await vi.waitFor(() => expect(mocks.backToGrid).toHaveBeenCalledWith('a1', '/albums/x'));
+    await vi.waitFor(() =>
+      expect(mocks.backToGrid).toHaveBeenCalledWith('a2', '/albums/x', 'return')
+    );
+  });
+
+  it('pops the editor entry so Back cannot reach the trashed photo', async () => {
+    vi.spyOn(editor.exports, 'upload').mockResolvedValue({ to: null });
+    new EditorExporter().start();
+    await vi.waitFor(() =>
+      expect(mocks.backToGrid).toHaveBeenCalledWith(null, '/albums/x', 'return')
+    );
   });
 
   it('stays in the editor when the upload fails', async () => {
-    const upload = vi.spyOn(editor.exports, 'upload').mockResolvedValue(false);
+    const upload = vi.spyOn(editor.exports, 'upload').mockResolvedValue(null);
     new EditorExporter().start();
     await upload.mock.results[0]?.value;
     await Promise.resolve();
@@ -155,7 +165,7 @@ describe('EditorExporter upload', () => {
       saved: false,
       warnings: []
     });
-    const upload = vi.spyOn(editor.exports, 'upload').mockResolvedValue(false);
+    const upload = vi.spyOn(editor.exports, 'upload').mockResolvedValue(null);
     const exporter = new EditorExporter();
     exporter.replaceOriginal = true;
 
@@ -176,7 +186,7 @@ describe('EditorExporter upload', () => {
   });
 
   it('sends the earlier-export choice and looks again after the upload', async () => {
-    const upload = vi.spyOn(editor.exports, 'upload').mockResolvedValue(true);
+    const upload = vi.spyOn(editor.exports, 'upload').mockResolvedValue({ to: 'a2' });
     const exporter = new EditorExporter();
     vi.spyOn(exporter.earlier, 'take').mockReturnValue('replace');
     const refresh = vi.spyOn(exporter.earlier, 'refresh');
@@ -189,10 +199,12 @@ describe('EditorExporter upload', () => {
   });
 
   it('returns to the grid after a successful retry', async () => {
-    const retry = vi.spyOn(editor.exports, 'retryUpload').mockResolvedValue(true);
+    const retry = vi.spyOn(editor.exports, 'retryUpload').mockResolvedValue({ to: 'a2' });
     new EditorExporter().retry();
     expect(retry).toHaveBeenCalledTimes(1);
-    await vi.waitFor(() => expect(mocks.backToGrid).toHaveBeenCalledWith('a1', '/albums/x'));
+    await vi.waitFor(() =>
+      expect(mocks.backToGrid).toHaveBeenCalledWith('a2', '/albums/x', 'return')
+    );
   });
 });
 

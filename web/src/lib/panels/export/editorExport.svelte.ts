@@ -1,6 +1,6 @@
 import type { ImmichExportOptions, OnConflict } from '#lib/api/export.ts';
 import type { ExportPreset } from '#lib/api/exportPresets.ts';
-import { backToGrid } from '#lib/browse/backToGrid.ts';
+import { leaveEditor } from '#lib/commands/editor/context.ts';
 import { EarlierExports, type EarlierQuery } from '#lib/panels/export/earlierExports.svelte.ts';
 import { exportPresets } from '#lib/panels/export/exportPresets.svelte.ts';
 import { exportSettings } from '#lib/panels/export/exportSettings.svelte.ts';
@@ -9,12 +9,12 @@ import { PresetSelection } from '#lib/panels/export/presetSelection.svelte.ts';
 import { exportScope, uploadOptions } from '#lib/panels/export/scope.ts';
 import { baseOptions, formatLabel, formInvalid } from '#lib/panels/export/settings.ts';
 import { editor } from '#lib/stores/editor.svelte.ts';
+import type { UploadLanding } from '#lib/stores/editor/export.svelte.ts';
 import { immichCapabilities } from '#lib/stores/immichCapabilities.svelte.ts';
 import { jobs } from '#lib/stores/jobs.svelte.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 import { croppedOutputSize } from '#lib/utils/geom.ts';
 import { sameValue } from '#lib/utils/sameValue.ts';
-import { page } from '$app/state';
 import { mdiCloudUpload, mdiExport } from '@mdi/js';
 import type { PresetExporter } from '#lib/panels/export/presetExporter.ts';
 
@@ -146,10 +146,9 @@ export class EditorExporter implements PresetExporter {
     return true;
   }
 
-  private async afterUpload(upload: Promise<boolean>, leave = true): Promise<void> {
-    const assetId = editor.assetId;
-    const done = await upload;
+  private async afterUpload(upload: Promise<UploadLanding>, leave = true): Promise<void> {
+    const landing = await upload;
     this.earlier.refresh();
-    if (done && leave) await backToGrid(assetId, page.url.searchParams.get('from'));
+    if (landing && leave) leaveEditor(landing.to, 'return');
   }
 }

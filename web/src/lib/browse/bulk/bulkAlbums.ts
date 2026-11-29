@@ -118,7 +118,7 @@ export async function removeFromViewedAlbum(target: AlbumSummary, ids: string[])
   assetAlbums.forget(ids);
   if (outcome.removed.length > 0) void album.refresh(target.id);
   const gone = new Set(outcome.removed);
-  const removal = dropFromView(
+  const { removal } = dropFromView(
     new Set(browsing.assets.filter((a) => gone.has(sourceId(a.id))).map((a) => a.id))
   );
   selection.clear();

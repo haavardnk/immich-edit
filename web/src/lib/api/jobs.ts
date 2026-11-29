@@ -49,6 +49,7 @@ export interface Job {
 }
 
 export interface JobItemResult {
+  asset_id?: string;
   filename?: string;
   preset?: string;
   status?: string;

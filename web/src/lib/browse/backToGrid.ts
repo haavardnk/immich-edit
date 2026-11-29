@@ -1,4 +1,5 @@
 import { goto } from '$app/navigation';
+import { layout } from '#lib/device/layout.svelte.ts';
 import { browseView } from '#lib/stores/browseView.svelte.ts';
 import { browsing } from '#lib/stores/browsing.svelte.ts';
 import { navHistory } from '#lib/stores/navHistory.ts';
@@ -7,6 +8,10 @@ import { zoomOut } from '#lib/browse/loupeZoom.ts';
 import { holdPhoto } from '#lib/browse/photoHandoff.ts';
 
 export type GridExit = 'push' | 'return';
+
+export function backExit(): GridExit {
+  return layout.mode === 'touch' ? 'return' : 'push';
+}
 
 export async function backToGrid(
   assetId: string | null,

@@ -22,7 +22,9 @@ async function openImmichExport(page: Page, opts: InstallOpts = {}): Promise<voi
   await unfoldExport(page.getByRole('tabpanel'));
 }
 
-test('replace original warns, drops stacking and leaves for the grid', async ({ page }) => {
+test('replace original warns, drops stacking and leaves a deep link for the grid', async ({
+  page
+}) => {
   await openImmichExport(page);
   const bodies: Record<string, unknown>[] = [];
   await page.route('**/api/assets/*/export/immich', (route) => {
