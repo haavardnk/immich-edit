@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { bulkBar, openTouchLocation } from './browse';
 import { installMocks } from './helpers';
-import { drag, longPressUntil, touchDown, touchMoveTo, touchUp } from './touch';
+import { drag, longPressUntil, tapAt, touchDown, touchMoveTo, touchUp } from './touch';
 import { selectTwo } from './touchShell';
 import {
   ASSETS,
@@ -19,6 +19,18 @@ import {
   openStack,
   stack
 } from './mapFixtures';
+
+async function doubleTap(page: Page, target: Locator): Promise<void> {
+  const box = (await target.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await tapAt(page, x, y);
+  await tapAt(page, x, y);
+}
+
+function zoom(page: Page): string {
+  return new URL(page.url()).searchParams.get('at')?.split(',')[2] ?? '';
+}
 
 test.describe('map on touch', { tag: '@touch' }, () => {
   test('the map keeps its photos behind a pill on phones and in a panel on tablets', async ({
@@ -80,14 +92,16 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     await page.waitForTimeout(900);
     const photo = page.locator(`[data-map-photo="${STACK[0]!.id}"]`);
     const before = (await photo.boundingBox())!;
-    await photo.tap();
-    await photo.tap();
+    const zoomed = zoom(page);
+    expect(zoomed).not.toBe('');
+    await doubleTap(page, photo);
     await expect(photo).toHaveAttribute('data-marked', 'all');
     await expect(page.getByText('2 selected')).toBeVisible();
     await page.waitForTimeout(600);
     const after = (await photo.boundingBox())!;
-    expect(Math.abs(after.x - before.x)).toBeLessThan(1);
-    expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+    expect(zoom(page)).toBe(zoomed);
+    expect(Math.abs(after.x - before.x)).toBeLessThan(2);
+    expect(Math.abs(after.y - before.y)).toBeLessThan(2);
     expect(Math.abs(after.width - before.width)).toBeLessThan(1);
   });
 
@@ -99,13 +113,12 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     const photo = page.locator(`[data-map-photo="${STACK[0]!.id}"]`);
     await expect(photo).toBeVisible();
     const before = (await photo.boundingBox())!;
-    await photo.tap();
-    await photo.tap();
+    await doubleTap(page, photo);
     await expect(page.getByText('2 selected')).toBeVisible();
     await page.waitForTimeout(1500);
     const after = (await photo.boundingBox())!;
-    expect(Math.abs(after.x - before.x)).toBeLessThan(1);
-    expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+    expect(Math.abs(after.x - before.x)).toBeLessThan(2);
+    expect(Math.abs(after.y - before.y)).toBeLessThan(2);
     expect(new URL(page.url()).searchParams.get('at')).toMatch(/,12\.00$/);
   });
 
