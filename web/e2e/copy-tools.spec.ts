@@ -264,7 +264,7 @@ test.describe('copy and paste per section on touch', { tag: ['@touch'] }, () => 
     await expect(page.getByRole('status').filter({ hasText: 'Pasted settings' })).toBeVisible();
   });
 
-  test('bulk More pastes only the checked sections onto the selection', async ({ page }) => {
+  test('bulk Edits pastes only the checked sections onto the selection', async ({ page }) => {
     const assets = numberedAssets(3);
     const sheet = await openCopySheet(page, assets);
     await sheet.getByRole('button', { name: 'Check none', exact: true }).tap();
@@ -276,9 +276,9 @@ test.describe('copy and paste per section on touch', { tag: ['@touch'] }, () => 
     await expect(page).toHaveURL('/photos');
 
     await selectTwo(page);
-    await bulkBar(page).getByRole('button', { name: 'More', exact: true }).tap();
+    await bulkBar(page).getByRole('button', { name: 'Edits', exact: true }).tap();
     await page
-      .getByRole('dialog', { name: 'More actions' })
+      .getByRole('dialog', { name: 'Edits' })
       .getByRole('button', { name: 'Paste only…', exact: true })
       .tap();
     const paste = pasteDialog(page);

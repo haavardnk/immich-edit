@@ -1,11 +1,19 @@
 import { expect, test, type Page } from '@playwright/test';
 import { edgeSpeed } from '../src/lib/browse/edgeScroll';
 import { DEFAULT_THRESHOLDS } from '../src/lib/gestures/thresholds';
-import { bulkBar, loupeToolbar, selectedNames, tile } from './browse';
+import { bulkBar, bulkCullBar, loupeToolbar, selectedNames, tile } from './browse';
 import { numberedAssets } from './helpers';
 import { datedAssets, dayShots, openTouchTimeline } from './timeline';
 import { longPressUntil, touchDown, touchMoveTo, touchUp, type TouchPoint } from './touch';
-import { appBar, expectBarDockedUnderGrid, open, selectTwo, tabBar, tapTile } from './touchShell';
+import {
+  appBar,
+  expectBarDockedUnderGrid,
+  expectTargets,
+  open,
+  selectTwo,
+  tabBar,
+  tapTile
+} from './touchShell';
 
 const ASSETS = datedAssets([
   ...dayShots('2026-10-31', 10, 'Bergen'),
@@ -18,6 +26,13 @@ test.use({ timezoneId: 'UTC' });
 
 function entryIndex(page: Page): Promise<number> {
   return page.evaluate(() => navigation.currentEntry?.index ?? -1);
+}
+
+async function resetFilters(page: Page): Promise<void> {
+  await appBar(page)
+    .getByRole('button', { name: /^Filters/ })
+    .tap();
+  await page.getByRole('button', { name: 'Reset all filters' }).tap();
 }
 
 async function settled(page: Page): Promise<void> {
@@ -255,7 +270,7 @@ test.describe('touch selection', () => {
     await expect(page).toHaveURL(/\/albums$/);
   });
 
-  test('@touch a filter removed while selecting stays removed', async ({ page }) => {
+  test('@touch @tablet a filter removed while selecting stays removed', async ({ page }) => {
     await openTouchTimeline(page, MOCKS);
     await page.goto('/photos?city=Bergen');
     await expect(tile(page, 'IMG_0001.ARW')).toBeVisible();
@@ -264,7 +279,8 @@ test.describe('touch selection', () => {
     await expect(bulkBar(page)).toBeVisible();
     await expect.poll(() => entryIndex(page)).toBe(before + 1);
 
-    await page.getByRole('button', { name: /^Remove / }).tap();
+    await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(0);
+    await resetFilters(page);
     await expect(page).toHaveURL(/\/photos$/);
     await expect(bulkBar(page)).toHaveCount(0);
     await settled(page);
@@ -301,7 +317,7 @@ test.describe('touch selection', () => {
     await expect(page).toHaveURL(/\/albums$/);
   });
 
-  test('@touch Back leaves select mode entered on an entry left from before a reload', async ({
+  test('@touch @tablet Back leaves select mode entered on an entry left from before a reload', async ({
     page
   }) => {
     await openTouchTimeline(page, MOCKS);
@@ -311,7 +327,7 @@ test.describe('touch selection', () => {
     await page.getByRole('button', { name: 'Select photos' }).tap();
     await expect(bulkBar(page)).toBeVisible();
     await expect.poll(() => entryIndex(page)).toBe(before + 1);
-    await page.getByRole('button', { name: /^Remove / }).tap();
+    await resetFilters(page);
     await expect(page).toHaveURL(/\/photos$/);
     await expect.poll(() => entryIndex(page)).toBe(before + 2);
 
@@ -332,7 +348,7 @@ test.describe('touch selection', () => {
     await expect.poll(() => entryIndex(page)).toBe(before);
   });
 
-  test('@touch @phone the bulk bar takes the tab bar place with the phone actions', async ({
+  test('@touch @phone the culling bar takes the tab bar place and the actions sit on top', async ({
     page
   }) => {
     await openTouchTimeline(page, MOCKS);
@@ -340,52 +356,97 @@ test.describe('touch selection', () => {
     await selectTwo(page);
 
     await expect(tabBar(page)).toHaveCount(0);
-    const bar = await bulkBar(page).boundingBox();
+    const bar = await bulkCullBar(page).boundingBox();
     const viewport = page.viewportSize();
     expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeCloseTo(viewport?.height ?? 0, 0);
-    const names = await bulkBar(page)
+    const cull = await bulkCullBar(page)
       .getByRole('button')
       .evaluateAll((all) =>
-        all.filter((el) => el.checkVisibility()).map((el) => el.textContent?.trim())
+        all.filter((el) => el.checkVisibility()).map((el) => el.getAttribute('aria-label'))
       );
-    expect(names).toEqual(['Rate', 'Label', 'Favorite', 'Reject', 'Export', 'More']);
+    expect(cull).toEqual(['Favorite (P)', 'Reject (X)', 'Colour label']);
+    await expect(bulkCullBar(page).getByRole('radio')).toHaveCount(5);
+    const actions = await bulkBar(page)
+      .getByRole('button')
+      .evaluateAll((all) =>
+        all
+          .filter((el) => el.checkVisibility())
+          .map((el) => el.getAttribute('aria-label') ?? el.textContent?.trim())
+      );
+    expect(actions).toEqual([
+      'Clear selection',
+      'Select all',
+      'Organise',
+      'Edits',
+      'Metadata',
+      'Compare selected',
+      'Export selected photos',
+      'Move to Immich trash'
+    ]);
+    const top = bulkBar(page);
+    for (const name of ['Clear selection', 'Select all', 'Export selected photos']) {
+      await expectTargets(top.getByRole('button', { name, exact: true }), 44);
+    }
+    await expectTargets(top.getByRole('button', { name: 'Move to Immich trash' }), 44);
+    for (const name of ['Organise', 'Edits', 'Metadata', 'Compare selected']) {
+      await expectTargets(top.getByRole('button', { name, exact: true }), 36);
+    }
 
     await appBar(page).getByRole('button', { name: 'Clear selection' }).tap();
     await expect(tabBar(page)).toBeVisible();
   });
 
-  test('@touch @tablet the bulk bar docks under the grid column with Tags', async ({ page }) => {
+  test('@touch @tablet the culling bar docks under the grid column with every label', async ({
+    page
+  }) => {
     await openTouchTimeline(page, MOCKS);
     await selectTwo(page);
 
     await expectBarDockedUnderGrid(page);
-    for (const name of ['Albums', 'Tags']) {
-      await expect(bulkBar(page).getByRole('button', { name, exact: true })).toBeVisible();
+    for (const name of ['Red label', 'Purple label']) {
+      await expect(bulkCullBar(page).getByRole('button', { name, exact: true })).toBeVisible();
     }
+    await expect(bulkBar(page)).toHaveCount(1);
+    await expect(
+      bulkBar(page).getByRole('button', { name: 'Organise', exact: true })
+    ).toBeVisible();
   });
 
-  test('@touch Rate opens a picker that rates every selected photo', async ({ page }) => {
+  test('@touch @tablet the menus take a second row while the filter dock leaves too little width', async ({
+    page
+  }) => {
     await openTouchTimeline(page, MOCKS);
     await selectTwo(page);
-    await bulkBar(page).getByRole('button', { name: 'Rate', exact: true }).tap();
-    await page.getByRole('radio', { name: '3 stars' }).last().tap();
+    const bar = bulkBar(page);
+    const organise = bar.getByRole('button', { name: 'Organise', exact: true });
+    const clear = bar.getByRole('button', { name: 'Clear selection' });
+    const rowOf = async (locator: typeof clear) => (await locator.boundingBox())?.y ?? -1;
+    const filters = bar.getByRole('button', { name: /^Filters/ });
+    const sameRow = async () => Math.abs((await rowOf(organise)) - (await rowOf(clear))) < 8;
+
+    await expect.poll(sameRow).toBe(true);
+    await expect(bar.getByRole('button', { name: 'Compare selected', exact: true })).toBeVisible();
+
+    await filters.tap();
+    await expect.poll(sameRow).toBe(false);
+    expect(await rowOf(organise)).toBeGreaterThan(await rowOf(clear));
+    await expect(bar.getByRole('button', { name: 'Compare selected', exact: true })).toBeVisible();
+
+    await filters.tap();
+    await expect.poll(sameRow).toBe(true);
+  });
+
+  test('@touch a star rates every selected photo and a second tap clears it', async ({ page }) => {
+    await openTouchTimeline(page, MOCKS);
+    await selectTwo(page);
+    const three = bulkCullBar(page).getByRole('radio', { name: '3 stars', exact: true });
+    await three.tap();
 
     await expect(page.getByText('Updated 2 assets')).toBeVisible();
     await expect(page.getByRole('img', { name: '3 stars' })).toHaveCount(2);
     await expect(appBar(page)).toContainText('2 selected');
-  });
 
-  test('@touch No rating clears the rating of every selected photo', async ({ page }) => {
-    await openTouchTimeline(page, MOCKS);
-    await selectTwo(page);
-    const rate = bulkBar(page).getByRole('button', { name: 'Rate', exact: true });
-    await rate.tap();
-    await page.getByRole('radio', { name: '3 stars' }).last().tap();
-    await expect(page.getByRole('img', { name: '3 stars' })).toHaveCount(2);
-
-    await rate.tap();
-    await page.getByRole('button', { name: 'No rating', exact: true }).tap();
-
+    await three.tap();
     await expect(page.getByRole('img', { name: '3 stars' })).toHaveCount(0);
     await expect(appBar(page)).toContainText('2 selected');
   });
@@ -393,24 +454,26 @@ test.describe('touch selection', () => {
   test('@touch Favorite marks every selected photo', async ({ page }) => {
     await openTouchTimeline(page, MOCKS);
     await selectTwo(page);
-    const favorite = bulkBar(page).getByRole('button', { name: 'Favorite', exact: true });
+    const favorite = bulkCullBar(page).getByRole('button', { name: /^Favorite/ });
     await favorite.tap();
-    await expect(
-      bulkBar(page).getByRole('button', { name: 'Unfavorite', exact: true })
-    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(bulkCullBar(page).getByRole('button', { name: /^Unfavorite/ })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     await expect(appBar(page)).toContainText('2 selected');
   });
 
-  test('@touch @phone Albums in More opens the album sheet', async ({ page }) => {
+  test('@touch @phone Organise opens the album sheet', async ({ page }) => {
     await openTouchTimeline(page, MOCKS);
     await selectTwo(page);
-    await bulkBar(page).getByRole('button', { name: 'More', exact: true }).tap();
+    await bulkBar(page).getByRole('button', { name: 'Organise', exact: true }).tap();
     await page
-      .getByRole('dialog', { name: 'More actions' })
+      .getByRole('dialog', { name: 'Organise' })
       .getByRole('button', { name: 'Albums…', exact: true })
       .tap();
     const sheet = page.getByRole('dialog', { name: 'Albums' });
     await expect(sheet).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Organise' })).toHaveCount(0);
     const apply = sheet.getByRole('button', { name: 'Apply', exact: true });
     await expect(apply).toBeDisabled();
     await expect(apply).toBeInViewport();
@@ -419,33 +482,21 @@ test.describe('touch selection', () => {
     await expect(apply).toBeInViewport();
   });
 
-  test('@touch More lists the remaining actions and keeps the selection on Cancel', async ({
+  test('@touch Edits lists the edit actions and keeps the selection on Cancel', async ({
     page
   }) => {
     await openTouchTimeline(page, MOCKS);
     await selectTwo(page);
-    await bulkBar(page).getByRole('button', { name: 'More', exact: true }).tap();
+    await bulkBar(page).getByRole('button', { name: 'Edits', exact: true }).tap();
 
-    const sheet = page.getByRole('dialog', { name: 'More actions' });
+    const sheet = page.getByRole('dialog', { name: 'Edits' });
     await expect(sheet).toBeVisible();
-    await expect(sheet).not.toContainText('2 photos');
-    for (const name of [
-      'Apply preset…',
-      'Reset edits',
-      'Compare',
-      'Create virtual copies',
-      'Move to trash'
-    ]) {
+    await expect(sheet).toContainText('2 photos');
+    for (const name of ['Apply preset…', 'Reset edits', 'Create virtual copies']) {
       await expect(sheet.getByRole('button', { name, exact: true })).toBeEnabled();
     }
     for (const name of [/^Paste edits/, /^Paste only/, /^Copy edits/]) {
       await expect(sheet.getByRole('button', { name })).toHaveCount(0);
-    }
-    for (const name of ['Tags…', 'Create virtual copies']) {
-      await expect(sheet.getByRole('button', { name, exact: true })).toHaveCSS(
-        'border-bottom-width',
-        '1px'
-      );
     }
 
     await sheet.getByRole('button', { name: 'Cancel' }).tap();
@@ -453,12 +504,12 @@ test.describe('touch selection', () => {
     await expect(appBar(page)).toContainText('2 selected');
   });
 
-  test('@touch @phone Tags in More opens the tag sheet', async ({ page }) => {
+  test('@touch Organise opens the tag sheet', async ({ page }) => {
     await openTouchTimeline(page, MOCKS);
     await selectTwo(page);
-    await bulkBar(page).getByRole('button', { name: 'More', exact: true }).tap();
+    await bulkBar(page).getByRole('button', { name: 'Organise', exact: true }).tap();
     await page
-      .getByRole('dialog', { name: 'More actions' })
+      .getByRole('dialog', { name: 'Organise' })
       .getByRole('button', { name: 'Tags…', exact: true })
       .tap();
 

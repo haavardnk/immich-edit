@@ -82,6 +82,15 @@ describe('bulkScope', () => {
     expect(bulkScope.single?.id).toBe('b');
   });
 
+  it('counts a range preview instead of naming the one picked photo', () => {
+    const range = reactiveValue<ReadonlySet<string> | null>(null);
+    detach = bulkScope.attach(source({ preview: () => range.value }));
+    selection.replace(['a']);
+    range.value = new Set(['a', 'b', 'c']);
+    expect(bulkScope.targetCount).toBe(3);
+    expect(bulkScope.single).toBeNull();
+  });
+
   it.each([
     ['everything loaded and picked', false, ['a', 'b', 'c'], false],
     ['some loaded photos unpicked', false, ['a'], true],

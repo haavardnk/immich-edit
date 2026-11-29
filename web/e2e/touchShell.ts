@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { bulkBar, tile } from './browse';
+import { bulkCullBar, tile } from './browse';
 import {
   ASSET_SUMMARY,
   installMocks,
@@ -102,7 +102,7 @@ export async function expectTargets(locator: Locator, min: number): Promise<void
 export async function expectBarDockedUnderGrid(page: Page): Promise<void> {
   await expect
     .poll(async () => {
-      const bar = await bulkBar(page).boundingBox();
+      const bar = await bulkCullBar(page).boundingBox();
       const column = await page.getByTestId('grid-column').boundingBox();
       if (!bar || !column) return false;
       const gaps = [bar.x - column.x, bar.width - column.width, bar.y - column.y - column.height];

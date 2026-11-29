@@ -43,7 +43,7 @@
 </script>
 
 {#if selecting && layout.mode === 'touch'}
-  <header class="sticky flex h-13 shrink-0 items-center gap-1 bg-light px-1.5" data-app-bar>
+  <header class="sticky flex shrink-0 flex-col bg-light" data-app-bar>
     <h1 class="sr-only">{title}</h1>
     {@render selecting()}
   </header>

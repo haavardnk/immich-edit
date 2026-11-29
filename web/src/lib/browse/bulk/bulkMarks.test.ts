@@ -5,7 +5,6 @@ import {
   favoriteMark,
   labelLook,
   NOT_OWNER_TRASH,
-  ratingLook,
   rejectMark,
   trashReason
 } from './bulkMarks';
@@ -61,11 +60,6 @@ describe('rejectMark', () => {
 });
 
 describe('looks', () => {
-  it('fills the star only for a shared rating', () => {
-    expect(ratingLook(3).icon).not.toBe(ratingLook(null).icon);
-    expect(ratingLook(0).icon).toBe(ratingLook(null).icon);
-  });
-
   it('tints the label dot with the shared colour', () => {
     expect(labelLook('red')).toEqual({ icon: mdiCircle, tone: expect.stringContaining('red') });
     expect(labelLook(null)).toEqual({ icon: mdiCircleOutline, tone: '' });

@@ -6,9 +6,7 @@ import {
   mdiCloseCircle,
   mdiCloseCircleOutline,
   mdiHeart,
-  mdiHeartOutline,
-  mdiStar,
-  mdiStarOutline
+  mdiHeartOutline
 } from '@mdi/js';
 
 export type Mark = {
@@ -57,10 +55,6 @@ export function rejectMark(state: Coverage): Mark {
     { on: 'Unreject', off: 'Reject' },
     { all: 'text-amber-400', some: 'text-amber-400/50' }
   );
-}
-
-export function ratingLook(rating: number | null): Look {
-  return { icon: rating ? mdiStar : mdiStarOutline, tone: '' };
 }
 
 export function labelLook(label: LabelColor | null): Look {

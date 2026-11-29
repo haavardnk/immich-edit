@@ -194,9 +194,9 @@ test.describe('touch sheets', { tag: '@touch' }, () => {
     await page.getByRole('button', { name: 'Select photos' }).tap();
     await tapCentre(page, page.locator('[data-name="IMG_0001.ARW"]'));
     const bar = page.getByRole('toolbar', { name: 'Selection actions' });
-    await bar.getByRole('button', { name: 'More', exact: true }).tap();
+    await bar.getByRole('button', { name: 'Edits', exact: true }).tap();
     await page
-      .getByRole('dialog', { name: 'More actions' })
+      .getByRole('dialog', { name: 'Edits' })
       .getByRole('button', { name: 'Apply preset…' })
       .tap();
     await page.getByRole('button', { name: 'Select a preset…' }).tap();
