@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { loupeToolbar, tile } from './browse';
+import { cullBar, loupeToolbar, tile } from './browse';
 import { numberedAssets } from './helpers';
 import { longPress } from './touch';
 import { open, tapTile } from './touchShell';
@@ -10,10 +10,6 @@ const [, SECOND] = ASSETS;
 async function openPhotos(page: Page): Promise<void> {
   await open(page, '/photos', { assets: ASSETS, metadataPushConsented: true });
   await expect(tile(page, 'IMG_0002.ARW')).toBeVisible();
-}
-
-function cullBar(page: Page): Locator {
-  return page.getByRole('navigation', { name: 'Photo actions' });
 }
 
 async function openLoupe(page: Page): Promise<void> {
