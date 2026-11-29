@@ -1,5 +1,5 @@
 import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
-import type { BulkMenuAction, BulkMenuRow } from '#lib/browse/bulk/bulkMenu.ts';
+import type { BulkMenuAction, BulkSheetRow } from '#lib/browse/bulk/bulkMenu.ts';
 import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
 import { copyEditsFrom } from '#lib/browse/copyPaste.ts';
 import { clipboard } from '#lib/stores/clipboard.svelte.ts';
@@ -23,8 +23,9 @@ class BulkEdits {
   });
   readonly #edited = $derived([...selection.selected].some((id) => editedThumbs.has(id)));
 
-  readonly applyPreset: BulkMenuRow = $derived({
+  readonly applyPreset: BulkSheetRow = $derived({
     label: 'Apply preset…',
+    title: 'Apply preset',
     icon: mdiViewGridPlusOutline,
     bind: null,
     detail: null,

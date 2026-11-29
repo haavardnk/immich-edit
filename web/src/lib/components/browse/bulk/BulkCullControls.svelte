@@ -8,52 +8,68 @@
   import RejectButton from '#lib/components/RejectButton.svelte';
   import StarRating from '#lib/components/StarRating.svelte';
   import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
+  import type { CullFold } from '#lib/browse/bulk/bulkBarFit.ts';
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
   import { hint } from '#lib/shortcuts/labels.ts';
   import type { LabelColor } from '#lib/stores/labels.ts';
   import { Button, Icon } from '@immich/ui';
   import { mdiStar, mdiStarOutline } from '@mdi/js';
 
-  let { inline, folded }: { inline: string; folded: string } = $props();
+  let {
+    stars,
+    labels,
+    locked,
+    size = 'small'
+  }: { stars: CullFold; labels: CullFold; locked: boolean; size?: 'small' | 'touch' } = $props();
 
   let rateOpen = $state(false);
 
   const scope = bulkScope;
   const actions = bulkActions;
-  const locked = $derived(actions.metaBusy || !scope.allOwned);
+  const touch = $derived(size === 'touch');
+  const buttonSize = $derived(touch ? 'medium' : 'small');
+  const target = $derived(touch ? 'size-11' : '');
   const rated = $derived(scope.rating === null ? '–' : scope.rating > 0 ? `${scope.rating}` : '');
+
+  function owned(run: () => void): () => void {
+    return () => {
+      if (actions.ownedOrExplain()) run();
+    };
+  }
 
   function rate(value: number | null): void {
     rateOpen = false;
-    void actions.setRating(value);
+    if (actions.ownedOrExplain()) void actions.setRating(value);
   }
 
   function pickLabel(color: LabelColor): void {
-    void actions.setLabel(scope.label === color ? null : color);
+    if (actions.ownedOrExplain()) void actions.setLabel(scope.label === color ? null : color);
   }
 </script>
 
 <FavoriteButton
-  size="small"
+  size={buttonSize}
+  class={target}
   isFavorite={scope.favorite === 'all'}
   mixed={scope.favorite === 'some'}
   disabled={locked}
-  ontoggle={() => void actions.setFavorite(scope.favorite !== 'all')}
+  ontoggle={owned(() => void actions.setFavorite(scope.favorite !== 'all'))}
 />
 <BulkDivider />
-<div class="{inline} shrink-0 items-center">
+<div class="{stars.inline} shrink-0 items-center">
   <StarRating
-    size={20}
+    size={touch ? 24 : 20}
+    starClass={touch ? 'flex h-11 w-10 items-center justify-center' : undefined}
     rating={scope.rating ?? 0}
     mixed={scope.rating === null}
     disabled={locked}
-    onchange={(value) => void actions.setRating(value)}
+    onchange={rate}
   />
 </div>
-<div class="{folded} shrink-0">
+<div class="{stars.folded} shrink-0">
   <Popover
     open={rateOpen}
-    onOpenChange={(open) => (rateOpen = open)}
+    onOpenChange={(open) => (rateOpen = open && actions.ownedOrExplain())}
     appearance="control"
     anchor="top"
     title="Rate"
@@ -81,21 +97,30 @@
 </div>
 <BulkDivider />
 <RejectButton
-  size="small"
+  size={buttonSize}
+  class={target}
   isRejected={scope.rejected === 'all'}
   mixed={scope.rejected === 'some'}
   disabled={locked}
-  ontoggle={() => void actions.setRejected(scope.rejected !== 'all')}
+  ontoggle={owned(() => void actions.setRejected(scope.rejected !== 'all'))}
 />
 <BulkDivider />
-<div class="{inline} shrink-0 items-center">
-  <LabelDots label={scope.label} size="small" disabled={locked} onpick={pickLabel} />
+<div class="{labels.inline} shrink-0 items-center">
+  <LabelDots
+    label={scope.label}
+    size={buttonSize}
+    class={target}
+    disabled={locked}
+    onpick={pickLabel}
+  />
 </div>
-<div class="{folded} shrink-0">
+<div class="{labels.folded} shrink-0">
   <LabelPicker
-    size="small"
+    size={buttonSize}
+    class={target}
     label={scope.label}
     disabled={locked}
+    canOpen={actions.ownedOrExplain}
     onchange={(color) => void actions.setLabel(color)}
   />
 </div>

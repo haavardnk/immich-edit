@@ -84,11 +84,7 @@ test('@touch the touch trash dialog warns about read-only external folders', asy
   }));
   await openTouchTimeline(page, { assets, metadataPushConsented: true });
   await selectTwo(page);
-  await bulkBar(page).getByRole('button', { name: 'More', exact: true }).tap();
-  await page
-    .getByRole('dialog', { name: 'More actions' })
-    .getByRole('button', { name: 'Move to trash', exact: true })
-    .tap();
+  await bulkBar(page).getByRole('button', { name: 'Move to Immich trash', exact: true }).tap();
 
   await expect(page.getByRole('dialog', { name: 'Move to Immich trash' })).toContainText(
     EXTERNAL_NOTE

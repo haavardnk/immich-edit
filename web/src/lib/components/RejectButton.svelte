@@ -8,10 +8,18 @@
     mixed?: boolean;
     size?: 'tiny' | 'small' | 'medium';
     disabled?: boolean;
+    class?: string;
     ontoggle: () => void;
   }
 
-  let { isRejected, mixed = false, size = 'tiny', disabled = false, ontoggle }: Props = $props();
+  let {
+    isRejected,
+    mixed = false,
+    size = 'tiny',
+    disabled = false,
+    class: className = '',
+    ontoggle
+  }: Props = $props();
 
   const mark = $derived(rejectMark(coverageOf(isRejected, mixed)));
   const label = $derived(hint(mark.label, 'reject'));
@@ -21,7 +29,7 @@
   {size}
   variant="ghost"
   color="secondary"
-  class={mark.tone}
+  class="{mark.tone} {className}"
   icon={mark.icon}
   title={label}
   aria-label={label}

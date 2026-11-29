@@ -2,6 +2,7 @@
   import MenuFlyout from '#lib/components/MenuFlyout.svelte';
   import BulkApplyPreset from '#lib/components/browse/bulk/BulkApplyPreset.svelte';
   import BulkEditsRows from '#lib/components/browse/bulk/BulkEditsRows.svelte';
+  import BulkFlyoutSheet from '#lib/components/browse/bulk/BulkFlyoutSheet.svelte';
   import BulkMenu from '#lib/components/browse/bulk/BulkMenu.svelte';
   import { bulkEdits } from '#lib/browse/bulk/bulkEdits.svelte.ts';
   import type { BulkMenuAction } from '#lib/browse/bulk/bulkMenu.ts';
@@ -21,6 +22,10 @@
   }
 </script>
 
+{#snippet body()}
+  <BulkApplyPreset onApplied={() => bulkMenubar.close()} />
+{/snippet}
+
 <BulkMenu label="Edits" icon={mdiTuneVariant} disabled={bulkScope.selectingAll}>
   <div bind:this={menu}>
     <BulkEditsRows onPick={pick}>
@@ -32,15 +37,19 @@
           icon={apply.icon}
           label={apply.label}
           disabled={apply.disabled}
-          title="Apply preset"
+          title={apply.title}
           subtitle={countOf(selection.count, 'photo')}
           appearance="panel"
           contentClass="flex w-80 flex-col"
           customAnchor={menu}
         >
-          <BulkApplyPreset onApplied={() => bulkMenubar.close()} />
+          {@render body()}
         </MenuFlyout>
       {/snippet}
     </BulkEditsRows>
   </div>
 </BulkMenu>
+
+<BulkFlyoutSheet name="preset" title={apply.title} picker>
+  {@render body()}
+</BulkFlyoutSheet>

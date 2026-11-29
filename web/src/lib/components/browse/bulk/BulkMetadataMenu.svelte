@@ -1,9 +1,11 @@
 <script lang="ts">
   import DisabledReason from '#lib/components/DisabledReason.svelte';
   import MenuFlyout from '#lib/components/MenuFlyout.svelte';
+  import BulkFlyoutSheet from '#lib/components/browse/bulk/BulkFlyoutSheet.svelte';
   import BulkLocationRows from '#lib/components/browse/bulk/BulkLocationRows.svelte';
   import BulkMenu from '#lib/components/browse/bulk/BulkMenu.svelte';
   import BulkMetadataRows from '#lib/components/browse/bulk/BulkMetadataRows.svelte';
+  import { layout } from '#lib/device/layout.svelte.ts';
   import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
   import type { BulkMenuAction } from '#lib/browse/bulk/bulkMenu.ts';
   import { bulkMenubar } from '#lib/browse/bulk/bulkMenubar.svelte.ts';
@@ -12,6 +14,7 @@
   import { mdiFileDocumentEditOutline } from '@mdi/js';
 
   const shared = $derived(!bulkScope.allOwned);
+  const row = $derived(bulkMetadata.location);
 
   function pick(action: BulkMenuAction): void {
     bulkMenubar.close();
@@ -19,16 +22,20 @@
   }
 </script>
 
-<DisabledReason locked={shared} reason={bulkScope.notOwnedReason} class="flex shrink-0">
+{#snippet body()}
+  <BulkLocationRows onDone={() => bulkMenubar.close()} />
+{/snippet}
+
+{#snippet menu()}
   <BulkMenu
     label="Metadata"
     icon={mdiFileDocumentEditOutline}
-    disabled={bulkActions.metaBusy || shared}
+    disabled={bulkActions.metaBusy}
+    blocked={shared}
     canOpen={bulkActions.ownedOrExplain}
   >
     <BulkMetadataRows onPick={pick}>
       {#snippet location()}
-        {@const row = bulkMetadata.location}
         <MenuFlyout
           open={bulkMenubar.flyout === 'location'}
           onOpenChange={(next) => bulkMenubar.setFlyout('location', next)}
@@ -38,9 +45,21 @@
           disabled={row.disabled}
           contentClass="w-72 py-1"
         >
-          <BulkLocationRows onDone={() => bulkMenubar.close()} />
+          {@render body()}
         </MenuFlyout>
       {/snippet}
     </BulkMetadataRows>
   </BulkMenu>
-</DisabledReason>
+{/snippet}
+
+{#if layout.mode === 'touch'}
+  {@render menu()}
+{:else}
+  <DisabledReason locked={shared} reason={bulkScope.notOwnedReason} class="flex shrink-0">
+    {@render menu()}
+  </DisabledReason>
+{/if}
+
+<BulkFlyoutSheet name="location" title={row.title}>
+  {@render body()}
+</BulkFlyoutSheet>

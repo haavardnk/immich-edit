@@ -80,23 +80,16 @@ test.describe('compare and survey on a phone', { tag: ['@touch', '@phone'] }, ()
     await expect(add).toContainText('2 panes max');
   });
 
-  test('the bulk sheet compares the first two picks and offers no survey', async ({ page }) => {
+  test('the Compare chip compares the first two picks and offers no survey', async ({ page }) => {
     await open(page, '/photos', { assets: ASSETS });
     await page.getByRole('button', { name: 'Select photos' }).tap();
     for (const name of ['IMG_0001.ARW', 'IMG_0002.ARW', 'IMG_0003.ARW']) {
       await tapTile(page, name);
     }
     await expect(appBar(page)).toContainText('3 selected');
-    await page
-      .getByRole('toolbar', { name: 'Selection actions' })
-      .getByRole('button', { name: 'More', exact: true })
-      .tap();
-
-    const sheet = page.getByRole('dialog', { name: 'More actions' });
-    await expect(sheet.getByRole('button', { name: /^Survey/ })).toHaveCount(0);
-    const compareRow = sheet.getByRole('button', { name: /^Compare/ });
-    await expect(compareRow).toContainText('first 2');
-    await compareRow.tap();
+    const bar = page.getByRole('toolbar', { name: 'Selection actions' });
+    await expect(bar.getByRole('button', { name: /^Survey/ })).toHaveCount(0);
+    await bar.getByRole('button', { name: 'Compare selected', exact: true }).tap();
     await expect(panes(page)).toHaveCount(2);
   });
 

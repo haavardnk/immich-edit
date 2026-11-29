@@ -365,7 +365,7 @@ test('the narrow desktop browse shell uses a toggleable 256px sidebar', async ({
   await expect(sidebar).toBeHidden();
 });
 
-test('the mobile bulk action bar keeps every action reachable', async ({ page }) => {
+test('the mobile bulk bars keep every action reachable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installMocks(page);
 
@@ -377,19 +377,33 @@ test('the mobile bulk action bar keeps every action reachable', async ({ page })
     .click({ position: { x: 20, y: 20 } });
 
   const bulkBar = page.getByRole('toolbar', { name: 'Selection actions' });
+  const cullBar = page.getByRole('toolbar', { name: 'Culling' });
   await expect(page.locator('header[data-app-bar]')).toContainText('1 selected');
   await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
-  for (const name of ['Rate', 'Label', 'Favorite', 'Reject', 'Export', 'More']) {
+  for (const name of [
+    'Organise',
+    'Edits',
+    'Metadata',
+    'Export selected photos',
+    'Move to Immich trash'
+  ]) {
     await expect(bulkBar.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
   }
-  const bounds = await bulkBar.boundingBox();
-  expect(bounds?.x).toBe(0);
-  expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBe(390);
+  await expect(bulkBar.getByRole('link', { name: 'Open in editor' })).toBeInViewport({ ratio: 1 });
+  for (const name of [/^Favorite/, /^Reject/, /^Colour label/]) {
+    await expect(cullBar.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
+  await expect(cullBar.getByRole('radio', { name: '5 stars' })).toBeInViewport({ ratio: 1 });
+  for (const bar of [bulkBar, cullBar]) {
+    const bounds = await bar.boundingBox();
+    expect(bounds?.x).toBe(0);
+    expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBe(390);
+  }
 
-  await bulkBar.getByRole('button', { name: 'More', exact: true }).click();
+  await bulkBar.getByRole('button', { name: 'Organise', exact: true }).click();
   await page
-    .getByRole('dialog', { name: 'More actions' })
-    .getByRole('button', { name: 'Tags' })
+    .getByRole('dialog', { name: 'Organise' })
+    .getByRole('button', { name: 'Tags…' })
     .click();
   await expect(page.getByRole('button', { name: 'Apply', exact: true })).toBeInViewport();
 });

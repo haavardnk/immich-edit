@@ -3,9 +3,9 @@ title: Metadata
 description: Fix capture times and time zones, edit descriptions, and copy metadata between photos.
 ---
 
-Select photos in the grid and open **Metadata** in the selection bar (**More** > **Metadata** on
-touch). It holds **Capture time…**, **Description…**, **Location…**, and **Copy** / **Paste
-metadata…**; changes write back to Immich for photos you own.
+Select photos in the grid and open **Metadata** in the selection bar. It holds **Capture time…**,
+**Description…**, **Location…**, and **Copy** / **Paste metadata…**; changes write back to Immich
+for photos you own.
 
 ## Capture time
 

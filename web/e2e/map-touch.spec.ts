@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { bulkBar, openTouchLocation } from './browse';
+import { bulkCullBar, openTouchLocation, openTouchMetadata } from './browse';
 import { installMocks } from './helpers';
 import { drag, longPressUntil, tapAt, touchDown, touchMoveTo, touchUp } from './touch';
 import { selectTwo } from './touchShell';
@@ -62,10 +62,8 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     const tile = page.locator('[role="group"][data-name="IMG_0001.ARW"]');
     await expect(tile).toBeVisible();
     await longPressUntil(page, tile, page.getByText('1 selected'));
-    await bulkBar(page).getByRole('button', { name: 'More', exact: true }).tap();
-    await expect(
-      page.getByRole('dialog', { name: 'More actions' }).getByRole('button', { name: 'Metadata' })
-    ).toBeVisible();
+    const metadata = await openTouchMetadata(page);
+    await expect(metadata.getByRole('button', { name: 'Location…' })).toBeVisible();
   });
 
   test('a long press on a photo marker drags it to a new spot', async ({ page }) => {
@@ -185,7 +183,7 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     await page.waitForTimeout(600);
     await photo.tap();
     await photo.tap();
-    const bar = bulkBar(page);
+    const bar = bulkCullBar(page);
     await expect(bar).toBeVisible();
     await expect(page.getByRole('radio', { name: 'In view' })).toBeVisible();
     const tray = (await page.locator('[data-map-sheet]').boundingBox())!;
@@ -290,7 +288,7 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     await expect(markers(page).first()).toBeVisible();
   });
 
-  test('the More sheet sets the location of a selection', async ({ page }) => {
+  test('the Metadata sheet sets the location of a selection', async ({ page }) => {
     const writes: LocationWrite[] = [];
     await installMocks(page, {
       assets: ASSETS,

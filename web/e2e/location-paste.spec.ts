@@ -58,7 +58,7 @@ test('a location copied from one photo pastes onto a selection', async ({ page }
 });
 
 test.describe('location on touch', { tag: '@touch' }, () => {
-  test('the More sheet pastes the location copied earlier in the session', async ({ page }) => {
+  test('the Location sheet pastes the location copied earlier in the session', async ({ page }) => {
     const writes: LocationWrite[] = [];
     await page.addInitScript((copied) => {
       sessionStorage.setItem('immich-edit:copiedLocation', JSON.stringify(copied));

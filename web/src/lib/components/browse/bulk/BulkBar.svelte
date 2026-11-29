@@ -1,7 +1,6 @@
 <script lang="ts">
   import BulkCullPill from '#lib/components/browse/bulk/BulkCullPill.svelte';
-  import TouchBulkBar from '#lib/components/browse/bulk/TouchBulkBar.svelte';
-  import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
+  import TouchCullBar from '#lib/components/browse/bulk/TouchCullBar.svelte';
   import { layout } from '#lib/device/layout.svelte.ts';
 
   let { placement }: { placement: 'float' | 'dock' } = $props();
@@ -10,8 +9,8 @@
 </script>
 
 {#if placement === 'dock'}
-  {#if docked && bulkScope.selecting}
-    <TouchBulkBar />
+  {#if docked}
+    <TouchCullBar />
   {/if}
 {:else if !docked}
   <BulkCullPill />

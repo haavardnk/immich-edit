@@ -1,48 +1,50 @@
 <script lang="ts">
   import FilterToggle from '#lib/components/browse/FilterToggle.svelte';
+  import BulkDivider from '#lib/components/browse/bulk/BulkDivider.svelte';
+  import BulkEditsMenu from '#lib/components/browse/bulk/BulkEditsMenu.svelte';
+  import BulkMetadataMenu from '#lib/components/browse/bulk/BulkMetadataMenu.svelte';
+  import BulkOrganiseMenu from '#lib/components/browse/bulk/BulkOrganiseMenu.svelte';
+  import BulkSelectionEnd from '#lib/components/browse/bulk/BulkSelectionEnd.svelte';
+  import BulkSelectionHead from '#lib/components/browse/bulk/BulkSelectionHead.svelte';
+  import BulkTrashButton from '#lib/components/browse/bulk/BulkTrashButton.svelte';
+  import BulkViewActions from '#lib/components/browse/bulk/BulkViewActions.svelte';
   import ViewToggle from '#lib/components/browse/view/ViewToggle.svelte';
   import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
+  import { SELECTION_BAR, SPLIT } from '#lib/browse/bulk/bulkBarFit.ts';
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
-  import { hint } from '#lib/shortcuts/labels.ts';
+  import { SelectionSplit } from '#lib/browse/bulk/selectionSplit.svelte.ts';
+  import { layout } from '#lib/device/layout.svelte.ts';
   import { closeOnBack } from '#lib/utils/backLayer.svelte.ts';
-  import { Button, IconButton } from '@immich/ui';
-  import { mdiClose } from '@mdi/js';
 
-  const scope = bulkScope;
-  const actions = bulkActions;
+  const split = new SelectionSplit();
 
-  closeOnBack(actions.clear, () => scope.selecting);
+  closeOnBack(bulkActions.clear, () => bulkScope.selecting);
 </script>
 
-<IconButton
-  size="medium"
-  variant="ghost"
-  color="secondary"
-  shape="round"
-  class="size-11"
-  icon={mdiClose}
-  title={hint(scope.closeLabel, 'gridClearSelection')}
-  aria-label={scope.closeLabel}
-  onclick={actions.clear}
-/>
-<p
-  class="min-w-0 flex-1 ps-1 text-title font-semibold whitespace-nowrap text-light-950"
-  aria-live="polite"
+<div
+  {@attach split.measure}
+  role="toolbar"
+  aria-label="Selection actions"
+  data-split={split.split || undefined}
+  class="flex w-full min-w-0 items-center gap-1 px-1.5 py-1 select-none {SPLIT.bar} {SELECTION_BAR}"
 >
-  {scope.targetCount} selected
-</p>
-{#if scope.canSelectAll}
-  <Button
-    size="small"
-    variant="ghost"
-    color="primary"
-    class="h-11 shrink-0 px-3 text-body font-semibold"
-    loading={scope.selectingAll}
-    disabled={actions.busy || scope.loadingMore}
-    onclick={() => void actions.selectAll()}
-  >
-    Select all
-  </Button>
-{/if}
-<ViewToggle class="hidden wide:flex" />
-<FilterToggle class="hidden wide:block" />
+  <BulkSelectionHead />
+  <div class="ms-auto flex shrink-0 items-center gap-1 {SPLIT.row}">
+    <div {@attach bulkActions.barRef} class="flex shrink-0 items-center gap-1.5 {SPLIT.contents}">
+      <BulkOrganiseMenu />
+      <BulkEditsMenu />
+      <BulkMetadataMenu />
+    </div>
+    <BulkDivider class={SPLIT.hidden} />
+    <BulkViewActions chip />
+    <BulkDivider class={SPLIT.hidden} />
+  </div>
+  <BulkSelectionEnd />
+  <BulkDivider />
+  <BulkTrashButton />
+  {#if layout.wide}
+    <BulkDivider />
+    <ViewToggle />
+    <FilterToggle />
+  {/if}
+</div>

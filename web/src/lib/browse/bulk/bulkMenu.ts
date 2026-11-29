@@ -8,6 +8,10 @@ export interface BulkMenuRow {
   disabled: boolean;
 }
 
+export interface BulkSheetRow extends BulkMenuRow {
+  title: string;
+}
+
 export interface BulkMenuAction extends BulkMenuRow {
   run: () => void;
 }

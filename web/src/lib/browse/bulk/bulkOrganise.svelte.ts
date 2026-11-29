@@ -6,13 +6,7 @@ import type { MultiMode } from '#lib/browse/compareEntry.ts';
 import { editableViewedAlbum } from '#lib/browse/viewedAlbum.ts';
 import type { KeybindId } from '#lib/shortcuts/table.ts';
 import { compare as compareStore } from '#lib/stores/compare.svelte.ts';
-import {
-  mdiCompare,
-  mdiImageAlbum,
-  mdiMinusBoxOutline,
-  mdiTagOutline,
-  mdiViewGridOutline
-} from '@mdi/js';
+import { mdiCompare, mdiGrid, mdiImageAlbum, mdiMinusBoxOutline, mdiTagOutline } from '@mdi/js';
 
 export type BulkPicker = 'albums' | 'tags';
 
@@ -75,7 +69,7 @@ class BulkOrganise {
   #multi(mode: MultiMode): BulkMultiAction {
     return {
       label: mode === 'compare' ? 'Compare' : 'Survey',
-      icon: mode === 'compare' ? mdiCompare : mdiViewGridOutline,
+      icon: mode === 'compare' ? mdiCompare : mdiGrid,
       bind: mode === 'compare' ? 'enterCompare' : 'enterSurvey',
       detail: multiDetail(mode, bulkScope.count, compareStore.paneLimit),
       disabled: bulkScope.count < 2 || bulkScope.selectingAll,

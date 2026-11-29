@@ -4,6 +4,7 @@
   import WideSidebarToggle from '#lib/components/shell/wide/WideSidebarToggle.svelte';
   import { wideSidebar } from '#lib/components/shell/wide/wideSidebar.svelte.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
+  import { shift } from '#lib/motion/shift.ts';
   import { Icon } from '@immich/ui';
   import { mdiChevronRight } from '@mdi/js';
   import type { Snippet } from 'svelte';
@@ -43,7 +44,7 @@
 </script>
 
 {#if selecting && layout.mode === 'touch'}
-  <header class="sticky flex h-13 shrink-0 items-center gap-1 bg-light px-1.5" data-app-bar>
+  <header class="sticky flex shrink-0 flex-col bg-light" data-app-bar in:shift={{ y: -6 }}>
     <h1 class="sr-only">{title}</h1>
     {@render selecting()}
   </header>

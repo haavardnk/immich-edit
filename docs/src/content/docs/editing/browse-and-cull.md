@@ -52,15 +52,15 @@ Click or tap a photo to open the loupe, then cull with keyboard or touch control
 
 ## Act on a selection
 
-Select photos (box-drag between tiles on desktop, or press and hold on touch) to act in bulk. On
-desktop, selecting photos replaces the top bar with the **selection bar** and floats a **culling
-bar** over the grid:
+Select photos (box-drag between tiles on desktop, or press and hold on touch) to replace the top
+bar with the **selection bar** and show the **culling bar**:
 
 - **Selection bar**: **Organise** (**Albums…**, **Tags…**, **Remove from** the open album),
   **Edits** (**Apply preset…**, copy/paste edits, **Create virtual copies**), **Metadata**,
-  **Compare** / **Survey**, **Export**, and **Trash** (**Open** replaces compare for one photo).
+  **Compare** / **Survey**, **Export**, and **Trash** (**Open** replaces compare for one photo). On
+  portrait phones or narrow windows, the three menus wrap to a second row.
 - **Culling bar**: favorite, stars, reject, and color labels for every selected photo using the
-  same keys as the loupe.
+  same keys as the loupe. Floats over the grid on desktop and replaces the tab bar on touch.
 - **Shared photos**: a photo owned by another Immich user shows their avatar on its tile and cannot
   be rated, labelled, or tagged. Select **Deselect shared** to keep only your own photos.
 

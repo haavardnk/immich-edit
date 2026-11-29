@@ -13,12 +13,14 @@
     label,
     onpick,
     disabled = false,
-    size = 'tiny'
+    size = 'tiny',
+    class: className = ''
   }: {
     label: LabelColor | null;
     onpick: (color: LabelColor) => void;
     disabled?: boolean;
-    size?: 'tiny' | 'small' | 'large';
+    size?: 'tiny' | 'small' | 'medium' | 'large';
+    class?: string;
   } = $props();
 
   function title(color: LabelColor): string {
@@ -32,7 +34,7 @@
     {size}
     variant="ghost"
     color="secondary"
-    class={LABEL_TEXT[color]}
+    class="{LABEL_TEXT[color]} {className}"
     icon={label === color ? mdiCircleSlice8 : mdiCircle}
     title={title(color)}
     aria-label={`${LABEL_NAMES[color]} label`}

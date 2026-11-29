@@ -34,7 +34,7 @@ class BulkScope {
   );
   readonly picked = $derived(this.items.filter((asset) => selection.has(asset.id)));
   readonly single = $derived(
-    !this.selectingAll && this.count === 1 ? (this.picked[0] ?? null) : null
+    !this.selectingAll && this.targetCount === 1 ? (this.picked[0] ?? null) : null
   );
   readonly allOwned = $derived(this.picked.every(ownsAsset));
   readonly shared = $derived(this.picked.filter((asset) => !ownsAsset(asset)));

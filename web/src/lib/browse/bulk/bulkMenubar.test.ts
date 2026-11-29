@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { bulkMenubar } from './bulkMenubar.svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const layoutMock = await vi.hoisted(async () => import('#lib/testing/layoutMock.ts'));
+
+vi.mock('#lib/device/layout.svelte.ts', () => ({ layout: layoutMock.fakeLayout }));
+
+const { bulkMenubar } = await import('./bulkMenubar.svelte.ts');
 
 function trigger(menu: string, disabled = false): HTMLButtonElement {
   const button = document.createElement('button');
@@ -10,7 +15,10 @@ function trigger(menu: string, disabled = false): HTMLButtonElement {
   return button;
 }
 
-beforeEach(() => bulkMenubar.close());
+beforeEach(() => {
+  layoutMock.resetLayout();
+  bulkMenubar.close();
+});
 afterEach(() => document.body.replaceChildren());
 
 describe('bulkMenubar', () => {
@@ -55,5 +63,28 @@ describe('bulkMenubar', () => {
     expect(bulkMenubar.flyout).toBe('tags');
     bulkMenubar.setFlyout('tags', false);
     expect(bulkMenubar.flyout).toBeNull();
+  });
+
+  it('opens a touch flyout as its own sheet once the menu closes', () => {
+    layoutMock.resetLayout({ mode: 'touch' });
+    bulkMenubar.setMenu('Organise', true);
+    bulkMenubar.setFlyout('albums', true);
+    expect(bulkMenubar.flyout).toBeNull();
+    expect(bulkMenubar.sheet).toBeNull();
+    bulkMenubar.setMenu('Organise', false);
+    expect(bulkMenubar.sheet).toBe('albums');
+    bulkMenubar.setSheet('tags', false);
+    expect(bulkMenubar.sheet).toBe('albums');
+    bulkMenubar.close();
+    expect(bulkMenubar.sheet).toBeNull();
+  });
+
+  it('drops a queued touch flyout when another menu opens', () => {
+    layoutMock.resetLayout({ mode: 'touch' });
+    bulkMenubar.setMenu('Organise', true);
+    bulkMenubar.setFlyout('albums', true);
+    bulkMenubar.setMenu('Edits', true);
+    bulkMenubar.close();
+    expect(bulkMenubar.sheet).toBeNull();
   });
 });

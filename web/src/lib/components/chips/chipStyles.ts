@@ -11,6 +11,11 @@ const shape =
 
 export const chip = `${shape} ${unpicked} ${picked}`;
 
+const menuLook =
+  'not-aria-expanded:bg-ghost not-aria-expanded:text-dark/80 hover:not-aria-expanded:bg-light-950/8 hover:not-aria-expanded:text-dark aria-expanded:bg-primary/22 aria-expanded:text-light-950';
+
+export const chipMenu = twMerge(`${shape} ${menuLook}`, 'touch:gap-0.5 touch:ps-3 touch:pe-2');
+
 export const chipMore = `${shape} text-primary hover:bg-ghost`;
 
 export const chipFill = twMerge(chip, 'min-w-0 grow px-1.5 touch:px-2.5');
