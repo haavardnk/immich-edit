@@ -7,7 +7,6 @@
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
   import { editorHref } from '#lib/editor/navigation.ts';
   import { hint } from '#lib/shortcuts/labels.ts';
-  import { compare } from '#lib/stores/compare.svelte.ts';
   import { twMerge } from '#lib/theme/tailwindMerge.ts';
   import { currentPath } from '#lib/utils/route.ts';
   import { Button, Icon } from '@immich/ui';
@@ -75,8 +74,5 @@
     {/snippet}
   </ElementTooltip>
 {:else}
-  {@render multi(bulkOrganise.compare)}
-  {#if compare.surveyAvailable}
-    {@render multi(bulkOrganise.survey)}
-  {/if}
+  {@render multi(bulkOrganise.multi)}
 {/if}

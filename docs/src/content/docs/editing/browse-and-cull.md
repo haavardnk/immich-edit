@@ -57,8 +57,9 @@ bar with the **selection bar** and show the **culling bar**:
 
 - **Selection bar**: **Organise** (**Albums…**, **Tags…**, **Remove from** the open album),
   **Edits** (**Apply preset…**, copy/paste edits, **Create virtual copies**), **Metadata**,
-  **Compare** / **Survey**, **Export**, and **Trash** (**Open** replaces compare for one photo). On
-  portrait phones or narrow windows, the three menus wrap to a second row.
+  **Compare** for two photos or **Survey** for three or more, **Export**, and **Trash** (**Open**
+  replaces compare for one photo). On portrait phones or narrow windows, the three menus wrap to a
+  second row.
 - **Culling bar**: favorite, stars, reject, and color labels for every selected photo using the
   same keys as the loupe. Floats over the grid on desktop and replaces the tab bar on touch.
 - **Shared photos**: a photo owned by another Immich user shows their avatar on its tile and cannot
@@ -70,7 +71,8 @@ bar with the **selection bar** and show the **culling bar**:
 ## Compare, survey, and virtual copies
 
 - **Compare**: inspect two photos side by side with synchronized or independent zoom and pan.
-- **Survey**: view up to 9 photos together (4 on portrait tablets) to pick the strongest frame.
+- **Survey**: view 3 to 9 photos together (4 on portrait tablets) to pick the strongest frame.
+  With only two photos, `N` opens Compare instead.
 - **Face-aware zoom**: steps through Immich-detected faces, or the sharpest region when none exist.
 - **Virtual copies**: create independent edit versions of the same RAW without duplicating the
   original in Immich. Copies share Immich metadata (rating, favorite, tags).

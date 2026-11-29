@@ -13,7 +13,6 @@ const SELECTION = [
   /^Organise$/,
   /^Edits$/,
   /^Metadata$/,
-  /^Compare selected$/,
   /^Survey selected$/,
   /^Export selected photos$/,
   /^Move to Immich trash$/
@@ -83,9 +82,9 @@ async function expectBarsFit(page: Page, layout: Layout): Promise<void> {
   for (const name of SELECTION) await expect(bar.getByRole('button', { name })).toBeVisible();
   for (const name of CULLING) await expect(pill.getByRole('button', { name })).toBeVisible();
   await expect(bar.getByText(/^\d+ selected$/)).toBeVisible();
-  const compareText = bar.getByRole('button', { name: 'Compare selected' }).getByText('Compare');
-  if (layout.labels) await expect(compareText).toBeVisible();
-  else await expect(compareText).toBeHidden();
+  const surveyText = bar.getByRole('button', { name: 'Survey selected' }).getByText('Survey');
+  if (layout.labels) await expect(surveyText).toBeVisible();
+  else await expect(surveyText).toBeHidden();
   const rate = pill.getByRole('button', { name: 'Rate', exact: true });
   const label = pill.getByRole('button', { name: 'Colour label' });
   const stars = pill.getByRole('radio', { name: '3 stars' });
@@ -111,9 +110,10 @@ for (const layout of LAYOUTS) {
     const held = await openPhotos(page, layout.width, layout.filters);
     await pick(page, 'IMG_0001.ARW');
     await pick(page, 'IMG_0002.ARW');
+    await pick(page, 'IMG_0003.ARW');
     if (layout.dock) await openBulkExport(page);
     const bar = bulkBar(page);
-    await expect(bar.getByText('2 selected')).toBeVisible();
+    await expect(bar.getByText('3 selected')).toBeVisible();
     if (layout.width >= 896) await expect(bar).toContainText('of 50401');
     await expectBarsFit(page, layout);
 
@@ -185,6 +185,18 @@ test('the selection bar and the culling pill animate in and out', async ({ page 
   await bulkBar(page).getByRole('button', { name: 'Clear selection' }).click();
   await expect(bulkCullBar(page)).toHaveCount(0);
   await expect.poll(seen).toEqual(['Culling', 'Global navigation', 'Selection actions']);
+});
+
+test('two photos offer Compare and a third swaps it for Survey', async ({ page }) => {
+  await openPhotos(page, 1440, false);
+  const bar = bulkBar(page);
+  await pick(page, 'IMG_0001.ARW');
+  await pick(page, 'IMG_0002.ARW');
+  await expect(bar.getByRole('button', { name: 'Compare selected' })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Survey selected' })).toHaveCount(0);
+  await pick(page, 'IMG_0003.ARW');
+  await expect(bar.getByRole('button', { name: 'Survey selected' })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Compare selected' })).toHaveCount(0);
 });
 
 test('an album keeps Remove from the album in Organise', async ({ page }) => {

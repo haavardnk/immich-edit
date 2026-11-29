@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { multiMembers } from './compareEntry';
+import { multiMembers, multiMode } from './compareEntry';
 
 const IDS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'];
 
@@ -26,5 +26,16 @@ describe('multiMembers', () => {
 
   it('returns the last photo alone when nothing follows it', () => {
     expect(multiMembers('survey', IDS, new Set(), 'k')).toEqual(['k']);
+  });
+});
+
+describe('multiMode', () => {
+  it.each([
+    ['survey', 2, 'compare'],
+    ['survey', 3, 'survey'],
+    ['compare', 2, 'compare'],
+    ['compare', 9, 'compare']
+  ] as const)('%s with %i photos opens %s', (mode, members, expected) => {
+    expect(multiMode(mode, members)).toBe(expected);
   });
 });
