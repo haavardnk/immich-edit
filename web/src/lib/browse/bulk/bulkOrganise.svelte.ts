@@ -2,7 +2,7 @@ import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
 import type { BulkMenuAction } from '#lib/browse/bulk/bulkMenu.ts';
 import { multiDetail } from '#lib/browse/bulk/bulkRules.ts';
 import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
-import type { MultiMode } from '#lib/browse/compareEntry.ts';
+import { SURVEY_MIN, type MultiMode } from '#lib/browse/compareEntry.ts';
 import { editableViewedAlbum } from '#lib/browse/viewedAlbum.ts';
 import type { KeybindId } from '#lib/shortcuts/table.ts';
 import { compare as compareStore } from '#lib/stores/compare.svelte.ts';
@@ -62,9 +62,11 @@ class BulkOrganise {
     };
   });
 
-  readonly compare: BulkMultiAction = $derived(this.#multi('compare'));
-
-  readonly survey: BulkMultiAction = $derived(this.#multi('survey'));
+  readonly multi: BulkMultiAction = $derived(
+    this.#multi(
+      bulkScope.count >= SURVEY_MIN && compareStore.surveyAvailable ? 'survey' : 'compare'
+    )
+  );
 
   #multi(mode: MultiMode): BulkMultiAction {
     return {

@@ -6,7 +6,7 @@ import {
   toggleFavorite,
   toggleReject
 } from '#lib/browse/assetMeta.ts';
-import { multiMembers, type MultiMode } from '#lib/browse/compareEntry.ts';
+import { multiMembers, multiMode, type MultiMode } from '#lib/browse/compareEntry.ts';
 import { peek } from '#lib/browse/peek.svelte.ts';
 import { nextRatingFromKey } from '#lib/browse/ratingShortcuts.ts';
 import { editorHref } from '#lib/editor/navigation.ts';
@@ -118,7 +118,7 @@ export function openMulti(mode: MultiMode, items: readonly AssetSummary[]): void
     return;
   }
   browseView.openLoupe(first);
-  compare.enter(mode, members);
+  compare.enter(multiMode(mode, members.length), members);
 }
 
 export function openGridEditor(id: string): void {

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { COMPARE_PANES, compare } from '#lib/stores/compare.svelte.ts';
 import { selection } from '#lib/stores/selection.svelte.ts';
 import { asset } from '#lib/testing/assets.ts';
 import { album } from '#lib/testing/albums.ts';
@@ -13,7 +14,7 @@ vi.mock('#lib/browse/viewedAlbum.ts', () => ({
   editableViewedAlbum: () => viewed.album
 }));
 
-const ITEMS = ['a', 'b', 'c'].map((id) => asset(id));
+const ITEMS = ['a', 'b', 'c', 'd'].map((id) => asset(id));
 let detach = (): void => {};
 
 beforeEach(() => {
@@ -64,20 +65,32 @@ describe('bulkOrganise', () => {
     expect(remove).toHaveBeenCalledWith(norway);
   });
 
-  it('enables compare and survey from two selected photos', () => {
+  it('offers compare for two selected photos and survey from three', () => {
     selection.replace(['a']);
-    expect(bulkOrganise.compare).toMatchObject({ bind: 'enterCompare', disabled: true });
-    expect(bulkOrganise.survey).toMatchObject({ bind: 'enterSurvey', disabled: true });
+    expect(bulkOrganise.multi).toMatchObject({ bind: 'enterCompare', disabled: true });
 
     selection.replace(['a', 'b']);
-    expect(bulkOrganise.compare).toMatchObject({ label: 'Compare', disabled: false, detail: null });
-    expect(bulkOrganise.survey).toMatchObject({ label: 'Survey', disabled: false });
+    expect(bulkOrganise.multi).toMatchObject({ label: 'Compare', disabled: false, detail: null });
+
+    selection.replace(['a', 'b', 'c']);
+    expect(bulkOrganise.multi).toMatchObject({
+      bind: 'enterSurvey',
+      label: 'Survey',
+      disabled: false
+    });
+  });
+
+  it('falls back to compare when the screen fits only two panes', () => {
+    const release = compare.limitBy(() => COMPARE_PANES);
+    selection.replace(['a', 'b', 'c']);
+    expect(bulkOrganise.multi).toMatchObject({ label: 'Compare', detail: 'first 2' });
+    release();
   });
 
   it('runs the chosen multi view on the selection', () => {
     const multi = vi.spyOn(bulkActions, 'multi').mockImplementation(() => {});
-    selection.replace(['a', 'b']);
-    bulkOrganise.survey.run();
+    selection.replace(['a', 'b', 'c']);
+    bulkOrganise.multi.run();
     expect(multi).toHaveBeenCalledWith('survey');
   });
 });

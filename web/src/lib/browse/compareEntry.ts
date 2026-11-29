@@ -4,8 +4,14 @@ export type MultiMode = Exclude<CompareMode, 'single'>;
 
 const SURVEY_FALLBACK = 6;
 
+export const SURVEY_MIN = 3;
+
 export function surveyUnavailable(): string | null {
   return compare.surveyAvailable ? null : 'Survey needs a larger screen';
+}
+
+export function multiMode(mode: MultiMode, members: number): MultiMode {
+  return mode === 'survey' && members < SURVEY_MIN ? 'compare' : mode;
 }
 
 export function multiMembers(

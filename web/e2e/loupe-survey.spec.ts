@@ -165,6 +165,20 @@ test('c opens a compare of the grid selection', async ({ page }) => {
   await expect(page.getByRole('img', { name: 'IMG_0002.ARW' })).toBeHidden();
 });
 
+test('n with two selected opens a compare instead of a survey', async ({ page }) => {
+  await openGrid(page);
+  await selectTile(page, 'IMG_0001.ARW');
+  await selectTile(page, 'IMG_0002.ARW');
+
+  await page.keyboard.press('n');
+
+  await expect(page.getByText('Select', { exact: true })).toBeVisible();
+  await expect(page.getByText('Candidate', { exact: true })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'IMG_0001.ARW' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'IMG_0002.ARW' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'IMG_0003.ARW' })).toBeHidden();
+});
+
 test('hovering a survey pane offers a drop button for that photo', async ({ page }) => {
   await openSurvey(page);
   const pane = page.locator('div.group', { has: page.getByRole('img', { name: 'IMG_0002.ARW' }) });

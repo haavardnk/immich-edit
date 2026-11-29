@@ -73,7 +73,7 @@ test('grid selection previews and commits a shift range', async ({ page }) => {
   await expect(page.locator('[data-range-preview="true"]')).toHaveCount(0);
 });
 
-test('compare and survey take the first picks that fit', async ({ page }) => {
+test('two picks offer compare and more offer a survey of the first that fit', async ({ page }) => {
   await installMocks(page, { assets: GRID_ASSETS });
   await page.goto('/photos');
 
@@ -88,10 +88,11 @@ test('compare and survey take the first picks that fit', async ({ page }) => {
 
   await select('IMG_0002.ARW').click();
   await expect(compare).toBeEnabled();
-  await expect(survey).toBeEnabled();
+  await expect(survey).toHaveCount(0);
 
   await page.keyboard.press('ControlOrMeta+a');
   await expect(page.getByText('10 selected')).toBeVisible();
+  await expect(compare).toHaveCount(0);
   await survey.hover();
   await expect(page.getByText(/^Survey the first 9/)).toBeVisible();
   await survey.click();
