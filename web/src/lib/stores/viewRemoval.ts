@@ -5,9 +5,11 @@ import { libraryChanged } from '#lib/stores/libraryChange.ts';
 import { selection } from '#lib/stores/selection.svelte.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
 
+export type Landings = ReadonlyMap<string, string | null>;
+
 export interface ViewDrop {
   removal: Removal;
-  landings: ReadonlyMap<string, string | null>;
+  landings: Landings;
 }
 
 export interface DropOptions {
@@ -31,7 +33,7 @@ function shownSuccessor(id: string, successors: ReadonlyMap<string, AssetSummary
 
 type Pointers = Pick<typeof browseView, 'loupeId' | 'activeId' | 'editorReturnLoupeId'>;
 
-function movePointers(from: Pointers, landings: ReadonlyMap<string, string | null>): void {
+function movePointers(from: Pointers, landings: Landings): void {
   const land = (id: string | null) => (id === null ? undefined : landings.get(id));
   const loupe = land(from.loupeId);
   if (loupe) browseView.openLoupe(loupe);

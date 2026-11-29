@@ -17,8 +17,11 @@ function trashTarget(): AssetDetail | null {
 
 async function trashAndLeave(): Promise<void> {
   const asset = trashTarget();
-  if (!asset || !(await trash.request([asset]))) return;
-  if (editorAssetId() === asset.id) leaveEditor(asset.id);
+  if (!asset) return;
+  const landings = await trash.request([asset], { follow: [asset.id] });
+  if (landings && editorAssetId() === asset.id) {
+    leaveEditor(landings.get(asset.id) ?? null, 'return');
+  }
 }
 
 export const editorCullActions: CullActions = {

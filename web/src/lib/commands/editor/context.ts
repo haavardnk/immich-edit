@@ -9,7 +9,7 @@ export function editorAssetId(): string | null {
   return page.params.id ?? null;
 }
 
-export function leaveEditor(id: string | null, exit: GridExit = 'push'): void {
+export function leaveEditor(id: string | null, exit: GridExit): void {
   void backToGrid(id, returnPath(), exit);
 }
 

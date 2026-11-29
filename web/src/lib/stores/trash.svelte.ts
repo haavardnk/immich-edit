@@ -15,7 +15,7 @@ import { browsing, type Removal } from './browsing.svelte';
 import { immichCapabilities } from './immichCapabilities.svelte';
 import { libraryChanged } from './libraryChange';
 import { toasts } from './toasts.svelte';
-import { dropFromView, type DropOptions } from './viewRemoval';
+import { dropFromView, type DropOptions, type Landings } from './viewRemoval';
 
 function withVersions(masters: readonly string[]): Set<string> {
   const trashed = new Set(masters);
@@ -58,24 +58,27 @@ class TrashStore {
   private running = false;
   private settle: ((ok: boolean) => void) | null = null;
 
-  request = async (picked: readonly TrashTarget[]): Promise<boolean> => {
-    if (this.plan || this.running) return false;
+  request = async (
+    picked: readonly TrashTarget[],
+    options: DropOptions = {}
+  ): Promise<Landings | null> => {
+    if (this.plan || this.running) return null;
     const plan = planTrash(picked, browsing.assets);
     if (plan.masters.length > 0 && !immichCapabilities.trash) await immichCapabilities.load();
     const blocked = trashBlocked(plan, immichCapabilities.trash);
     if (blocked) {
       toasts.push('warn', blocked);
-      return false;
+      return null;
     }
     this.plan = plan;
     const ok = await new Promise<boolean>((resolve) => {
       this.settle = resolve;
     });
     this.plan = null;
-    if (!ok) return false;
+    if (!ok) return null;
     this.running = true;
     try {
-      return await this.run(plan);
+      return await this.run(plan, options);
     } finally {
       this.running = false;
     }
@@ -85,11 +88,7 @@ class TrashStore {
 
   cancel = (): void => this.finish(false);
 
-  removeTrashed = (
-    ids: string[],
-    message: string,
-    options: DropOptions = {}
-  ): ReadonlyMap<string, string | null> => {
+  removeTrashed = (ids: string[], message: string, options: DropOptions = {}): Landings => {
     const { removal, landings } = dropFromView(withVersions(ids), options);
     this.offerUndo(ids, removal, message);
     return landings;
@@ -112,10 +111,13 @@ class TrashStore {
     settle?.(ok);
   }
 
-  private async run(plan: TrashPlan): Promise<boolean> {
+  private async run(plan: TrashPlan, options: DropOptions): Promise<Landings | null> {
     const { done: trashed, error } = await inChunks(plan.masters, trashAssets);
     const deleted = await deleteAll(plan.copies);
-    const { removal } = dropFromView(new Set([...withVersions(trashed), ...deleted]));
+    const { removal, landings } = dropFromView(
+      new Set([...withVersions(trashed), ...deleted]),
+      options
+    );
     if (error) toasts.fail('Move to trash', error);
     const kept = plan.copies.length - deleted.length;
     if (kept > 0) {
@@ -124,11 +126,11 @@ class TrashStore {
         `${countOf(kept, 'virtual copy was', 'virtual copies were')} not deleted`
       );
     }
-    if (trashed.length === 0 && deleted.length === 0) return false;
+    if (trashed.length === 0 && deleted.length === 0) return null;
     const message = trashedMessage(trashed.length, deleted.length);
     if (trashed.length > 0) this.offerUndo(trashed, removal, message);
     else toasts.push('success', message);
-    return true;
+    return landings;
   }
 
   private offerUndo(ids: string[], removal: Removal, message: string): void {
