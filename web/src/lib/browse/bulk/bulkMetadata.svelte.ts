@@ -1,5 +1,5 @@
 import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
-import type { BulkMenuAction } from '#lib/browse/bulk/bulkMenu.ts';
+import type { BulkMenuAction, BulkMenuRow } from '#lib/browse/bulk/bulkMenu.ts';
 import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
 import { captureEditor } from '#lib/stores/captureEditor.svelte.ts';
 import { descriptionEditor } from '#lib/stores/descriptionEditor.svelte.ts';
@@ -9,6 +9,7 @@ import {
   mdiClockEditOutline,
   mdiContentCopy,
   mdiContentPaste,
+  mdiMapMarkerOutline,
   mdiTextBoxEditOutline
 } from '@mdi/js';
 
@@ -31,6 +32,14 @@ class BulkMetadata {
     detail: null,
     disabled: this.#blocked,
     run: () => void descriptionEditor.openIds([...selection.selected])
+  });
+
+  readonly location: BulkMenuRow = $derived({
+    label: 'Location',
+    icon: mdiMapMarkerOutline,
+    bind: null,
+    detail: null,
+    disabled: bulkActions.metaBusy
   });
 
   readonly copy: BulkMenuAction | null = $derived.by(() => {

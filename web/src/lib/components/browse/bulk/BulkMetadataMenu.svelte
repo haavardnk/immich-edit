@@ -1,13 +1,12 @@
 <script lang="ts">
   import MenuRow from '#lib/components/MenuRow.svelte';
   import Popover from '#lib/components/Popover.svelte';
-  import BulkActionRow from '#lib/components/browse/bulk/BulkActionRow.svelte';
   import BulkLocationMenu from '#lib/components/browse/bulk/BulkLocationMenu.svelte';
-  import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
+  import BulkMetadataRows from '#lib/components/browse/bulk/BulkMetadataRows.svelte';
   import type { BulkMenuAction } from '#lib/browse/bulk/bulkMenu.ts';
   import { bulkMetadata } from '#lib/browse/bulk/bulkMetadata.svelte.ts';
   import { Icon } from '@immich/ui';
-  import { mdiChevronRight, mdiMapMarkerOutline } from '@mdi/js';
+  import { mdiChevronRight } from '@mdi/js';
   import type { Snippet } from 'svelte';
 
   let {
@@ -26,10 +25,10 @@
     trigger: Snippet<[Record<string, unknown>]>;
   } = $props();
 
-  let location = $state(false);
+  let locating = $state(false);
 
   function finish(): void {
-    location = false;
+    locating = false;
     onOpenChange(false);
     onDone?.();
   }
@@ -40,7 +39,7 @@
   }
 
   function setOpen(next: boolean): void {
-    if (!next) location = false;
+    if (!next) locating = false;
     onOpenChange(next);
   }
 </script>
@@ -54,36 +53,33 @@
   {tooltip}
   {trigger}
 >
-  <div class="flex flex-col" role="group" aria-label="Metadata">
-    <BulkActionRow action={bulkMetadata.captureTime} onPick={pick} />
-    <BulkActionRow action={bulkMetadata.description} onPick={pick} />
-    <BulkLocationMenu
-      open={location}
-      anchor="right"
-      onOpenChange={(next) => (location = next)}
-      onDone={finish}
-    >
-      {#snippet trigger(props)}
-        <MenuRow
-          {...props}
-          icon={mdiMapMarkerOutline}
-          label="Location"
-          aria-label="Location"
-          pressed={location}
-          disabled={bulkActions.metaBusy}
-        >
-          <Icon icon={mdiChevronRight} size="14px" class="shrink-0 opacity-70" aria-hidden="true" />
-        </MenuRow>
-      {/snippet}
-    </BulkLocationMenu>
-    {#if bulkMetadata.copy || bulkMetadata.paste}
-      <div class="my-1 h-px bg-hairline" role="separator"></div>
-    {/if}
-    {#if bulkMetadata.copy}
-      <BulkActionRow action={bulkMetadata.copy} onPick={pick} />
-    {/if}
-    {#if bulkMetadata.paste}
-      <BulkActionRow action={bulkMetadata.paste} onPick={pick} />
-    {/if}
-  </div>
+  <BulkMetadataRows onPick={pick}>
+    {#snippet location()}
+      {@const row = bulkMetadata.location}
+      <BulkLocationMenu
+        open={locating}
+        anchor="right"
+        onOpenChange={(next) => (locating = next)}
+        onDone={finish}
+      >
+        {#snippet trigger(props)}
+          <MenuRow
+            {...props}
+            icon={row.icon}
+            label={row.label}
+            aria-label={row.label}
+            pressed={locating}
+            disabled={row.disabled}
+          >
+            <Icon
+              icon={mdiChevronRight}
+              size="14px"
+              class="shrink-0 opacity-70"
+              aria-hidden="true"
+            />
+          </MenuRow>
+        {/snippet}
+      </BulkLocationMenu>
+    {/snippet}
+  </BulkMetadataRows>
 </Popover>

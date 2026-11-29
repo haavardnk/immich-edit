@@ -9,10 +9,9 @@
     BULK_EXPORT_PANEL,
     bulkExportDock
   } from '#lib/browse/bulk/bulkExportDock.svelte.ts';
+  import { bulkOrganise } from '#lib/browse/bulk/bulkOrganise.svelte.ts';
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
-  import { multiDetail } from '#lib/browse/bulk/bulkRules.ts';
   import { NOT_OWNER_TRASH } from '#lib/browse/bulk/bulkMarks.ts';
-  import { editableViewedAlbum } from '#lib/browse/viewedAlbum.ts';
   import DisabledReason from '#lib/components/DisabledReason.svelte';
   import IconLink from '#lib/components/IconLink.svelte';
   import TruncationTooltip from '#lib/components/TruncationTooltip.svelte';
@@ -22,17 +21,8 @@
   import BulkAlbumBand from './BulkAlbumBand.svelte';
   import { Button, IconButton } from '@immich/ui';
   import type { MultiMode } from '#lib/browse/compareEntry.ts';
-  import { compare } from '#lib/stores/compare.svelte.ts';
   import { mergeProps } from 'bits-ui';
-  import {
-    mdiClose,
-    mdiCompare,
-    mdiExportVariant,
-    mdiImageEditOutline,
-    mdiMinusBoxOutline,
-    mdiTrashCanOutline,
-    mdiViewGridOutline
-  } from '@mdi/js';
+  import { mdiClose, mdiExportVariant, mdiImageEditOutline, mdiTrashCanOutline } from '@mdi/js';
 
   let band = $state<'tags' | 'albums' | null>(null);
 
@@ -40,15 +30,10 @@
   const actions = bulkActions;
   const photos = $derived(scope.targetCount === 1 ? 'this photo' : 'selected photos');
   const exporting = $derived(bulkExportDock.open);
-  const removable = $derived(editableViewedAlbum());
 
   function multiTitle(mode: MultiMode): string {
-    const detail = multiDetail(mode, scope.count, compare.paneLimit);
-    const label = mode === 'compare' ? 'Compare' : 'Survey';
-    return hint(
-      detail ? `${label} the ${detail}` : `${label} selected`,
-      mode === 'compare' ? 'enterCompare' : 'enterSurvey'
-    );
+    const { label, detail, bind } = bulkOrganise[mode];
+    return hint(detail ? `${label} the ${detail}` : `${label} selected`, bind);
   }
 
   async function selectAll(): Promise<void> {
@@ -62,16 +47,17 @@
 {/snippet}
 
 {#snippet multiButton(mode: MultiMode)}
+  {@const action = bulkOrganise[mode]}
   <IconButton
     size="medium"
     variant="ghost"
     color="secondary"
     class="shrink-0"
-    icon={mode === 'compare' ? mdiCompare : mdiViewGridOutline}
+    icon={action.icon}
     title={multiTitle(mode)}
-    aria-label={mode === 'compare' ? 'Compare selected' : 'Survey selected'}
+    aria-label="{action.label} selected"
     disabled={scope.selectingAll}
-    onclick={() => actions.multi(mode)}
+    onclick={action.run}
   />
 {/snippet}
 
@@ -161,17 +147,18 @@
           onclick={bulkExportDock.toggle}
         />
         {@render divider()}
-        {#if removable}
+        {#if bulkOrganise.remove}
+          {@const remove = bulkOrganise.remove}
           <IconButton
             size="medium"
             variant="ghost"
             color="secondary"
             class="shrink-0"
-            icon={mdiMinusBoxOutline}
-            title={`Remove ${photos} from ${removable.albumName}`}
-            aria-label="Remove from album"
-            disabled={actions.metaBusy || scope.count === 0}
-            onclick={() => void actions.removeFromAlbum(removable)}
+            icon={remove.icon}
+            title={`Remove ${photos} from ${remove.albumName}`}
+            aria-label={remove.label}
+            disabled={remove.disabled}
+            onclick={remove.run}
           />
         {/if}
         <DisabledReason locked={!scope.trashable} reason={NOT_OWNER_TRASH} class="flex shrink-0">

@@ -1,0 +1,84 @@
+import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
+import type { BulkMenuAction } from '#lib/browse/bulk/bulkMenu.ts';
+import { multiDetail } from '#lib/browse/bulk/bulkRules.ts';
+import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
+import type { MultiMode } from '#lib/browse/compareEntry.ts';
+import { editableViewedAlbum } from '#lib/browse/viewedAlbum.ts';
+import type { KeybindId } from '#lib/shortcuts/table.ts';
+import { compare as compareStore } from '#lib/stores/compare.svelte.ts';
+import {
+  mdiCompare,
+  mdiImageAlbum,
+  mdiMinusBoxOutline,
+  mdiTagOutline,
+  mdiViewGridOutline
+} from '@mdi/js';
+
+export type BulkPicker = 'albums' | 'tags';
+
+export interface BulkPickerRow {
+  picker: BulkPicker;
+  label: string;
+  icon: string;
+  ownerOnly: boolean;
+  disabled: boolean;
+}
+
+export interface BulkRemoveAction extends BulkMenuAction {
+  albumName: string;
+}
+
+export interface BulkMultiAction extends BulkMenuAction {
+  bind: KeybindId;
+}
+
+class BulkOrganise {
+  readonly #blocked = $derived(bulkScope.count === 0 || bulkActions.metaBusy);
+
+  readonly albums: BulkPickerRow = $derived({
+    picker: 'albums',
+    label: 'Albums',
+    icon: mdiImageAlbum,
+    ownerOnly: false,
+    disabled: this.#blocked
+  });
+
+  readonly tags: BulkPickerRow = $derived({
+    picker: 'tags',
+    label: 'Tags',
+    icon: mdiTagOutline,
+    ownerOnly: true,
+    disabled: this.#blocked
+  });
+
+  readonly remove: BulkRemoveAction | null = $derived.by(() => {
+    const album = editableViewedAlbum();
+    if (!album) return null;
+    return {
+      label: 'Remove from album',
+      icon: mdiMinusBoxOutline,
+      bind: null,
+      detail: null,
+      albumName: album.albumName,
+      disabled: this.#blocked,
+      run: () => void bulkActions.removeFromAlbum(album)
+    };
+  });
+
+  readonly compare: BulkMultiAction = $derived(this.#multi('compare'));
+
+  readonly survey: BulkMultiAction = $derived(this.#multi('survey'));
+
+  #multi(mode: MultiMode): BulkMultiAction {
+    return {
+      label: mode === 'compare' ? 'Compare' : 'Survey',
+      icon: mode === 'compare' ? mdiCompare : mdiViewGridOutline,
+      bind: mode === 'compare' ? 'enterCompare' : 'enterSurvey',
+      detail: multiDetail(mode, bulkScope.count, compareStore.paneLimit),
+      disabled: bulkScope.count < 2 || bulkScope.selectingAll,
+      run: () => bulkActions.multi(mode)
+    };
+  }
+}
+
+export const bulkOrganise = new BulkOrganise();

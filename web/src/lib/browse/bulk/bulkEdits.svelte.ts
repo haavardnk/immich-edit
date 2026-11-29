@@ -9,6 +9,7 @@ import { selection } from '#lib/stores/selection.svelte.ts';
 import {
   mdiClipboardCheckOutline,
   mdiContentCopy,
+  mdiContentDuplicate,
   mdiContentPaste,
   mdiRestore,
   mdiViewGridPlusOutline
@@ -72,6 +73,15 @@ class BulkEdits {
     detail: null,
     disabled: this.#blocked || !this.#edited,
     run: () => void bulkActions.resetEdits()
+  });
+
+  readonly copies: BulkMenuAction = $derived({
+    label: 'Create virtual copy',
+    icon: mdiContentDuplicate,
+    bind: 'createVirtualCopy',
+    detail: null,
+    disabled: this.#blocked,
+    run: () => void bulkActions.createCopies()
   });
 }
 
