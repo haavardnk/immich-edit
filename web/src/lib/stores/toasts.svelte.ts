@@ -13,6 +13,7 @@ export type ToastOptions = {
   description?: string;
   pinned?: boolean;
   onDismiss?: () => void;
+  replaces?: string;
 };
 
 export type Toast = {
@@ -23,6 +24,7 @@ export type Toast = {
   description?: string;
   pinned: boolean;
   onDismiss?: () => void;
+  replaces?: string;
 };
 
 const MAX_VISIBLE = 3;
@@ -50,15 +52,21 @@ export class ToastStore {
   private recent = new Map<string, number>();
 
   push = (kind: ToastKind, message: string, options: ToastOptions = {}): void => {
-    const { ttlMs, action, description, pinned = false, onDismiss } = options;
+    const { ttlMs, action, description, pinned = false, onDismiss, replaces } = options;
     const key = `${kind}:${message}`;
     const now = Date.now();
     const last = this.recent.get(key);
     if (!action && last != null && now - last < 3000) return;
     this.recent.set(key, now);
+    if (replaces) {
+      for (const toast of this.items.filter((t) => t.replaces === replaces)) this.dismiss(toast.id);
+    }
     const id = this.nextId++;
     const ttl = ttlMs ?? lifetime(kind, action);
-    this.items = [...this.items, { id, kind, message, action, description, pinned, onDismiss }];
+    this.items = [
+      ...this.items,
+      { id, kind, message, action, description, pinned, onDismiss, replaces }
+    ];
     for (let evicted = evictable(this.items); evicted; evicted = evictable(this.items)) {
       this.dismiss(evicted.id);
     }

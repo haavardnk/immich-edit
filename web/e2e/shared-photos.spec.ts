@@ -1,0 +1,83 @@
+import { expect, test, type Page } from '@playwright/test';
+import { bulkBar, pick, selectedNames, tile } from './browse';
+import { installMocks, json, numberedAssets, type MockAssetSummary } from './helpers';
+import { appBar, mockLibrary, selectTwo } from './touchShell';
+
+const OLA = '7b1c2d3e-4f50-4a61-8b72-9c83d4e5f601';
+const [OWN, SHARED, THIRD] = numberedAssets(3) as [
+  MockAssetSummary,
+  MockAssetSummary,
+  MockAssetSummary
+];
+const ASSETS = [OWN, { ...SHARED, ownerId: OLA }, THIRD];
+
+async function mockOla(page: Page, found = true): Promise<{ lookups: string[] }> {
+  const seen = { lookups: [] as string[] };
+  await page.route('**/api/users/*', (route) => {
+    seen.lookups.push(new URL(route.request().url()).pathname);
+    return route.fulfill(
+      found
+        ? json({ id: OLA, name: 'Ola', avatarColor: 'green' })
+        : json({ code: 'upstream_rejected', message: 'User not found' }, 422)
+    );
+  });
+  return seen;
+}
+
+test('a selected photo shared by another user shows its owner', async ({ page }) => {
+  await installMocks(page, { assets: ASSETS });
+  const seen = await mockOla(page);
+  await page.goto('/photos');
+
+  await pick(page, OWN.originalFileName);
+  await pick(page, SHARED.originalFileName);
+
+  const owner = tile(page, SHARED.originalFileName).getByRole('img', { name: 'Shared by Ola' });
+  await expect(owner).toBeVisible();
+  await expect(owner).toHaveText('O');
+  await expect(
+    tile(page, OWN.originalFileName).getByRole('img', { name: /^Shared by/ })
+  ).toHaveCount(0);
+
+  await tile(page, SHARED.originalFileName).getByRole('button', { name: 'Deselect' }).click();
+  await expect(owner).toHaveCount(0);
+  await pick(page, SHARED.originalFileName);
+  await expect(owner).toBeVisible();
+  expect(seen.lookups).toEqual([`/api/users/${OLA}`]);
+  await expect(bulkBar(page)).toBeVisible();
+});
+
+test('an owner that cannot be looked up shows a person glyph and no error', async ({ page }) => {
+  await installMocks(page, { assets: ASSETS });
+  const seen = await mockOla(page, false);
+  await page.goto('/photos');
+
+  const lookup = page.waitForResponse('**/api/users/*');
+  await pick(page, SHARED.originalFileName);
+  await lookup;
+
+  const glyph = tile(page, SHARED.originalFileName).getByRole('img', {
+    name: 'Shared by another Immich user'
+  });
+  await expect(glyph).toBeVisible();
+  await tile(page, SHARED.originalFileName).getByRole('button', { name: 'Deselect' }).click();
+  await pick(page, SHARED.originalFileName);
+  await expect(glyph).toBeVisible();
+  expect(seen.lookups).toHaveLength(1);
+  await expect(page.getByRole('status').filter({ hasText: 'User not found' })).toHaveCount(0);
+});
+
+test('@touch the owner toast deselects the shared photos', async ({ page }) => {
+  await mockLibrary(page, { assets: ASSETS, metadataPushConsented: true });
+  await mockOla(page);
+  await page.goto('/photos');
+  await expect(page.locator('html')).toHaveAttribute('data-layout', 'touch');
+  await selectTwo(page);
+
+  await bulkBar(page).getByRole('button', { name: 'Favorite', exact: true }).tap();
+  const toast = page.getByRole('status').filter({ hasText: 'Some selected photos are shared' });
+  await toast.getByRole('button', { name: 'Deselect shared' }).tap();
+
+  await expect(appBar(page)).toContainText('1 selected');
+  expect(await selectedNames(page)).toEqual([OWN.originalFileName]);
+});
