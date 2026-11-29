@@ -14,9 +14,11 @@ vi.mock('#lib/browse/bulkMeta.ts', () => meta);
 vi.mock('#lib/browse/gridActions.ts', () => grid);
 vi.mock('#lib/stores/trash.svelte.ts', () => ({ trash: bin }));
 
+const SHARED_COPY = '6f1a2b3c-4d5e-4f60-8a71-b2c3d4e5f607_1';
 const ITEMS = [
   ...['a', 'b', 'c', 'd', 'e'].map((id) => asset(id)),
-  { ...asset('f'), ownerId: 'partner' }
+  { ...asset('f'), ownerId: 'partner' },
+  { ...asset(SHARED_COPY), ownerId: 'partner' }
 ];
 let selectingAll = false;
 let detach = (): void => {};
@@ -92,6 +94,52 @@ describe('bulkActions', () => {
     selection.replace(['a']);
     expect(bulkActions.ownedOrExplain()).toBe(true);
     shared.mockRestore();
+  });
+
+  it('offers to deselect the shared photos and keeps the rest', () => {
+    const push = vi.spyOn(toasts, 'push');
+    selection.replace(['a', 'f', 'unloaded']);
+
+    expect(bulkActions.ownedOrExplain()).toBe(false);
+    const action = push.mock.calls[0]?.[2]?.action;
+    expect(action?.label).toBe('Deselect shared');
+    action?.run();
+
+    expect([...selection.selected]).toEqual(['a', 'unloaded']);
+    expect(bulkActions.ownedOrExplain()).toBe(true);
+    push.mockRestore();
+  });
+
+  it('deselects copies of shared photos too and keeps the range anchor', () => {
+    selection.replace(['a', 'f', SHARED_COPY, 'b'], 'a');
+
+    bulkActions.deselectShared();
+
+    expect([...selection.selected]).toEqual(['a', 'b']);
+    expect(selection.anchorId).toBe('a');
+  });
+
+  it('replaces the owner toast instead of stacking it when the action is tried again', () => {
+    toasts.items = [];
+    selection.replace(['a', 'f']);
+
+    bulkActions.ownedOrExplain();
+    bulkActions.ownedOrExplain();
+
+    expect(toasts.items.filter((toast) => toast.message === bulkScope.notOwnedReason)).toHaveLength(
+      1
+    );
+    toasts.items = [];
+  });
+
+  it('offers no deselect when every selected photo is shared', () => {
+    const push = vi.spyOn(toasts, 'push');
+    selection.replace(['f']);
+
+    bulkActions.ownedOrExplain();
+
+    expect(push.mock.calls[0]?.[2]?.action).toBeUndefined();
+    push.mockRestore();
   });
 
   it('clears the selection and select mode', () => {

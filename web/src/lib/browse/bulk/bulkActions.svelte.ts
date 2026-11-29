@@ -117,8 +117,19 @@ class BulkActions {
 
   ownedOrExplain = (): boolean => {
     if (bulkScope.allOwned) return true;
-    toasts.push('info', bulkScope.notOwnedReason);
+    const keepsSome = bulkScope.shared.length < bulkScope.count;
+    toasts.push(
+      'info',
+      bulkScope.notOwnedReason,
+      keepsSome
+        ? { action: { label: 'Deselect shared', run: this.deselectShared }, replaces: 'not-owned' }
+        : {}
+    );
     return false;
+  };
+
+  deselectShared = (): void => {
+    selection.forget(new Set(bulkScope.shared.map((asset) => asset.id)));
   };
 
   multi = (mode: MultiMode): void => {
