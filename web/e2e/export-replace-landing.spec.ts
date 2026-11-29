@@ -1,5 +1,14 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { loupeToolbar, openBulkExport, pick, tile } from './browse';
+import {
+  cullBar,
+  editFromGrid,
+  loupePhoto,
+  loupeToolbar,
+  openBulkExport,
+  pick,
+  tile,
+  tileNames
+} from './browse';
 import { unfoldExport } from './exportSections';
 import { installMocks, numberedAssets, openLoupeFromGrid, type MockAssetSummary } from './helpers';
 import { replacementName } from './replaceMocks';
@@ -11,21 +20,10 @@ const REPLACED = replacementName(SECOND.originalFileName);
 const MOVED = `Uploaded ${REPLACED} to Immich; the original moved to the Immich trash`;
 const EDITOR_URL = new RegExp(`/assets/${SECOND.id}\\?`);
 
-function loupePhoto(page: Page, name: string): Locator {
-  return page.locator('[data-loupe-root]').getByRole('img', { name, exact: true });
-}
-
 function movedToast(page: Page): Locator {
   return page
     .getByRole('status')
     .filter({ hasText: MOVED, has: page.getByRole('button', { name: 'Undo' }) });
-}
-
-function tileNames(page: Page): Promise<string[]> {
-  return page
-    .getByRole('main')
-    .locator('[role="group"][data-name]')
-    .evaluateAll((tiles) => tiles.map((el) => el.getAttribute('data-name') ?? ''));
 }
 
 async function openPhotos(page: Page): Promise<void> {
@@ -42,13 +40,6 @@ async function replaceFromEditor(page: Page): Promise<void> {
   await unfoldExport(panel);
   await panel.getByRole('checkbox', { name: 'Replace original' }).click();
   await panel.getByRole('button', { name: /Upload JPEG to Immich/ }).click();
-}
-
-async function editFromGrid(page: Page): Promise<void> {
-  await page
-    .locator(`[role="group"] a[aria-label="Edit"][href^="/assets/${SECOND.id}?"]`)
-    .first()
-    .evaluate((el) => (el as HTMLAnchorElement).click());
 }
 
 test('replacing a photo opened from the loupe returns to the loupe on the upload', async ({
@@ -74,7 +65,7 @@ test('replacing a photo opened from the loupe returns to the loupe on the upload
 
 test('replacing a photo opened from the grid lands on the upload in the grid', async ({ page }) => {
   await openPhotos(page);
-  await editFromGrid(page);
+  await editFromGrid(page, SECOND.id);
   await replaceFromEditor(page);
 
   await expect(page).toHaveURL(/\/photos$/);
@@ -167,10 +158,6 @@ async function replaceFromTouchLoupe(page: Page, actions: Locator): Promise<void
   expect(await page.evaluate(() => history.length)).toBe(length + 1);
   await page.goBack();
   await expect(page).toHaveURL('about:blank');
-}
-
-function cullBar(page: Page): Locator {
-  return page.getByRole('navigation', { name: 'Photo actions' });
 }
 
 test.describe('replacing from the touch loupe on a phone', { tag: ['@touch', '@phone'] }, () => {

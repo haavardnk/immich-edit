@@ -90,3 +90,25 @@ export async function pickSort(page: Page, name: string): Promise<void> {
 export function loupeToolbar(page: Page): Locator {
   return page.getByRole('navigation', { name: 'Loupe toolbar' });
 }
+
+export function cullBar(page: Page): Locator {
+  return page.getByRole('navigation', { name: 'Photo actions' });
+}
+
+export function loupePhoto(page: Page, name: string): Locator {
+  return page.locator('[data-loupe-root]').getByRole('img', { name, exact: true });
+}
+
+export function tileNames(page: Page): Promise<string[]> {
+  return page
+    .getByRole('main')
+    .locator('[role="group"][data-name]')
+    .evaluateAll((tiles) => tiles.map((el) => el.getAttribute('data-name') ?? ''));
+}
+
+export async function editFromGrid(page: Page, id: string): Promise<void> {
+  await page
+    .locator(`[role="group"] a[aria-label="Edit"][href^="/assets/${id}?"]`)
+    .first()
+    .evaluate((el) => (el as HTMLAnchorElement).click());
+}
