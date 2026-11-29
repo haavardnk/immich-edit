@@ -157,7 +157,7 @@ export function leaveLoupeOnNavigate(
   const id = loupeFocusedId();
   if (!id) return null;
   if (isEditorPath(to.pathname)) {
-    browseView.leaveLoupeForEditor(id);
+    browseView.setEditorReturnLoupe(id);
     return null;
   }
   if (!from || isEditorPath(from.pathname) || browseView.loupeBehindEditor) return null;
@@ -170,7 +170,7 @@ export function leaveLoupeOnNavigate(
 
 export function openInEditor(id: string | null = loupeFocusedId()): void {
   if (!id) return;
-  browseView.leaveLoupeForEditor(id);
+  browseView.setEditorReturnLoupe(id);
   void goto(editorHref(id, currentPath()));
 }
 

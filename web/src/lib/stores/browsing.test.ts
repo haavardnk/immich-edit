@@ -47,6 +47,44 @@ describe('browsing store', () => {
     expect(browsing.total).toBe(2);
   });
 
+  it('puts a successor in the first slot its photo and versions held', () => {
+    const C = '33333333-3333-3333-3333-333333333333';
+    feed.push(summary(C));
+    browsing.total = 3;
+    browsing.insertCopy(`${A}_1`, A, null);
+    browsing.insertCopy(`${B}_1`, B, null);
+    const removed = browsing.removeMany(
+      new Set([A, `${A}_1`, `${B}_1`, C]),
+      new Map([
+        [A, summary('a-new')],
+        [C, summary('c-new')]
+      ])
+    );
+    expect(feed.map((a) => a.id)).toEqual(['a-new', B, 'c-new']);
+    expect(browsing.total).toBe(1);
+    browsing.reinsert(removed);
+    expect(feed.map((a) => a.id)).toEqual([A, `${A}_1`, 'a-new', B, `${B}_1`, C, 'c-new']);
+    expect(browsing.total).toBe(5);
+  });
+
+  it('puts adjacent originals back before their own successors', () => {
+    const removed = browsing.removeMany(
+      new Set([A, B]),
+      new Map([
+        [A, summary('a-new')],
+        [B, summary('b-new')]
+      ])
+    );
+    expect(feed.map((a) => a.id)).toEqual(['a-new', 'b-new']);
+    browsing.reinsert(removed);
+    expect(feed.map((a) => a.id)).toEqual([A, 'a-new', B, 'b-new']);
+  });
+
+  it('does not list a successor twice', () => {
+    browsing.removeMany(new Set([A]), new Map([[A, summary(B)]]));
+    expect(feed.map((a) => a.id)).toEqual([B]);
+  });
+
   it('does not put removed photos into a list loaded since', () => {
     const removed = browsing.removeMany(new Set([A]));
     browsing.set([summary(B)]);

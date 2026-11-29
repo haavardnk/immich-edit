@@ -1,5 +1,4 @@
-import { backToGrid } from '#lib/browse/backToGrid.ts';
-import { layout } from '#lib/device/layout.svelte.ts';
+import { backExit, backToGrid } from '#lib/browse/backToGrid.ts';
 import { editorHref } from '#lib/editor/navigation.ts';
 import { browseView } from '#lib/stores/browseView.svelte.ts';
 import { browsing } from '#lib/stores/browsing.svelte.ts';
@@ -26,6 +25,6 @@ export async function deleteVersion(
 }
 
 export async function openVersionInLoupe(id: string): Promise<void> {
-  await backToGrid(id, returnPath(), layout.mode === 'touch' ? 'return' : 'push');
+  await backToGrid(id, returnPath(), backExit());
   if (browsing.visible.some((asset) => asset.id === id)) browseView.openLoupe(id);
 }

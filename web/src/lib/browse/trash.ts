@@ -58,12 +58,6 @@ export function trashBlocked(plan: TrashPlan, trashOn: boolean): string | null {
   return null;
 }
 
-export function chunked<T>(items: readonly T[], size = TRASH_CHUNK): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
-  return out;
-}
-
 export function trashLabel(copy: boolean): string {
   return copy ? 'Delete virtual copy' : 'Move to Immich trash';
 }

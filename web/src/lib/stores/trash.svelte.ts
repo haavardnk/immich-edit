@@ -1,9 +1,10 @@
 import { deleteCopy } from '#lib/api/copies.ts';
 import { restoreAssets, trashAssets } from '#lib/api/trash.ts';
 import { sourceId } from '#lib/browse/assetKey.ts';
+import { chunked } from '#lib/utils/chunked.ts';
 import { countOf } from '#lib/utils/plural.ts';
 import {
-  chunked,
+  TRASH_CHUNK,
   planTrash,
   trashBlocked,
   trashedMessage,
@@ -14,7 +15,7 @@ import { browsing, type Removal } from './browsing.svelte';
 import { immichCapabilities } from './immichCapabilities.svelte';
 import { libraryChanged } from './libraryChange';
 import { toasts } from './toasts.svelte';
-import { dropFromView } from './viewRemoval';
+import { dropFromView, type DropOptions } from './viewRemoval';
 
 function withVersions(masters: readonly string[]): Set<string> {
   const trashed = new Set(masters);
@@ -29,7 +30,7 @@ async function inChunks(
   send: (chunk: string[]) => Promise<unknown>
 ): Promise<{ done: string[]; error: unknown }> {
   const done: string[] = [];
-  for (const chunk of chunked(ids)) {
+  for (const chunk of chunked(ids, TRASH_CHUNK)) {
     try {
       await send(chunk);
     } catch (error) {
@@ -84,8 +85,14 @@ class TrashStore {
 
   cancel = (): void => this.finish(false);
 
-  removeTrashed = (ids: string[], message: string): void => {
-    this.offerUndo(ids, dropFromView(withVersions(ids)), message);
+  removeTrashed = (
+    ids: string[],
+    message: string,
+    options: DropOptions = {}
+  ): ReadonlyMap<string, string | null> => {
+    const { removal, landings } = dropFromView(withVersions(ids), options);
+    this.offerUndo(ids, removal, message);
+    return landings;
   };
 
   removeCopy = async (id: string): Promise<void> => {
@@ -108,7 +115,7 @@ class TrashStore {
   private async run(plan: TrashPlan): Promise<boolean> {
     const { done: trashed, error } = await inChunks(plan.masters, trashAssets);
     const deleted = await deleteAll(plan.copies);
-    const removal = dropFromView(new Set([...withVersions(trashed), ...deleted]));
+    const { removal } = dropFromView(new Set([...withVersions(trashed), ...deleted]));
     if (error) toasts.fail('Move to trash', error);
     const kept = plan.copies.length - deleted.length;
     if (kept > 0) {

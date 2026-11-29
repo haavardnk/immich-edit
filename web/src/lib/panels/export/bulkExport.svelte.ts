@@ -86,7 +86,7 @@ async function downloadPhoto(assetId: string, form: ExportFormValues): Promise<b
 async function uploadPhoto(assetId: string, options: ImmichExportOptions): Promise<boolean> {
   try {
     const edits = manifestToEdits((await getEdits(assetId)).manifest);
-    reportUpload(assetId, await uploadToImmich(assetId, edits, options));
+    await reportUpload(assetId, await uploadToImmich(assetId, edits, options));
     return true;
   } catch (e) {
     toasts.push('error', `Upload failed: ${errorMessage(e)}`);

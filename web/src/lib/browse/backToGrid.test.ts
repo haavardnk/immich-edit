@@ -7,6 +7,7 @@ vi.mock('$app/navigation', () => ({ goto: h.goto }));
 import { backToGrid } from './backToGrid';
 import { browseView } from '#lib/stores/browseView.svelte.ts';
 import { browsing } from '#lib/stores/browsing.svelte.ts';
+import { dropFromView } from '#lib/stores/viewRemoval.ts';
 
 function summary(id: string): AssetSummary {
   return { id, originalFileName: `${id}.arw` } as AssetSummary;
@@ -44,14 +45,24 @@ describe('backToGrid', () => {
   it('closes a loupe left behind the editor when Back returns from another photo', async () => {
     browseView.setLastGridPath('/photos');
     browseView.openLoupe('a');
-    browseView.leaveLoupeForEditor('a');
+    browseView.setEditorReturnLoupe('a');
     await backToGrid('b');
     expect(browseView.loupeId).toBeNull();
   });
 
+  it('reopens the loupe on the photo that took the original place', async () => {
+    browseView.setLastGridPath('/photos');
+    browseView.setEditorReturnLoupe('a');
+    dropFromView(new Set(['a']), { successors: new Map([['a', summary('a2')]]), follow: ['a'] });
+    await backToGrid('a2');
+    expect(browsing.visible.map((asset) => asset.id)).toEqual(['a2', 'b']);
+    expect(browseView.loupeId).toBe('a2');
+    browseView.closeLoupe();
+  });
+
   it('does not reopen the loupe on an asset that left the list', async () => {
     browseView.setLastGridPath('/photos');
-    browseView.leaveLoupeForEditor('c');
+    browseView.setEditorReturnLoupe('c');
     await backToGrid('c');
     expect(browseView.loupeId).toBeNull();
   });

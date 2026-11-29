@@ -1,14 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { session } from '#lib/stores/session.svelte.ts';
 import { NOT_OWNER_TRASH } from '#lib/browse/bulk/bulkMarks.ts';
-import {
-  TRASH_OFF,
-  chunked,
-  planTrash,
-  trashBlocked,
-  trashDialogText,
-  trashedMessage
-} from './trash';
+import { TRASH_OFF, planTrash, trashBlocked, trashDialogText, trashedMessage } from './trash';
 
 const A = '11111111-1111-1111-1111-111111111111';
 const B = '22222222-2222-2222-2222-222222222222';
@@ -111,10 +104,6 @@ describe('trashDialogText', () => {
 });
 
 describe('helpers', () => {
-  it('chunks requests', () => {
-    expect(chunked([1, 2, 3], 2)).toEqual([[1, 2], [3]]);
-  });
-
   it('summarises what happened', () => {
     expect(trashedMessage(2, 0)).toBe('Moved 2 photos to the Immich trash');
     expect(trashedMessage(1, 2)).toBe(

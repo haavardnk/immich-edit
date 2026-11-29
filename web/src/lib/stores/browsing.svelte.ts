@@ -1,3 +1,4 @@
+import { sourceId } from '#lib/browse/assetKey.ts';
 import { feedCache } from '#lib/browse/feedCache.ts';
 import { hides } from '#lib/browse/loadedFilter.ts';
 import type { WindowEnd } from '#lib/browse/feedWindow.ts';
@@ -5,6 +6,19 @@ import { browseControls } from '#lib/stores/browseControls.svelte.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
 
 const PREFETCH_WINDOW = 10;
+
+function runEnd(items: readonly RemovedAsset[], start: number): number {
+  const master = sourceId(items[start]?.asset.id ?? '');
+  let end = start;
+  for (let at = start + 1; at < items.length; at += 1) {
+    const item = items[at];
+    const last = items[end];
+    if (!item || !last || item.index !== last.index + 1 || sourceId(item.asset.id) !== master)
+      break;
+    end = at;
+  }
+  return items[end]?.index ?? -1;
+}
 
 export interface BrowsePager {
   readonly hasMore: boolean;
@@ -14,6 +28,7 @@ export interface BrowsePager {
   loadPrevious(): Promise<boolean>;
   loadEdge(end: WindowEnd): Promise<boolean>;
   jumpTo(assetId: string, options?: { failure?: string | null }): Promise<boolean>;
+  holds?(ids: readonly string[]): Promise<ReadonlySet<string>>;
 }
 
 export interface RemovedAsset {
@@ -24,6 +39,7 @@ export interface RemovedAsset {
 export interface Removal {
   list: number;
   items: RemovedAsset[];
+  successorSlots: number[];
 }
 
 class BrowsingStore {
@@ -85,6 +101,10 @@ class BrowsingStore {
     return this.pager?.jumpTo(id, { failure: null }) ?? Promise.resolve(false);
   }
 
+  holds(ids: readonly string[]): Promise<ReadonlySet<string>> {
+    return this.pager?.holds?.(ids) ?? Promise.resolve(new Set());
+  }
+
   prefetchNear(id: string): void {
     const idx = this.assets.findIndex((a) => a.id === id);
     if (idx < 0) return;
@@ -126,7 +146,10 @@ class BrowsingStore {
     feedCache.clear();
   }
 
-  removeMany(ids: ReadonlySet<string>): Removal {
+  removeMany(
+    ids: ReadonlySet<string>,
+    successors: ReadonlyMap<string, AssetSummary> = new Map()
+  ): Removal {
     const items: RemovedAsset[] = [];
     for (let index = this.assets.length - 1; index >= 0; index -= 1) {
       const asset = this.assets[index];
@@ -134,9 +157,12 @@ class BrowsingStore {
       this.assets.splice(index, 1);
       items.unshift({ index, asset });
     }
-    if (this.total !== undefined) this.total = Math.max(0, this.total - items.length);
+    const successorSlots = this.placeSuccessors(items, successors);
+    if (this.total !== undefined) {
+      this.total = Math.max(0, this.total - items.length + successorSlots.length);
+    }
     if (items.length > 0) feedCache.clear();
-    return { list: this.list, items };
+    return { list: this.list, items, successorSlots };
   }
 
   reinsert(removal: Removal, keep: (asset: AssetSummary) => boolean = () => true): void {
@@ -144,7 +170,8 @@ class BrowsingStore {
     let added = 0;
     for (const { index, asset } of removal.items) {
       if (!keep(asset) || this.assets.some((a) => a.id === asset.id)) continue;
-      this.assets.splice(Math.min(index, this.assets.length), 0, asset);
+      const at = index + removal.successorSlots.filter((after) => after < index).length;
+      this.assets.splice(Math.min(at, this.assets.length), 0, asset);
       added += 1;
     }
     if (this.total !== undefined) this.total += added;
@@ -161,6 +188,20 @@ class BrowsingStore {
     const idx = this.assets.findIndex((a) => a.id === id);
     if (idx < 0) return null;
     return this.assets.slice(idx + 1).find((asset) => this.shows(asset)) ?? null;
+  }
+
+  private placeSuccessors(
+    items: readonly RemovedAsset[],
+    successors: ReadonlyMap<string, AssetSummary>
+  ): number[] {
+    const slots: number[] = [];
+    for (const [before, { index, asset }] of items.entries()) {
+      const next = successors.get(sourceId(asset.id));
+      if (!next || this.assets.some((a) => a.id === next.id)) continue;
+      this.assets.splice(index - before + slots.length, 0, next);
+      slots.push(runEnd(items, before));
+    }
+    return slots;
   }
 
   private shows(asset: AssetSummary): boolean {
