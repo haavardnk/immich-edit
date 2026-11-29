@@ -7,6 +7,7 @@ import {
   numberedAssets,
   type InstallOpts
 } from './helpers';
+import { settleAnimations } from './animations';
 import { openBulkExport } from './browse';
 import { tapCentre } from './touch';
 import { ALBUMS, mockLibrary, open } from './touchShell';
@@ -302,6 +303,7 @@ for (const device of ['phone', 'tablet'] as const) {
       await expect(page.getByRole('checkbox', { name: 'Export with Family album' })).toHaveCount(0);
 
       const trigger = sheet.getByRole('button', { name: 'Export presets' });
+      await settleAnimations(page);
       expect((await trigger.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
       await trigger.tap();
       const presets = page.getByRole('dialog', { name: 'Export presets' });
