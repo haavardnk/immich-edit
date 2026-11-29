@@ -51,7 +51,6 @@ test('each thumbnail info mode shows more than the last', async ({ page }) => {
   await page.goto('/photos');
   const tile = page.locator(`[data-name="${ASSET_SUMMARY.originalFileName}"]`);
   const heart = tile.getByRole('img', { name: 'Favorite' });
-  const marks = heart.locator('..');
   const row = tile.getByTestId('tile-info');
   const name = tile.getByTestId('tile-name');
   await page.mouse.move(0, 0);
@@ -59,7 +58,7 @@ test('each thumbnail info mode shows more than the last', async ({ page }) => {
   const lines = row.locator('.truncate');
 
   await expect(page.getByRole('button', { name: 'Thumbnail info: icons' })).toBeVisible();
-  await expect(marks).toHaveCSS('opacity', '1');
+  await expect(heart).toHaveCSS('opacity', '1');
   await expect(row).toHaveCSS('opacity', '1');
   await expect(name).toBeHidden();
 
@@ -73,11 +72,11 @@ test('each thumbnail info mode shows more than the last', async ({ page }) => {
 
   await page.keyboard.press('i');
   await expect(page.getByRole('button', { name: 'Thumbnail info: hover only' })).toBeVisible();
-  await expect(marks).toHaveCSS('opacity', '0');
+  await expect(heart).toHaveCSS('opacity', '0');
   await expect(row).toHaveCSS('opacity', '0');
 
   await tile.hover();
-  await expect(marks).toHaveCSS('opacity', '1');
+  await expect(heart).toHaveCSS('opacity', '1');
   await expect(row).toHaveCSS('opacity', '1');
   await expect(name).toBeVisible();
 });

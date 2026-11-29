@@ -6,6 +6,7 @@ import {
   type TileOverlay
 } from '#lib/browse/tileOverlay.ts';
 import { album } from '#lib/testing/albums.ts';
+import { session } from '#lib/stores/session.svelte.ts';
 import { asset } from '#lib/testing/assets.ts';
 import ComponentHost from '#lib/testing/ComponentHost.svelte';
 import type { AssetSummary } from '#lib/types/album.ts';
@@ -15,7 +16,10 @@ import { flushSync, mount, unmount, type Component, type ComponentProps } from '
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AssetTile from './AssetTile.svelte';
 
+const users = vi.hoisted(() => ({ getUser: vi.fn() }));
+
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/photos'), params: {} } }));
+vi.mock('#lib/api/users.ts', () => users);
 
 type TileProps = ComponentProps<typeof AssetTile>;
 
@@ -41,6 +45,7 @@ function render(
     width?: number;
     height?: number;
     rate?: boolean;
+    selected?: boolean;
   } = {}
 ): void {
   if (component) void unmount(component);
@@ -55,7 +60,8 @@ function render(
         facts: options.facts ?? NO_FACTS,
         width: options.width ?? 220,
         height: options.height ?? 150,
-        onRate: options.rate ? () => {} : undefined
+        onRate: options.rate ? () => {} : undefined,
+        selected: options.selected ?? false
       }
     }
   });
@@ -139,9 +145,9 @@ describe('AssetTile overlay', () => {
   it('keeps the top marks hover-only in hover only mode', () => {
     render('none', { facts: { ...NO_FACTS, edited: true } });
 
-    expect(named('Edited')?.parentElement?.className).toContain('opacity-0');
+    expect(named('Edited')?.className).toContain('opacity-0');
     render('icons', { facts: { ...NO_FACTS, edited: true } });
-    expect(named('Edited')?.parentElement?.className).not.toContain('opacity-0');
+    expect(named('Edited')?.className).not.toContain('opacity-0');
   });
 
   it('counts albums only when the tile has room', () => {
@@ -174,5 +180,52 @@ describe('AssetTile overlay', () => {
 
     expect(cluster()?.previousElementSibling?.className).toContain('max-w-[62%] shrink-0');
     expect(cluster()?.className).not.toContain('max-w-[62%]');
+  });
+});
+
+describe('AssetTile owner', () => {
+  const OLA_ID = 'user-ola';
+  const SHARED = asset('s', { ownerId: OLA_ID });
+
+  beforeEach(() => {
+    session.set({ id: 'me', email: 'me@x', name: 'Me', is_admin: false, auth_kind: 'password' });
+    users.getUser.mockResolvedValue({ id: OLA_ID, name: 'Ola', avatarColor: 'green' });
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('shows the owner on a selected photo shared by someone else', async () => {
+    render('none', { item: SHARED, selected: true });
+
+    await vi.waitFor(() => expect(named('Shared by Ola')).not.toBeNull());
+    expect(named('Shared by Ola')?.textContent?.trim()).toBe('O');
+    expect(named('Shared by Ola')?.className).not.toContain('opacity-0');
+    expect(users.getUser).toHaveBeenCalledWith(OLA_ID);
+  });
+
+  it('leaves unselected shared photos and selected own photos unmarked', () => {
+    render('icons', { item: SHARED });
+    expect(target.querySelector('[aria-label^="Shared by"]')).toBeNull();
+
+    render('icons', { item: asset('mine', { ownerId: 'me' }), selected: true });
+    expect(target.querySelector('[aria-label^="Shared by"]')).toBeNull();
+    expect(users.getUser).not.toHaveBeenCalled();
+  });
+
+  it('shows a person glyph when the owner cannot be looked up', async () => {
+    users.getUser.mockRejectedValue(new Error('User not found'));
+
+    render('icons', { item: asset('t', { ownerId: 'user-gone' }), selected: true });
+
+    await vi.waitFor(() => expect(users.getUser).toHaveBeenCalledWith('user-gone'));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(named('Shared by another Immich user')).not.toBeNull();
+
+    render('icons', { item: asset('t', { ownerId: 'user-gone' }), selected: true });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(named('Shared by another Immich user')).not.toBeNull();
+    expect(users.getUser).toHaveBeenCalledTimes(1);
   });
 });

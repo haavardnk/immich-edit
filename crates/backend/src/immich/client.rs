@@ -10,7 +10,7 @@ use super::dto::{
     AlbumPatch, AlbumSummary, AssetDetail, AssetFace, AssetSummary, BulkIdResponse, MapMarker,
     NewTag, PeopleResponse, PersonSummary, PlaceName, SearchAssets, SearchResponse,
     SearchStatistics, ServerVersion, StackDetail, TagPatch, TagSummary, TimeBucket,
-    TimeBucketAssets, UploadResponse,
+    TimeBucketAssets, UploadResponse, UserName,
 };
 use super::original::{self, Split};
 use super::{ImmichError, ImmichResult};
@@ -117,6 +117,10 @@ impl ImmichClient {
 
     pub async fn me(&self) -> ImmichResult<ImmichUser> {
         self.get_json("api/users/me").await
+    }
+
+    pub async fn user(&self, id: Uuid) -> ImmichResult<UserName> {
+        self.get_json(&format!("api/users/{id}")).await
     }
 
     pub async fn server_features(&self) -> ImmichResult<ServerFeatures> {

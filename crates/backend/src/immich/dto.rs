@@ -6,10 +6,12 @@ use crate::asset_key::AssetKey;
 mod album;
 mod map;
 mod tag;
+mod user;
 
 pub use album::{AlbumMember, AlbumPatch, AlbumRole, AlbumSummary};
 pub use map::{MapMarker, PlaceName};
 pub use tag::{NewTag, TagPatch, TagSummary};
+pub use user::UserName;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AssetSummary {
