@@ -4,9 +4,18 @@ import { multiDetail } from '#lib/browse/bulk/bulkRules.ts';
 import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
 import { SURVEY_MIN, type MultiMode } from '#lib/browse/compareEntry.ts';
 import { editableViewedAlbum } from '#lib/browse/viewedAlbum.ts';
+import { layout } from '#lib/device/layout.svelte.ts';
 import type { KeybindId } from '#lib/shortcuts/table.ts';
+import { browseView } from '#lib/stores/browseView.svelte.ts';
 import { compare as compareStore } from '#lib/stores/compare.svelte.ts';
-import { mdiCompare, mdiGrid, mdiImageAlbum, mdiMinusBoxOutline, mdiTagOutline } from '@mdi/js';
+import {
+  mdiCompare,
+  mdiEyeOutline,
+  mdiGrid,
+  mdiImageAlbum,
+  mdiMinusBoxOutline,
+  mdiTagOutline
+} from '@mdi/js';
 
 export type BulkPicker = 'albums' | 'tags';
 
@@ -67,6 +76,21 @@ class BulkOrganise {
       bulkScope.count >= SURVEY_MIN && compareStore.surveyAvailable ? 'survey' : 'compare'
     )
   );
+
+  readonly view: BulkMultiAction | null = $derived.by(() => {
+    const id = bulkScope.single?.id;
+    if (!id) return null;
+    return {
+      label: 'View',
+      icon: mdiEyeOutline,
+      bind: 'openLoupe',
+      detail: null,
+      disabled: false,
+      run: () => browseView.openLoupe(id)
+    };
+  });
+
+  readonly editShown = $derived(!layout.phone);
 
   #multi(mode: MultiMode): BulkMultiAction {
     return {

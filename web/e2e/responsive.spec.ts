@@ -389,7 +389,8 @@ test('the mobile bulk bars keep every action reachable', async ({ page }) => {
   ]) {
     await expect(bulkBar.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
   }
-  await expect(bulkBar.getByRole('link', { name: 'Open in editor' })).toBeInViewport({ ratio: 1 });
+  await expect(bulkBar.getByRole('button', { name: 'View selected' })).toBeInViewport({ ratio: 1 });
+  await expect(bulkBar.getByRole('link', { name: 'Edit selected' })).toHaveCount(0);
   for (const name of [/^Favorite/, /^Reject/, /^Colour label/]) {
     await expect(cullBar.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
   }
