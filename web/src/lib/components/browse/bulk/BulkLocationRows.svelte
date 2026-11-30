@@ -33,14 +33,13 @@
 
 <div class="flex flex-col" role="group" aria-label="Location">
   <BulkActionRow action={bulkLocation.choose} onPick={pick} />
+  <BulkActionRow action={bulkLocation.track} onPick={pick} />
+  {#if bulkLocation.paste || bulkLocation.saved.length > 0 || bulkLocation.recent.length > 0}
+    <MenuSeparator />
+  {/if}
   {#if bulkLocation.paste}
     <BulkActionRow action={bulkLocation.paste} onPick={pick} />
   {/if}
-  {#if bulkLocation.copy}
-    <BulkActionRow action={bulkLocation.copy} onPick={pick} />
-  {/if}
   {@render section('Saved places', bulkLocation.saved)}
   {@render section('Recent', bulkLocation.recent)}
-  <MenuSeparator />
-  <BulkActionRow action={bulkLocation.track} onPick={pick} />
 </div>

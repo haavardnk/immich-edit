@@ -129,6 +129,35 @@ test('the Location menu places a selection at a saved place in one click', async
   expect(writes[0]).toMatchObject({ latitude: 59.923, longitude: 10.759 });
 });
 
+test('the Location menu offers the tools, then 3 saved places and 2 recent', async ({ page }) => {
+  const extra = (id: string, name: string, minute: number) =>
+    savedPlace(
+      id,
+      name,
+      { lat: 61 + minute / 100, lon: 7, city: name, state: null, country: 'Norway' },
+      minute
+    );
+  const recent = (id: string, city: string, lat: number) => ({ ...FLAM, id, city, lat });
+  const places = new PlacesMock({
+    saved: [HYTTA, STUDIO, extra('place-geilo', 'Geilo', 20), extra('place-lom', 'Lom', 5)],
+    recent: [FLAM, recent('recent-voss', 'Voss', 60.63), recent('recent-odda', 'Odda', 60.07)]
+  });
+  await open(page, places, []);
+  await page.goto('/photos');
+  await pick(page, 'IMG_0004.ARW');
+  await pick(page, 'IMG_0005.ARW');
+  const menu = await openBulkLocation(page);
+  await expect(menu.getByRole('button')).toHaveText([
+    'Choose on map…',
+    'Geotag from track…',
+    /Hytta/,
+    /Geilo/,
+    /Studio/,
+    /Flåm/,
+    /Voss/
+  ]);
+});
+
 test('a saved place moves to the pin, is renamed and removed from the picker', async ({ page }) => {
   const places = new PlacesMock({ saved: [HYTTA, STUDIO] });
   await open(page, places, []);

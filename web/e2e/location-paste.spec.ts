@@ -30,7 +30,11 @@ test('a location copied from one photo pastes onto a selection', async ({ page }
   await openPhotos(page, writes);
   await pick(page, 'IMG_0002.ARW');
   await openBulkLocation(page);
-  await expect(locationMenu(page).getByRole('button', { name: 'Choose on map…' })).toBeVisible();
+  await expect(page.getByText('No location', { exact: true })).toBeVisible();
+  await expect(locationMenu(page).getByRole('button')).toHaveText([
+    'Choose on map…',
+    'Geotag from track…'
+  ]);
   await expect(locationMenu(page).getByRole('button', { name: 'Paste location' })).toHaveCount(0);
   await expect(locationMenu(page).getByRole('button', { name: 'Copy location' })).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -44,6 +48,7 @@ test('a location copied from one photo pastes onto a selection', async ({ page }
   await pick(page, 'IMG_0002.ARW');
   await pick(page, 'IMG_0004.ARW');
   await openBulkLocation(page);
+  await expect(page.getByText('0 of 2 have a location', { exact: true })).toBeVisible();
   const paste = locationMenu(page).getByRole('button', { name: 'Paste location' });
   await expect(paste).toContainText('Bergen');
   await paste.click();
@@ -67,6 +72,7 @@ test.describe('location on touch', { tag: '@touch' }, () => {
     await selectTwo(page);
     await openTouchLocation(page);
     const sheet = page.getByRole('dialog', { name: 'Location' });
+    await expect(sheet.getByText('1 of 2 have a location', { exact: true })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Copy location' })).toHaveCount(0);
     const paste = sheet.getByRole('button', { name: 'Paste location' });
     await expect(paste).toContainText('Bergen');

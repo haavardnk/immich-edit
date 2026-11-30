@@ -9,11 +9,13 @@
   let {
     name,
     title,
+    subtitle,
     picker = false,
     children
   }: {
     name: string;
     title: string;
+    subtitle?: string;
     picker?: boolean;
     children: Snippet;
   } = $props();
@@ -25,7 +27,7 @@
     onOpenChange={(next) => bulkMenubar.setSheet(name, next)}
     appearance={picker ? 'panel' : 'menu'}
     {title}
-    subtitle={countOf(bulkScope.targetCount, 'photo')}
+    subtitle={subtitle ?? countOf(bulkScope.targetCount, 'photo')}
     sheetPicker={picker}
     sheetClose="icon"
     sheetClass={picker ? 'flex min-h-full flex-col px-4' : ''}
