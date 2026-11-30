@@ -10,7 +10,7 @@ vi.mock('#lib/device/layout.svelte.ts', () => ({
   }
 }));
 
-import { flightDuration } from './loupeZoom';
+import { flightDuration } from './zoomFlight';
 
 describe('flightDuration', () => {
   it('flies the photo faster on desktop than on touch', () => {
