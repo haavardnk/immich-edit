@@ -18,7 +18,7 @@
 
   const split = new SelectionSplit();
 
-  closeOnBack(bulkActions.clear, () => bulkScope.selecting);
+  closeOnBack(bulkActions.back, () => bulkScope.selecting);
 </script>
 
 <div
