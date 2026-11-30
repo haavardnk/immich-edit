@@ -1,6 +1,5 @@
 import { releaseLoupe } from '#lib/browse/loupeRelease.ts';
-import { isEditorPath } from '#lib/utils/route.ts';
-import { boxFrame, containBox, onScreen, type Box } from '#lib/browse/zoomGeometry.ts';
+import { boxShift, containBox, onScreen, type Box } from '#lib/browse/zoomGeometry.ts';
 import {
   animated,
   boxOf,
@@ -15,6 +14,7 @@ import {
   viewport,
   type Picture
 } from '#lib/motion/photoGhost.ts';
+import { isEditorPath } from '#lib/utils/route.ts';
 
 export type PhotoShot = { id: string; box: Box; ratio: number; picture: Picture };
 
@@ -102,7 +102,7 @@ function frames(count: number): Promise<void> {
 
 function glide(ghost: HTMLElement, from: Box, to: Box, duration: string): Animation {
   return ghost.animate(
-    [boxFrame(from), boxFrame(to)],
+    [boxShift(from, from), boxShift(from, to)],
     timing(duration, '--ease-emphasized', 'forwards')
   );
 }
@@ -120,8 +120,8 @@ async function land(shot: PhotoShot, stage: HTMLElement): Promise<void> {
   const settled = photo ? boxOf(photo) : target;
   const fade = ghost.animate(
     [
-      { ...boxFrame(target), opacity: 1 },
-      { ...boxFrame(settled), opacity: 0 }
+      { ...boxShift(shot.box, target), opacity: 1 },
+      { ...boxShift(shot.box, settled), opacity: 0 }
     ],
     timing('--transition-duration-fast', '--ease-exit', 'forwards')
   );

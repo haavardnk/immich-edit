@@ -33,3 +33,15 @@ export function boxFrame(box: Box): Keyframe {
     height: `${box.height}px`
   };
 }
+
+function scaleOf(to: number, from: number): number {
+  return from > 0 ? to / from : 1;
+}
+
+export function boxShift(placed: Box, box: Box): Keyframe {
+  const x = box.left + box.width / 2 - (placed.left + placed.width / 2);
+  const y = box.top + box.height / 2 - (placed.top + placed.height / 2);
+  const scaleX = scaleOf(box.width, placed.width);
+  const scaleY = scaleOf(box.height, placed.height);
+  return { transform: `translate(${x}px, ${y}px) scale(${scaleX}, ${scaleY})` };
+}

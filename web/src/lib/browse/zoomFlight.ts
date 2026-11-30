@@ -1,4 +1,4 @@
-import { boxFrame, onScreen, type Box } from '#lib/browse/zoomGeometry.ts';
+import { boxShift, onScreen, type Box } from '#lib/browse/zoomGeometry.ts';
 import { layout } from '#lib/device/layout.svelte.ts';
 import {
   boxOf,
@@ -79,7 +79,10 @@ export function arrive(target: Element, from: HTMLElement, start: Box, end: Box)
     duration: READY_MS * 2,
     fill: 'forwards'
   });
-  const flight = from.animate([boxFrame(start), boxFrame(end)], flightTiming('forwards'));
+  const flight = from.animate(
+    [boxShift(start, start), boxShift(start, end)],
+    flightTiming('forwards')
+  );
   void flight.finished
     .catch(() => undefined)
     .then(() => whenShown(shownIn(target), READY_MS))
@@ -110,7 +113,7 @@ export function flyHome(backdrop: number, homes: readonly Home[]): void {
       const tile = tileOf(home.id);
       if (tile) hide(tile, motion);
       const frames: Keyframe[] = tile
-        ? [boxFrame(home.box), boxFrame(tile.box)]
+        ? [boxShift(home.box, home.box), boxShift(home.box, tile.box)]
         : [
             { opacity: 1, transform: 'scale(1)' },
             { opacity: 0, transform: 'scale(0.96)' }

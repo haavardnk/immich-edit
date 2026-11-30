@@ -4,8 +4,8 @@ import { installMocks, NEUTRAL_RECORD, numberedAssets } from './helpers';
 import {
   ASSETS,
   MARKERS,
-  openMap,
   markers,
+  openMap,
   openStack,
   stack,
   STACK,
@@ -201,17 +201,20 @@ test('a photo closed after the editor flies from the loupe back to its tile', as
   const landed = (await tile.locator('img').boundingBox())!;
   await page.keyboard.press('Escape');
   const flight = () =>
-    page.evaluate(() =>
-      document
+    page.evaluate(() => {
+      const effect = document
         .getAnimations()
         .map((animation) => animation.effect as KeyframeEffect)
-        .find((effect) => (effect.target as HTMLElement | null)?.tagName === 'CANVAS')
-        ?.getKeyframes()
-        .map((frame) => [
-          Number.parseFloat(String(frame.left)),
-          Number.parseFloat(String(frame.width))
-        ])
-    );
+        .find((each) => (each.target as HTMLElement | null)?.tagName === 'CANVAS');
+      const ghost = effect?.target as HTMLElement | undefined;
+      if (!effect || !ghost) return undefined;
+      const left = Number.parseFloat(ghost.style.left);
+      const width = Number.parseFloat(ghost.style.width);
+      return effect.getKeyframes().map((frame) => {
+        const shift = new DOMMatrix(String(frame.transform));
+        return [left + (width * (1 - shift.a)) / 2 + shift.e, width * shift.a];
+      });
+    });
   await expect.poll(async () => (await flight())?.length, { intervals: [16] }).toBe(2);
   const [from, to] = (await flight())!;
   expect(Math.abs(from![0]! + from![1]! / 2 - (track.x + track.width / 2))).toBeLessThan(3);
