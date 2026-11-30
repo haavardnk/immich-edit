@@ -1,10 +1,15 @@
 {
-  "latest": "v0.8.3",
+  "latest": "v0.8.4",
   "versions": [
     {
-      "id": "v0.8.3",
-      "label": "v0.8.3 (latest)",
+      "id": "v0.8.4",
+      "label": "v0.8.4 (latest)",
       "base": "/"
+    },
+    {
+      "id": "v0.8.3",
+      "label": "v0.8.3",
+      "base": "/v0.8.3"
     },
     {
       "id": "v0.8.2",
