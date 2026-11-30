@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { bulkBar, loupePhoto, loupeToolbar, pick, tile } from './browse';
 import { expectStartsAt, rectOf, watchGhosts, type Ghosts, type Rect } from './ghosts';
-import { installMocks, makePng, numberedAssets } from './helpers';
+import { installMocks, makePng, numberedAssets, openLoupeFromGrid } from './helpers';
 import { appBar, open, tapTile } from './touchShell';
 
 const ASSETS = numberedAssets(3);
@@ -42,6 +42,16 @@ async function expectExit(page: Page, ghosts: Ghosts, panes: Rect[]): Promise<vo
   for (const index of panes.keys()) await expect(tileImage(page, index)).toBeVisible();
 }
 
+async function expectSingle(page: Page, ghosts: Ghosts, panes: Rect[]): Promise<void> {
+  const before = panes.length;
+  await expect(page.getByTestId('loupe-track')).toBeVisible();
+  await expect(page.locator('[data-pane-id]')).toHaveCount(0);
+  await expect.poll(ghosts.count).toBe(before + panes.length);
+  expectStartsAt((await ghosts.starts()).slice(before), panes);
+  await expect(page.locator('body > canvas')).toHaveCount(0);
+  await expect(loupePhoto(page, NAMES[0]!)).toBeVisible();
+}
+
 async function openGrid(page: Page): Promise<Ghosts> {
   await installMocks(page, MOCKS);
   await page.goto('/photos');
@@ -77,6 +87,47 @@ test('bulk Survey flies every pick into a pane and G flies them home', async ({ 
   await expectExit(page, ghosts, panes);
 });
 
+test('Escape from Compare flies the focused pick into the single loupe', async ({ page }) => {
+  const ghosts = await openGrid(page);
+  for (const name of NAMES.slice(0, 2)) await pick(page, name);
+  const open = bulkBar(page).getByRole('button', { name: 'Compare selected' });
+  await open.hover();
+  const tiles = await tileRects(page, 2);
+  await open.click();
+  const panes = await expectEntry(page, ghosts, tiles);
+
+  await page.keyboard.press('Escape');
+  await expectSingle(page, ghosts, panes);
+});
+
+test('E from Survey flies the focused pick into the single loupe', async ({ page }) => {
+  const ghosts = await openGrid(page);
+  for (const name of NAMES) await pick(page, name);
+  const open = bulkBar(page).getByRole('button', { name: 'Survey selected' });
+  await open.hover();
+  const tiles = await tileRects(page, 3);
+  await open.click();
+  const panes = await expectEntry(page, ghosts, tiles);
+
+  await page.keyboard.press('e');
+  await expectSingle(page, ghosts, panes);
+});
+
+test('C from the single loupe flies the photo into its pane', async ({ page }) => {
+  const ghosts = await openGrid(page);
+  await openLoupeFromGrid(page);
+  await expect(page.getByTestId('loupe-track')).toBeVisible();
+  await expect.poll(ghosts.count).toBe(1);
+  await expect(page.locator('body > canvas')).toHaveCount(0);
+  const [photo] = await paneRects(page, 1);
+
+  await page.keyboard.press('c');
+  await expect(page.locator('[data-pane-id]')).toHaveCount(2);
+  await expect.poll(ghosts.count).toBe(2);
+  expectStartsAt((await ghosts.starts()).slice(1), [photo!]);
+  await expect(page.locator('body > canvas')).toHaveCount(0);
+});
+
 async function openTouchGrid(
   page: Page,
   count: number
@@ -94,6 +145,14 @@ async function closeTouch(page: Page): Promise<void> {
   await loupeToolbar(page).getByRole('button', { name: /^Back/ }).tap();
 }
 
+async function singleTouch(page: Page, ghosts: Ghosts, panes: Rect[]): Promise<void> {
+  await loupeToolbar(page)
+    .getByRole('radiogroup', { name: 'View mode' })
+    .getByRole('radio', { name: 'Single' })
+    .tap();
+  await expectSingle(page, ghosts, panes);
+}
+
 test.describe('on a phone', { tag: ['@touch', '@phone'] }, () => {
   test('the Compare chip flies both picks in and Back flies them home', async ({ page }) => {
     const { ghosts, tiles } = await openTouchGrid(page, 2);
@@ -103,6 +162,15 @@ test.describe('on a phone', { tag: ['@touch', '@phone'] }, () => {
 
     await closeTouch(page);
     await expectExit(page, ghosts, panes);
+  });
+
+  test('Single flies the focused pick back into the loupe', async ({ page }) => {
+    const { ghosts, tiles } = await openTouchGrid(page, 2);
+
+    await bulkBar(page).getByRole('button', { name: 'Compare selected', exact: true }).tap();
+    const panes = await expectEntry(page, ghosts, tiles);
+
+    await singleTouch(page, ghosts, panes);
   });
 });
 
@@ -115,5 +183,14 @@ test.describe('on a tablet', { tag: ['@touch', '@tablet'] }, () => {
 
     await closeTouch(page);
     await expectExit(page, ghosts, panes);
+  });
+
+  test('Single flies the focused pick back into the loupe', async ({ page }) => {
+    const { ghosts, tiles } = await openTouchGrid(page, 3);
+
+    await bulkBar(page).getByRole('button', { name: 'Survey selected', exact: true }).tap();
+    const panes = await expectEntry(page, ghosts, tiles);
+
+    await singleTouch(page, ghosts, panes);
   });
 });
