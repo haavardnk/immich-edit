@@ -12,7 +12,7 @@ const SIDEBAR_ROOTS: ReadonlySet<string> = new Set([
 ]);
 
 export interface PageTurn {
-  direction: PageDirection;
+  direction: Extract<PageDirection, 'forward' | 'back'>;
   whole: boolean;
   ready?: Promise<void>;
 }

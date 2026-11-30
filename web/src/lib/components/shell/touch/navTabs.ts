@@ -38,8 +38,18 @@ export function activeTab(pathname: string): NavTabId | null {
   return TAB_ROOTS.find(({ roots }) => roots.some((root) => within(pathname, root)))?.tab ?? null;
 }
 
+function tabIndex(pathname: string): number {
+  const tab = activeTab(pathname);
+  return NAV_TABS.findIndex(({ id }) => id === tab);
+}
+
+export function tabStep(from: string, to: string): number {
+  const before = tabIndex(from);
+  const after = tabIndex(to);
+  if (before < 0 || after < 0) return 0;
+  return Math.sign(after - before);
+}
+
 export function crossesTabs(from: string, to: string): boolean {
-  const before = activeTab(from);
-  const after = activeTab(to);
-  return before !== null && after !== null && before !== after;
+  return tabStep(from, to) !== 0;
 }

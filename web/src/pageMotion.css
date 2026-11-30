@@ -28,6 +28,10 @@
   animation: page-through-in var(--transition-duration-slow) var(--ease-emphasized) both;
 }
 
+:root[data-page-motion='slide-next']::view-transition-old(page),
+:root[data-page-motion='slide-next']::view-transition-new(page),
+:root[data-page-motion='slide-previous']::view-transition-old(page),
+:root[data-page-motion='slide-previous']::view-transition-new(page),
 :root[data-page-motion='push']::view-transition-old(page),
 :root[data-page-motion='push']::view-transition-new(page),
 :root[data-page-motion='pop']::view-transition-old(page),
@@ -40,6 +44,22 @@
   animation-duration: var(--transition-duration-slow);
   animation-timing-function: var(--ease-emphasized);
   animation-fill-mode: both;
+}
+
+:root[data-page-motion='slide-next']::view-transition-old(page) {
+  animation-name: page-slide-out-start;
+}
+
+:root[data-page-motion='slide-next']::view-transition-new(page) {
+  animation-name: page-in-end;
+}
+
+:root[data-page-motion='slide-previous']::view-transition-old(page) {
+  animation-name: page-out-end;
+}
+
+:root[data-page-motion='slide-previous']::view-transition-new(page) {
+  animation-name: page-slide-in-start;
 }
 
 :root[data-page-motion='push']::view-transition-old(page),
@@ -114,6 +134,18 @@
 @keyframes page-in-start {
   from {
     transform: translateX(-30%);
+  }
+}
+
+@keyframes page-slide-out-start {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes page-slide-in-start {
+  from {
+    transform: translateX(-100%);
   }
 }
 
