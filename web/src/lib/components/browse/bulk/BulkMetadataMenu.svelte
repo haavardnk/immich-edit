@@ -7,14 +7,17 @@
   import BulkMetadataRows from '#lib/components/browse/bulk/BulkMetadataRows.svelte';
   import { layout } from '#lib/device/layout.svelte.ts';
   import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
+  import { bulkLocation } from '#lib/browse/bulk/bulkLocation.svelte.ts';
   import type { BulkMenuAction } from '#lib/browse/bulk/bulkMenu.ts';
   import { bulkMenubar } from '#lib/browse/bulk/bulkMenubar.svelte.ts';
   import { bulkMetadata } from '#lib/browse/bulk/bulkMetadata.svelte.ts';
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
+  import { countOf } from '#lib/utils/plural.ts';
   import { mdiFileDocumentEditOutline } from '@mdi/js';
 
   const shared = $derived(!bulkScope.allOwned);
   const row = $derived(bulkMetadata.location);
+  const status = $derived(bulkLocation.status ?? countOf(bulkScope.targetCount, 'photo'));
 
   function pick(action: BulkMenuAction): void {
     bulkMenubar.close();
@@ -43,7 +46,9 @@
           icon={row.icon}
           label={row.label}
           disabled={row.disabled}
-          contentClass="w-72 py-1"
+          title={row.title}
+          subtitle={status}
+          contentClass="w-72 pb-1"
         >
           {@render body()}
         </MenuFlyout>
@@ -60,6 +65,6 @@
   </DisabledReason>
 {/if}
 
-<BulkFlyoutSheet name="location" title={row.title}>
+<BulkFlyoutSheet name="location" title={row.title} subtitle={status}>
   {@render body()}
 </BulkFlyoutSheet>
