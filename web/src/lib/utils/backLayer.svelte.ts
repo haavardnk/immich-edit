@@ -38,6 +38,12 @@ export function closeOnBack(close: () => void, stillOpen: () => boolean = () => 
     void goto(liveUrl().href, { shallow: true, replace: staleLayer(), state }).then(settle, settle);
   }
 
+  function follow(to: URL): void {
+    leaving = true;
+    addEventListener('popstate', () => void goto(to), { once: true });
+    history.back();
+  }
+
   function arrive(): void {
     leaving = false;
     entered = false;
@@ -48,7 +54,7 @@ export function closeOnBack(close: () => void, stillOpen: () => boolean = () => 
     if (navigation.shallow) return;
     if (navigation.type === 'link' && !navigation.willUnload && navigation.to && ours()) {
       navigation.cancel();
-      void goto(navigation.to.url, { replace: true });
+      follow(navigation.to.url);
       return;
     }
     leaving = true;

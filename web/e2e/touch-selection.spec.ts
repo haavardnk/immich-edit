@@ -311,6 +311,8 @@ test.describe('touch selection', () => {
 
     await page.goBack();
     await expect(page).toHaveURL(/\/photos$/);
+    await expect(page.getByRole('heading', { name: 'Favorites' })).toHaveCount(0);
+    await expect(tile(page, 'IMG_0001.ARW')).toBeVisible();
     await expect(bulkBar(page)).toHaveCount(0);
     expect(await entryIndex(page)).toBe(before);
 
