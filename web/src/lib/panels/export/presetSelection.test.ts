@@ -25,7 +25,7 @@ describe('PresetSelection', () => {
       preset('b', 'download'),
       preset('c', 'immich')
     ];
-    const selection = new PresetSelection();
+    const selection = new PresetSelection(() => 2);
     selection.toggle('a', true);
     expect(selection.note).toBe('');
     selection.toggle('b', true);
@@ -37,9 +37,17 @@ describe('PresetSelection', () => {
     expect(selection.picked.map((p) => p.id)).toEqual(['c']);
   });
 
+  it('drops the job wording for one photo', () => {
+    exportPresets.presets = [preset('a', 'download'), preset('b', 'immich')];
+    const selection = new PresetSelection(() => 1);
+    selection.toggle('a', true);
+    selection.toggle('b', true);
+    expect(selection.note).toBe('2 selected');
+  });
+
   it('forgets a deleted preset', () => {
     exportPresets.presets = [preset('a', 'download'), preset('b', 'immich')];
-    const selection = new PresetSelection();
+    const selection = new PresetSelection(() => 2);
     selection.toggle('a', true);
     exportPresets.presets = [preset('b', 'immich')];
     expect(selection.picked).toEqual([]);
@@ -47,7 +55,7 @@ describe('PresetSelection', () => {
 
   it('caps a job at 16 presets per destination', () => {
     exportPresets.presets = Array.from({ length: 17 }, (_, i) => preset(`p${i}`, 'immich'));
-    const selection = new PresetSelection();
+    const selection = new PresetSelection(() => 2);
     for (const { id } of exportPresets.presets.slice(0, 16)) selection.toggle(id, true);
     expect(selection.tooMany).toBe(false);
     selection.toggle('p16', true);
