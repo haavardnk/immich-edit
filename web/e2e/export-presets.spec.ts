@@ -91,17 +91,18 @@ test('the preset menu sums up each preset and exports several from the photo', a
   await expect(list.getByRole('checkbox', { name: 'Export with Family album' })).toBeChecked();
   await list.getByRole('checkbox', { name: 'Export with Web 2048' }).click();
   await list.getByRole('checkbox', { name: 'Export with Archive' }).click();
-  await expect(page.getByText('3 selected · runs as 2 jobs')).toBeVisible();
+  await expect(page.getByText('3 selected', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Clear' }).click();
   await expect(page.getByRole('button', { name: /^Export with \d presets?$/ })).toHaveCount(0);
 
   await list.getByRole('checkbox', { name: 'Export with Web 2048' }).click();
   await list.getByRole('checkbox', { name: 'Export with Archive' }).click();
-  await expect(page.getByText('2 selected · runs as one job')).toBeVisible();
+  await expect(page.getByText('2 selected', { exact: true })).toBeVisible();
   await list.getByRole('checkbox', { name: 'Export with Family album' }).click();
   await page.getByRole('button', { name: 'Export with 3 presets' }).click();
 
-  await expect(page.getByRole('complementary', { name: 'Jobs' })).toBeVisible();
+  await expect(jobToasts(page).first()).toBeVisible();
+  await expect(jobsPanel(page)).toHaveCount(0);
   await expect(list).toBeHidden();
   expect(jobs.map((job) => [job.kind, job.asset_ids])).toEqual([
     ['download_zip', [ASSET_ID]],
@@ -235,9 +236,10 @@ for (const device of ['phone', 'tablet'] as const) {
       await presets.getByText('Web 2048', { exact: true }).tap();
       await expect(presets.getByRole('checkbox', { name: 'Export with Web 2048' })).toBeChecked();
       await presets.getByRole('checkbox', { name: 'Export with Archive' }).tap();
-      await expect(presets.getByText('2 selected · runs as one job')).toBeVisible();
+      await expect(presets.getByText('2 selected', { exact: true })).toBeVisible();
       await presets.getByRole('button', { name: 'Export with 2 presets' }).tap();
-      await expect(jobsPanel(page)).toBeVisible();
+      await expect(jobToasts(page).first()).toBeVisible();
+      await expect(jobsPanel(page)).toHaveCount(0);
       expect(jobs.map((job) => job.params.variants?.map((v) => v.preset))).toEqual([
         ['Archive', 'Web 2048']
       ]);

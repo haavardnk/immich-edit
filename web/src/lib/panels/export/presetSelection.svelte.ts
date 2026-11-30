@@ -8,6 +8,12 @@ import type { Destination } from './settings';
 export class PresetSelection {
   private ids = new SvelteSet<string>();
 
+  private readonly photoCount: () => number;
+
+  constructor(photoCount: () => number) {
+    this.photoCount = photoCount;
+  }
+
   readonly picked = $derived<ExportPreset[]>(
     exportPresets.presets.filter((preset) => this.ids.has(preset.id))
   );
@@ -28,6 +34,7 @@ export class PresetSelection {
   readonly note = $derived.by(() => {
     if (this.tooMany) return `Up to ${MAX_JOB_PRESETS} presets per destination`;
     if (this.picked.length < 2) return '';
+    if (this.photoCount() === 1) return `${this.picked.length} selected`;
     const jobs = this.jobCount === 1 ? 'one job' : countOf(this.jobCount, 'job');
     return `${this.picked.length} selected · runs as ${jobs}`;
   });

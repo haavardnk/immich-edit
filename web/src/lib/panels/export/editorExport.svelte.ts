@@ -11,7 +11,6 @@ import { baseOptions, formatLabel, formInvalid } from '#lib/panels/export/settin
 import { editor } from '#lib/stores/editor.svelte.ts';
 import type { UploadLanding } from '#lib/stores/editor/export.svelte.ts';
 import { immichCapabilities } from '#lib/stores/immichCapabilities.svelte.ts';
-import { jobs } from '#lib/stores/jobs.svelte.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 import { croppedOutputSize } from '#lib/utils/geom.ts';
 import { sameValue } from '#lib/utils/sameValue.ts';
@@ -21,7 +20,7 @@ import type { PresetExporter } from '#lib/panels/export/presetExporter.ts';
 export class EditorExporter implements PresetExporter {
   replaceOriginal = $state(false);
 
-  readonly presets = new PresetSelection();
+  readonly presets = new PresetSelection(() => 1);
 
   readonly earlier = new EarlierExports();
 
@@ -129,9 +128,7 @@ export class EditorExporter implements PresetExporter {
     );
     this.exportingPresets = false;
     for (const { destination } of started) this.presets.drop(destination);
-    const [first] = started;
-    if (!first) return false;
-    jobs.showJob(first.job.id);
+    if (started.length === 0) return false;
     return this.presets.picked.length === 0;
   };
 

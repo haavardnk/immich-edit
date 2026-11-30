@@ -99,7 +99,7 @@ export class BulkExporter implements PresetExporter {
   exportingPresets = $state(false);
   replaceOriginal = $state(false);
 
-  readonly presets = new PresetSelection();
+  readonly presets = new PresetSelection(() => selection.count);
 
   readonly earlier = new EarlierExports();
 
