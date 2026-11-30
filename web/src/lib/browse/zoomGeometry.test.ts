@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxFrame, containBox, onScreen } from './zoomGeometry.ts';
+import { boxFrame, boxShift, containBox, onScreen } from './zoomGeometry.ts';
 
 const FRAME = { left: 10, top: 20, width: 400, height: 300 };
 const VIEWPORT = { width: 800, height: 600 };
@@ -34,5 +34,25 @@ describe('onScreen', () => {
 describe('boxFrame', () => {
   it('positions a fixed element over the box', () => {
     expect(boxFrame(FRAME)).toEqual({ left: '10px', top: '20px', width: '400px', height: '300px' });
+  });
+});
+
+describe('boxShift', () => {
+  it('leaves an element where it was placed', () => {
+    expect(boxShift(FRAME, FRAME)).toEqual({ transform: 'translate(0px, 0px) scale(1, 1)' });
+  });
+
+  it('moves the placed centre onto the box centre and scales to its size', () => {
+    const box = { left: 110, top: 0, width: 800, height: 150 };
+    expect(boxShift(FRAME, box)).toEqual({
+      transform: 'translate(300px, -95px) scale(2, 0.5)'
+    });
+  });
+
+  it('keeps the scale for an empty placement', () => {
+    const empty = { left: 0, top: 0, width: 0, height: 0 };
+    expect(boxShift(empty, FRAME)).toEqual({
+      transform: 'translate(210px, 170px) scale(1, 1)'
+    });
   });
 });
