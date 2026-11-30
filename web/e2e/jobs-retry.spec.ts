@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { settleAnimations } from './animations';
 import { seriousViolations } from './axeHelpers';
 import { installMocks, jobsPanel, json } from './helpers';
 import { mockLibrary, openDrawer } from './touchShell';
@@ -127,6 +128,7 @@ test.describe('jobs on touch', { tag: '@touch' }, () => {
     await expect(sheet.getByRole('button', { name: 'Notify when jobs finish' })).toBeVisible();
     const retry = sheet.getByRole('button', { name: 'Retry 1 failed' });
     await expect(retry).toHaveText('Retry 1');
+    await settleAnimations(page);
     expect((await retry.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(36);
     expect(await seriousViolations(page)).toEqual([]);
 
