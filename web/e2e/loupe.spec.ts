@@ -10,6 +10,7 @@ import {
   openLoupeFromGrid,
   type InstallOpts
 } from './helpers';
+import { watchGhosts } from './ghosts';
 
 const SECOND_ID = '00000000-0000-0000-0000-000000000002';
 const ASSETS = [
@@ -54,24 +55,11 @@ test('loupe navigates with the arrow keys and closes with escape', async ({ page
   await expect(page.getByRole('img', { name: LOUPE_IMAGE })).toBeVisible();
 });
 
-async function countGhosts(page: Page): Promise<() => Promise<number>> {
-  await page.evaluate(() => {
-    let count = 0;
-    Reflect.set(window, '__ghosts', count);
-    new MutationObserver((records) => {
-      for (const record of records)
-        for (const node of record.addedNodes) if (node instanceof HTMLCanvasElement) count += 1;
-      Reflect.set(window, '__ghosts', count);
-    }).observe(document.body, { childList: true });
-  });
-  return () => page.evaluate(() => Number(Reflect.get(window, '__ghosts')));
-}
-
 test('the loupe zooms out of its tile and back into it', async ({ page }) => {
   await installMocks(page, { assets: ASSETS });
   await page.goto('/search?q=IMG');
   await expect(page.locator(`[role="group"] > a[href^="/assets/${ASSET_ID}?"]`)).toBeVisible();
-  const ghosts = await countGhosts(page);
+  const { count: ghosts } = await watchGhosts(page);
 
   await openLoupeFromGrid(page);
   await expect(page.getByRole('img', { name: LOUPE_IMAGE })).toBeVisible();

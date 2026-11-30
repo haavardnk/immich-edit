@@ -69,7 +69,7 @@
 {#if multi}
   {#each panes as id, offset (id)}
     {@const index = first + offset}
-    <div class="group relative flex min-h-0 min-w-0 flex-1">
+    <div class="group relative flex min-h-0 min-w-0 flex-1" data-pane-id={id}>
       {@render pane(id, index, null)}
       {#if compare.mode === 'compare' && index > 0 && id === focusedId && paneActions.includes(panePromote)}
         {#if pills}
