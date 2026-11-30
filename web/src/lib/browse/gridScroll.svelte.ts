@@ -1,6 +1,3 @@
-import { afterNavigate } from '$app/navigation';
-import { scrollParent } from '#lib/utils/scrollReveal.ts';
-import { flushSync, untrack } from 'svelte';
 import { observeSize } from '#lib/actions/observeSize.ts';
 import type { AssetGridBox } from '#lib/browse/assetGridLayout.ts';
 import { sectionTop, type DayGridLayout } from '#lib/browse/dayLayout.ts';
@@ -17,6 +14,9 @@ import { browseView } from '#lib/stores/browseView.svelte.ts';
 import { browsing } from '#lib/stores/browsing.svelte.ts';
 import { selection } from '#lib/stores/selection.svelte.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
+import { scrollParent } from '#lib/utils/scrollReveal.ts';
+import { afterNavigate } from '$app/navigation';
+import { flushSync, untrack } from 'svelte';
 
 const EDGE_LOAD = 400;
 
@@ -42,6 +42,7 @@ export class GridScroll {
   #parent: HTMLElement | null = null;
   #key = '';
   #pending: TileAnchor | null = null;
+  #restored: TileAnchor | null = null;
   #top: TileAnchor | null = null;
   #knownFirst: string | null = null;
   #revealOnReturn = false;
@@ -55,6 +56,17 @@ export class GridScroll {
       if (this.#key && this.#key !== path) {
         this.#key = path;
         browseView.setLastGridPath(path);
+        this.#restored = null;
+      } else if (
+        this.#pending === null &&
+        this.#restored &&
+        this.#parent &&
+        this.#parent.scrollTop === 0
+      ) {
+        this.#pending = this.#restored;
+        this.#restored = null;
+      } else {
+        this.#restored = null;
       }
       this.#settle();
     });
@@ -83,6 +95,7 @@ export class GridScroll {
     this.#key = path;
     browseView.setLastGridPath(path);
     this.#pending = browseView.getGridAnchor(path);
+    this.#restored = null;
     const parent = scrollParent(root);
     this.#parent = parent;
     const resize = parent ? observeSize(parent, this.onResize) : undefined;
@@ -124,6 +137,7 @@ export class GridScroll {
     if (top === null) return;
     this.measure();
     this.#pending = null;
+    this.#restored = null;
     parent.scrollTop += this.#src.pad + top - this.viewTop;
     this.measure();
   };
@@ -158,6 +172,7 @@ export class GridScroll {
     });
     if (!anchor) return () => {};
     this.#pending = null;
+    this.#restored = null;
     return () => {
       flushSync();
       this.measure();
@@ -202,8 +217,14 @@ export class GridScroll {
 
   #laidOut(): boolean {
     const root = this.#root;
-    if (!root || !this.#parent) return false;
-    return Math.abs(root.getBoundingClientRect().height - this.#src.layout().totalHeight) < 1;
+    const parent = this.#parent;
+    if (!root || !parent || parent.clientHeight <= 0) return false;
+    const layout = this.#src.layout();
+    if (this.#src.items().length > 0 && layout.boxes.length === 0) return false;
+    return (
+      Math.abs(root.getBoundingClientRect().height - layout.totalHeight) < 1 &&
+      parent.scrollHeight + 1 >= layout.totalHeight
+    );
   }
 
   #keepTopOnPrepend(): void {
@@ -217,6 +238,7 @@ export class GridScroll {
     const top = anchoredViewTop(this.#src.layout(), anchor);
     if (top === null) return;
     this.#pending = null;
+    this.#restored = null;
     parent.scrollTop += top - (this.viewTop - this.#src.pad);
     this.measure();
   }
@@ -234,18 +256,28 @@ export class GridScroll {
       return;
     }
     const layout = this.#src.layout();
-    this.#pending = null;
     const top = anchoredViewTop(layout, { ...anchor, index });
     if (top === null) return;
     this.measure();
-    parent.scrollTop += top - (this.viewTop - this.#src.pad);
+    const max = Math.max(0, parent.scrollHeight - parent.clientHeight);
+    const wanted = Math.max(0, parent.scrollTop + top - (this.viewTop - this.#src.pad));
+    const target = Math.min(wanted, max);
+    parent.scrollTop = target;
     this.measure();
+    if (Math.abs(parent.scrollTop - target) < 1) {
+      this.#pending = null;
+      this.#restored = target > 0 ? anchor : null;
+    }
   }
 
   #save(): void {
     const parent = this.#parent;
     if (!parent || !this.#key || this.#pending !== null) return;
-    browseView.setGridAnchor(this.#key, parent.scrollTop > 0 ? this.#top : null);
+    if (parent.scrollTop <= 0) {
+      browseView.setGridAnchor(this.#key, null);
+      return;
+    }
+    if (this.#top) browseView.setGridAnchor(this.#key, this.#top);
   }
 
   #onScroll = (): void => {
