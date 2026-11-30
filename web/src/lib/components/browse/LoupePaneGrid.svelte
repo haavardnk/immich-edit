@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { browsing } from '#lib/stores/browsing.svelte.ts';
+  import { browseView } from '#lib/stores/browseView.svelte.ts';
   import { compare } from '#lib/stores/compare.svelte.ts';
+  import { PaneRelayout } from '#lib/browse/paneRelayout.ts';
   import type { View, ViewportMetrics } from '#lib/utils/imageViewport.ts';
   import type { LoupeStage } from '#lib/browse/loupeStage.ts';
   import LoupePane from '#lib/components/browse/LoupePane.svelte';
@@ -36,6 +39,21 @@
     onMetrics: (id: string, metrics: ViewportMetrics) => void;
     onImage: (id: string, element: HTMLImageElement) => void;
   } = $props();
+
+  const relayout = new PaneRelayout();
+  const shape = $derived(`${compare.mode}:${panes.length}`);
+  const active = () => browseView.loupeId !== null && !browseView.loupeBehindEditor;
+
+  $effect.pre(() => {
+    void shape;
+    untrack(() => relayout.capture(active()));
+  });
+
+  $effect(() => {
+    void shape;
+    const ids = panes;
+    untrack(() => relayout.land(ids, active()));
+  });
 
   const onPhoto = 'absolute top-2 right-2 z-10 bg-black/50 text-white hover:bg-black/75';
 </script>
