@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { browseView } from '#lib/stores/browseView.svelte.ts';
 import { selection } from '#lib/stores/selection.svelte.ts';
 import { session } from '#lib/stores/session.svelte.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
@@ -9,9 +10,11 @@ import { bulkActions } from './bulkActions.svelte';
 const meta = vi.hoisted(() => ({ setRating: vi.fn(async () => true) }));
 const grid = vi.hoisted(() => ({ openMulti: vi.fn() }));
 const bin = vi.hoisted(() => ({ request: vi.fn(async () => true) }));
+const loupe = vi.hoisted(() => ({ closeToGrid: vi.fn() }));
 
 vi.mock('#lib/browse/bulkMeta.ts', () => meta);
 vi.mock('#lib/browse/gridActions.ts', () => grid);
+vi.mock('#lib/browse/loupeActions.ts', () => loupe);
 vi.mock('#lib/stores/trash.svelte.ts', () => ({ trash: bin }));
 
 const SHARED_COPY = '6f1a2b3c-4d5e-4f60-8a71-b2c3d4e5f607_1';
@@ -158,5 +161,23 @@ describe('bulkActions', () => {
     expect(cancelSelectAll).toHaveBeenCalledTimes(1);
     expect([...selection.selected]).toEqual([]);
     expect(selection.mode).toBe(false);
+  });
+
+  it('closes an open loupe on Back and keeps selecting', () => {
+    selection.enterMode();
+    selection.toggle('a');
+    browseView.openLoupe('a');
+    bulkActions.back();
+    expect(loupe.closeToGrid).toHaveBeenCalledTimes(1);
+    expect([...selection.selected]).toEqual(['a']);
+    browseView.closeLoupe();
+  });
+
+  it('leaves select mode on Back with no loupe open', () => {
+    selection.enterMode();
+    selection.toggle('a');
+    bulkActions.back();
+    expect(loupe.closeToGrid).not.toHaveBeenCalled();
+    expect(selection.selecting).toBe(false);
   });
 });

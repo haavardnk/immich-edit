@@ -10,7 +10,7 @@ import {
 import type { CullKind } from '#lib/browse/cullMark.ts';
 import { cullState, type CullActions } from '#lib/browse/cullState.ts';
 import { leaveLoupeFor, type Leaving } from '#lib/browse/loupeAway.svelte.ts';
-import { advanceFocused, dropPane, stepLoupe } from '#lib/browse/loupeNav.ts';
+import { advanceFocused, dropPane, leaveMulti, stepLoupe } from '#lib/browse/loupeNav.ts';
 import { ratingHud } from '#lib/browse/ratingHud.svelte.ts';
 import { editorHref } from '#lib/editor/navigation.ts';
 import type { PageTurn } from '#lib/navigation/pageTransition.ts';
@@ -184,4 +184,9 @@ export function dismissLoupe(): void {
   browseView.loupeReturn = null;
   browseView.closeLoupe();
   if (back && back.on === page.url.pathname) navHistory.back(back.to);
+}
+
+export function closeToGrid(): void {
+  if (compare.mode !== 'single') leaveMulti();
+  dismissLoupe();
 }

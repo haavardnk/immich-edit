@@ -11,6 +11,8 @@ import * as bulkMeta from '#lib/browse/bulkMeta.ts';
 import type { MultiMode } from '#lib/browse/compareEntry.ts';
 import { pasteEditsTo, pasteOnlyTo } from '#lib/browse/copyPaste.ts';
 import { openMulti } from '#lib/browse/gridActions.ts';
+import { closeToGrid } from '#lib/browse/loupeActions.ts';
+import { browseView } from '#lib/stores/browseView.svelte.ts';
 import { recentTags } from '#lib/stores/recentTags.svelte.ts';
 import type { LabelColor } from '#lib/stores/labels.ts';
 import { selection } from '#lib/stores/selection.svelte.ts';
@@ -143,6 +145,11 @@ class BulkActions {
   clear = (): void => {
     if (bulkScope.selectingAll) bulkScope.cancelSelectAll();
     selection.clear();
+  };
+
+  back = (): void => {
+    if (browseView.loupeId) closeToGrid();
+    else this.clear();
   };
 
   async #report(write: (ids: string[]) => Promise<boolean>): Promise<boolean> {
