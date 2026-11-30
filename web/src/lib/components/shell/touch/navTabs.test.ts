@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeTab, crossesTabs, isTabRoot } from './navTabs';
+import { activeTab, crossesTabs, isTabRoot, tabStep } from './navTabs';
 
 describe('activeTab', () => {
   it.each([
@@ -49,5 +49,18 @@ describe('crossesTabs', () => {
     expect(crossesTabs('/library', '/favorites')).toBe(false);
     expect(crossesTabs('/settings', '/albums/a1')).toBe(false);
     expect(crossesTabs('/albums/a1', '/settings')).toBe(false);
+  });
+});
+
+describe('tabStep', () => {
+  it.each([
+    ['/photos', '/albums', 1],
+    ['/photos', '/folders', 1],
+    ['/library', '/search', -1],
+    ['/albums/a1', '/photos', -1],
+    ['/albums', '/albums/a1', 0],
+    ['/settings', '/albums', 0]
+  ])('steps from %s to %s by %i', (from, to, step) => {
+    expect(tabStep(from, to)).toBe(step);
   });
 });

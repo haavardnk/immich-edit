@@ -23,13 +23,17 @@ function direction(from: string, to: string, roots: ReadonlySet<string> = TABS):
 describe('pageDirection', () => {
   it.each([
     ['/photos', '/albums'],
-    ['/library', '/search'],
-    ['/people/a', '/tags/b'],
+    ['/search', '/library'],
     ['/albums/a', '/search'],
-    ['/favorites', '/photos'],
-    ['/folders?path=a/b', '/albums']
-  ])('cross-fades between %s and %s', (from, to) => {
-    expect(direction(from, to)).toBe('tab');
+    ['/photos', '/favorites'],
+    ['/albums', '/folders?path=a/b']
+  ])('moves to the next tab from %s to %s', (from, to) => {
+    expect(direction(from, to)).toBe('next-tab');
+    expect(direction(to, from)).toBe('previous-tab');
+  });
+
+  it('keeps sibling pages within one tab side by side', () => {
+    expect(direction('/people/a', '/tags/b')).toBe('sibling');
   });
 
   it.each([
@@ -45,7 +49,8 @@ describe('pageDirection', () => {
   });
 
   it('treats sidebar destinations as roots outside the compact layout', () => {
-    expect(direction('/photos', '/people', SIDEBAR)).toBe('tab');
+    expect(direction('/photos', '/people', SIDEBAR)).toBe('next-tab');
+    expect(direction('/people', '/favorites', SIDEBAR)).toBe('sibling');
     expect(direction('/people', '/people/a', SIDEBAR)).toBe('forward');
     expect(direction('/settings/diagnostics', '/settings', SIDEBAR)).toBe('back');
   });
@@ -63,8 +68,12 @@ describe('pageDirection', () => {
 describe('pageMotion', () => {
   it.each([
     ['none', true, null],
-    ['tab', true, 'fade'],
-    ['tab', false, 'fade'],
+    ['sibling', true, 'fade'],
+    ['sibling', false, 'fade'],
+    ['next-tab', true, 'slide-next'],
+    ['previous-tab', true, 'slide-previous'],
+    ['next-tab', false, 'fade'],
+    ['previous-tab', false, 'fade'],
     ['forward', true, 'push'],
     ['back', true, 'pop'],
     ['forward', false, 'rise'],

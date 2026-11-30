@@ -30,7 +30,7 @@ async function recordPageMotion(page: Page): Promise<() => Promise<string[]>> {
 }
 
 test.describe('touch back navigation on a phone', { tag: ['@touch', '@phone'] }, () => {
-  test('pushed pages slide in, Back slides them out and tabs cross-fade', async ({ page }) => {
+  test('pushed pages slide in, Back slides them out and tabs slide aside', async ({ page }) => {
     await open(page, '/library');
     const motions = await recordPageMotion(page);
 
@@ -44,7 +44,7 @@ test.describe('touch back navigation on a phone', { tag: ['@touch', '@phone'] },
 
     await tab(page, 'Albums').tap();
     await expect(page).toHaveURL('/albums');
-    await expect.poll(motions).toEqual(['push', 'pop', 'fade']);
+    await expect.poll(motions).toEqual(['push', 'pop', 'slide-previous']);
     await expect(page.locator('html')).not.toHaveAttribute('data-page-motion');
   });
 
