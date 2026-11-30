@@ -148,14 +148,13 @@ test('Shift+B focuses the first selection action, not Clear selection', async ({
   await expect(bulkBar(page).getByRole('button', { name: 'Organise', exact: true })).toBeFocused();
 });
 
-test('one photo shows its name and Open in editor instead of Compare and Survey', async ({
-  page
-}) => {
+test('one photo shows its name, View and Edit instead of Compare and Survey', async ({ page }) => {
   await openPhotos(page, 1440, false);
   await pick(page, 'IMG_0001.ARW');
   const bar = bulkBar(page);
   await expect(bar.getByText('IMG_0001.ARW')).toBeVisible();
-  await expect(bar.getByRole('link', { name: 'Open in editor' })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'View selected' })).toBeVisible();
+  await expect(bar.getByRole('link', { name: 'Edit selected' })).toBeVisible();
   await expect(bar.getByRole('button', { name: 'Compare selected' })).toHaveCount(0);
   await expect(bar.getByRole('button', { name: 'Select all' })).toBeVisible();
 });

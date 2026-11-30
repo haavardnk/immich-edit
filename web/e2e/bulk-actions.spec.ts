@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { bulkCullBar, openBulkEdits, openBulkExport, openBulkPicker } from './browse';
+import {
+  bulkCullBar,
+  loupePhoto,
+  openBulkEdits,
+  openBulkExport,
+  openBulkPicker,
+  selectedNames
+} from './browse';
+import { watchGhosts } from './ghosts';
 import { installMocks, json, mockAlbumSummary, numberedAssets } from './helpers';
 
 const ASSETS = numberedAssets(2);
@@ -233,7 +241,7 @@ test('grid shortcuts copy edits from one photo and paste them onto a selection',
   expect(body.asset_ids.sort()).toEqual([second.id, third.id].sort());
 });
 
-test('one selected photo gets its name and an editor link instead of compare', async ({ page }) => {
+test('one selected photo gets its name, View and Edit instead of compare', async ({ page }) => {
   await installBulkMocks(page);
   await page.goto('/photos');
   const [first] = ASSETS;
@@ -246,8 +254,20 @@ test('one selected photo gets its name and an editor link instead of compare', a
   const bar = page.getByRole('toolbar', { name: 'Selection actions' });
   await expect(bar.getByText(first.originalFileName)).toBeVisible();
   await expect(bar.getByRole('button', { name: /^(Compare|Survey) selected$/ })).toHaveCount(0);
-  const open = bar.getByRole('link', { name: 'Open in editor' });
-  await expect(open).not.toHaveAttribute('type');
-  await open.click();
+  const view = bar.getByRole('button', { name: 'View selected' });
+  await view.scrollIntoViewIfNeeded();
+  await view.hover();
+  await expect(page.locator('[data-tooltip-content]', { hasText: 'View selected' })).toBeVisible();
+  await view.click();
+  await expect(loupePhoto(page, first.originalFileName)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-loupe-root]')).toHaveCount(0);
+  expect(await selectedNames(page)).toEqual([first.originalFileName]);
+
+  const ghosts = await watchGhosts(page);
+  const edit = bar.getByRole('link', { name: 'Edit selected' });
+  await expect(edit).not.toHaveAttribute('type');
+  await edit.click();
   await expect(page).toHaveURL(new RegExp(`/assets/${first.id}`));
+  await expect.poll(ghosts.count).toBe(1);
 });

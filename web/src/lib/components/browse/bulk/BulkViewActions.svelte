@@ -10,7 +10,7 @@
   import { twMerge } from '#lib/theme/tailwindMerge.ts';
   import { currentPath } from '#lib/utils/route.ts';
   import { Button, Icon } from '@immich/ui';
-  import { mdiImageEditOutline } from '@mdi/js';
+  import { mdiPencilOutline } from '@mdi/js';
 
   let { chip = false }: { chip?: boolean } = $props();
 
@@ -53,26 +53,29 @@
   </Button>
 {/snippet}
 
-{#if scope.single}
-  {#if chip}
-    <a class={chipOnly} aria-label="Open in editor" href={editor}>Open</a>
+{#if bulkOrganise.view}
+  {@render multi(bulkOrganise.view)}
+  {#if bulkOrganise.editShown}
+    {#if chip}
+      <a class={chipOnly} aria-label="Edit selected" href={editor}>Edit</a>
+    {/if}
+    <ElementTooltip text={hint('Edit selected', 'openEditor')}>
+      {#snippet child({ props })}
+        <Button
+          {...props}
+          size="small"
+          variant="ghost"
+          color="secondary"
+          class={buttonClass}
+          aria-label="Edit selected"
+          href={editor}
+        >
+          <Icon icon={mdiPencilOutline} size={iconSize} class="shrink-0" aria-hidden="true" />
+          <span class={WIDE_TEXT}>Edit</span>
+        </Button>
+      {/snippet}
+    </ElementTooltip>
   {/if}
-  <ElementTooltip text={hint('Open in editor', 'openEditor')}>
-    {#snippet child({ props })}
-      <Button
-        {...props}
-        size="small"
-        variant="ghost"
-        color="secondary"
-        class={buttonClass}
-        aria-label="Open in editor"
-        href={editor}
-      >
-        <Icon icon={mdiImageEditOutline} size={iconSize} class="shrink-0" aria-hidden="true" />
-        <span class={WIDE_TEXT}>Open in editor</span>
-      </Button>
-    {/snippet}
-  </ElementTooltip>
 {:else}
   {@render multi(bulkOrganise.multi)}
 {/if}

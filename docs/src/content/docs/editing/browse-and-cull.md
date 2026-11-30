@@ -57,9 +57,9 @@ bar with the **selection bar** and show the **culling bar**:
 
 - **Selection bar**: **Organise** (**Albums…**, **Tags…**, **Remove from** the open album),
   **Edits** (**Apply preset…**, copy/paste edits, **Create virtual copies**), **Metadata**,
-  **Compare** for two photos or **Survey** for three or more, **Export**, and **Trash** (**Open**
-  replaces compare for one photo). On portrait phones or narrow windows, the three menus wrap to a
-  second row.
+  **Compare** for two photos or **Survey** for three or more, **Export**, and **Trash**. With one
+  photo selected, **View** opens it in the loupe and **Edit** in the editor; phones show only
+  **View**. On portrait phones or narrow windows, the three menus wrap to a second row.
 - **Culling bar**: favorite, stars, reject, and color labels for every selected photo using the
   same keys as the loupe. Floats over the grid on desktop and replaces the tab bar on touch.
 - **Shared photos**: a photo owned by another Immich user shows their avatar on its tile and cannot
