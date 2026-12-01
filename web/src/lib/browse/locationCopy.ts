@@ -1,20 +1,16 @@
+import type { SavedPlace } from '#lib/api/places.ts';
 import { resolveAssets } from '#lib/browse/assetLookup.ts';
-import { applyLocation, locationOf, type GeoLocation } from '#lib/browse/locationOps.ts';
-import { coordinateLabel } from '#lib/browse/info/photoInfo.ts';
+import { applyLocation, locationOf } from '#lib/browse/locationOps.ts';
+import { locationName } from '#lib/geotag/placeLabel.ts';
+import { locationOfSpot } from '#lib/geotag/spots.ts';
 import { locationClipboard } from '#lib/stores/locationClipboard.svelte.ts';
+import { places } from '#lib/stores/places.svelte.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
 
 export const NO_LOCATION_COPIED = 'Copy a location first';
 
 export const NO_LOCATION_TO_COPY = 'This photo has no location';
-
-export function locationName(location: GeoLocation): string {
-  const place = location.place;
-  return (
-    place?.city ?? place?.state ?? place?.country ?? coordinateLabel(location.lat, location.lon)
-  );
-}
 
 export function copyLocationOf(asset: AssetSummary): void {
   const location = locationOf(asset.exifInfo);
@@ -23,7 +19,12 @@ export function copyLocationOf(asset: AssetSummary): void {
     return;
   }
   locationClipboard.copy(location);
-  toasts.push('success', `Copied ${locationName(location)}`);
+  toasts.push('success', `Copied ${locationName(location, places.saved)}`);
+}
+
+export function copySavedPlace(place: SavedPlace): void {
+  locationClipboard.copy(locationOfSpot(place));
+  toasts.push('success', `Copied ${place.name}`);
 }
 
 export async function pasteLocationOnto(assets: readonly AssetSummary[]): Promise<boolean> {

@@ -2,7 +2,7 @@
   import type { MapMarker } from '#lib/api/map.ts';
   import type { SavedPlace } from '#lib/api/places.ts';
   import { placeAt } from '#lib/browse/locationOps.ts';
-  import { locationName } from '#lib/browse/locationCopy.ts';
+  import { copySavedPlace } from '#lib/browse/locationCopy.ts';
   import MenuRow from '#lib/components/MenuRow.svelte';
   import NameField from '#lib/components/NameField.svelte';
   import ActionSheet from '#lib/components/sheet/ActionSheet.svelte';
@@ -10,10 +10,8 @@
   import { PLACE_ACTIONS } from '#lib/geotag/placeMenu.ts';
   import { radiusText } from '#lib/geotag/placeRadius.ts';
   import { awayFrom, idsNear, locationOfSpot } from '#lib/geotag/spots.ts';
-  import { locationClipboard } from '#lib/stores/locationClipboard.svelte.ts';
   import { places } from '#lib/stores/places.svelte.ts';
   import { selection } from '#lib/stores/selection.svelte.ts';
-  import { toasts } from '#lib/stores/toasts.svelte.ts';
   import { countOf } from '#lib/utils/plural.ts';
   import { mdiMapMarkerOutline, mdiRadiusOutline } from '@mdi/js';
 
@@ -44,9 +42,7 @@
   }
 
   function copy(): void {
-    const location = locationOfSpot(place);
-    locationClipboard.copy(location);
-    toasts.push('success', `Copied ${place.name || locationName(location)}`);
+    copySavedPlace(place);
     onClose();
   }
 

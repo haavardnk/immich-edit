@@ -1,3 +1,6 @@
+import type { SavedPlace } from '#lib/api/places.ts';
+import { coordinates } from '#lib/browse/info/photoInfo.ts';
+import { matchPlace } from '#lib/geotag/placeMatch.ts';
 import { captureTime, type Dated } from '#lib/utils/exif.ts';
 
 export type DayGroup = {
@@ -5,6 +8,7 @@ export type DayGroup = {
   start: number;
   end: number;
   places: string[];
+  saved: string[];
   count: number;
 };
 
@@ -58,9 +62,23 @@ function placesOf(assets: readonly Dated[]): string[] {
   return [...places];
 }
 
+function savedOf(assets: readonly Dated[], saved: readonly SavedPlace[]): string[] {
+  if (saved.length === 0) return [];
+  const names = new Set<string>();
+  for (const asset of assets) {
+    const point = asset.exifInfo ? coordinates(asset.exifInfo) : null;
+    const match = point ? matchPlace(saved, point) : null;
+    if (match) names.add(match.place.name);
+  }
+  return [...names];
+}
+
 type Grouped = Dated & { copyOf?: string };
 
-export function groupDays(assets: readonly Grouped[]): DayGroup[] {
+export function groupDays(
+  assets: readonly Grouped[],
+  saved: readonly SavedPlace[] = []
+): DayGroup[] {
   const groups: DayGroup[] = [];
   let start = 0;
   let key: string | null = null;
@@ -68,7 +86,7 @@ export function groupDays(assets: readonly Grouped[]): DayGroup[] {
     if (key === null || end <= start) return;
     const day = assets.slice(start, end);
     const count = day.filter((asset) => !asset.copyOf).length;
-    groups.push({ key, start, end, places: placesOf(day), count });
+    groups.push({ key, start, end, places: placesOf(day), saved: savedOf(day, saved), count });
   };
   assets.forEach((asset, index) => {
     const next = dayKey(asset);
@@ -95,7 +113,10 @@ export function dayTitle(key: string, today: Date = new Date()): string {
   return date.toLocaleDateString('en-GB', options).replace(',', '');
 }
 
-export function daySubtitle(group: Pick<DayGroup, 'places' | 'count'>): string {
-  if (group.places.length === 0) return String(group.count);
-  return `${group.places.join(', ')} · ${group.count}`;
+export function daySubtitle(group: Pick<DayGroup, 'places' | 'saved' | 'count'>): string {
+  const named = new Set(group.saved.map((name) => name.toLocaleLowerCase()));
+  const towns = group.places.filter((town) => !named.has(town.toLocaleLowerCase()));
+  return [group.saved.join(', '), towns.join(', '), String(group.count)]
+    .filter((part) => part !== '')
+    .join(' · ');
 }

@@ -1,12 +1,13 @@
 <script lang="ts">
   import CheckboxRow from '#lib/components/CheckboxRow.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
-  import { locationName } from '#lib/browse/locationCopy.ts';
+  import { locationName } from '#lib/geotag/placeLabel.ts';
   import {
     METADATA_FIELDS,
     metadataClipboard,
     type MetadataField
   } from '#lib/stores/metadataClipboard.svelte.ts';
+  import { places } from '#lib/stores/places.svelte.ts';
   import { countOf } from '#lib/utils/plural.ts';
   import { Button } from '@immich/ui';
 
@@ -30,7 +31,8 @@
     const copied = clipboard.copied;
     if (!copied) return null;
     if (field === 'description') return copied.description || null;
-    if (field === 'location') return copied.location ? locationName(copied.location) : null;
+    if (field === 'location')
+      return copied.location ? locationName(copied.location, places.saved) : null;
     if (field === 'tags') return copied.tags.map((tag) => tag.name).join(', ') || null;
     return copied.rating ? '★'.repeat(copied.rating) : null;
   }

@@ -2,7 +2,7 @@ import type { Spot } from '#lib/api/places.ts';
 import type { GeoLocation } from '#lib/browse/locationOps.ts';
 import type { GeoPoint } from '#lib/browse/info/photoInfo.ts';
 
-const EARTH_RADIUS_METRES = 6_371_008.8;
+export const EARTH_RADIUS_METRES = 6_371_008.8;
 
 export const SAME_SPOT_METRES = 50;
 

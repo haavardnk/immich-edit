@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayKey, daySubtitle, dayTitle, groupDays, wallClock } from './dayGroups';
+import { northOf, savedPlace } from '#lib/testing/places.ts';
 import type { ExifInfo } from '#lib/types/asset.ts';
 
 function shot(localDateTime: string | null, city: string | null = null, fileCreatedAt = '') {
@@ -59,8 +60,8 @@ describe('groupDays', () => {
       shot('2026-10-30T10:00:00Z', null)
     ]);
     expect(groups).toEqual([
-      { key: '2026-10-31', start: 0, end: 4, places: ['Oslo', 'Bergen'], count: 4 },
-      { key: '2026-10-30', start: 4, end: 6, places: [], count: 2 }
+      { key: '2026-10-31', start: 0, end: 4, places: ['Oslo', 'Bergen'], saved: [], count: 4 },
+      { key: '2026-10-30', start: 4, end: 6, places: [], saved: [], count: 2 }
     ]);
   });
 
@@ -71,7 +72,9 @@ describe('groupDays', () => {
       { ...master, copyOf: 'm' },
       shot('2026-10-31T09:00:00Z', null)
     ]);
-    expect(groups).toEqual([{ key: '2026-10-31', start: 0, end: 3, places: ['Bergen'], count: 2 }]);
+    expect(groups).toEqual([
+      { key: '2026-10-31', start: 0, end: 3, places: ['Bergen'], saved: [], count: 2 }
+    ]);
   });
 
   it('keeps a day that comes back later as its own run', () => {
@@ -84,6 +87,29 @@ describe('groupDays', () => {
       ['2026-10-31', 0, 1],
       ['2026-10-30', 1, 2],
       ['2026-10-31', 2, 3]
+    ]);
+  });
+
+  it('names each saved place a day has photos inside', () => {
+    const hytta = { lat: 60.6289, lon: 6.4153 };
+    const near = northOf(hytta, 40);
+    const at = (time: string, point: { lat: number; lon: number } | null) => ({
+      localDateTime: time,
+      fileCreatedAt: time,
+      exifInfo: { city: 'Voss', latitude: point?.lat, longitude: point?.lon } as ExifInfo
+    });
+    const groups = groupDays(
+      [
+        at('2026-10-30T18:00:00Z', near),
+        at('2026-10-30T12:00:00Z', near),
+        at('2026-10-30T09:00:00Z', northOf(hytta, 5000)),
+        at('2026-10-29T09:00:00Z', null)
+      ],
+      [savedPlace('hytta', hytta, 100, 'Hytta')]
+    );
+    expect(groups.map((group) => [group.places, group.saved])).toEqual([
+      [['Voss'], ['Hytta']],
+      [['Voss'], []]
     ]);
   });
 
@@ -110,16 +136,26 @@ describe('dayTitle', () => {
 
 describe('daySubtitle', () => {
   it('joins the place and count', () => {
-    expect(daySubtitle({ places: ['Bergen'], count: 24 })).toBe('Bergen · 24');
+    expect(daySubtitle({ places: ['Bergen'], saved: [], count: 24 })).toBe('Bergen · 24');
   });
 
   it('lists every place of the day', () => {
-    expect(daySubtitle({ places: ['Oslo', 'Bergen', 'Voss'], count: 9 })).toBe(
+    expect(daySubtitle({ places: ['Oslo', 'Bergen', 'Voss'], saved: [], count: 9 })).toBe(
       'Oslo, Bergen, Voss · 9'
     );
   });
 
+  it('puts saved places before the towns and drops a town named like one', () => {
+    expect(daySubtitle({ places: ['Voss'], saved: ['Hytta'], count: 18 })).toBe(
+      'Hytta · Voss · 18'
+    );
+    expect(daySubtitle({ places: ['Voss', 'Bergen'], saved: ['voss'], count: 4 })).toBe(
+      'voss · Bergen · 4'
+    );
+    expect(daySubtitle({ places: [], saved: ['Hytta', 'Home'], count: 2 })).toBe('Hytta, Home · 2');
+  });
+
   it('shows only the count without a place', () => {
-    expect(daySubtitle({ places: [], count: 3 })).toBe('3');
+    expect(daySubtitle({ places: [], saved: [], count: 3 })).toBe('3');
   });
 });

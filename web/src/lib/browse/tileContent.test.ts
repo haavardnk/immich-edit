@@ -1,6 +1,7 @@
 import { album } from '#lib/testing/albums.ts';
-import { asset } from '#lib/testing/assets.ts';
-import type { ExifInfo, TagRef } from '#lib/types/asset.ts';
+import { asset, exif } from '#lib/testing/assets.ts';
+import { northOf, savedPlace } from '#lib/testing/places.ts';
+import type { TagRef } from '#lib/types/asset.ts';
 import { labelTagValue } from '#lib/stores/labels.ts';
 import { describe, expect, it } from 'vitest';
 import { clusterItems, tileDetails, topMarks, type TileFacts } from './tileContent';
@@ -10,33 +11,7 @@ const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
 const EVERYTHING: TileOverlay = { icons: OVERLAY_ICONS, details: OVERLAY_DETAILS };
 
-const NO_FACTS: TileFacts = { edited: false, albums: null, tags: null };
-
-function exif(fields: Partial<ExifInfo>): ExifInfo {
-  return {
-    make: null,
-    model: null,
-    lensModel: null,
-    city: null,
-    state: null,
-    country: null,
-    fNumber: null,
-    focalLength: null,
-    iso: null,
-    exposureTime: null,
-    exifImageWidth: null,
-    exifImageHeight: null,
-    orientation: null,
-    dateTimeOriginal: null,
-    timeZone: null,
-    rating: null,
-    fileSizeInByte: null,
-    description: null,
-    latitude: null,
-    longitude: null,
-    ...fields
-  };
-}
+const NO_FACTS: TileFacts = { edited: false, albums: null, tags: null, places: [] };
 
 function tag(id: string, value: string): TagRef {
   return { id, name: value.split('/').at(-1) ?? value, value };
@@ -70,7 +45,8 @@ describe('cluster items', () => {
     const facts: TileFacts = {
       edited: false,
       albums: [album('a1'), album('a2')],
-      tags: [reject, tag('t1', 'Trips/Norway'), tag('t2', 'Family')]
+      tags: [reject, tag('t1', 'Trips/Norway'), tag('t2', 'Family')],
+      places: []
     };
     expect(clusterItems(EVERYTHING, photo, facts)).toEqual([
       { key: 'location' },
@@ -125,7 +101,8 @@ describe('tile details', () => {
   const facts: TileFacts = {
     edited: false,
     albums: [album('a', { albumName: 'Autumn' }), album('b', { albumName: 'Hikes' })],
-    tags: [reject, tag('t', 'Trips/Norway')]
+    tags: [reject, tag('t', 'Trips/Norway')],
+    places: []
   };
 
   it('formats every detail', () => {
@@ -140,6 +117,20 @@ describe('tile details', () => {
       ['lens', 'RF 35mm F1.8'],
       ['size', '6000 × 4000 · 24.3 MB']
     ]);
+  });
+
+  it('names a photo inside a saved place with its distance apart', () => {
+    const at = { lat: 60.6289, lon: 6.4153 };
+    const near = northOf(at, 40);
+    const hut = asset(ID, {
+      exifInfo: exif({ city: 'Voss', latitude: near.lat, longitude: near.lon })
+    });
+    const places = [savedPlace('hytta', at, 100, 'Hytta')];
+    const overlay: TileOverlay = { icons: [], details: ['place'] };
+    expect(tileDetails(overlay, hut, { ...NO_FACTS, places }, 1)).toEqual([
+      { key: 'place', text: 'Hytta', distance: '40 m' }
+    ]);
+    expect(tileDetails(overlay, hut, NO_FACTS, 1)).toEqual([{ key: 'place', text: 'Voss' }]);
   });
 
   it('keeps the first lines that fit, skipping empty ones', () => {

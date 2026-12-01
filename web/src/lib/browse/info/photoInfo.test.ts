@@ -1,38 +1,6 @@
-import {
-  detailRows,
-  exposureCells,
-  fileType,
-  placeOf,
-  takenLabel
-} from '#lib/browse/info/photoInfo.ts';
-import type { ExifInfo } from '#lib/types/asset.ts';
+import { detailRows, exposureCells, fileType, takenLabel } from '#lib/browse/info/photoInfo.ts';
+import { exif } from '#lib/testing/assets.ts';
 import { describe, expect, it } from 'vitest';
-
-function exif(fields: Partial<ExifInfo>): ExifInfo {
-  return {
-    make: null,
-    model: null,
-    lensModel: null,
-    city: null,
-    state: null,
-    country: null,
-    fNumber: null,
-    focalLength: null,
-    iso: null,
-    exposureTime: null,
-    exifImageWidth: null,
-    exifImageHeight: null,
-    orientation: null,
-    dateTimeOriginal: null,
-    timeZone: null,
-    rating: null,
-    fileSizeInByte: null,
-    description: null,
-    latitude: null,
-    longitude: null,
-    ...fields
-  };
-}
 
 const full = exif({
   make: 'SONY',
@@ -85,42 +53,6 @@ describe('detail rows', () => {
     expect(fileType('README')).toBeNull();
     expect(fileType('.hidden')).toBeNull();
     expect(fileType('trailing.')).toBeNull();
-  });
-});
-
-describe('place', () => {
-  it('names the city and lists the region under it', () => {
-    expect(
-      placeOf(
-        exif({
-          city: 'Bergen',
-          state: 'Vestland',
-          country: 'Norway',
-          latitude: 60.39,
-          longitude: 5.32
-        })
-      )
-    ).toEqual({
-      name: 'Bergen',
-      region: 'Vestland, Norway',
-      point: { lat: 60.39, lon: 5.32 },
-      coordinates: '60.3900° N, 5.3200° E'
-    });
-  });
-
-  it('falls back to the coordinates and has no point without them', () => {
-    expect(placeOf(exif({ latitude: -33.8568, longitude: 151.2153 }))?.name).toBe(
-      '33.8568° S, 151.2153° E'
-    );
-    expect(placeOf(exif({ country: 'Norway' }))).toEqual({
-      name: 'Norway',
-      region: null,
-      point: null,
-      coordinates: null
-    });
-    expect(placeOf(exif({ latitude: 95, longitude: 10 }))).toBeNull();
-    expect(placeOf(exif({}))).toBeNull();
-    expect(placeOf(null)).toBeNull();
   });
 });
 

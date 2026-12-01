@@ -1,8 +1,10 @@
+import type { SavedPlace } from '#lib/api/places.ts';
 import { copyIndex, isCopy } from '#lib/browse/assetKey.ts';
-import { coordinates, fileType, placeOf } from '#lib/browse/info/photoInfo.ts';
+import { coordinates, fileType } from '#lib/browse/info/photoInfo.ts';
 import { isManagedTag } from '#lib/browse/managedTags.ts';
 import { isRejected } from '#lib/browse/reject.ts';
 import type { OverlayDetail, TileOverlay } from '#lib/browse/tileOverlay.ts';
+import { placeOf } from '#lib/geotag/placeLabel.ts';
 import { labelOf } from '#lib/stores/labels.ts';
 import type { AlbumSummary, AssetSummary } from '#lib/types/album.ts';
 import type { TagRef } from '#lib/types/asset.ts';
@@ -21,6 +23,7 @@ export interface TileFacts {
   edited: boolean;
   albums: readonly AlbumSummary[] | null;
   tags: readonly TagRef[] | null;
+  places: readonly SavedPlace[];
 }
 
 export type TopMark = 'edited' | 'favorite' | 'rejected' | 'label';
@@ -37,6 +40,7 @@ export type ClusterItem =
 export interface TileDetail {
   key: OverlayDetail;
   text: string;
+  distance?: string;
 }
 
 function userTags(facts: TileFacts): readonly TagRef[] {
@@ -132,17 +136,31 @@ export function clusterItems(
   });
 }
 
-function detailText(detail: OverlayDetail, asset: AssetSummary, facts: TileFacts): string | null {
+function placeDetail(asset: AssetSummary, facts: TileFacts): TileDetail | null {
+  const place = placeOf(asset.exifInfo, facts.places);
+  if (!place) return null;
+  if (place.distance) return { key: 'place', text: place.name, distance: place.distance };
+  const text = joined([place.name, place.region], ', ');
+  return text ? { key: 'place', text } : null;
+}
+
+function detailOf(detail: OverlayDetail, asset: AssetSummary, facts: TileFacts): TileDetail | null {
+  if (detail === 'place') return placeDetail(asset, facts);
+  const text = detailText(detail, asset, facts);
+  return text ? { key: detail, text } : null;
+}
+
+function detailText(
+  detail: Exclude<OverlayDetail, 'place'>,
+  asset: AssetSummary,
+  facts: TileFacts
+): string | null {
   const exif = asset.exifInfo;
   switch (detail) {
     case 'filename':
       return asset.originalFileName || null;
     case 'taken':
       return fmtDay(captureTime(asset));
-    case 'place': {
-      const place = placeOf(exif);
-      return place ? joined([place.name, place.region], ', ') : null;
-    }
     case 'tags':
       return joined(
         userTags(facts).map((tag) => tag.name),
@@ -184,8 +202,8 @@ export function tileDetails(
   const details: TileDetail[] = [];
   for (const key of overlay.details) {
     if (details.length >= lines) break;
-    const text = detailText(key, asset, facts);
-    if (text) details.push({ key, text });
+    const detail = detailOf(key, asset, facts);
+    if (detail) details.push(detail);
   }
   return details;
 }

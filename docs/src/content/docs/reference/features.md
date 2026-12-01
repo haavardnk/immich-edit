@@ -24,7 +24,7 @@ roadmap promise.
 | Title, creator, copyright, camera, lens, and exposure fields | ✗ No | Immich cannot store them |
 | Map view of geotagged photos, fullscreen map, and photo info mini map | ✓ Yes | [Map and geotagging](../editing/map.md) |
 | Set, move, drag-drop, bulk, and copy/paste photo locations | ✓ Yes | Owned photos; Immich cannot clear GPS in bulk |
-| Saved and recent places, street addresses, coordinates, and map links in place search | ✓ Yes | [Map and geotagging](../editing/map.md#saved-and-recent-places) |
+| Saved and recent places (with radius-based photo labels), street addresses, coordinates, and map links in place search | ✓ Yes | [Map and geotagging](../editing/map.md#saved-and-recent-places) |
 | Geotagging from GPX, KML, and TCX tracks with per-camera and per-track time zones and shifts, reference pins, and capture-time correction | ✓ Yes | [Map and geotagging](../editing/map.md#geotag-photos-from-a-track) |
 | Two-photo compare, 9-photo survey, face-aware zoom, peek (`W`) | ✓ Yes | Survey needs 3 photos and is desktop/tablet; phones use compare |
 | Virtual copies | ✓ Yes | Independent local edits sharing Immich metadata |
