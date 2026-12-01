@@ -161,8 +161,11 @@ test('settings sign-out asks first while a transfer runs', async ({ page }) => {
   expect(logouts).toEqual([]);
 });
 
-test('settings deep links and close returns to the previous page', async ({ page }) => {
+test('settings deep links open their group, diagnostics break render time down and close returns to the previous page', async ({
+  page
+}) => {
   await installSecondaryMocks(page);
+  await mockDiagnostics(page);
   await page.goto('/settings/account#sessions');
   await expect(page).toHaveURL('/settings/account#sessions');
   await expect(settingsGroup(page, 'Signed-in devices')).toBeVisible();
@@ -181,6 +184,25 @@ test('settings deep links and close returns to the previous page', async ({ page
   await expect(page).toHaveURL('/settings/preferences');
   await settingsPages(page).getByRole('link', { name: 'Diagnostics' }).click();
   await expect(page).toHaveURL('/settings/diagnostics');
+  await expect(page.locator('html')).not.toHaveAttribute('data-page-motion');
+  await expect(page.getByText('3.2.2', { exact: true })).toBeVisible();
+  await expect(page.getByText('8.00GiB dedicated')).toBeVisible();
+  await expect(page.getByText('7.20GiB')).toBeVisible();
+  const table = page.getByRole('table', { name: 'GPU render stages' });
+  await expect(table.getByRole('columnheader', { name: 'GPU p50' })).toBeVisible();
+  await expect(
+    table.getByRole('row', { name: /demosaic 300µs 500µs 2\.1ms 2\.6ms/ })
+  ).toBeVisible();
+  await expect(table.getByRole('row', { name: /encode 9\.4ms 12\.0ms — —/ })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'CPU render stages' })).toHaveCount(0);
+  const plans = page.getByRole('table', { name: 'Render plans' });
+  await expect(plans.getByRole('row', { name: /GPU Single pass 14 1/ })).toBeVisible();
+  await expect(plans.getByRole('row', { name: /GPU Display tiles 2048px 2 24/ })).toBeVisible();
+  await expect(page.getByText('75% (3 / 4)')).toBeVisible();
+  await expect(page.getByText('GPU stage times are off')).toHaveCount(0);
+
+  expect(await seriousViolations(page)).toEqual([]);
+
   await page.getByRole('button', { name: 'Close settings' }).click();
   await expect(page).toHaveURL('/favorites');
   expect(await page.evaluate(() => history.state.settingsReturnMarker)).toBe('favorites');
@@ -271,28 +293,4 @@ test('jobs drawer opened from the account drawer stays bounded on a phone', asyn
 
   await expectBoundedJobsDrawer(page, viewport, 'Save ZIP');
   await expect(trigger).toBeFocused();
-});
-
-test('diagnostics break render time down by stage and plan', async ({ page }) => {
-  await installSecondaryMocks(page);
-  await mockDiagnostics(page);
-  await page.goto('/settings/diagnostics');
-
-  await expect(page.getByText('3.2.2', { exact: true })).toBeVisible();
-  await expect(page.getByText('8.00GiB dedicated')).toBeVisible();
-  await expect(page.getByText('7.20GiB')).toBeVisible();
-  const table = page.getByRole('table', { name: 'GPU render stages' });
-  await expect(table.getByRole('columnheader', { name: 'GPU p50' })).toBeVisible();
-  await expect(
-    table.getByRole('row', { name: /demosaic 300µs 500µs 2\.1ms 2\.6ms/ })
-  ).toBeVisible();
-  await expect(table.getByRole('row', { name: /encode 9\.4ms 12\.0ms — —/ })).toBeVisible();
-  await expect(page.getByRole('table', { name: 'CPU render stages' })).toHaveCount(0);
-  const plans = page.getByRole('table', { name: 'Render plans' });
-  await expect(plans.getByRole('row', { name: /GPU Single pass 14 1/ })).toBeVisible();
-  await expect(plans.getByRole('row', { name: /GPU Display tiles 2048px 2 24/ })).toBeVisible();
-  await expect(page.getByText('75% (3 / 4)')).toBeVisible();
-  await expect(page.getByText('GPU stage times are off')).toHaveCount(0);
-
-  expect(await seriousViolations(page)).toEqual([]);
 });

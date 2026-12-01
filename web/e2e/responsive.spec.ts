@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
+import { resizeSettled } from './animations';
 import { ASSET_ID, ASSET_SUMMARY, gotoAsset, installMocks, makePng } from './helpers';
 import { openTileLoupe } from './touch';
+
+const BAR_WIDTHS = [768, 800, 900, 1000, 1024, 1280];
 
 const SIZES = [
   { width: 1600, height: 832 },
@@ -61,39 +64,24 @@ async function brokenControls(bar: Locator): Promise<string[]> {
   });
 }
 
-for (const width of [768, 800, 900, 1000, 1024, 1280]) {
-  test(`the editor bottom bar keeps every control whole at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await installMocks(page);
+test('the editor keeps its bars whole and fits every desktop size down to the breakpoint', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: BAR_WIDTHS[0]!, height: 800 });
+  await installMocks(page);
 
-    await gotoAsset(page);
+  await gotoAsset(page);
 
-    const bar = page.getByRole('navigation', { name: 'Editor status and view controls' });
+  const bar = page.getByRole('navigation', { name: 'Editor status and view controls' });
+  for (const width of BAR_WIDTHS) {
+    await resizeSettled(page, { width, height: 800 });
     await expect(bar.getByRole('button', { name: /^Tags/ })).toBeInViewport({ ratio: 1 });
     await expect(bar.getByRole('button', { name: 'Hide filmstrip' })).toBeInViewport({ ratio: 1 });
-    expect(await brokenControls(bar)).toEqual([]);
-  });
-}
+    await expect.poll(() => brokenControls(bar), { message: `${width}px` }).toEqual([]);
+  }
 
-for (const size of SIZES) {
-  test(`the photo grid fits ${size.width}x${size.height}`, async ({ page }) => {
-    await page.setViewportSize(size);
-    await installMocks(page);
-
-    await page.goto('/photos');
-    await expect(page.getByRole('link').first()).toBeVisible();
-
-    await expect(page.getByRole('link', { name: /^Photos/ })).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Search your photos' })).toBeVisible();
-    expect(await sidewaysScrollers(page)).toEqual([]);
-  });
-
-  test(`the editor fits ${size.width}x${size.height}`, async ({ page }) => {
-    await page.setViewportSize(size);
-    await installMocks(page);
-
-    await gotoAsset(page);
-
+  for (const size of SIZES) {
+    await resizeSettled(page, size);
     await expect(page.getByRole('button', { name: /^Back/ })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Export', exact: true })).toBeVisible();
     await expect(page.getByRole('slider', { name: 'Exposure' })).toBeVisible();
@@ -101,12 +89,79 @@ for (const size of SIZES) {
       'height',
       '48px'
     );
-    await expect(
-      page.getByRole('navigation', { name: 'Editor status and view controls' })
-    ).toHaveCSS('height', '36px');
-    expect(await sidewaysScrollers(page)).toEqual([]);
-  });
-}
+    await expect(bar).toHaveCSS('height', '36px');
+    await expect
+      .poll(() => sidewaysScrollers(page), { message: `${size.width}x${size.height}` })
+      .toEqual([]);
+  }
+
+  await resizeSettled(page, { width: 768, height: 768 });
+  await expect(page.getByRole('button', { name: /^Back/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Export', exact: true })).toBeVisible();
+  await expect(page.getByRole('slider', { name: 'Exposure' })).toBeVisible();
+  await page.getByRole('button', { name: 'More editor actions' }).click();
+  for (const name of ['Create virtual copy', 'Hold for original', 'Compare', 'Clipping overlay']) {
+    await expect(page.getByRole('button', { name, exact: true })).toBeInViewport();
+  }
+  await expect.poll(() => sidewaysScrollers(page)).toEqual([]);
+});
+
+test('the browse shell fits every desktop size and narrows to a toggleable 256px sidebar', async ({
+  page
+}) => {
+  await page.setViewportSize(SIZES[0]!);
+  await installMocks(page);
+
+  await page.goto('/photos');
+  await expect(page.getByRole('link').first()).toBeVisible();
+
+  for (const size of SIZES) {
+    await resizeSettled(page, size);
+    await expect(page.getByRole('link', { name: /^Photos/ })).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Search your photos' })).toBeVisible();
+    await expect
+      .poll(() => sidewaysScrollers(page), { message: `${size.width}x${size.height}` })
+      .toEqual([]);
+  }
+
+  await resizeSettled(page, { width: 800, height: 844 });
+
+  const sidebar = page.getByRole('complementary');
+  const main = page.getByRole('main');
+  const visibleMainWidth = (): Promise<number> =>
+    main.evaluate((element) => element.parentElement?.parentElement?.clientWidth ?? 0);
+  const sidebarWidth = (): Promise<number> =>
+    main.evaluate(
+      (element) => element.parentElement?.parentElement?.previousElementSibling?.clientWidth ?? 0
+    );
+  await expect(page.getByRole('textbox', { name: 'Search your photos' })).toBeVisible();
+  await expect(sidebar).toBeHidden();
+  await expect.poll(visibleMainWidth).toBeGreaterThan(380);
+  await expect.poll(sidebarWidth).toBe(0);
+  await expect
+    .poll(() => page.evaluate(() => document.elementFromPoint(100, 500)?.closest('main') !== null))
+    .toBe(true);
+
+  await page.getByRole('button', { name: 'Library' }).click();
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar).toHaveCSS('width', '256px');
+  await expect.poll(sidebarWidth).toBeGreaterThan(254);
+  expect(await sidewaysScrollers(page)).toEqual([]);
+
+  await page.getByRole('button', { name: 'Library' }).click();
+  await expect(sidebar).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Library' })).toBeFocused();
+  await expect.poll(visibleMainWidth).toBeGreaterThan(380);
+  await expect.poll(sidebarWidth).toBe(0);
+  await expect
+    .poll(() => page.evaluate(() => document.elementFromPoint(100, 500)?.closest('main') !== null))
+    .toBe(true);
+
+  await page.getByRole('button', { name: 'Library' }).click();
+  await page.getByRole('link', { name: /^Favorites/ }).click();
+  await expect(page).toHaveURL('/favorites');
+  await expect(sidebar).toBeHidden();
+});
 
 test('the editor resize handles persist once per committed gesture', async ({ page }) => {
   await page.addInitScript(() => {
@@ -322,49 +377,6 @@ test('the editor filmstrip preserves mixed source orientations', async ({ page }
   }
 });
 
-test('the narrow desktop browse shell uses a toggleable 256px sidebar', async ({ page }) => {
-  await page.setViewportSize({ width: 800, height: 844 });
-  await installMocks(page);
-
-  await page.goto('/photos');
-
-  const sidebar = page.getByRole('complementary');
-  const main = page.getByRole('main');
-  const visibleMainWidth = (): Promise<number> =>
-    main.evaluate((element) => element.parentElement?.parentElement?.clientWidth ?? 0);
-  const sidebarWidth = (): Promise<number> =>
-    main.evaluate(
-      (element) => element.parentElement?.parentElement?.previousElementSibling?.clientWidth ?? 0
-    );
-  await expect(page.getByRole('textbox', { name: 'Search your photos' })).toBeVisible();
-  await expect(sidebar).toBeHidden();
-  await expect.poll(visibleMainWidth).toBeGreaterThan(380);
-  await expect.poll(sidebarWidth).toBe(0);
-  await expect
-    .poll(() => page.evaluate(() => document.elementFromPoint(100, 500)?.closest('main') !== null))
-    .toBe(true);
-
-  await page.getByRole('button', { name: 'Library' }).click();
-  await expect(sidebar).toBeVisible();
-  await expect(sidebar).toHaveCSS('width', '256px');
-  await expect.poll(sidebarWidth).toBeGreaterThan(254);
-  expect(await sidewaysScrollers(page)).toEqual([]);
-
-  await page.getByRole('button', { name: 'Library' }).click();
-  await expect(sidebar).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Library' })).toBeFocused();
-  await expect.poll(visibleMainWidth).toBeGreaterThan(380);
-  await expect.poll(sidebarWidth).toBe(0);
-  await expect
-    .poll(() => page.evaluate(() => document.elementFromPoint(100, 500)?.closest('main') !== null))
-    .toBe(true);
-
-  await page.getByRole('button', { name: 'Library' }).click();
-  await page.getByRole('link', { name: /^Favorites/ }).click();
-  await expect(page).toHaveURL('/favorites');
-  await expect(sidebar).toBeHidden();
-});
-
 test('the mobile bulk bars keep every action reachable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await installMocks(page);
@@ -437,35 +449,22 @@ for (const size of [
   });
 }
 
-for (const size of [
-  { width: 767, height: 800 },
-  { width: 390, height: 844 }
-]) {
-  test(`the touch editor fits ${size.width}x${size.height}`, async ({ page }) => {
-    await page.setViewportSize(size);
-    await installMocks(page);
+test('the touch editor fits 767x800 and 390x844', async ({ page }) => {
+  await page.setViewportSize({ width: 767, height: 800 });
+  await installMocks(page);
 
-    await page.goto(`/assets/${ASSET_ID}`);
+  await page.goto(`/assets/${ASSET_ID}`);
 
+  for (const size of [
+    { width: 767, height: 800 },
+    { width: 390, height: 844 }
+  ]) {
+    await resizeSettled(page, size);
     await expect(page.getByRole('tablist', { name: 'Editor modes' })).toBeVisible();
     await expect(page.getByRole('slider', { name: 'Exposure' })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Export', exact: true })).toBeHidden();
-    expect(await sidewaysScrollers(page)).toEqual([]);
-  });
-}
-
-test('the editor fits at the desktop breakpoint', async ({ page }) => {
-  await page.setViewportSize({ width: 768, height: 768 });
-  await installMocks(page);
-
-  await gotoAsset(page);
-
-  await expect(page.getByRole('button', { name: /^Back/ })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Export', exact: true })).toBeVisible();
-  await expect(page.getByRole('slider', { name: 'Exposure' })).toBeVisible();
-  await page.getByRole('button', { name: 'More editor actions' }).click();
-  for (const name of ['Create virtual copy', 'Hold for original', 'Compare', 'Clipping overlay']) {
-    await expect(page.getByRole('button', { name, exact: true })).toBeInViewport();
+    await expect
+      .poll(() => sidewaysScrollers(page), { message: `${size.width}x${size.height}` })
+      .toEqual([]);
   }
-  expect(await sidewaysScrollers(page)).toEqual([]);
 });
