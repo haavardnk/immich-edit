@@ -70,6 +70,7 @@ fn id_of(snapshot: &Value) -> String {
 #[tokio::test]
 async fn a_snapshot_survives_create_list_rename_and_delete() {
     let server = MockServer::start().await;
+    mock_asset_detail(&server).await;
     let app = test_app(&server).await;
     let key = asset_id().to_string();
 
@@ -104,6 +105,7 @@ async fn a_snapshot_survives_create_list_rename_and_delete() {
 #[tokio::test]
 async fn updating_with_current_edits_replaces_the_manifest() {
     let server = MockServer::start().await;
+    mock_asset_detail(&server).await;
     let app = test_app(&server).await;
     let key = asset_id().to_string();
     let first = create(&app, &key, "Look", exposure_manifest(0.5)).await;
@@ -145,6 +147,7 @@ async fn updating_with_current_edits_replaces_the_manifest() {
 #[tokio::test]
 async fn an_empty_update_is_a_bad_request() {
     let server = MockServer::start().await;
+    mock_asset_detail(&server).await;
     let app = test_app(&server).await;
     let key = asset_id().to_string();
     let snapshot = create(&app, &key, "Kept", exposure_manifest(0.5)).await;
@@ -183,6 +186,7 @@ async fn an_unknown_snapshot_is_not_found() {
 #[tokio::test]
 async fn a_snapshot_is_not_reachable_through_another_asset() {
     let server = MockServer::start().await;
+    mock_asset_detail(&server).await;
     let app = test_app(&server).await;
     let key = asset_id().to_string();
     let snapshot = create(&app, &key, "Mine", exposure_manifest(0.5)).await;
@@ -209,6 +213,7 @@ async fn a_snapshot_is_not_reachable_through_another_asset() {
 #[tokio::test]
 async fn snapshot_names_are_validated() {
     let server = MockServer::start().await;
+    mock_asset_detail(&server).await;
     let app = test_app(&server).await;
     let key = asset_id().to_string();
     create(&app, &key, "Kept", exposure_manifest(0.5)).await;
@@ -240,6 +245,7 @@ async fn snapshot_names_are_validated() {
 #[tokio::test]
 async fn an_unknown_field_is_unprocessable() {
     let server = MockServer::start().await;
+    mock_asset_detail(&server).await;
     let app = test_app(&server).await;
     let key = asset_id().to_string();
     let snapshot = create(&app, &key, "Kept", exposure_manifest(0.5)).await;

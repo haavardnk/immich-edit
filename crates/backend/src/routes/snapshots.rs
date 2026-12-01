@@ -74,6 +74,7 @@ pub async fn create(
     Json(body): Json<CreateSnapshotBody>,
 ) -> Result<Json<SnapshotItem>, AppError> {
     let name = snapshot_name(&body.name)?;
+    ctx.immich.asset(id.source()).await?.ensure_developable()?;
     let snapshot = state
         .edits
         .create_snapshot(ctx.owner, id, &name, &body.manifest)
