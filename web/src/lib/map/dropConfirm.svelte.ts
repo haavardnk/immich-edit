@@ -1,8 +1,11 @@
 import { reverseGeocode, type PlaceName } from '#lib/api/map.ts';
 import type { SavedPlace } from '#lib/api/places.ts';
+import { listedCount, listedNoun } from '#lib/browse/listedMedia.ts';
 import { locationOfSpot } from '#lib/geotag/spots.ts';
 
 export type DropVerb = 'move' | 'place';
+
+const UNLISTED = { unlisted: 'item' } as const;
 
 export interface PendingDrop {
   ids: readonly string[];
@@ -16,7 +19,10 @@ export interface PendingDrop {
 }
 
 export function dropQuestion(drop: Pick<PendingDrop, 'ids' | 'verb' | 'saved'>): string {
-  const count = drop.ids.length === 1 ? 'this photo' : `${drop.ids.length} photos`;
+  const count =
+    drop.ids.length === 1
+      ? `this ${listedNoun(drop.ids, UNLISTED)}`
+      : listedCount(drop.ids, drop.ids.length, UNLISTED);
   const where = drop.saved ? `at ${drop.saved.name}` : 'here';
   return `${drop.verb === 'move' ? 'Move' : 'Place'} ${count} ${where}?`;
 }

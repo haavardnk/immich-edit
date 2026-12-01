@@ -1,7 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { installMocks, numberedAssets } from './helpers';
+import { asVideo, installMocks, numberedAssets } from './helpers';
 import { openTileLoupe } from './touch';
 import { backButton } from './touchShell';
+import { mockVideoStream } from './videoMocks';
 
 const PLACES = [
   { city: 'Oslo', latitude: 59.9139, longitude: 10.7522 },
@@ -171,6 +172,25 @@ for (const tag of [[], ['@touch']]) {
       expect(editing.every((frame) => frame.info !== null)).toBe(true);
       const boxes = new Set(seen.flatMap((frame) => (frame.info ? [frame.info] : [])));
       expect([...boxes]).toHaveLength(1);
+    });
+
+    test('a video shows its length and its map returns to the playing loupe', async ({ page }) => {
+      const clips = [PHOTOS[0]!, asVideo(PHOTOS[1]!)];
+      await installMocks(page, { assets: clips, mapMarkers: MARKERS });
+      await mockVideoStream(page);
+      await page.goto('/photos');
+      await openTileLoupe(page, page.locator('[role="group"][data-name="CLIP_0002.MP4"]'));
+      await press(page, infoButton(page));
+      const duration = page.locator('dt', { hasText: 'Duration' }).locator('xpath=..');
+      await expect(duration).toContainText('0:42');
+      await press(page, page.getByRole('link', { name: 'Open Bergen on the map' }));
+
+      await expect(page).toHaveURL(/\/map\?at=60\.39000(,|%2C)5\.32000/);
+      await expect(page.locator('[role="group"][data-name="CLIP_0002.MP4"]')).toBeVisible();
+      await goBack(page);
+      await expect(page).toHaveURL('/photos');
+      await expect(page.getByTestId('video-media')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Open Bergen on the map' })).toBeVisible();
     });
   });
 }

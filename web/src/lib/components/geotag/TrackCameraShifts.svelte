@@ -39,7 +39,7 @@
     {#each shifts.rows as row (row.camera.key)}
       <TrackExpandRow
         label={row.camera.label}
-        meta={countOf(row.camera.count, 'photo')}
+        meta={countOf(row.camera.count, row.noun)}
         value={row.change}
         open={shown === row.camera.key}
         onToggle={() => (shown = shown === row.camera.key ? null : row.camera.key)}

@@ -2,7 +2,7 @@
   import { thumbUrl } from '#lib/api/assets.ts';
   import TooltipLink from '#lib/components/TooltipLink.svelte';
   import Chip from '#lib/components/chips/Chip.svelte';
-  import { editorHref } from '#lib/editor/navigation.ts';
+  import { openHref } from '#lib/browse/openHref.ts';
   import { openTrackPhoto } from '#lib/geotag/trackLoupe.ts';
   import { MATCH_TONES, matchStatus, matchTimes } from '#lib/geotag/trackRows.ts';
   import { trackSession } from '#lib/stores/trackSession.svelte.ts';
@@ -87,7 +87,7 @@
       >
         <TooltipLink
           tooltip={asset.originalFileName}
-          href={editorHref(asset.id, currentPath())}
+          href={openHref(asset, currentPath())}
           onclick={(event) => open(event, asset.id)}
           aria-label="Open {asset.originalFileName}"
           class="flex min-w-0 flex-1 items-center gap-3 rounded outline-none focus-visible:ring-2 focus-visible:ring-primary"

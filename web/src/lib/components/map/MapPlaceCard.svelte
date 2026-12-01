@@ -11,6 +11,7 @@
   import { fitCircle } from '#lib/map/placeCircle.ts';
   import { places } from '#lib/stores/places.svelte.ts';
   import { selection } from '#lib/stores/selection.svelte.ts';
+  import { listedNoun } from '#lib/browse/listedMedia.ts';
   import { countOf } from '#lib/utils/plural.ts';
   import { Button, Icon, IconButton } from '@immich/ui';
   import {
@@ -45,7 +46,7 @@
     () => place.radius_m
   );
   const radius = $derived(draft ?? place.radius_m);
-  const inside = $derived(idsNear(markers, place, radius).length);
+  const inside = $derived(idsNear(markers, place, radius));
   const movable = $derived(awayFrom(selection.selected, markers, place));
 
   $effect(() => {
@@ -163,7 +164,7 @@
         {@render action(mdiDeleteOutline, 'Remove', remove, 'danger')}
       </div>
     {/if}
-    <PlaceCaption count={inside} spot={place} />
+    <PlaceCaption ids={inside} spot={place} />
     <div class="mt-3">
       <PlaceRadiusSlider
         {radius}
@@ -174,7 +175,7 @@
     </div>
     {#if movable.length > 0}
       <Button size="small" class="mt-3 w-full touch:h-11" onclick={placeHere} data-place-here>
-        Place {countOf(movable.length, 'selected photo')} here
+        Place {countOf(movable.length, `selected ${listedNoun(movable, { unlisted: 'item' })}`)} here
       </Button>
     {/if}
   </div>

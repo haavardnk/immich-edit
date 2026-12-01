@@ -1,7 +1,7 @@
 <script lang="ts">
   import { thumbUrl } from '#lib/api/assets.ts';
   import TooltipLink from '#lib/components/TooltipLink.svelte';
-  import { editorHref } from '#lib/editor/navigation.ts';
+  import { openHref } from '#lib/browse/openHref.ts';
   import { openTrackPhoto } from '#lib/geotag/trackLoupe.ts';
   import { matchStatus } from '#lib/geotag/trackRows.ts';
   import { trackSession } from '#lib/stores/trackSession.svelte.ts';
@@ -44,7 +44,7 @@
     <li class="shrink-0" data-strip-photo={asset.id}>
       <TooltipLink
         tooltip={named.join(' · ')}
-        href={editorHref(asset.id, currentPath())}
+        href={openHref(asset, currentPath())}
         onclick={(event) => tap(event, asset.id)}
         aria-label={named.join(', ')}
         aria-current={chosen ? 'true' : undefined}

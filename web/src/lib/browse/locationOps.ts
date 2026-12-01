@@ -8,7 +8,6 @@ import { withExif } from '#lib/browse/assetMeta.ts';
 import { allows } from '#lib/browse/capabilities.ts';
 import { resolveAssets } from '#lib/browse/assetLookup.ts';
 import { sourceId } from '#lib/browse/assetKey.ts';
-import { listedCount } from '#lib/browse/listedMedia.ts';
 import { mediaCount, nounOf, type MediaNoun } from '#lib/browse/mediaNoun.ts';
 import { browsing } from '#lib/stores/browsing.svelte.ts';
 import { libraryChanged } from '#lib/stores/libraryChange.ts';
@@ -28,6 +27,7 @@ export interface GeoLocation {
 
 interface Previous {
   id: string;
+  type: AssetSummary['type'];
   exif: ExifInfo | null;
 }
 
@@ -62,7 +62,11 @@ function located(exif: ExifInfo | null, to: GeoLocation): ExifInfo {
   });
 }
 
-function restore(previous: readonly Previous[]): void {
+function previousOf(asset: AssetSummary): Previous {
+  return { id: asset.id, type: asset.type, exif: asset.exifInfo };
+}
+
+function restore(previous: readonly Pick<Previous, 'id' | 'exif'>[]): void {
   for (const { id, exif } of previous) browsing.patch(id, { exifInfo: exif });
 }
 
@@ -106,15 +110,15 @@ async function undo(previous: readonly Previous[]): Promise<void> {
     toasts.fail('Undo location', error);
     return;
   }
-  restore(back.map(({ id, exif }) => ({ id, exif })));
+  restore(back);
   libraryChanged();
   const placed = new Set(back.map(({ id }) => id));
-  const keeping = previous.filter(({ id }) => !placed.has(id)).map(({ id }) => id);
+  const keeping = previous.filter(({ id }) => !placed.has(id));
   const kept = keeping.length;
   if (kept > 0) {
     toasts.push(
       'warn',
-      `${listedCount(keeping)} had no location before and ${kept === 1 ? 'keeps' : 'keep'} the new one`,
+      `${mediaCount(keeping)} had no location before and ${kept === 1 ? 'keeps' : 'keep'} the new one`,
       { description: 'Immich cannot remove a location.' }
     );
   }
@@ -145,7 +149,7 @@ export async function applyLocations(
 ): Promise<boolean> {
   const plan = await ownedWithConsent(assets.filter((asset) => targets.has(asset.id)));
   if (!plan) return false;
-  const previous: Previous[] = plan.owned.map((asset) => ({ id: asset.id, exif: asset.exifInfo }));
+  const previous: Previous[] = plan.owned.map(previousOf);
   const placements = plan.owned.flatMap((asset) => {
     const to = targets.get(asset.id);
     return to ? [{ id: asset.id, to }] : [];
@@ -167,7 +171,7 @@ export async function applyLocations(
   libraryChanged();
   const refused = plan.refused + previous.length - written.length;
   const extra = then && written.length > 0 ? await then(written.map(({ id }) => id)) : null;
-  const title = `Placed ${listedCount(written.map(({ id }) => id))}`;
+  const title = `Placed ${mediaCount(written)}`;
   toasts.push('success', extra ? `${title} ${extra.note}` : title, {
     description: refusedLine(refused, nounOf(assets)),
     action: {
@@ -188,7 +192,7 @@ export async function applyLocation(
   const plan = await ownedWithConsent(assets);
   if (!plan) return false;
   const { owned, refused } = plan;
-  const previous: Previous[] = owned.map((asset) => ({ id: asset.id, exif: asset.exifInfo }));
+  const previous: Previous[] = owned.map(previousOf);
   for (const asset of owned) browsing.patch(asset.id, { exifInfo: located(asset.exifInfo, to) });
   try {
     await write(

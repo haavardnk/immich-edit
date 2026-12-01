@@ -154,6 +154,12 @@ describe('exifDetailRows', () => {
     expect(keys).not.toContain('Lens');
     expect(keys).not.toContain('Focal');
     expect(keys).not.toContain('Taken');
+    expect(keys).not.toContain('Duration');
+  });
+
+  it('shows how long a video runs', () => {
+    const rows = exifDetailRows({ exifInfo: {} as ExifInfo, duration: 83_400 });
+    expect(rows).toContainEqual({ key: 'Duration', value: '1:23' });
   });
 });
 

@@ -12,6 +12,7 @@
   import { awayFrom, idsNear, locationOfSpot } from '#lib/geotag/spots.ts';
   import { places } from '#lib/stores/places.svelte.ts';
   import { selection } from '#lib/stores/selection.svelte.ts';
+  import { listedNoun } from '#lib/browse/listedMedia.ts';
   import { countOf } from '#lib/utils/plural.ts';
   import { mdiMapMarkerOutline, mdiRadiusOutline } from '@mdi/js';
 
@@ -32,7 +33,7 @@
   let renaming = $state(false);
 
   const movable = $derived(awayFrom(selection.selected, markers, place));
-  const line = $derived(placeCaption(idsNear(markers, place, place.radius_m).length, place));
+  const line = $derived(placeCaption(idsNear(markers, place, place.radius_m), place));
 
   function placeHere(): void {
     const ids = movable;
@@ -74,7 +75,10 @@
     {#if movable.length > 0}
       <MenuRow
         icon={mdiMapMarkerOutline}
-        label="Place {countOf(movable.length, 'selected photo')} here"
+        label="Place {countOf(
+          movable.length,
+          `selected ${listedNoun(movable, { unlisted: 'item' })}`
+        )} here"
         onclick={placeHere}
       />
     {/if}
