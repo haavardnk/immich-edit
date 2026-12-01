@@ -1,5 +1,5 @@
+import { expect, test, type Page } from '@playwright/test';
 import { settledAxe } from './axeHelpers';
-import { expect, test } from '@playwright/test';
 import {
   ASSET_ID,
   DEFAULT_APPEARANCE,
@@ -7,6 +7,7 @@ import {
   installMocks,
   openAccountMenu,
   openFilters,
+  settingsPages,
   ZOOM_NAME,
   filterSection
 } from './helpers';
@@ -14,7 +15,7 @@ import { openTileLoupe } from './touch';
 
 const IMPACTS = new Set(['serious', 'critical']);
 
-async function audit(page: Parameters<typeof gotoAsset>[0]): Promise<string[]> {
+async function audit(page: Page): Promise<string[]> {
   const results = await settledAxe(page);
   return results.violations
     .filter((v) => IMPACTS.has(v.impact ?? ''))
@@ -22,6 +23,12 @@ async function audit(page: Parameters<typeof gotoAsset>[0]): Promise<string[]> {
       (v) =>
         `${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} (${n.failureSummary})`).join(', ')}`
     );
+}
+
+async function expectLightSurface(page: Page): Promise<void> {
+  await expect(page.locator('html')).toHaveClass(/\blight\b/);
+  await expect(page.getByRole('link').first()).toBeVisible();
+  expect(await audit(page)).toEqual([]);
 }
 
 test('the photo grid has no serious accessibility violations', async ({ page }) => {
@@ -32,27 +39,42 @@ test('the photo grid has no serious accessibility violations', async ({ page }) 
   expect(await audit(page)).toEqual([]);
 });
 
-for (const [theme, path] of [
-  ['immich-edit-light', '/photos'],
-  ['immich-edit-light', '/settings/preferences#appearance'],
-  ['immich-edit-light', '/settings/account'],
-  ['immich-edit-light', '/settings/administration'],
-  ['catppuccin-latte', '/photos'],
-  ['catppuccin-latte', '/settings/preferences#appearance'],
-  ['one-light', '/photos'],
-  ['one-light', '/settings/preferences#appearance'],
-  ['everforest-light', '/photos'],
-  ['everforest-light', '/settings/preferences#appearance']
-] as const) {
-  test(`${path} has no serious accessibility violations in ${theme}`, async ({ page }) => {
+test('the default light theme has no serious accessibility violations on any surface', async ({
+  page
+}) => {
+  test.setTimeout(60_000);
+  await installMocks(page, {
+    appearance: { ...DEFAULT_APPEARANCE, mode: 'light', light_theme: 'immich-edit-light' }
+  });
+  await page.goto('/settings/preferences#appearance');
+  await expectLightSurface(page);
+
+  for (const [name, path] of [
+    ['Account', '/settings/account'],
+    [/^Administration/, '/settings/administration']
+  ] as const) {
+    await settingsPages(page).getByRole('link', { name }).click();
+    await expect(page).toHaveURL(path);
+    await expect(page.locator('html')).not.toHaveAttribute('data-page-motion');
+    await expectLightSurface(page);
+  }
+
+  await page.goto('/photos');
+  await expectLightSurface(page);
+});
+
+for (const theme of ['catppuccin-latte', 'one-light', 'everforest-light'] as const) {
+  test(`the appearance settings and photos have no serious accessibility violations in ${theme}`, async ({
+    page
+  }) => {
     await installMocks(page, {
       appearance: { ...DEFAULT_APPEARANCE, mode: 'light', light_theme: theme }
     });
-    await page.goto(path);
-    await expect(page.locator('html')).toHaveClass(/\blight\b/);
-    await expect(page.getByRole('link').first()).toBeVisible();
+    await page.goto('/settings/preferences#appearance');
+    await expectLightSurface(page);
 
-    expect(await audit(page)).toEqual([]);
+    await page.goto('/photos');
+    await expectLightSurface(page);
   });
 }
 

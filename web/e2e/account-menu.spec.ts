@@ -10,7 +10,7 @@ const SESSIONS = ['one', 'two', 'three'].map((id, index) => ({
   ip: null
 }));
 
-test('the account menu replaces the theme and shortcut buttons in the top bar', async ({
+test('the account menu replaces the top bar buttons and reaches devices, settings and sign out', async ({
   page
 }) => {
   await installMocks(page);
@@ -34,12 +34,10 @@ test('the account menu replaces the theme and shortcut buttons in the top bar', 
   await expect(menu).toBeHidden();
   await expect(page).toHaveURL(/\/settings/);
   await expect(page.getByRole('button', { name: 'Revoke session for Browser two' })).toBeVisible();
-});
 
-test('settings and sign out are one click from the account menu', async ({ page }) => {
-  await installMocks(page);
-  await page.goto('/photos');
-
+  await page.getByRole('button', { name: 'Close settings' }).click();
+  await expect(page).toHaveURL('/photos');
+  await expect(page.locator('html')).not.toHaveAttribute('data-page-motion');
   await (await openAccountMenu(page)).getByRole('button', { name: 'Settings' }).click();
   await expect(page).toHaveURL(/\/settings/);
 
