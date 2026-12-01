@@ -55,6 +55,19 @@ function infoButton(page: Page) {
   });
 }
 
+async function pinOffset(page: Page): Promise<number> {
+  const map = page.getByRole('region', { name: 'Map of Bergen' });
+  const [area, pin] = await Promise.all([
+    map.boundingBox(),
+    map.locator('.maplibregl-marker').boundingBox()
+  ]);
+  if (!area || !pin) return Infinity;
+  return Math.max(
+    Math.abs(pin.x + pin.width / 2 - (area.x + area.width / 2)),
+    Math.abs(pin.y + pin.height - (area.y + area.height / 2))
+  );
+}
+
 test('the info panel docks beside the photo with its details', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await openLoupe(page);
@@ -134,6 +147,16 @@ test('the info panel slides in and out', async ({ page }) => {
   await page.keyboard.press('i');
   await expect(panel).toBeHidden();
   expect(await slides()).toBeGreaterThan(opened);
+});
+
+test('the mini map keeps the photo at its centre after the panel slides in', async ({ page }) => {
+  await page.setViewportSize({ width: 1008, height: 631 });
+  await openLoupe(page);
+  await page.keyboard.press('i');
+  await expect(page.getByRole('region', { name: 'Map of Bergen' })).toBeVisible();
+  await expect.poll(() => pinOffset(page)).toBeLessThanOrEqual(2);
+  await page.waitForTimeout(500);
+  expect(await pinOffset(page)).toBeLessThanOrEqual(2);
 });
 
 test('the photo stays when the render for the narrower stage fails', async ({ page }) => {
@@ -260,5 +283,14 @@ test.describe('loupe info on touch', { tag: '@touch' }, () => {
     await expect(panel).toContainText('FUJIFILM X-T5');
     await expect(page.getByRole('dialog', { name: 'Info' })).toHaveCount(0);
     expect((await panel.boundingBox())?.width).toBe(360);
+  });
+
+  test('keeps the photo at the centre of the mini map', async ({ page }) => {
+    await openLoupe(page);
+    await infoButton(page).tap();
+    await expect(page.getByRole('region', { name: 'Map of Bergen' })).toBeVisible();
+    await expect.poll(() => pinOffset(page)).toBeLessThanOrEqual(2);
+    await page.waitForTimeout(500);
+    expect(await pinOffset(page)).toBeLessThanOrEqual(2);
   });
 });
