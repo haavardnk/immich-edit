@@ -9,6 +9,7 @@ import { selectTwo } from './touchShell';
 import { mockVideoStream } from './videoMocks';
 
 const GPX = fileURLToPath(new URL('./fixtures/hike.gpx', import.meta.url));
+const PAST_DOUBLE_CLICK_MS = 600;
 
 type Written = { id: string; latitude: number; longitude: number };
 
@@ -714,7 +715,7 @@ test.describe('track matching on touch', { tag: '@touch' }, () => {
     await expect(card).toHaveCount(0);
     await page.touchscreen.tap(pin.x, pin.y);
     await expect(card).toContainText('IMG_0001.ARW');
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(PAST_DOUBLE_CLICK_MS);
     await page.touchscreen.tap(pin.x, pin.y);
     await expect(
       page.locator('[data-loupe-root]').getByRole('img', { name: 'IMG_0001.ARW' })

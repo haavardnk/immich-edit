@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { settleAnimations } from './animations';
 import { cullBar, loupeToolbar, tile } from './browse';
 import { asVideo, installMocks, numberedAssets, type MockAssetSummary } from './helpers';
-import { longPress, openTileLoupe, swipe, tapAt, type TouchPoint } from './touch';
+import { longPressUntil, openTileLoupe, swipe, tapAt, type TouchPoint } from './touch';
 import { mockVideoStream, type VideoStream } from './videoMocks';
 
 const [FIRST, CLIP, LAST] = numberedAssets(3) as [
@@ -315,9 +315,8 @@ test.describe('videos on a tablet', { tag: ['@touch', '@tablet'] }, () => {
     const strip = page.getByTestId('filmstrip-scroll');
     const thumb = strip.getByRole('button', { name: VIDEO.originalFileName, exact: true });
     await expect(thumb.getByRole('img', { name: 'Video' })).toBeVisible();
-    const point = await centreOf(thumb);
-    await longPress(page, point.x, point.y);
     const menu = page.getByRole('dialog', { name: 'Actions' });
+    await longPressUntil(page, thumb, menu);
     const open = menu.getByRole('button', { name: 'Open in editor' });
     await expect(open).toHaveAttribute('aria-disabled', 'true');
     await open.tap({ force: true });

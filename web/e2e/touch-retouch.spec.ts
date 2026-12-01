@@ -1,13 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
+import { restingBox } from './animations';
 import { ASSET_ID, NEUTRAL_RECORD, type InstallOpts } from './helpers';
 import { FULL_RETOUCH_RECORD } from './retouchRecords';
 import {
   drag,
   fingersDown,
   fingersMove,
+  liftAtRest,
   tapAt,
-  touchDown,
-  touchMoveTo,
+  touchGlide,
   touchUp,
   twoFingerTap
 } from './touch';
@@ -15,7 +16,8 @@ import { modes } from './touchMasks';
 import { mockLibrary } from './touchShell';
 
 type Box = { x: number; y: number; width: number; height: number };
-type Saved = { manifest?: { ops?: { retouch?: { strokes?: { enabled?: boolean }[] } } } };
+type SavedStroke = { enabled?: boolean; points?: { x: number; y: number }[] };
+type Saved = { manifest?: { ops?: { retouch?: { strokes?: SavedStroke[] } } } };
 
 function spotsRecord(xs: number[]) {
   return {
@@ -66,7 +68,7 @@ function at(box: Box, u: number, v: number): { x: number; y: number } {
   return { x: box.x + box.width * u, y: box.y + box.height * v };
 }
 
-function strokesOf(saves: Array<Record<string, unknown>>): { enabled?: boolean }[] {
+function strokesOf(saves: Array<Record<string, unknown>>): SavedStroke[] {
   return (saves.at(-1) as Saved | undefined)?.manifest?.ops?.retouch?.strokes ?? [];
 }
 
@@ -92,15 +94,10 @@ test.describe('touch retouch on a phone', { tag: ['@touch', '@phone'] }, () => {
     await setSource(page, box);
 
     const from = at(box, 0.3, 0.5);
-    await touchDown(page, from);
-    for (let step = 1; step <= 8; step += 1) {
-      await page.waitForTimeout(16);
-      await touchMoveTo(page, { x: from.x + step * 6, y: from.y });
-    }
+    await touchGlide(page, from, { x: from.x + 48, y: from.y }, { steps: 8 });
     await expect(page.getByTestId('touch-magnifier')).toBeVisible();
     await expect(pill(page)).toContainText('Heal');
-    await page.waitForTimeout(150);
-    await touchUp(page);
+    await liftAtRest(page);
 
     await expect.poll(() => strokesOf(saves).length).toBe(1);
     await expect(page.getByTestId('touch-magnifier')).toHaveCount(0);
@@ -138,13 +135,7 @@ test.describe('touch retouch on a phone', { tag: ['@touch', '@phone'] }, () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-view-swap');
     const full = await canvasBox(page);
     const from = at(full, 0.3, 0.5);
-    await touchDown(page, from);
-    for (let step = 1; step <= 6; step += 1) {
-      await page.waitForTimeout(16);
-      await touchMoveTo(page, { x: from.x + step * 6, y: from.y });
-    }
-    await page.waitForTimeout(150);
-    await touchUp(page);
+    await drag(page, from, { x: from.x + 36, y: from.y }, { steps: 6 });
     await expect.poll(() => strokesOf(saves).length).toBe(1);
 
     await exit.tap();
@@ -168,9 +159,16 @@ test.describe('touch retouch on a phone', { tag: ['@touch', '@phone'] }, () => {
       { x: second.x + 20, y: second.y + 20 }
     ]);
     await touchUp(page);
-    await page.waitForTimeout(400);
-    expect(strokesOf(saves)).toHaveLength(0);
-    await expect(page.getByTestId('retouch-strokes')).toHaveCount(0);
+    await expect(tray(page)).toContainText('No strokes yet');
+
+    const after = await restingBox(page.getByLabel('retouch canvas'));
+    await drag(page, at(after, 0.6, 0.5), at(after, 0.8, 0.5));
+    await expect
+      .poll(() => strokesOf(saves).some((stroke) => (stroke.points?.[0]?.x ?? 0) > 0.5))
+      .toBe(true);
+    expect(strokesOf(saves)).toHaveLength(1);
+    await expect(tray(page).getByRole('button', { name: 'Stroke 1', exact: true })).toBeVisible();
+    await expect(tray(page).getByRole('button', { name: 'Stroke 2', exact: true })).toHaveCount(0);
   });
 
   test('painting without a source says so in the banner', async ({ page }) => {

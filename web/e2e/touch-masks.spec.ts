@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { restingBox } from './animations';
 import { json, makePng } from './helpers';
 import { addFromSheet, cards, modes, openMasks, savedLayers, shapes, sheet } from './touchMasks';
 
@@ -193,9 +194,11 @@ test.describe('touch mask layers on a tablet', { tag: ['@touch', '@tablet'] }, (
     };
     await expect.poll(offset).toBeLessThan(1.5);
 
+    let resting = JSON.stringify(await restingBox(photo));
     for (let round = 0; round < 2; round += 1) {
       await modes(page).getByRole('tab', { name: 'Masks' }).tap();
-      await page.waitForTimeout(400);
+      await expect.poll(async () => JSON.stringify(await photo.boundingBox())).not.toBe(resting);
+      resting = JSON.stringify(await restingBox(photo));
       await expect.poll(offset).toBeLessThan(1.5);
     }
   });

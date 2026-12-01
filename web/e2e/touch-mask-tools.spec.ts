@@ -1,12 +1,25 @@
 import { expect, test, type Page } from '@playwright/test';
 import { editsToManifest } from '../src/lib/edits/manifest';
+import { DEFAULT_THRESHOLDS } from '../src/lib/gestures/thresholds';
 import { neutralEdits } from '../src/lib/types/edits';
 import { defaultRadial, makeComponent, makeLayer } from '../src/lib/types/masks';
 import { makeStripesPng, NEUTRAL_RECORD } from './helpers';
-import { drag, fingersDown, fingersMove, tapAt, touchDown, touchMoveTo, touchUp } from './touch';
+import {
+  drag,
+  fingersDown,
+  fingersMove,
+  liftAtRest,
+  tapAt,
+  touchDown,
+  touchGlide,
+  touchMoveTo,
+  touchUp
+} from './touch';
 import { addFromSheet, openMasks, shapes } from './touchMasks';
 
 type Box = { x: number; y: number; width: number; height: number };
+
+const UPLOAD_ROUNDTRIP_MS = 400;
 
 async function boxOf(page: Page, testId: string): Promise<Box> {
   const box = await page.getByTestId(testId).boundingBox();
@@ -66,14 +79,9 @@ test.describe('touch mask tools on a phone', { tag: ['@touch', '@phone'] }, () =
     const box = await thumb.boundingBox();
     if (!box) throw new Error('size thumb has no box');
     const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    await touchDown(page, centre);
-    for (let step = 1; step <= 10; step += 1) {
-      await page.waitForTimeout(16);
-      await touchMoveTo(page, { x: centre.x, y: centre.y - 3 * step });
-    }
+    await touchGlide(page, centre, { x: centre.x, y: centre.y - 30 }, { steps: 10 });
     await expect(page.locator('[data-photo-pill]')).toContainText('Brush');
-    await page.waitForTimeout(150);
-    await touchUp(page);
+    await liftAtRest(page);
     await expect(rail).not.toHaveText(before ?? '');
 
     await tool(page).getByRole('button', { name: 'Done', exact: true }).tap();
@@ -100,9 +108,9 @@ test.describe('touch mask tools on a phone', { tag: ['@touch', '@phone'] }, () =
 
     const dab = at(canvas, 0.5, 0.3);
     await tapAt(page, dab.x, dab.y);
-    await page.waitForTimeout(400);
-    await expect(tool(page)).toBeVisible();
     await expect.poll(rasters).toBe(added + 2);
+    await page.waitForTimeout(2 * DEFAULT_THRESHOLDS.doubleTapMs);
+    await expect(tool(page)).toBeVisible();
 
     const first = at(canvas, 0.4, 0.4);
     const second = at(canvas, 0.6, 0.6);
@@ -113,7 +121,7 @@ test.describe('touch mask tools on a phone', { tag: ['@touch', '@phone'] }, () =
       { x: second.x + 20, y: second.y + 20 }
     ]);
     await touchUp(page);
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(UPLOAD_ROUNDTRIP_MS);
     expect(rasters()).toBe(added + 2);
     await expect(tool(page)).toBeVisible();
   });

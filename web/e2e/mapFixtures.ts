@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { restingBox, settledValue } from './animations';
 import { installMocks, numberedAssets, type MockMapMarker } from './helpers';
 import type { PlacesMock } from './placesMocks';
 
@@ -42,9 +43,9 @@ export async function openTray(page: Page): Promise<void> {
   if (await pill.isVisible()) await pill.tap();
   else if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-pressed')) === 'false') {
     await toggle.tap();
-    await page.waitForTimeout(600);
   }
   await expect(page.locator(PHOTOS).first()).toBeVisible();
+  await restingBox(page.locator(PHOTOS).first());
 }
 
 export async function chooseOnMap(page: Page): Promise<void> {
@@ -125,8 +126,28 @@ export async function openStack(page: Page, writes: LocationWrite[] = []): Promi
   await expect(markers(page)).toHaveCount(2);
 }
 
+export const STACK_PIN = `[data-map-cluster="2"], [data-map-photo="${STACK[0]!.id}"]`;
+
 export function stack(page: Page) {
-  return page.locator(`[data-map-cluster="2"], [data-map-photo="${STACK[0]!.id}"]`);
+  return page.locator(STACK_PIN);
+}
+
+export function mapView(page: Page): string {
+  return new URL(page.url()).searchParams.get('at') ?? '';
+}
+
+export function restingView(
+  page: Page,
+  wanted: (at: string) => boolean = () => true
+): Promise<string> {
+  return settledValue(() => mapView(page), {
+    intervals: [400],
+    accept: (at) => at !== '' && wanted(at)
+  });
+}
+
+export function focusedView(page: Page): Promise<string> {
+  return restingView(page, (at) => at.endsWith(',12.00'));
 }
 
 export async function pointOnMap(
@@ -134,19 +155,8 @@ export async function pointOnMap(
   lat: number,
   lon: number
 ): Promise<{ x: number; y: number }> {
-  let seen = '';
-  await expect
-    .poll(
-      async () => {
-        const at = new URL(page.url()).searchParams.get('at') ?? '';
-        const settled = at !== '' && at === seen;
-        seen = at;
-        return settled;
-      },
-      { intervals: [400] }
-    )
-    .toBe(true);
-  const [centerLat, centerLon, zoom] = seen.split(',').map(Number) as [number, number, number];
+  const view = await restingView(page);
+  const [centerLat, centerLon, zoom] = view.split(',').map(Number) as [number, number, number];
   const world = 512 * 2 ** zoom;
   const x = (value: number): number => ((value + 180) / 360) * world;
   const y = (value: number): number => {

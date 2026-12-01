@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { settleAnimations, settledValue } from './animations';
 import { ASSET_EXIF, ASSET_ID, ASSET_SUMMARY, installMocks, openLoupeFromGrid } from './helpers';
 import type { MockAlbum } from './searchMocks';
 import { openTileLoupe } from './touch';
@@ -155,8 +156,8 @@ test('the mini map keeps the photo at its centre after the panel slides in', asy
   await page.keyboard.press('i');
   await expect(page.getByRole('region', { name: 'Map of Bergen' })).toBeVisible();
   await expect.poll(() => pinOffset(page)).toBeLessThanOrEqual(2);
-  await page.waitForTimeout(500);
-  expect(await pinOffset(page)).toBeLessThanOrEqual(2);
+  await settleAnimations(page);
+  expect(await settledValue(() => pinOffset(page))).toBeLessThanOrEqual(2);
 });
 
 test('the photo stays when the render for the narrower stage fails', async ({ page }) => {
@@ -290,7 +291,7 @@ test.describe('loupe info on touch', { tag: '@touch' }, () => {
     await infoButton(page).tap();
     await expect(page.getByRole('region', { name: 'Map of Bergen' })).toBeVisible();
     await expect.poll(() => pinOffset(page)).toBeLessThanOrEqual(2);
-    await page.waitForTimeout(500);
-    expect(await pinOffset(page)).toBeLessThanOrEqual(2);
+    await settleAnimations(page);
+    expect(await settledValue(() => pinOffset(page))).toBeLessThanOrEqual(2);
   });
 });

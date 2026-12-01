@@ -3,6 +3,7 @@ import { gotoAsset, installMocks } from './helpers';
 
 const REST_MS = 400;
 const BURST_GAP_MS = 200;
+const PAST_DOUBLE_CLICK_GUARD_MS = 600;
 
 function row(page: Page, label: string): Locator {
   return page.locator('div.group', {
@@ -147,7 +148,7 @@ test('dragging a label adjusts from the current value and keeps double-click res
   expect(back).toBeLessThan(scrubbed);
   expect(back).toBeGreaterThan(0);
 
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(PAST_DOUBLE_CLICK_GUARD_MS);
   await label.dblclick();
   await expect(valueOf(page, 'Contrast')).toHaveText('0');
 });

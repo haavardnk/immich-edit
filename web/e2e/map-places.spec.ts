@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { restingBox } from './animations';
 import { type LocationWrite, PLACED, PLACED_MARKERS, onTop, openPlacing } from './mapFixtures';
 import { PlacesMock, savedPlace } from './placesMocks';
-import { drag, longPress } from './touch';
+import { drag, longPressUntil } from './touch';
 
 const HYTTA = savedPlace('place-hytta', 'Hytta', {
   lat: 60.6289,
@@ -331,8 +331,12 @@ test.describe('saved places on the touch map', { tag: '@touch' }, () => {
     const places = new PlacesMock({ saved: [] });
     await openPlacing(page, [], places);
     const area = (await page.getByRole('region', { name: 'Map of your photos' }).boundingBox())!;
-    await longPress(page, area.x + area.width / 2 + 30, area.y + area.height / 3);
     const menu = page.getByRole('dialog').filter({ hasText: 'This spot' });
+    await longPressUntil(
+      page,
+      { x: area.x + area.width / 2 + 30, y: area.y + area.height / 3 },
+      menu
+    );
     await menu.getByRole('button', { name: 'Save place here' }).tap();
     const form = page.getByRole('dialog', { name: 'New place' });
     await expect(form.getByRole('textbox', { name: 'Place name' })).toHaveValue('Bergen');

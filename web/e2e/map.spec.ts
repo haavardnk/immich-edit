@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { restingBox, stillBox } from './animations';
 import { bulkBar } from './browse';
 import { installMocks, NEUTRAL_RECORD, numberedAssets } from './helpers';
 import {
@@ -7,10 +8,16 @@ import {
   markers,
   openMap,
   openStack,
+  focusedView,
+  restingView,
   stack,
   STACK,
-  STACK_MARKERS
+  STACK_MARKERS,
+  STACK_PIN
 } from './mapFixtures';
+
+const TAP_GAP_MS = 100;
+const PAST_DOUBLE_CLICK_MS = 600;
 
 async function watchClosingBackdrop(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -285,13 +292,13 @@ test('moving the map after clicking a group lists every photo in view again', as
   await stack(page).click();
   await expect(panel).toContainText('Show all in view');
   await expect(panel.locator('[role="group"][data-name]')).toHaveCount(2);
-  await page.waitForTimeout(1400);
+  const focused = await focusedView(page);
   const area = (await page.getByRole('region', { name: 'Map of your photos' }).boundingBox())!;
   await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
   await page.mouse.wheel(0, 2400);
   await expect(panel).not.toContainText('Show all in view');
   await expect(panel).toContainText(/photos? in view/);
-  await page.waitForTimeout(800);
+  await restingView(page, (at) => at !== focused);
   await page.getByRole('button', { name: 'Fit all photos' }).click();
   await expect(panel).toContainText('3 photos in view');
 });
@@ -308,8 +315,7 @@ test('the photos panel toggles from the header and resizes', async ({ page }) =>
   await expect.poll(async () => (await map.boundingBox())!.width).toBeGreaterThan(narrow + 300);
   await toggle.click();
   await expect(panel).toBeVisible();
-  await page.waitForTimeout(400);
-  const before = (await panel.boundingBox())!.width;
+  const before = (await restingBox(panel)).width;
   const handle = page.getByRole('slider', { name: 'Resize photos panel' });
   const grip = (await handle.boundingBox())!;
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
@@ -327,27 +333,26 @@ test('double-clicking a group marks and unmarks its photos without moving the ma
   page
 }) => {
   await openStack(page);
-  await page.waitForTimeout(800);
-  const before = (await stack(page).boundingBox())!;
+  await restingView(page);
+  const before = await restingBox(stack(page));
   const url = page.url();
   const centre = { x: before.x + before.width / 2, y: before.y + before.height / 2 };
   await page.mouse.click(centre.x, centre.y);
-  await page.waitForTimeout(100);
+  await page.waitForTimeout(TAP_GAP_MS);
   await page.mouse.click(centre.x, centre.y);
   await expect(stack(page)).toHaveAttribute('data-marked', 'all');
-  await page.waitForTimeout(900);
+  expect(await stillBox(page, STACK_PIN, 900)).toBeLessThan(1);
   const after = (await stack(page).boundingBox())!;
   expect(Math.abs(after.x - before.x)).toBeLessThan(1);
   expect(Math.abs(after.y - before.y)).toBeLessThan(1);
   expect(page.url()).toBe(url);
   await stack(page).dblclick();
   await expect(stack(page)).toHaveAttribute('data-marked', 'none');
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(PAST_DOUBLE_CLICK_MS);
   await stack(page).click({ clickCount: 3 });
-  await page.waitForTimeout(600);
   await expect(stack(page)).toHaveAttribute('data-marked', 'all');
   await expect(bulkBar(page)).toContainText('2 selected');
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(PAST_DOUBLE_CLICK_MS);
   await stack(page).dblclick();
   await expect(stack(page)).toHaveAttribute('data-marked', 'none');
   await expect(bulkBar(page)).toHaveCount(0);

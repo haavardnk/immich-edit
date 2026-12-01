@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { restingBox } from './animations';
 import { openBulkLocation, openTouchLocation, pick } from './browse';
 import { installMocks } from './helpers';
 import {
@@ -14,7 +15,9 @@ import {
   openPlacing,
   STACK,
   openStack,
-  stack
+  stack,
+  mapView,
+  restingView
 } from './mapFixtures';
 import { selectTwo } from './touchShell';
 
@@ -217,7 +220,7 @@ test('a photo marker is dragged to a new spot', async ({ page }) => {
   const from = { x: start.x + start.width / 2, y: start.y + start.height / 2 };
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  await page.waitForTimeout(350);
+  await expect(oslo).toHaveAttribute('data-dragging', '');
   await page.mouse.move(from.x - 200, from.y + 40, { steps: 10 });
   const pin = page.locator('[data-drag-pin]');
   await expect(pin).toBeVisible();
@@ -242,39 +245,38 @@ test('a photo marker is dragged to a new spot', async ({ page }) => {
 test('Escape puts a dragged marker back and a quick grab pans instead', async ({ page }) => {
   const writes: LocationWrite[] = [];
   await openStack(page, writes);
-  const box = (await stack(page).boundingBox())!;
+  const box = await restingBox(stack(page));
   const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  await page.waitForTimeout(350);
+  await expect(stack(page)).toHaveAttribute('data-dragging', '');
   await page.mouse.move(from.x + 200, from.y + 40, { steps: 8 });
   await expect(page.locator('[data-drag-pin]')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-drag-pin]')).toHaveCount(0);
   await page.mouse.up();
-  await page.waitForTimeout(600);
+  expect(Math.abs((await restingBox(stack(page))).x - box.x)).toBeLessThan(2);
+  await expect(page.locator('[data-drop-confirm]')).toHaveCount(0);
   expect(writes).toEqual([]);
-  const back = (await stack(page).boundingBox())!;
-  expect(Math.abs(back.x - box.x)).toBeLessThan(2);
 
-  const at = new URL(page.url()).searchParams.get('at');
+  const at = mapView(page);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(from.x + 150, from.y, { steps: 8 });
   await page.mouse.up();
-  await page.waitForTimeout(800);
+  await restingView(page, (view) => view !== at);
+  await expect(page.locator('[data-drop-confirm]')).toHaveCount(0);
   expect(writes).toEqual([]);
-  expect(new URL(page.url()).searchParams.get('at')).not.toBe(at);
 });
 
 test('cancelling the drop card leaves the photos where they were', async ({ page }) => {
   const writes: LocationWrite[] = [];
   await openStack(page, writes);
-  const box = (await stack(page).boundingBox())!;
+  const box = await restingBox(stack(page));
   const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  await page.waitForTimeout(350);
+  await expect(stack(page)).toHaveAttribute('data-dragging', '');
   await page.mouse.move(from.x + 200, from.y + 40, { steps: 8 });
   await page.mouse.up();
   const card = page.locator('[data-drop-confirm]');
@@ -282,10 +284,8 @@ test('cancelling the drop card leaves the photos where they were', async ({ page
   await expect(card).toContainText('Bergen');
   await page.keyboard.press('Escape');
   await expect(card).toHaveCount(0);
-  await page.waitForTimeout(600);
+  expect(Math.abs((await restingBox(stack(page))).x - box.x)).toBeLessThan(2);
   expect(writes).toEqual([]);
-  const back = (await stack(page).boundingBox())!;
-  expect(Math.abs(back.x - box.x)).toBeLessThan(2);
 });
 
 test('a group is dragged to a new spot as one', async ({ page }) => {
@@ -295,7 +295,7 @@ test('a group is dragged to a new spot as one', async ({ page }) => {
   const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  await page.waitForTimeout(350);
+  await expect(stack(page)).toHaveAttribute('data-dragging', '');
   await page.mouse.move(from.x + 220, from.y + 30, { steps: 10 });
   const pin = page.locator('[data-drag-pin]');
   await expect(pin).toBeVisible();
