@@ -81,7 +81,7 @@ test.describe('loupe touch gestures', { tag: '@touch' }, () => {
     await expect(heading(page)).toHaveText('IMG_0002.ARW');
   });
 
-  test('the first photo rubber-bands and stays put', async ({ page }) => {
+  test('the first photo rubber-bands and stays put', { tag: '@phone' }, async ({ page }) => {
     await openLoupe(page, 'IMG_0001.ARW');
     const middle = await centre(page);
 
@@ -96,23 +96,27 @@ test.describe('loupe touch gestures', { tag: '@touch' }, () => {
     await expect(heading(page)).toHaveText('IMG_0001.ARW');
   });
 
-  test('a pinch zooms in and a later swipe pans instead of stepping', async ({ page }) => {
-    await openLoupe(page, 'IMG_0002.ARW');
-    const middle = await centre(page);
+  test(
+    'a pinch zooms in and a later swipe pans instead of stepping',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await openLoupe(page, 'IMG_0002.ARW');
+      const middle = await centre(page);
 
-    await pinch(page, middle, 80, 320);
-    await expect(pane(page)).toHaveAccessibleName('Zoom out');
-    const image = page.getByRole('img', { name: 'IMG_0002.ARW' });
-    const before = await image.getAttribute('style');
+      await pinch(page, middle, 80, 320);
+      await expect(pane(page)).toHaveAccessibleName('Zoom out');
+      const image = page.getByRole('img', { name: 'IMG_0002.ARW' });
+      const before = await image.getAttribute('style');
 
-    await swipe(page, middle, shifted(middle, -160, 0));
-    await expect(image).not.toHaveAttribute('style', before ?? '');
-    await expect(pane(page)).toHaveAccessibleName('Zoom out');
-    await expect(heading(page)).toHaveText('IMG_0002.ARW');
-    await expectSettled(page);
-  });
+      await swipe(page, middle, shifted(middle, -160, 0));
+      await expect(image).not.toHaveAttribute('style', before ?? '');
+      await expect(pane(page)).toHaveAccessibleName('Zoom out');
+      await expect(heading(page)).toHaveText('IMG_0002.ARW');
+      await expectSettled(page);
+    }
+  );
 
-  test('a double tap zooms in and another fits again', async ({ page }) => {
+  test('a double tap zooms in and another fits again', { tag: '@phone' }, async ({ page }) => {
     await openLoupe(page, 'IMG_0002.ARW');
     const middle = await centre(page);
 
@@ -153,27 +157,37 @@ test.describe('loupe touch gestures', { tag: '@touch' }, () => {
     await expect(page.getByRole('navigation', { name: 'Photo actions' })).toBeVisible();
   });
 
-  test('a scrub along the video timeline seeks without stepping', async ({ page }) => {
-    await mockLibrary(page, { assets: CLIPS });
-    await mockVideoStream(page);
-    await page.goto('/photos');
-    await tapTile(page, 'CLIP_0003.MP4');
-    await expect(heading(page)).toHaveText('CLIP_0003.MP4');
-    const video = page.getByTestId('video-media');
-    await expect.poll(() => video.evaluate((media: HTMLVideoElement) => media.paused)).toBe(false);
-    await video.evaluate((media: HTMLVideoElement) => {
-      media.pause();
-      media.currentTime = 0;
-    });
+  test(
+    'a scrub along the video timeline seeks without stepping',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await mockLibrary(page, { assets: CLIPS });
+      await mockVideoStream(page);
+      await page.goto('/photos');
+      await tapTile(page, 'CLIP_0003.MP4');
+      await expect(heading(page)).toHaveText('CLIP_0003.MP4');
+      const video = page.getByTestId('video-media');
+      await expect
+        .poll(() => video.evaluate((media: HTMLVideoElement) => media.paused))
+        .toBe(false);
+      await video.evaluate((media: HTMLVideoElement) => {
+        media.pause();
+        media.currentTime = 0;
+      });
 
-    const scrub = await page.locator('[data-video-scrub]').boundingBox();
-    if (!scrub) throw new Error('no scrub bar');
-    const y = scrub.y + scrub.height / 2;
-    await drag(page, { x: scrub.x + scrub.width * 0.1, y }, { x: scrub.x + scrub.width * 0.85, y });
-    await expect
-      .poll(() => video.evaluate((media: HTMLVideoElement) => media.currentTime))
-      .toBeGreaterThan(1.5);
-    await expect(heading(page)).toHaveText('CLIP_0003.MP4');
-    await expectSettled(page);
-  });
+      const scrub = await page.locator('[data-video-scrub]').boundingBox();
+      if (!scrub) throw new Error('no scrub bar');
+      const y = scrub.y + scrub.height / 2;
+      await drag(
+        page,
+        { x: scrub.x + scrub.width * 0.1, y },
+        { x: scrub.x + scrub.width * 0.85, y }
+      );
+      await expect
+        .poll(() => video.evaluate((media: HTMLVideoElement) => media.currentTime))
+        .toBeGreaterThan(1.5);
+      await expect(heading(page)).toHaveText('CLIP_0003.MP4');
+      await expectSettled(page);
+    }
+  );
 });

@@ -616,8 +616,7 @@ test.describe('track matching on touch', { tag: '@touch' }, () => {
     await expect(loupe.getByRole('img', { name: 'IMG_0002.ARW' })).toBeVisible();
   });
 
-  test('going back to the library closes the track', async ({ page }, info) => {
-    test.skip(info.project.name !== 'touch-phone', 'phone has Back');
+  test('going back to the library closes the track', { tag: '@phone' }, async ({ page }) => {
     await open(page, []);
     await page.goto('/library');
     await page.getByRole('link', { name: /^Map/ }).filter({ visible: true }).first().tap();
@@ -635,8 +634,7 @@ test.describe('track matching on touch', { tag: '@touch' }, () => {
     );
   });
 
-  test('the phone sheet offers the capture time change', async ({ page }, info) => {
-    test.skip(info.project.name !== 'touch-phone', 'phone sheet');
+  test('the phone sheet offers the capture time change', { tag: '@phone' }, async ({ page }) => {
     const times = new CaptureTimeMock();
     await installMocks(page, {
       assets: SHOOT,
@@ -658,8 +656,7 @@ test.describe('track matching on touch', { tag: '@touch' }, () => {
     await expect.poll(() => times.calls.length).toBe(1);
   });
 
-  test('the phone sheet minimizes to its title row', async ({ page }, info) => {
-    test.skip(info.project.name !== 'touch-phone', 'phone sheet');
+  test('the phone sheet minimizes to its title row', { tag: '@phone' }, async ({ page }) => {
     await open(page, []);
     await page.goto('/map');
     await page.getByRole('button', { name: 'Geotag from track' }).tap();
@@ -681,8 +678,7 @@ test.describe('track matching on touch', { tag: '@touch' }, () => {
     await expect(sheet.getByRole('list', { name: 'Photos on the track' })).toBeInViewport();
   });
 
-  test('a tap on the map shrinks the large phone sheet', async ({ page }, info) => {
-    test.skip(info.project.name !== 'touch-phone', 'phone sheet');
+  test('a tap on the map shrinks the large phone sheet', { tag: '@phone' }, async ({ page }) => {
     await open(page, []);
     await page.goto('/map');
     await page.getByRole('button', { name: 'Geotag from track' }).tap();
@@ -697,43 +693,49 @@ test.describe('track matching on touch', { tag: '@touch' }, () => {
     await expect(sheet.getByRole('heading', { name: /photos on the track/ })).toBeVisible();
   });
 
-  test('a tapped dot previews its photo and a second tap opens it', async ({ page }, info) => {
-    test.skip(info.project.name !== 'touch-tablet', 'tablet panel');
-    await open(page, []);
-    await page.goto('/map');
-    await page.getByRole('button', { name: 'Geotag from track' }).tap();
-    await loadTrack(page);
-    await lineUpOnTouch(page);
-    await expect(page).toHaveURL(/%2C1[2-9]\.\d\d$/);
-    const pin = await pointOnMap(page, 60.11, 6.71);
-    const card = page.locator('[data-pin-preview]');
-    await page.touchscreen.tap(pin.x, pin.y);
-    await expect(card).toContainText('IMG_0001.ARW');
-    expect((await card.boundingBox())!.height).toBeLessThan(120);
-    await expect(page.locator('[data-loupe-root]')).toHaveCount(0);
-    await page.touchscreen.tap(pin.x - 150, pin.y - 150);
-    await expect(card).toHaveCount(0);
-    await page.touchscreen.tap(pin.x, pin.y);
-    await expect(card).toContainText('IMG_0001.ARW');
-    await page.waitForTimeout(PAST_DOUBLE_CLICK_MS);
-    await page.touchscreen.tap(pin.x, pin.y);
-    await expect(
-      page.locator('[data-loupe-root]').getByRole('img', { name: 'IMG_0001.ARW' })
-    ).toBeVisible();
-  });
+  test(
+    'a tapped dot previews its photo and a second tap opens it',
+    { tag: '@tablet' },
+    async ({ page }) => {
+      await open(page, []);
+      await page.goto('/map');
+      await page.getByRole('button', { name: 'Geotag from track' }).tap();
+      await loadTrack(page);
+      await lineUpOnTouch(page);
+      await expect(page).toHaveURL(/%2C1[2-9]\.\d\d$/);
+      const pin = await pointOnMap(page, 60.11, 6.71);
+      const card = page.locator('[data-pin-preview]');
+      await page.touchscreen.tap(pin.x, pin.y);
+      await expect(card).toContainText('IMG_0001.ARW');
+      expect((await card.boundingBox())!.height).toBeLessThan(120);
+      await expect(page.locator('[data-loupe-root]')).toHaveCount(0);
+      await page.touchscreen.tap(pin.x - 150, pin.y - 150);
+      await expect(card).toHaveCount(0);
+      await page.touchscreen.tap(pin.x, pin.y);
+      await expect(card).toContainText('IMG_0001.ARW');
+      await page.waitForTimeout(PAST_DOUBLE_CLICK_MS);
+      await page.touchscreen.tap(pin.x, pin.y);
+      await expect(
+        page.locator('[data-loupe-root]').getByRole('img', { name: 'IMG_0001.ARW' })
+      ).toBeVisible();
+    }
+  );
 
-  test('phone landscape docks the track panel beside the map', async ({ page }, info) => {
-    test.skip(info.project.name !== 'touch-phone', 'phone only');
-    await page.setViewportSize({ width: 844, height: 390 });
-    await open(page, []);
-    await page.goto('/map');
-    await page.getByRole('button', { name: 'Geotag from track' }).tap();
-    const panel = page.getByRole('complementary', { name: 'Geotag from track' });
-    await expect(panel).toBeVisible();
-    await loadTrack(page);
-    const box = (await panel.boundingBox())!;
-    expect(Math.round(box.width)).toBe(300);
-    expect(box.x + box.width).toBeGreaterThan(800);
-    await expect(panel.getByRole('button', { name: /^Place/ })).toBeVisible();
-  });
+  test(
+    'phone landscape docks the track panel beside the map',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await page.setViewportSize({ width: 844, height: 390 });
+      await open(page, []);
+      await page.goto('/map');
+      await page.getByRole('button', { name: 'Geotag from track' }).tap();
+      const panel = page.getByRole('complementary', { name: 'Geotag from track' });
+      await expect(panel).toBeVisible();
+      await loadTrack(page);
+      const box = (await panel.boundingBox())!;
+      expect(Math.round(box.width)).toBe(300);
+      expect(box.x + box.width).toBeGreaterThan(800);
+      await expect(panel.getByRole('button', { name: /^Place/ })).toBeVisible();
+    }
+  );
 });

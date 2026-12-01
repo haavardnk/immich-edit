@@ -242,26 +242,29 @@ test.describe('saved places on touch', { tag: '@touch' }, () => {
     expect(writes[0]).toMatchObject({ latitude: 60.6289, longitude: 6.4153 });
   });
 
-  test('the picker offers saved places without opening the keyboard', async ({ page }) => {
-    const places = new PlacesMock({ saved: [HYTTA, STUDIO] });
-    await open(page, places, []);
-    await page.goto('/photos');
-    await selectTwo(page);
-    await openTouchLocation(page);
-    await page
-      .getByRole('dialog', { name: 'Location' })
-      .getByRole('button', { name: 'Choose on map' })
-      .tap();
-    const dialog = page.getByRole('dialog', { name: /Set location/ });
-    await expect(page.getByRole('dialog', { name: 'Location', exact: true })).toHaveCount(0);
-    await settleAnimations(page);
-    await dialog.getByRole('button', { name: 'Saved places' }).tap();
-    const menu = page.getByRole('group', { name: 'Saved places' });
-    await menu.getByRole('button', { name: /Hytta/ }).tap();
-    await expect(dialog.getByRole('textbox', { name: 'Search for a place' })).not.toBeFocused();
-    await expect(dialog.getByRole('button', { name: 'Saved place', exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
-  });
+  test(
+    'the picker offers saved places without opening the keyboard',
+    { tag: '@phone' },
+    async ({ page }) => {
+      const places = new PlacesMock({ saved: [HYTTA, STUDIO] });
+      await open(page, places, []);
+      await page.goto('/photos');
+      await selectTwo(page);
+      await openTouchLocation(page);
+      await page
+        .getByRole('dialog', { name: 'Location' })
+        .getByRole('button', { name: 'Choose on map' })
+        .tap();
+      const dialog = page.getByRole('dialog', { name: /Set location/ });
+      await expect(page.getByRole('dialog', { name: 'Location', exact: true })).toHaveCount(0);
+      await settleAnimations(page);
+      await dialog.getByRole('button', { name: 'Saved places' }).tap();
+      const menu = page.getByRole('group', { name: 'Saved places' });
+      await menu.getByRole('button', { name: /Hytta/ }).tap();
+      await expect(dialog.getByRole('textbox', { name: 'Search for a place' })).not.toBeFocused();
+      await expect(
+        dialog.getByRole('button', { name: 'Saved place', exact: true })
+      ).toHaveAttribute('aria-pressed', 'true');
+    }
+  );
 });

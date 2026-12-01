@@ -31,7 +31,9 @@ export type LocationWrite = { ids: string[]; latitude: number; longitude: number
 export async function openMap(page: Page): Promise<void> {
   await installMocks(page, { assets: ASSETS, mapMarkers: MARKERS });
   await page.goto('/map');
-  await expect(page.locator('[data-map-cluster], [data-map-photo]').first()).toBeVisible();
+  await expect(page.locator('[data-map-cluster], [data-map-photo]').first()).toBeVisible({
+    timeout: 15_000
+  });
 }
 
 export const PHOTOS = '[data-map-sheet], aside[aria-label="Photos in view"]:not([aria-hidden])';

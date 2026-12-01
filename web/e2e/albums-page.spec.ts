@@ -249,13 +249,17 @@ test.describe('albums page on the desktop', () => {
 test.describe('albums page on touch', { tag: '@touch' }, () => {
   const tap = (target: Locator) => target.tap();
 
-  test('chips narrow albums by owner and shared albums carry a badge', async ({ page }) => {
-    await openAlbums(page);
-    await expect(page.locator('html')).toHaveAttribute('data-layout', 'touch');
-    await narrowByOwner(page, tap);
-  });
+  test(
+    'chips narrow albums by owner and shared albums carry a badge',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await openAlbums(page);
+      await expect(page.locator('html')).toHaveAttribute('data-layout', 'touch');
+      await narrowByOwner(page, tap);
+    }
+  );
 
-  test('the sort sheet sorts albums by their newest photo', async ({ page }) => {
+  test('the sort sheet sorts albums by their newest photo', { tag: '@phone' }, async ({ page }) => {
     await openAlbums(page);
     await sortByNewestPhoto(page, tap);
     await page.getByRole('button', { name: 'Done', exact: true }).tap();

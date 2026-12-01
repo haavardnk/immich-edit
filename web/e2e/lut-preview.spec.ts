@@ -137,7 +137,7 @@ test.describe('LUT hover preview on desktop', () => {
   });
 });
 
-test.describe('LUT hold preview on touch', { tag: ['@touch'] }, () => {
+test.describe('LUT hold preview on touch', { tag: ['@touch', '@phone'] }, () => {
   async function openSheet(page: Page, recorded: ReturnType<typeof record>): Promise<Locator> {
     await mockLibrary(page, recorded.opts);
     await page.goto(`/assets/${ASSET_ID}`);

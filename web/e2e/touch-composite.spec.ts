@@ -28,7 +28,7 @@ async function boxOf(
   return box;
 }
 
-test.describe('touch composite controls', { tag: '@touch' }, () => {
+test.describe('touch composite controls', { tag: ['@touch', '@phone'] }, () => {
   test('the curve adds, moves, types and deletes a point', async ({ page }) => {
     const view = await openView(page, 'Light', 'Curve');
     const plot = view.getByRole('application', { name: 'Curves – RGB' });

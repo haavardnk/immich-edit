@@ -134,19 +134,23 @@ test.describe('touch sheets', { tag: '@touch' }, () => {
     await expect(sheet).toBeHidden();
   });
 
-  test('a dialog opens as a bottom sheet that Escape closes', async ({ page }) => {
-    await openBrowse(page, 'touch');
+  test(
+    'a dialog opens as a bottom sheet that Escape closes',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await openBrowse(page, 'touch');
 
-    const sheet = await openShortcuts(page);
-    await expect(sheet).toHaveAttribute('aria-modal', 'true');
-    await expect(sheet.locator('[data-sheet-handle]')).toBeAttached();
-    await expectAtBottom(page, sheet);
+      const sheet = await openShortcuts(page);
+      await expect(sheet).toHaveAttribute('aria-modal', 'true');
+      await expect(sheet.locator('[data-sheet-handle]')).toBeAttached();
+      await expectAtBottom(page, sheet);
 
-    await page.keyboard.press('Escape');
-    await expect(sheet).toBeHidden();
-  });
+      await page.keyboard.press('Escape');
+      await expect(sheet).toBeHidden();
+    }
+  );
 
-  test('dragging the handle down dismisses a dialog sheet', async ({ page }) => {
+  test('dragging the handle down dismisses a dialog sheet', { tag: '@phone' }, async ({ page }) => {
     await openBrowse(page, 'touch');
 
     const sheet = await openShortcuts(page);
@@ -154,7 +158,7 @@ test.describe('touch sheets', { tag: '@touch' }, () => {
     await expect(sheet).toBeHidden();
   });
 
-  test('a short drag on the handle settles the sheet back', async ({ page }) => {
+  test('a short drag on the handle settles the sheet back', { tag: '@phone' }, async ({ page }) => {
     await openBrowse(page, 'touch');
 
     const sheet = await openShortcuts(page);
@@ -171,40 +175,44 @@ test.describe('touch sheets', { tag: '@touch' }, () => {
       .toBeCloseTo(start.y, 0);
   });
 
-  test('the apply preset sheet opens full height with its search field', async ({ page }) => {
-    await installMocks(page, {
-      assets: numberedAssets(2),
-      presets: [
-        { id: 'preset-warm', name: 'Warm', group_name: null, manifest: { ops: {} } },
-        { id: 'preset-cool', name: 'Cool', group_name: null, manifest: { ops: {} } }
-      ]
-    });
-    await page.goto('/photos');
-    await expect(page.locator('html')).toHaveAttribute('data-layout', 'touch');
-    await page.getByRole('button', { name: 'Select photos' }).tap();
-    await tapCentre(page, page.locator('[data-name="IMG_0001.ARW"]'));
-    const bar = page.getByRole('toolbar', { name: 'Selection actions' });
-    await bar.getByRole('button', { name: 'Edits', exact: true }).tap();
-    await page
-      .getByRole('dialog', { name: 'Edits' })
-      .getByRole('button', { name: 'Apply preset…' })
-      .tap();
+  test(
+    'the apply preset sheet opens full height with its search field',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await installMocks(page, {
+        assets: numberedAssets(2),
+        presets: [
+          { id: 'preset-warm', name: 'Warm', group_name: null, manifest: { ops: {} } },
+          { id: 'preset-cool', name: 'Cool', group_name: null, manifest: { ops: {} } }
+        ]
+      });
+      await page.goto('/photos');
+      await expect(page.locator('html')).toHaveAttribute('data-layout', 'touch');
+      await page.getByRole('button', { name: 'Select photos' }).tap();
+      await tapCentre(page, page.locator('[data-name="IMG_0001.ARW"]'));
+      const bar = page.getByRole('toolbar', { name: 'Selection actions' });
+      await bar.getByRole('button', { name: 'Edits', exact: true }).tap();
+      await page
+        .getByRole('dialog', { name: 'Edits' })
+        .getByRole('button', { name: 'Apply preset…' })
+        .tap();
 
-    const sheet = page.getByRole('dialog', { name: 'Apply preset' });
-    await expect(sheet).toBeVisible();
-    await expectAtBottom(page, sheet);
-    const box = await sheet.boundingBox();
-    const viewport = page.viewportSize();
-    expect((box?.height ?? 0) / (viewport?.height ?? 1)).toBeGreaterThan(0.85);
+      const sheet = page.getByRole('dialog', { name: 'Apply preset' });
+      await expect(sheet).toBeVisible();
+      await expectAtBottom(page, sheet);
+      const box = await sheet.boundingBox();
+      const viewport = page.viewportSize();
+      expect((box?.height ?? 0) / (viewport?.height ?? 1)).toBeGreaterThan(0.85);
 
-    const search = sheet.getByRole('textbox', { name: 'Search presets' });
-    await expect(search).toBeVisible();
-    await search.fill('war');
-    await expect(sheet.locator('button[aria-pressed]')).toHaveText(['Warm']);
-    await sheet.getByRole('button', { name: 'Warm', exact: true }).tap();
+      const search = sheet.getByRole('textbox', { name: 'Search presets' });
+      await expect(search).toBeVisible();
+      await search.fill('war');
+      await expect(sheet.locator('button[aria-pressed]')).toHaveText(['Warm']);
+      await sheet.getByRole('button', { name: 'Warm', exact: true }).tap();
 
-    await expect(sheet.getByRole('button', { name: 'Apply Warm to 1' })).toBeEnabled();
-  });
+      await expect(sheet.getByRole('button', { name: 'Apply Warm to 1' })).toBeEnabled();
+    }
+  );
 });
 
 test.describe('touch sheets on WebKit', { tag: '@touch-smoke' }, () => {

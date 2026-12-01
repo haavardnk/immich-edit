@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { resizeSettled } from './animations';
 import { seriousViolations } from './axeHelpers';
 import { ACCOUNT_NAME, ASSET_SUMMARY, filterSection, json, numberedAssets } from './helpers';
 import { swipe, tapAt } from './touch';
@@ -494,7 +495,7 @@ test.describe('touch browse shell on a tablet', { tag: ['@touch', '@tablet'] }, 
     await expect(page.getByRole('button', { name: 'Close settings' })).toBeVisible();
   });
 
-  test('landscape uses the sidebar shell, searches from it and renders the index pages', async ({
+  test('landscape uses the sidebar shell, searches from it and renders the index pages, and portrait is not wide', async ({
     page
   }) => {
     await open(page, '/library');
@@ -520,6 +521,10 @@ test.describe('touch browse shell on a tablet', { tag: ['@touch', '@tablet'] }, 
       'Ingrid',
       'Lars'
     ]);
+
+    await resizeSettled(page, { width: 820, height: 1180 });
+    await expect(page.locator('html')).not.toHaveAttribute('data-wide');
+    await expect(page.locator('html')).toHaveAttribute('data-layout', 'touch');
   });
 
   test('portrait uses the tab bar and the drawer', async ({ page }) => {
@@ -569,11 +574,24 @@ test.describe('touch browse shell on a tablet', { tag: ['@touch', '@tablet'] }, 
   });
 });
 
-test.describe('touch browse shell on WebKit', { tag: '@touch-smoke' }, () => {
-  test('the tab bar sits above the bottom inset and the drawer opens and closes', async ({
+test.describe('touch browse shell on WebKit', { tag: ['@touch-smoke', '@touch', '@phone'] }, () => {
+  test('the app boots to the touch layout with the tab bar above the bottom inset, the drawer opens and closes, and a forced layout applies live', async ({
     page
   }) => {
+    const root = page.locator('html');
     await open(page, '/photos');
+    await expect(page.getByRole('link', { name: ASSET_SUMMARY.originalFileName })).toBeVisible();
+
+    await expect(root).toHaveAttribute('data-layout', 'touch');
+    await expect(root).not.toHaveAttribute('data-wide');
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+      'content',
+      /viewport-fit=cover/
+    );
+    const [frameHeight, viewportHeight] = await page
+      .locator('.app-frame')
+      .evaluate((frame) => [frame.getBoundingClientRect().height, window.innerHeight]);
+    expect(frameHeight).toBe(viewportHeight);
 
     const bar = tabBar(page);
     await expect(bar).toBeVisible();
@@ -589,5 +607,22 @@ test.describe('touch browse shell on WebKit', { tag: '@touch-smoke' }, () => {
     await expect(panel).toBeVisible();
     await panel.getByRole('button', { name: 'Close account menu' }).tap();
     await expect(panel).toBeHidden();
+
+    await page.goto('/settings/preferences#layout');
+    const group = page.getByRole('radiogroup', { name: 'Layout' });
+    await expect(group.getByRole('radio', { name: 'Auto' })).toBeChecked();
+    await expect(page.getByText('Touch on this screen')).toBeVisible();
+
+    await group.getByRole('radio', { name: 'Desktop' }).click();
+    await expect(root).toHaveAttribute('data-layout', 'desktop');
+    await expect(page.getByText('Desktop on this screen')).toHaveCount(0);
+
+    await page.reload();
+    await expect(group).toBeVisible();
+    await expect(root).toHaveAttribute('data-layout', 'desktop');
+    await expect(group.getByRole('radio', { name: 'Desktop' })).toBeChecked();
+
+    await group.getByRole('radio', { name: 'Auto' }).click();
+    await expect(root).toHaveAttribute('data-layout', 'touch');
   });
 });

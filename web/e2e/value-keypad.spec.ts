@@ -133,14 +133,18 @@ test.describe('value keypad on touch', { tag: '@touch' }, () => {
     await expect(slider).toBeInViewport();
   });
 
-  test('a hardware keyboard types arithmetic and hides the keys', async ({ page }) => {
-    await openEditor(page);
-    await exposureValue(page).tap();
-    await page.keyboard.type('+1.5');
-    await expect(keypad(page).getByRole('button', { name: '1', exact: true })).toHaveCount(0);
-    await expect(exposureValue(page)).toHaveText('1.50');
-    await page.keyboard.press('Enter');
-    await expect(keypad(page)).toHaveCount(0);
-    await expect(exposureValue(page)).toHaveText('1.50');
-  });
+  test(
+    'a hardware keyboard types arithmetic and hides the keys',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await openEditor(page);
+      await exposureValue(page).tap();
+      await page.keyboard.type('+1.5');
+      await expect(keypad(page).getByRole('button', { name: '1', exact: true })).toHaveCount(0);
+      await expect(exposureValue(page)).toHaveText('1.50');
+      await page.keyboard.press('Enter');
+      await expect(keypad(page)).toHaveCount(0);
+      await expect(exposureValue(page)).toHaveText('1.50');
+    }
+  );
 });
