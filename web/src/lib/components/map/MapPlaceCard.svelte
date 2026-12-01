@@ -3,11 +3,12 @@
   import type { SavedPlace } from '#lib/api/places.ts';
   import { placeAt } from '#lib/browse/locationOps.ts';
   import { locationName } from '#lib/browse/locationCopy.ts';
-  import { coordinateLabel } from '#lib/browse/info/photoInfo.ts';
-  import { spotLine } from '#lib/geotag/placeSuggestions.ts';
-  import { awayFrom, locationOfSpot } from '#lib/geotag/spots.ts';
+  import { awayFrom, idsNear, locationOfSpot } from '#lib/geotag/spots.ts';
   import NameField from '#lib/components/NameField.svelte';
-  import { followPoint, type ScreenPoint } from '#lib/map/followPoint.ts';
+  import PlaceCaption from '#lib/components/map/PlaceCaption.svelte';
+  import PlaceRadiusSlider from '#lib/components/map/PlaceRadiusSlider.svelte';
+  import { PlaceCardAnchor } from '#lib/map/placeCardAnchor.svelte.ts';
+  import { fitCircle } from '#lib/map/placeCircle.ts';
   import { places } from '#lib/stores/places.svelte.ts';
   import { locationClipboard } from '#lib/stores/locationClipboard.svelte.ts';
   import { selection } from '#lib/stores/selection.svelte.ts';
@@ -27,30 +28,32 @@
     place,
     map,
     markers,
+    draft = $bindable(),
     onMove,
     onClose
   }: {
     place: SavedPlace;
     map: MapLibreMap | null;
     markers: readonly MapMarker[];
+    draft: number | null;
     onMove: (place: SavedPlace) => void;
     onClose: () => void;
   } = $props();
 
-  const CARD_SPACE = 150;
-  const CARD_HALF = 156;
-
-  let point = $state<ScreenPoint | null>(null);
   let renaming = $state(false);
 
-  const line = $derived(
-    [spotLine(place), coordinateLabel(place.lat, place.lon)].filter(Boolean).join(' · ')
+  const anchor = new PlaceCardAnchor(
+    () => place.lat,
+    () => place.radius_m
   );
+  const radius = $derived(draft ?? place.radius_m);
+  const inside = $derived(idsNear(markers, place, radius).length);
   const movable = $derived(awayFrom(selection.selected, markers, place));
 
   $effect(() => {
-    if (!map) return;
-    return followPoint(map, place, (next) => (point = next));
+    const target = map;
+    if (!target) return;
+    return anchor.follow(target, place);
   });
 
   $effect(() => {
@@ -76,6 +79,20 @@
     if (trimmed === place.name || (await places.rename(place, trimmed))) renaming = false;
   }
 
+  function slide(next: number): void {
+    anchor.hold();
+    draft = next;
+  }
+
+  async function resize(next: number): Promise<void> {
+    slide(next);
+    const saved = await places.resize(place, next);
+    if (saved && map) await fitCircle(map, { at: place, metres: next }, anchor.insets);
+    if (draft !== next) return;
+    draft = null;
+    anchor.release();
+  }
+
   function remove(): void {
     onClose();
     void places.remove(place);
@@ -89,7 +106,7 @@
   }
 
   const focus = (card: HTMLElement): void => {
-    [...card.querySelectorAll<HTMLButtonElement>('button')].at(-1)?.focus();
+    (card.querySelector<HTMLElement>('[data-place-here]') ?? card).focus();
   };
 </script>
 
@@ -111,15 +128,16 @@
   />
 {/snippet}
 
-{#if point}
-  {@const below = point.y < CARD_SPACE}
+{#if anchor.point}
   <div
     role="dialog"
     aria-label={place.name}
-    class="absolute z-30 w-78 -translate-x-1/2 rounded-xl bg-light-100 p-3 shadow-popover ring-1 ring-hairline"
-    class:-translate-y-full={!below}
-    style:left="{Math.min(Math.max(CARD_HALF, point.x), point.width - CARD_HALF)}px"
-    style:top="{below ? point.y + 24 : point.y - 24}px"
+    tabindex="-1"
+    class="absolute z-30 w-78 -translate-x-1/2 rounded-xl bg-light-100 p-3 shadow-popover ring-1 ring-hairline outline-none"
+    class:-translate-y-full={anchor.above}
+    style:left="{anchor.left}px"
+    style:top="{anchor.top}px"
+    bind:offsetHeight={anchor.height}
     data-place-card
     {@attach focus}
   >
@@ -131,8 +149,8 @@
         oncancel={() => (renaming = false)}
       />
     {:else}
-      <div class="flex items-center gap-2">
-        <Icon icon={mdiStar} size="16px" class="shrink-0 text-primary" aria-hidden />
+      <div class="flex items-center gap-1">
+        <Icon icon={mdiStar} size="16px" class="me-1 shrink-0 text-primary" aria-hidden />
         <p class="min-w-0 flex-1 truncate text-sm font-semibold text-light-950">{place.name}</p>
         <IconButton
           size="small"
@@ -144,19 +162,24 @@
           aria-label="Rename {place.name}"
           onclick={() => (renaming = true)}
         />
+        {@render action(mdiContentCopy, 'Copy location', copy)}
+        {@render action(mdiArrowAll, 'Move', () => onMove(place))}
+        {@render action(mdiDeleteOutline, 'Remove', remove, 'danger')}
       </div>
     {/if}
-    <p class="mt-0.5 truncate text-caption text-dark/65 tabular-nums">{line}</p>
-    <div class="mt-3 flex items-center gap-1">
-      {@render action(mdiContentCopy, 'Copy location', copy)}
-      {@render action(mdiArrowAll, 'Move', () => onMove(place))}
-      {@render action(mdiDeleteOutline, 'Remove', remove, 'danger')}
-      <span class="flex-1"></span>
-      {#if movable.length > 0}
-        <Button size="small" class="touch:h-11" onclick={placeHere}>
-          Place {countOf(movable.length, 'selected photo')} here
-        </Button>
-      {/if}
+    <PlaceCaption count={inside} spot={place} />
+    <div class="mt-3">
+      <PlaceRadiusSlider
+        {radius}
+        name={place.name}
+        oninput={slide}
+        onchange={(next) => void resize(next)}
+      />
     </div>
+    {#if movable.length > 0}
+      <Button size="small" class="mt-3 w-full touch:h-11" onclick={placeHere} data-place-here>
+        Place {countOf(movable.length, 'selected photo')} here
+      </Button>
+    {/if}
   </div>
 {/if}

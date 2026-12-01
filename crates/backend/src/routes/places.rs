@@ -9,7 +9,9 @@ use crate::immich::dto::PlaceName;
 use crate::names::display_name;
 use crate::routes::auth::AuthCtx;
 use crate::routes::map::checked_point;
-use crate::services::edits_store::{MAX_SAVED_PLACES, PlaceWrite, Point, RecentPlace, SavedPlace};
+use crate::services::edits_store::{
+    MAX_SAVED_PLACES, PLACE_RADIUS_METRES, PlaceDraft, PlaceWrite, Point, RecentPlace, SavedPlace,
+};
 use crate::state::AppState;
 
 const MAX_PLACE_PART_CHARS: usize = 200;
@@ -39,6 +41,7 @@ pub struct SavedPlaceBody {
     name: String,
     lat: f64,
     lon: f64,
+    radius_m: u32,
     #[serde(default)]
     city: Option<String>,
     #[serde(default)]
@@ -48,15 +51,28 @@ pub struct SavedPlaceBody {
 }
 
 impl SavedPlaceBody {
-    fn split(self) -> (String, SpotBody) {
-        let spot = SpotBody {
+    fn into_draft(self) -> Result<PlaceDraft, AppError> {
+        let name = display_name(&self.name, "place name").map_err(AppError::BadRequest)?;
+        if !PLACE_RADIUS_METRES.contains(&self.radius_m) {
+            return Err(AppError::BadRequest(format!(
+                "radius must be {} to {} metres",
+                PLACE_RADIUS_METRES.start(),
+                PLACE_RADIUS_METRES.end()
+            )));
+        }
+        let (at, place) = parse_spot(SpotBody {
             lat: self.lat,
             lon: self.lon,
             city: self.city,
             state: self.state,
             country: self.country,
-        };
-        (self.name, spot)
+        })?;
+        Ok(PlaceDraft {
+            name,
+            at,
+            radius_m: self.radius_m,
+            place,
+        })
     }
 }
 
@@ -110,14 +126,9 @@ pub async fn create(
     ctx: AuthCtx,
     Json(body): Json<SavedPlaceBody>,
 ) -> Result<Json<SavedPlace>, AppError> {
-    let (raw, spot) = body.split();
-    let name = display_name(&raw, "place name").map_err(AppError::BadRequest)?;
-    let (at, place) = parse_spot(spot)?;
-    let write = state
-        .edits
-        .create_saved_place(ctx.owner, &name, at, &place)
-        .await?;
-    saved(write, &name)
+    let draft = body.into_draft()?;
+    let write = state.edits.create_saved_place(ctx.owner, &draft).await?;
+    saved(write, &draft.name)
 }
 
 pub async fn update(
@@ -126,14 +137,12 @@ pub async fn update(
     Path(id): Path<Uuid>,
     Json(body): Json<SavedPlaceBody>,
 ) -> Result<Json<SavedPlace>, AppError> {
-    let (raw, spot) = body.split();
-    let name = display_name(&raw, "place name").map_err(AppError::BadRequest)?;
-    let (at, place) = parse_spot(spot)?;
+    let draft = body.into_draft()?;
     let write = state
         .edits
-        .update_saved_place(ctx.owner, id, &name, at, &place)
+        .update_saved_place(ctx.owner, id, &draft)
         .await?;
-    saved(write, &name)
+    saved(write, &draft.name)
 }
 
 pub async fn delete(

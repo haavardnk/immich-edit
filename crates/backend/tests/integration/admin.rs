@@ -138,7 +138,7 @@ async fn purging_a_user_removes_their_saved_views_and_places() {
             .oneshot(json_request(
                 "POST",
                 "/api/places",
-                serde_json::json!({ "name": "Home", "lat": 60.39, "lon": 5.32 }),
+                serde_json::json!({ "name": "Home", "lat": 60.39, "lon": 5.32, "radius_m": 100 }),
             ))
             .await
             .unwrap();

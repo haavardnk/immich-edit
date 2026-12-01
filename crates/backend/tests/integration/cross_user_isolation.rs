@@ -987,7 +987,7 @@ async fn places_are_scoped_to_the_owner() {
             json_request(
                 "POST",
                 "/api/places",
-                serde_json::json!({ "name": "Home", "lat": 60.39, "lon": 5.32 }),
+                serde_json::json!({ "name": "Home", "lat": 60.39, "lon": 5.32, "radius_m": 100 }),
             ),
             StatusCode::OK,
             "owner create place",
@@ -1019,7 +1019,7 @@ async fn places_are_scoped_to_the_owner() {
         json_request(
             "PUT",
             &format!("/api/places/{place_id}"),
-            serde_json::json!({ "name": "stolen", "lat": 1.0, "lon": 1.0 }),
+            serde_json::json!({ "name": "stolen", "lat": 1.0, "lon": 1.0, "radius_m": 100 }),
         ),
         StatusCode::NOT_FOUND,
         "member update place",

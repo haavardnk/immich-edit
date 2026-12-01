@@ -1,8 +1,14 @@
 <script lang="ts">
-  import { coordinateLabel } from '#lib/browse/info/photoInfo.ts';
+  import type { MapMarker } from '#lib/api/map.ts';
+  import { coordinateLabel, type GeoPoint } from '#lib/browse/info/photoInfo.ts';
   import TextInput from '#lib/components/TextInput.svelte';
+  import PlaceCaption from '#lib/components/map/PlaceCaption.svelte';
+  import PlaceRadiusSlider from '#lib/components/map/PlaceRadiusSlider.svelte';
   import { spotLine } from '#lib/geotag/placeSuggestions.ts';
+  import { idsNear } from '#lib/geotag/spots.ts';
   import { followPoint, type ScreenPoint } from '#lib/map/followPoint.ts';
+  import { PlaceCardAnchor } from '#lib/map/placeCardAnchor.svelte.ts';
+  import { fitCircle } from '#lib/map/placeCircle.ts';
   import { PLACE_ZOOM, type PlaceEditor } from '#lib/map/placeEditor.svelte.ts';
   import type { PlaceStars } from '#lib/map/placeStars.ts';
   import { Button, Icon } from '@immich/ui';
@@ -13,18 +19,17 @@
   let {
     editor,
     map,
+    markers,
     stars,
     touch
   }: {
     editor: PlaceEditor;
     map: MapLibreMap | null;
+    markers: readonly MapMarker[];
     stars: PlaceStars | null;
     touch: boolean;
   } = $props();
 
-  const CARD_HALF = 156;
-
-  let point = $state<ScreenPoint | null>(null);
   let origin = $state<ScreenPoint | null>(null);
 
   const edit = $derived(editor.edit);
@@ -38,17 +43,27 @@
           .join(' · ')
       : ''
   );
+  const anchor = new PlaceCardAnchor(
+    () => editor.edit?.at.lat ?? 0,
+    () => editor.createRadius
+  );
+  const spot = $derived(
+    edit ? { city: null, state: null, country: null, ...editor.where, ...edit.at } : null
+  );
+  const inside = $derived(
+    spot ? idsNear(markers, editor.dragged ?? spot, editor.createRadius).length : 0
+  );
 
   $effect(() => {
     const layer = stars;
     if (!layer || touch || !kind) return;
     if (kind === 'move' && movingId) {
       const id = movingId;
-      untrack(() => layer.edit(id, editor.place));
+      untrack(() => layer.edit(id, editor.place, drag));
       return () => untrack(() => layer.edit(null));
     }
     const at = untrack(() => editor.edit?.at ?? null);
-    untrack(() => layer.ghost(at, editor.place));
+    untrack(() => layer.ghost(at, editor.place, drag));
     return () => untrack(() => layer.ghost(null));
   });
 
@@ -84,7 +99,7 @@
     const target = map;
     const at = edit?.at;
     if (!target || touch || kind !== 'create' || !at) return;
-    return followPoint(target, at, (next) => (point = next));
+    return anchor.follow(target, at);
   });
 
   $effect(() => {
@@ -111,6 +126,23 @@
     return () => window.removeEventListener('keydown', key, true);
   });
 
+  function drag(at: GeoPoint): void {
+    editor.dragged = at;
+  }
+
+  function slide(next: number): void {
+    if (!touch) anchor.hold();
+    editor.draft = next;
+  }
+
+  async function resize(next: number): Promise<void> {
+    slide(next);
+    const at = editor.dragged ?? editor.edit?.at;
+    if (touch || !map || !at) return;
+    await fitCircle(map, { at, metres: next }, anchor.insets);
+    if (editor.draft === next) anchor.release();
+  }
+
   function submit(event: SubmitEvent): void {
     event.preventDefault();
     void editor.done();
@@ -120,12 +152,15 @@
 {#snippet nameForm(compact: boolean)}
   <form class="flex flex-col gap-2" onsubmit={submit}>
     <TextInput label="Place name" bind:value={editor.name} maxlength={80} autofocus />
-    <div class="flex items-center gap-2">
-      {#if compact}
-        <span class="min-w-0 flex-1 text-caption text-dark/65">
-          Shows up in search and the Location menu
-        </span>
-      {/if}
+    <div class={compact ? 'mt-1' : 'mt-2'}>
+      <PlaceRadiusSlider
+        radius={editor.createRadius}
+        name={editor.name.trim() || 'New place'}
+        oninput={slide}
+        onchange={(next) => void resize(next)}
+      />
+    </div>
+    <div class="flex items-center justify-end gap-2">
       <Button
         size={compact ? 'small' : 'large'}
         variant="ghost"
@@ -224,19 +259,21 @@
     >
       {@render nameForm(false)}
     </div>
-  {:else if kind === 'create' && point}
-    {@const below = point.y < 220}
+  {:else if kind === 'create' && anchor.point && spot}
     <div
       class="absolute z-30 w-78 -translate-x-1/2 rounded-xl bg-light-100 p-3 shadow-popover ring-1 ring-hairline"
-      class:-translate-y-full={!below}
-      style:left="{Math.min(Math.max(CARD_HALF, point.x), point.width - CARD_HALF)}px"
-      style:top="{below ? point.y + 26 : point.y - 26}px"
+      class:-translate-y-full={anchor.above}
+      style:left="{anchor.left}px"
+      style:top="{anchor.top}px"
+      bind:offsetHeight={anchor.height}
       role="dialog"
       aria-label="New place"
       data-place-new
     >
       <p class="text-sm font-semibold text-light-950">New place</p>
-      <p class="mb-2 truncate text-caption text-dark/65 tabular-nums">{line}</p>
+      <div class="mb-2">
+        <PlaceCaption count={inside} {spot} />
+      </div>
       {@render nameForm(true)}
     </div>
   {/if}

@@ -1,8 +1,11 @@
 import type { SavedPlace } from '#lib/api/places.ts';
 import { PlacesStore } from '#lib/stores/places.svelte.ts';
+import { toasts } from '#lib/stores/toasts.svelte.ts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
+  listPlaces: vi.fn(() => Promise.resolve({ saved: [], recent: [] })),
+  updatePlace: vi.fn((id: string, input: object) => Promise.resolve({ id, ...input })),
   markPlaceUsed: vi.fn(() => Promise.resolve()),
   rememberPlace: vi.fn((spot: { lat: number }) =>
     Promise.resolve([{ id: 'r1', used_at: 'now', ...spot }])
@@ -10,6 +13,8 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('#lib/api/places.ts', () => ({
+  listPlaces: h.listPlaces,
+  updatePlace: h.updatePlace,
   markPlaceUsed: h.markPlaceUsed,
   rememberPlace: h.rememberPlace
 }));
@@ -17,6 +22,7 @@ vi.mock('#lib/api/places.ts', () => ({
 const HYTTA: SavedPlace = {
   id: 'hytta',
   name: 'Hytta',
+  radius_m: 100,
   lat: 60.6289,
   lon: 6.4153,
   city: 'Voss',
@@ -55,5 +61,36 @@ describe('places store', () => {
     await vi.waitFor(() => expect(store.recent).toHaveLength(1));
     store.recent = [...store.recent, { ...HYTTA, id: 'r2', used_at: 'then' }];
     expect(store.freshRecent.map((spot) => spot.id)).toEqual(['r1']);
+  });
+
+  it('resizes a place and keeps its radius when it moves', async () => {
+    const store = new PlacesStore();
+    await store.ensure();
+    store.saved = [HYTTA];
+    expect(await store.resize(HYTTA, 250)).toBe(true);
+    expect(h.updatePlace).toHaveBeenLastCalledWith(
+      'hytta',
+      expect.objectContaining({ name: 'Hytta', radius_m: 250, lat: HYTTA.lat })
+    );
+    const resized = store.saved[0];
+    if (!resized) throw new Error('missing place');
+    await store.move(resized, { lat: 60.7, lon: 6.5, place: null });
+    expect(h.updatePlace).toHaveBeenLastCalledWith(
+      'hytta',
+      expect.objectContaining({ radius_m: 250, lat: 60.7 })
+    );
+  });
+
+  it('runs back-to-back resizes in order so Undo restores the previous radius', async () => {
+    const store = new PlacesStore();
+    await store.ensure();
+    store.saved = [HYTTA];
+    const first = store.resize(HYTTA, 150);
+    const second = store.resize(HYTTA, 1500);
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect(store.saved[0]?.radius_m).toBe(1500);
+    const undo = toasts.items.find((toast) => toast.message === 'Resized Hytta to 1.5 km');
+    undo?.action?.run();
+    await vi.waitFor(() => expect(store.saved[0]?.radius_m).toBe(150));
   });
 });

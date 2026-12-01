@@ -11,6 +11,7 @@ export interface Spot {
 export interface SavedPlace extends Spot {
   id: string;
   name: string;
+  radius_m: number;
   created_at: string;
   used_at: string;
 }
@@ -25,7 +26,7 @@ export interface Places {
   recent: RecentPlace[];
 }
 
-export type SavedPlaceInput = Spot & { name: string };
+export type SavedPlaceInput = Spot & { name: string; radius_m: number };
 
 export function listPlaces(): Promise<Places> {
   return getJson('/api/places');

@@ -10,6 +10,7 @@ const DROP = { ids: ['a', 'b'], lat: 60, lon: 5, verb: 'move' as const, pin: fal
 const HYTTA = {
   id: 'hytta',
   name: 'Hytta',
+  radius_m: 100,
   lat: 60.6289,
   lon: 6.4153,
   city: 'Voss',

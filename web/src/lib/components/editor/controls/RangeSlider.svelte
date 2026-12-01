@@ -20,7 +20,8 @@
     onpointerdown,
     oninput,
     onchange,
-    ondblclick
+    ondblclick,
+    onkeydown
   }: {
     value: number;
     min: number;
@@ -39,6 +40,7 @@
     oninput?: (event: Event) => void;
     onchange?: (event: Event) => void;
     ondblclick?: (event: MouseEvent) => void;
+    onkeydown?: (event: KeyboardEvent) => void;
   } = $props();
 
   let input = $state<HTMLInputElement | null>(null);
@@ -60,7 +62,8 @@
   );
 
   function onKeyDown(event: KeyboardEvent): void {
-    if (disabled || !input) return;
+    onkeydown?.(event);
+    if (event.defaultPrevented || disabled || !input) return;
     const next = arrowStepValue(event, { value, min, max, step, fineStep, coarseStep });
     if (next === null || next === value) return;
     event.preventDefault();

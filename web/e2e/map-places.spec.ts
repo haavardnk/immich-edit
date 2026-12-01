@@ -93,6 +93,7 @@ test('a star opens a card that copies its location or places the selection', asy
   const card = page.getByRole('dialog', { name: 'Hytta' });
   await expect(card).toContainText('Voss, Vestland, Norway');
   await expect(card.getByRole('button', { name: /^Place/ })).toHaveCount(0);
+  await expect(card).toBeFocused();
   await card.getByRole('button', { name: 'Copy location' }).click();
   await expect(page.getByText('Copied Hytta')).toBeVisible();
   await expect(card).toHaveCount(0);
@@ -103,6 +104,7 @@ test('a star opens a card that copies its location or places the selection', asy
   await tile.hover();
   await tile.getByRole('button', { name: 'Select', exact: true }).click();
   await star(page).click();
+  await expect(card.getByRole('button', { name: 'Place 1 selected photo here' })).toBeFocused();
   await card.getByRole('button', { name: 'Place 1 selected photo here' }).click();
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toEqual({ ids: [PLACED[3]!.id], latitude: 60.6289, longitude: 6.4153 });

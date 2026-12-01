@@ -51,6 +51,9 @@ in bulk, so a location can be moved but not removed):
 - **On the map**: toggle saved place stars from the map view bar. Photos dropped near a star snap to
   it; selecting a star copies its location, moves or renames it, or places the current selection
   there.
+- **Radius**: every saved place covers a circle (100 m by default). Select a star on the map and
+  drag **Radius** (on touch, tap the star, then **Radius**) from 10 m to 10 km to resize it and see
+  how many photos fall inside.
 - **Manage**: rename, move, or remove saved places and clear recent places from the **Places** tab
   on **Map**. Saved and recent places sync across your devices.
 

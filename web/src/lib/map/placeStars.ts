@@ -50,6 +50,11 @@ export function starElement(place: SavedPlace | null): HTMLButtonElement {
   return element;
 }
 
+function pointOf(marker: Marker): GeoPoint {
+  const at = marker.getLngLat();
+  return { lat: at.lat, lon: at.lng };
+}
+
 function label(element: HTMLButtonElement, place: SavedPlace): void {
   element.setAttribute('aria-label', `Saved place ${place.name}`);
   const name = element.querySelector('[data-place-name]');
@@ -107,7 +112,11 @@ export class PlaceStars {
     }
   }
 
-  edit(id: string | null, onDrop: (at: GeoPoint) => void = () => undefined): void {
+  edit(
+    id: string | null,
+    onDrop: (at: GeoPoint) => void = () => undefined,
+    onDrag: (at: GeoPoint) => void = () => undefined
+  ): void {
     this.#moving?.();
     this.#moving = null;
     for (const [key, { element }] of this.#drawn) {
@@ -116,13 +125,13 @@ export class PlaceStars {
     }
     const drawn = id ? this.#drawn.get(id) : undefined;
     if (!drawn) return;
-    const end = (): void => {
-      const at = drawn.marker.getLngLat();
-      onDrop({ lat: at.lat, lon: at.lng });
-    };
+    const end = (): void => onDrop(pointOf(drawn.marker));
+    const drag = (): void => onDrag(pointOf(drawn.marker));
     drawn.marker.setDraggable(true);
+    drawn.marker.on('drag', drag);
     drawn.marker.on('dragend', end);
     this.#moving = () => {
+      drawn.marker.off('drag', drag);
       drawn.marker.off('dragend', end);
       drawn.marker.setDraggable(false);
       drawn.marker.setLngLat([drawn.place.lon, drawn.place.lat]);
@@ -133,7 +142,11 @@ export class PlaceStars {
     for (const [key, { element }] of this.#drawn) element.hidden = key === id;
   }
 
-  ghost(at: GeoPoint | null, onDrop: (at: GeoPoint) => void = () => undefined): void {
+  ghost(
+    at: GeoPoint | null,
+    onDrop: (at: GeoPoint) => void = () => undefined,
+    onDrag: (at: GeoPoint) => void = () => undefined
+  ): void {
     this.#ghost?.remove();
     this.#ghost = null;
     if (!at) return;
@@ -147,10 +160,8 @@ export class PlaceStars {
     })
       .setLngLat([at.lon, at.lat])
       .addTo(this.#map);
-    marker.on('dragend', () => {
-      const end = marker.getLngLat();
-      onDrop({ lat: end.lat, lon: end.lng });
-    });
+    marker.on('drag', () => onDrag(pointOf(marker)));
+    marker.on('dragend', () => onDrop(pointOf(marker)));
     this.#ghost = marker;
   }
 

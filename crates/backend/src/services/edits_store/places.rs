@@ -8,6 +8,7 @@ use crate::immich::dto::PlaceName;
 
 pub const MAX_SAVED_PLACES: i64 = 500;
 pub const MAX_RECENT_PLACES: usize = 8;
+pub const PLACE_RADIUS_METRES: std::ops::RangeInclusive<u32> = 10..=10_000;
 const SAME_SPOT_METRES: f64 = 50.0;
 const EARTH_RADIUS_METRES: f64 = 6_371_008.8;
 
@@ -27,6 +28,7 @@ pub struct SavedPlace {
     pub city: Option<String>,
     pub state: Option<String>,
     pub country: Option<String>,
+    pub radius_m: u32,
     pub created_at: String,
     pub used_at: String,
 }
@@ -44,6 +46,14 @@ pub struct RecentPlace {
 }
 
 #[derive(Debug)]
+pub struct PlaceDraft {
+    pub name: String,
+    pub at: Point,
+    pub radius_m: u32,
+    pub place: PlaceName,
+}
+
+#[derive(Debug)]
 pub enum PlaceWrite {
     Saved(SavedPlace),
     Duplicate,
@@ -51,7 +61,8 @@ pub enum PlaceWrite {
     Missing,
 }
 
-const SAVED_COLUMNS: &str = "id, name, lat, lon, city, state, country, created_at, used_at";
+const SAVED_COLUMNS: &str =
+    "id, name, lat, lon, city, state, country, radius_m, created_at, used_at";
 const RECENT_COLUMNS: &str = "id, lat, lon, city, state, country, used_at";
 
 pub fn distance_metres(a: Point, b: Point) -> f64 {
@@ -93,9 +104,7 @@ impl EditsStore {
     pub async fn create_saved_place(
         &self,
         owner: Uuid,
-        name: &str,
-        at: Point,
-        place: &PlaceName,
+        draft: &PlaceDraft,
     ) -> Result<PlaceWrite, EditsStoreError> {
         let mut tx = self.pool.begin().await?;
         let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM saved_places WHERE user_id = ?1")
@@ -108,18 +117,19 @@ impl EditsStore {
         let now = Utc::now().to_rfc3339();
         let inserted = sqlx::query_as::<_, SavedPlace>(AssertSqlSafe(format!(
             "INSERT INTO saved_places \
-             (id, user_id, name, lat, lon, city, state, country, created_at, used_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9) \
+             (id, user_id, name, lat, lon, city, state, country, radius_m, created_at, used_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10) \
              ON CONFLICT DO NOTHING RETURNING {SAVED_COLUMNS}"
         )))
         .bind(Uuid::new_v4().to_string())
         .bind(owner.to_string())
-        .bind(name)
-        .bind(at.lat)
-        .bind(at.lon)
-        .bind(&place.city)
-        .bind(&place.state)
-        .bind(&place.country)
+        .bind(&draft.name)
+        .bind(draft.at.lat)
+        .bind(draft.at.lon)
+        .bind(&draft.place.city)
+        .bind(&draft.place.state)
+        .bind(&draft.place.country)
+        .bind(draft.radius_m)
         .bind(&now)
         .fetch_optional(&mut *tx)
         .await?;
@@ -131,22 +141,21 @@ impl EditsStore {
         &self,
         owner: Uuid,
         id: Uuid,
-        name: &str,
-        at: Point,
-        place: &PlaceName,
+        draft: &PlaceDraft,
     ) -> Result<PlaceWrite, EditsStoreError> {
         let updated = sqlx::query_as::<_, SavedPlace>(AssertSqlSafe(format!(
             "UPDATE saved_places SET name = ?3, lat = ?4, lon = ?5, city = ?6, state = ?7, \
-             country = ?8 WHERE user_id = ?2 AND id = ?1 RETURNING {SAVED_COLUMNS}"
+             country = ?8, radius_m = ?9 WHERE user_id = ?2 AND id = ?1 RETURNING {SAVED_COLUMNS}"
         )))
         .bind(id.to_string())
         .bind(owner.to_string())
-        .bind(name)
-        .bind(at.lat)
-        .bind(at.lon)
-        .bind(&place.city)
-        .bind(&place.state)
-        .bind(&place.country)
+        .bind(&draft.name)
+        .bind(draft.at.lat)
+        .bind(draft.at.lon)
+        .bind(&draft.place.city)
+        .bind(&draft.place.state)
+        .bind(&draft.place.country)
+        .bind(draft.radius_m)
         .fetch_optional(&self.pool)
         .await;
         match updated {

@@ -35,6 +35,7 @@ fn hytta() -> serde_json::Value {
         "name": "  Hytta  ",
         "lat": 60.6289,
         "lon": 6.4153,
+        "radius_m": 250,
         "city": "Voss",
         "state": " Vestland ",
         "country": ""
@@ -54,19 +55,21 @@ async fn a_saved_place_survives_create_list_rename_use_and_delete() {
     assert_eq!(created["city"], "Voss");
     assert_eq!(created["state"], "Vestland");
     assert!(created["country"].is_null());
+    assert_eq!(created["radius_m"], 250);
     let id = created["id"].as_str().unwrap().to_string();
 
     let resp = send(
         &app,
         "PUT",
         &format!("/api/places/{id}"),
-        serde_json::json!({ "name": "Hytta på Voss", "lat": 60.63, "lon": 6.42 }),
+        serde_json::json!({ "name": "Hytta på Voss", "lat": 60.63, "lon": 6.42, "radius_m": 40 }),
     )
     .await;
     assert_eq!(resp.status(), StatusCode::OK);
     let updated = body_json(resp).await;
     assert_eq!(updated["name"], "Hytta på Voss");
     assert_eq!(updated["lon"], 6.42);
+    assert_eq!(updated["radius_m"], 40);
     assert!(updated["city"].is_null());
     assert_eq!(updated["created_at"], created["created_at"]);
 
@@ -74,7 +77,7 @@ async fn a_saved_place_survives_create_list_rename_use_and_delete() {
         &app,
         "POST",
         "/api/places",
-        serde_json::json!({ "name": "Studio", "lat": 59.92, "lon": 10.76 }),
+        serde_json::json!({ "name": "Studio", "lat": 59.92, "lon": 10.76, "radius_m": 100 }),
     )
     .await;
     assert_eq!(resp.status(), StatusCode::OK);
@@ -116,7 +119,7 @@ async fn a_place_name_is_unique_per_owner_ignoring_case() {
         &app,
         "POST",
         "/api/places",
-        serde_json::json!({ "name": "HYTTA", "lat": 1.0, "lon": 2.0 }),
+        serde_json::json!({ "name": "HYTTA", "lat": 1.0, "lon": 2.0, "radius_m": 100 }),
     )
     .await;
     assert_eq!(resp.status(), StatusCode::CONFLICT);
@@ -129,7 +132,7 @@ async fn a_place_name_is_unique_per_owner_ignoring_case() {
         &app,
         "POST",
         "/api/places",
-        serde_json::json!({ "name": "Home", "lat": 1.0, "lon": 2.0 }),
+        serde_json::json!({ "name": "Home", "lat": 1.0, "lon": 2.0, "radius_m": 100 }),
     )
     .await;
     let home = body_json(resp).await["id"].as_str().unwrap().to_string();
@@ -137,7 +140,7 @@ async fn a_place_name_is_unique_per_owner_ignoring_case() {
         &app,
         "PUT",
         &format!("/api/places/{home}"),
-        serde_json::json!({ "name": "hytta", "lat": 1.0, "lon": 2.0 }),
+        serde_json::json!({ "name": "hytta", "lat": 1.0, "lon": 2.0, "radius_m": 100 }),
     )
     .await;
     assert_eq!(resp.status(), StatusCode::CONFLICT);
@@ -149,12 +152,14 @@ async fn a_saved_place_is_validated_before_it_is_stored() {
     let server = MockServer::start().await;
     let app = test_app(&server).await;
     for body in [
-        serde_json::json!({ "name": "  ", "lat": 1.0, "lon": 2.0 }),
-        serde_json::json!({ "name": "x".repeat(81), "lat": 1.0, "lon": 2.0 }),
-        serde_json::json!({ "name": "Pole", "lat": 90.5, "lon": 2.0 }),
-        serde_json::json!({ "name": "Edge", "lat": 1.0, "lon": -180.5 }),
-        serde_json::json!({ "name": "Long", "lat": 1.0, "lon": 2.0, "city": "c".repeat(201) }),
-        serde_json::json!({ "name": "Ctrl", "lat": 1.0, "lon": 2.0, "country": "No\u{7}rway" }),
+        serde_json::json!({ "name": "  ", "lat": 1.0, "lon": 2.0, "radius_m": 100 }),
+        serde_json::json!({ "name": "x".repeat(81), "lat": 1.0, "lon": 2.0, "radius_m": 100 }),
+        serde_json::json!({ "name": "Pole", "lat": 90.5, "lon": 2.0, "radius_m": 100 }),
+        serde_json::json!({ "name": "Edge", "lat": 1.0, "lon": -180.5, "radius_m": 100 }),
+        serde_json::json!({ "name": "Long", "lat": 1.0, "lon": 2.0, "radius_m": 100, "city": "c".repeat(201) }),
+        serde_json::json!({ "name": "Ctrl", "lat": 1.0, "lon": 2.0, "radius_m": 100, "country": "No\u{7}rway" }),
+        serde_json::json!({ "name": "Tiny", "lat": 1.0, "lon": 2.0, "radius_m": 9 }),
+        serde_json::json!({ "name": "Huge", "lat": 1.0, "lon": 2.0, "radius_m": 10_001 }),
     ] {
         let resp = send(&app, "POST", "/api/places", body.clone()).await;
         assert_eq!(resp.status(), StatusCode::BAD_REQUEST, "{body}");
@@ -163,11 +168,31 @@ async fn a_saved_place_is_validated_before_it_is_stored() {
         &app,
         "POST",
         "/api/places",
-        serde_json::json!({ "name": "Extra", "lat": 1.0, "lon": 2.0, "zoom": 4 }),
+        serde_json::json!({ "name": "Extra", "lat": 1.0, "lon": 2.0, "radius_m": 100, "zoom": 4 }),
+    )
+    .await;
+    assert_eq!(resp.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    let resp = send(
+        &app,
+        "POST",
+        "/api/places",
+        serde_json::json!({ "name": "Unsized", "lat": 1.0, "lon": 2.0 }),
     )
     .await;
     assert_eq!(resp.status(), StatusCode::UNPROCESSABLE_ENTITY);
     assert!(places(&app).await["saved"].as_array().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_place_radius_accepts_its_bounds() {
+    let server = MockServer::start().await;
+    let app = test_app(&server).await;
+    for (name, radius) in [("Door", 10), ("Park", 10_000)] {
+        let body = serde_json::json!({ "name": name, "lat": 1.0, "lon": 2.0, "radius_m": radius });
+        let resp = send(&app, "POST", "/api/places", body).await;
+        assert_eq!(resp.status(), StatusCode::OK, "{name}");
+        assert_eq!(body_json(resp).await["radius_m"], radius);
+    }
 }
 
 #[tokio::test]

@@ -33,7 +33,7 @@ export interface SuggestionInput {
 const IDLE_SAVED = 8;
 const TYPED_SAVED = 5;
 const IDLE_RECENT = 5;
-const NEARBY_METRES = 2000;
+const SUGGEST_WITHIN_METRES = 2000;
 
 export function matchesPlace(place: SavedPlace, query: string): boolean {
   const needle = query.trim().toLocaleLowerCase();
@@ -103,7 +103,7 @@ function savedMatches(input: SuggestionInput): SavedPlace[] {
   if (direct) {
     return saved
       .map((place) => ({ place, metres: distanceMetres(direct, place) }))
-      .filter(({ metres }) => metres <= NEARBY_METRES)
+      .filter(({ metres }) => metres <= SUGGEST_WITHIN_METRES)
       .sort((a, b) => a.metres - b.metres)
       .slice(0, TYPED_SAVED)
       .map(({ place }) => place);
