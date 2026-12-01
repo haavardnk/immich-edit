@@ -214,6 +214,7 @@ test('a star card renames its place and moves it by dragging the star', async ({
     .click();
   const bar = page.getByRole('toolbar', { name: 'Move Hytta på Voss' });
   await expect(bar).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Map view' })).toHaveCount(0);
   const photo = page.locator('[data-map-photo]').first();
   await expect(photo).toHaveCSS('opacity', '0.35');
   await expect(photo).toHaveCSS('pointer-events', 'none');
@@ -298,8 +299,10 @@ test.describe('saved places on the touch map', { tag: '@touch' }, () => {
     await scope.getByRole('button', { name: 'Actions for Hytta' }).tap();
     await page.getByRole('button', { name: 'Move on the map' }).tap();
     const bar = page.getByRole('toolbar', { name: 'Move Hytta' });
+    const view = page.getByRole('group', { name: 'Map view' });
     await expect(bar).toBeVisible();
     await expect(page.locator('[data-place-mark]')).toBeVisible();
+    await expect(view).toHaveCount(0);
 
     const area = (await page.getByRole('region', { name: 'Map of your photos' }).boundingBox())!;
     const from = { x: area.x + area.width / 2, y: area.y + area.height / 2 };
@@ -307,6 +310,7 @@ test.describe('saved places on the touch map', { tag: '@touch' }, () => {
     await expect(page.locator('[data-place-mark] ~ [role="status"]')).toContainText('Bergen');
     await bar.getByRole('button', { name: 'Done' }).tap();
     await expect(bar).toHaveCount(0);
+    await expect(view).toBeVisible();
     await expect.poll(() => places.saved[0]?.lon).toBeGreaterThan(HYTTA.lon);
     expect(places.saved[0]!.lat).toBeLessThan(HYTTA.lat);
   });
