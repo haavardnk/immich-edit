@@ -28,7 +28,8 @@ Locations can be set or updated on photos you own (Immich does not support clear
 in bulk, so a location can be moved but not removed):
 
 - **Single photo**: open **Photo info** (`I`) to see the mini map, then choose **Set location** or
-  **Edit location**. Search by place name or drag the pin, then select **Save**.
+  **Edit location**. Search by place name or address (results include street addresses) or drag the
+  pin, then select **Save**.
 - **Coordinates and map links**: paste coordinates (`60.3913, 5.3221` or `60°23'29"N 5°19'20"E`)
   or a Google Maps, Apple Maps, OpenStreetMap, or `geo:` link into search and choose **Go to**
   (parsed locally in your browser, even with place search disabled).

@@ -10,6 +10,7 @@ use crate::services::ttl_cache::TtlCache;
 use crate::telemetry::ErrorChain;
 
 const LIMIT: usize = 6;
+const FETCHED: usize = LIMIT * 2;
 const MAX_QUERY_CHARS: usize = 120;
 const MIN_QUERY_CHARS: usize = 2;
 const SEARCHES_PER_MINUTE: u32 = 60;
@@ -88,7 +89,7 @@ impl Geocoder {
 
     async fn fetch(&self, base: &str, query: &str) -> Result<Vec<Place>, GeocodeError> {
         let url = format!("{base}/api");
-        let limit = LIMIT.to_string();
+        let limit = FETCHED.to_string();
         let resp = self
             .http
             .get(&url)

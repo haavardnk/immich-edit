@@ -130,7 +130,7 @@
         bind:value={query}
         label="Search for a place"
         placeholder={photon
-          ? 'Search places, or paste coordinates or a map link'
+          ? 'Search places or addresses, or paste coordinates or a map link'
           : 'Paste coordinates or a map link'}
         oninput={search}
         onkeydown={keydown}

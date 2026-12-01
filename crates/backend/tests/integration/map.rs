@@ -245,6 +245,7 @@ async fn place_search_proxies_photon_once_per_query_and_can_be_off() {
     Mock::given(method("GET"))
         .and(path("/api"))
         .and(query_param("q", "Bryggen"))
+        .and(query_param("limit", "12"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
             "type": "FeatureCollection",
             "features": [{
