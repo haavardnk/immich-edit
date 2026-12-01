@@ -1,16 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { gotoAsset, installMocks, makePng, type PreviewRequest, ZOOM_NAME } from './helpers';
-
-const SOURCE_W = 12000;
-const SOURCE_H = 8000;
-
-function renderFor(req: PreviewRequest): Buffer {
-  const roi = req.roi ?? [0, 0, 1, 1];
-  const w = SOURCE_W * roi[2];
-  const h = SOURCE_H * roi[3];
-  const scale = Math.min(1, req.max_edge / Math.max(w, h));
-  return makePng(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)));
-}
+import { gotoAsset, installMocks, type PreviewRequest, ZOOM_NAME } from './helpers';
+import { SOURCE_MOCKS } from './previewSource';
 
 async function setZoom(page: Page, clicks: number): Promise<void> {
   const zoom = page.getByRole('button', { name: ZOOM_NAME });
@@ -53,8 +43,7 @@ test.describe('view rendering', () => {
   test('paints one device pixel per source pixel at every zoom', async ({ page }) => {
     const requests: PreviewRequest[] = [];
     await installMocks(page, {
-      previewRender: renderFor,
-      sourceSize: { w: SOURCE_W, h: SOURCE_H },
+      ...SOURCE_MOCKS,
       onPreview: (req) => requests.push(req)
     });
     await gotoAsset(page);
@@ -82,8 +71,7 @@ test.describe('view rendering', () => {
   test('renders the full frame without a roi when fitted', async ({ page }) => {
     const requests: PreviewRequest[] = [];
     await installMocks(page, {
-      previewRender: renderFor,
-      sourceSize: { w: SOURCE_W, h: SOURCE_H },
+      ...SOURCE_MOCKS,
       onPreview: (req) => requests.push(req)
     });
     await gotoAsset(page);
@@ -96,10 +84,7 @@ test.describe('view rendering', () => {
   });
 
   test('keeps a single painted image after returning to fit', async ({ page }) => {
-    await installMocks(page, {
-      previewRender: renderFor,
-      sourceSize: { w: SOURCE_W, h: SOURCE_H }
-    });
+    await installMocks(page, SOURCE_MOCKS);
     await gotoAsset(page);
     await expect(page.getByTestId('view-render')).toBeVisible();
 
@@ -114,10 +99,7 @@ test.describe('view rendering', () => {
   });
 
   test('zooms out below fit with the photo centred', async ({ page }) => {
-    await installMocks(page, {
-      previewRender: renderFor,
-      sourceSize: { w: SOURCE_W, h: SOURCE_H }
-    });
+    await installMocks(page, SOURCE_MOCKS);
     await gotoAsset(page);
     await expect(page.getByTestId('view-render')).toBeVisible();
 
@@ -142,10 +124,7 @@ test.describe('view rendering', () => {
   });
 
   test('zoom returns to the level the photographer last picked', async ({ page }) => {
-    await installMocks(page, {
-      previewRender: renderFor,
-      sourceSize: { w: SOURCE_W, h: SOURCE_H }
-    });
+    await installMocks(page, SOURCE_MOCKS);
     await gotoAsset(page);
     await expect(page.getByTestId('view-render')).toBeVisible();
 
@@ -173,10 +152,7 @@ test.describe('view rendering', () => {
   test('shift and an arrow nudge the zoomed view but not a focused split handle', async ({
     page
   }) => {
-    await installMocks(page, {
-      previewRender: renderFor,
-      sourceSize: { w: SOURCE_W, h: SOURCE_H }
-    });
+    await installMocks(page, SOURCE_MOCKS);
     await gotoAsset(page);
     await expect(page.getByTestId('view-render')).toBeVisible();
     await setZoom(page, 4);
@@ -201,10 +177,7 @@ test.describe('view rendering', () => {
   });
 
   test('a drag far past the edge keeps the zoomed photo covering the view', async ({ page }) => {
-    await installMocks(page, {
-      previewRender: renderFor,
-      sourceSize: { w: SOURCE_W, h: SOURCE_H }
-    });
+    await installMocks(page, SOURCE_MOCKS);
     await gotoAsset(page);
     await expect(page.getByTestId('view-render')).toBeVisible();
     const zoom = page.getByRole('button', { name: ZOOM_NAME });
@@ -269,8 +242,7 @@ test.describe('view rendering', () => {
   test('a held section bypass is not replaced by the view render', async ({ page }) => {
     const requests: PreviewRequest[] = [];
     await installMocks(page, {
-      previewRender: renderFor,
-      sourceSize: { w: SOURCE_W, h: SOURCE_H },
+      ...SOURCE_MOCKS,
       onPreview: (req) => requests.push(req)
     });
     await gotoAsset(page);
@@ -304,8 +276,7 @@ test.describe('view rendering', () => {
   test('a paused alt-drag preview is not replaced by the view render', async ({ page }) => {
     const requests: PreviewRequest[] = [];
     await installMocks(page, {
-      previewRender: renderFor,
-      sourceSize: { w: SOURCE_W, h: SOURCE_H },
+      ...SOURCE_MOCKS,
       onPreview: (req) => requests.push(req)
     });
     await gotoAsset(page);
@@ -342,8 +313,7 @@ test.describe('view rendering', () => {
   test('a slider drag keeps one 1x render in flight and settles at full DPR', async ({ page }) => {
     const requests: PreviewRequest[] = [];
     await installMocks(page, {
-      previewRender: renderFor,
-      sourceSize: { w: SOURCE_W, h: SOURCE_H },
+      ...SOURCE_MOCKS,
       onPreview: (req) => requests.push(req)
     });
     await page.route('**/api/assets/*/preview', async (route) => {

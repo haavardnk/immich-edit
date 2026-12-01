@@ -1,8 +1,7 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import type { Box } from './animations';
 
-export type Rect = { x: number; y: number; width: number; height: number };
-
-export type Ghosts = { count: () => Promise<number>; starts: () => Promise<Rect[]> };
+export type Ghosts = { count: () => Promise<number>; starts: () => Promise<Box[]> };
 
 export async function watchGhosts(page: Page): Promise<Ghosts> {
   await page.evaluate(() => {
@@ -20,27 +19,12 @@ export async function watchGhosts(page: Page): Promise<Ghosts> {
             });
     }).observe(document.body, { childList: true });
   });
-  const starts = (): Promise<Rect[]> =>
-    page.evaluate(() => [...(Reflect.get(window, '__ghosts') as Rect[])]);
+  const starts = (): Promise<Box[]> =>
+    page.evaluate(() => [...(Reflect.get(window, '__ghosts') as Box[])]);
   return { count: async () => (await starts()).length, starts };
 }
 
-export async function rectOf(locator: Locator): Promise<Rect> {
-  let last = '';
-  await expect
-    .poll(async () => {
-      const seen = JSON.stringify(await locator.boundingBox());
-      const still = seen === last;
-      last = seen;
-      return still;
-    })
-    .toBe(true);
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('no box');
-  return box;
-}
-
-export function expectStartsAt(starts: readonly Rect[], expected: readonly Rect[]): void {
+export function expectStartsAt(starts: readonly Box[], expected: readonly Box[]): void {
   expect(starts).toHaveLength(expected.length);
   for (const want of expected) {
     const match = starts.some(

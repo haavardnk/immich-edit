@@ -2,10 +2,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { loupeToolbar, tile } from './browse';
 import { ASSET_EXIF, asVideo, numberedAssets } from './helpers';
 import {
+  doubleTapAt,
   drag,
   pinch,
   swipe,
-  tapAt,
   touchDown,
   touchMoveTo,
   touchUp,
@@ -105,7 +105,7 @@ test.describe('loupe touch gestures', { tag: '@touch' }, () => {
     const image = page.getByRole('img', { name: 'IMG_0002.ARW' });
     const before = await image.getAttribute('style');
 
-    await drag(page, middle, shifted(middle, -160, 0));
+    await swipe(page, middle, shifted(middle, -160, 0));
     await expect(image).not.toHaveAttribute('style', before ?? '');
     await expect(pane(page)).toHaveAccessibleName('Zoom out');
     await expect(heading(page)).toHaveText('IMG_0002.ARW');
@@ -116,12 +116,10 @@ test.describe('loupe touch gestures', { tag: '@touch' }, () => {
     await openLoupe(page, 'IMG_0002.ARW');
     const middle = await centre(page);
 
-    await tapAt(page, middle.x, middle.y);
-    await tapAt(page, middle.x, middle.y);
+    await doubleTapAt(page, middle.x, middle.y);
     await expect(pane(page)).toHaveAccessibleName('Zoom out');
 
-    await tapAt(page, middle.x, middle.y);
-    await tapAt(page, middle.x, middle.y);
+    await doubleTapAt(page, middle.x, middle.y);
     await expect(pane(page)).toHaveAccessibleName('Zoom in');
   });
 

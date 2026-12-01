@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { restingBox } from './animations';
 import { type LocationWrite, PLACED, PLACED_MARKERS, onTop, openPlacing } from './mapFixtures';
 import { PlacesMock, savedPlace } from './placesMocks';
 import { drag, longPress } from './touch';
@@ -31,7 +32,7 @@ test('saved places show as stars that a dropped photo snaps to', async ({ page }
   const panel = page.getByRole('complementary', { name: 'Photos in view' });
   await panel.getByRole('radio', { name: 'No location' }).click();
   const tile = panel.locator('[role="group"][data-name="IMG_0002.ARW"]');
-  const box = (await star(page).boundingBox())!;
+  const box = await restingBox(star(page));
   await tile.hover();
   await page.mouse.down();
   await page.mouse.move(box.x + 14 + 18, box.y + box.height / 2 + 12, { steps: 8 });
@@ -229,7 +230,7 @@ test('a star card renames its place and moves it by dragging the star', async ({
   const photo = page.locator('[data-map-photo]').first();
   await expect(photo).toHaveCSS('opacity', '0.35');
   await expect(photo).toHaveCSS('pointer-events', 'none');
-  const box = (await marker.boundingBox())!;
+  const box = await restingBox(marker);
   await page.mouse.move(box.x + 14, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + 94, box.y + box.height / 2 + 60, { steps: 8 });

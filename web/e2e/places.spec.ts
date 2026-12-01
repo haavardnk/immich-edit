@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { settleAnimations } from './animations';
 import { openBulkLocation, openTouchLocation, pick } from './browse';
 import { installMocks } from './helpers';
 import { ASSETS, BERGEN, chooseOnMap, type LocationWrite, onTop } from './mapFixtures';
@@ -252,6 +253,8 @@ test.describe('saved places on touch', { tag: '@touch' }, () => {
       .getByRole('button', { name: 'Choose on map' })
       .tap();
     const dialog = page.getByRole('dialog', { name: /Set location/ });
+    await expect(page.getByRole('dialog', { name: 'Location', exact: true })).toHaveCount(0);
+    await settleAnimations(page);
     await dialog.getByRole('button', { name: 'Saved places' }).tap();
     const menu = page.getByRole('group', { name: 'Saved places' });
     await menu.getByRole('button', { name: /Hytta/ }).tap();

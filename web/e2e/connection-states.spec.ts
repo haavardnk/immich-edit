@@ -52,11 +52,13 @@ test('an unreachable Immich gets its own page and the app returns with it', asyn
   await page.route('**/api/immich/ping', (route) =>
     immichUp ? route.fulfill({ status: 204 }) : route.fulfill(IMMICH_DOWN)
   );
+  await page.clock.install();
   await page.goto('/photos');
 
   await expect(page.getByRole('heading', { name: "Can't reach Immich." })).toBeVisible();
   await expect(page.getByText("immich-edit is running, but Immich doesn't answer.")).toBeVisible();
   await expect(countdown(page)).toBeVisible();
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
 
   await page.getByRole('button', { name: 'Change server…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Change Immich server' });
@@ -69,8 +71,10 @@ test('an unreachable Immich gets its own page and the app returns with it', asyn
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toHaveCount(0);
 
+  const retry = page.getByRole('button', { name: 'Retry now' });
+  await expect(retry).toBeEnabled();
   immichUp = true;
-  await page.getByRole('button', { name: 'Retry now' }).click();
+  await retry.click();
   await expect(page.getByRole('heading', { name: "Can't reach Immich." })).toHaveCount(0);
   await expect(page).toHaveURL('/photos');
 });

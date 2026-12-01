@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ASSET_ID } from './helpers';
 import {
+  doubleTapCentre,
   drag,
   longPressUntil,
   tapAt,
@@ -41,11 +42,6 @@ async function centreOf(target: Locator): Promise<TouchPoint> {
   const box = await target.boundingBox();
   if (!box) throw new Error('target has no box');
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
-
-async function doubleTap(page: Page, point: TouchPoint): Promise<void> {
-  await tapAt(page, point.x, point.y);
-  await tapAt(page, point.x, point.y);
 }
 
 test.describe('touch editor on a phone', { tag: ['@touch', '@phone'] }, () => {
@@ -116,7 +112,7 @@ test.describe('touch editor on a phone', { tag: ['@touch', '@phone'] }, () => {
     expect(dragged).toBeLessThan(2.5);
     await expect(toolbar(page).getByRole('button', { name: /^Undo/ })).toBeEnabled();
 
-    await doubleTap(page, await centreOf(track));
+    await doubleTapCentre(page, track);
     await expect(exposureValue(page)).toHaveText('0.00');
   });
 

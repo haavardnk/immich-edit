@@ -1,7 +1,7 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { bulkCullBar, openTouchLocation, openTouchMetadata } from './browse';
 import { installMocks } from './helpers';
-import { drag, longPressUntil, tapAt, touchDown, touchMoveTo, touchUp } from './touch';
+import { doubleTapCentre, drag, longPressUntil, touchDown, touchMoveTo, touchUp } from './touch';
 import { selectTwo } from './touchShell';
 import {
   ASSETS,
@@ -19,14 +19,6 @@ import {
   openStack,
   stack
 } from './mapFixtures';
-
-async function doubleTap(page: Page, target: Locator): Promise<void> {
-  const box = (await target.boundingBox())!;
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2;
-  await tapAt(page, x, y);
-  await tapAt(page, x, y);
-}
 
 function zoom(page: Page): string {
   return new URL(page.url()).searchParams.get('at')?.split(',')[2] ?? '';
@@ -92,7 +84,7 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     const before = (await photo.boundingBox())!;
     const zoomed = zoom(page);
     expect(zoomed).not.toBe('');
-    await doubleTap(page, photo);
+    await doubleTapCentre(page, photo);
     await expect(photo).toHaveAttribute('data-marked', 'all');
     await expect(page.getByText('2 selected')).toBeVisible();
     await page.waitForTimeout(600);
@@ -111,7 +103,7 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     const photo = page.locator(`[data-map-photo="${STACK[0]!.id}"]`);
     await expect(photo).toBeVisible();
     const before = (await photo.boundingBox())!;
-    await doubleTap(page, photo);
+    await doubleTapCentre(page, photo);
     await expect(page.getByText('2 selected')).toBeVisible();
     await page.waitForTimeout(1500);
     const after = (await photo.boundingBox())!;
@@ -181,8 +173,7 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     await photo.tap();
     await expect(page.locator('[data-map-sheet]')).toBeVisible();
     await page.waitForTimeout(600);
-    await photo.tap();
-    await photo.tap();
+    await doubleTapCentre(page, photo);
     const bar = bulkCullBar(page);
     await expect(bar).toBeVisible();
     await expect(page.getByRole('radio', { name: 'In view' })).toBeVisible();

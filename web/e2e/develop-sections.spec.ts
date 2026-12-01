@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { restingBox } from './animations';
 import { ASSET_ID, installMocks, type InstallOpts } from './helpers';
 import { drag } from './touch';
 import { open } from './touchShell';
@@ -21,17 +22,7 @@ function orderOf(saved: unknown[]): string[] {
 }
 
 async function centre(target: Locator): Promise<{ x: number; y: number }> {
-  let previous = Number.NaN;
-  await expect
-    .poll(async () => {
-      const y = (await target.boundingBox())?.y ?? Number.NaN;
-      const still = Math.abs(y - previous) < 0.5;
-      previous = y;
-      return still;
-    })
-    .toBe(true);
-  const box = await target.boundingBox();
-  if (!box) throw new Error('target has no box');
+  const box = await restingBox(target);
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
@@ -171,15 +162,6 @@ for (const tag of ['@phone', '@tablet']) {
       const saved: unknown[] = [];
       const sheet = await openTouchSheet(page, saved);
       const grip = sheet.getByRole('button', { name: 'Reorder Grading' });
-      let last = '';
-      await expect
-        .poll(async () => {
-          const now = JSON.stringify(await grip.boundingBox());
-          const still = now === last;
-          last = now;
-          return still;
-        })
-        .toBe(true);
       const row = await grip.locator('xpath=ancestor::li').boundingBox();
       const from = await centre(grip);
       await drag(page, from, { x: from.x, y: from.y - (row?.height ?? 44) * 2 }, { steps: 16 });

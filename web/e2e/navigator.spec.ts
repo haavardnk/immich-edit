@@ -1,24 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import {
-  ASSET_ID,
-  gotoAsset,
-  installMocks,
-  makePng,
-  type PreviewRequest,
-  ZOOM_NAME
-} from './helpers';
-import { tapAt } from './touch';
+import { ASSET_ID, gotoAsset, installMocks, ZOOM_NAME } from './helpers';
+import { SOURCE_MOCKS } from './previewSource';
+import { doubleTapAt } from './touch';
 import { open } from './touchShell';
-
-const SOURCE = { w: 12000, h: 8000 };
-
-function renderFor(req: PreviewRequest): Buffer {
-  const roi = req.roi ?? [0, 0, 1, 1];
-  const w = SOURCE.w * roi[2];
-  const h = SOURCE.h * roi[3];
-  const scale = Math.min(1, req.max_edge / Math.max(w, h));
-  return makePng(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)));
-}
 
 function zoomButton(page: Page): Locator {
   return page.getByRole('button', { name: ZOOM_NAME });
@@ -34,7 +18,7 @@ test.describe('navigator', () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
   test('shows when zoomed, pans the view by dragging and hides at fit', async ({ page }) => {
-    await installMocks(page, { previewRender: renderFor, sourceSize: SOURCE });
+    await installMocks(page, SOURCE_MOCKS);
     await gotoAsset(page);
     await expect(page.getByTestId('view-render')).toBeVisible();
     const navigator = page.getByTestId('navigator');
@@ -67,7 +51,7 @@ test.describe('navigator', () => {
   });
 
   test('a press outside the box centres the view there', async ({ page }) => {
-    await installMocks(page, { previewRender: renderFor, sourceSize: SOURCE });
+    await installMocks(page, SOURCE_MOCKS);
     await gotoAsset(page);
     await expect(page.getByTestId('view-render')).toBeVisible();
     await page.keyboard.press('z');
@@ -82,7 +66,7 @@ test.describe('navigator', () => {
   });
 
   test('hides beside the side-by-side compare', async ({ page }) => {
-    await installMocks(page, { previewRender: renderFor, sourceSize: SOURCE });
+    await installMocks(page, SOURCE_MOCKS);
     await gotoAsset(page);
     await expect(page.getByTestId('view-render')).toBeVisible();
     await page.keyboard.press('z');
@@ -95,15 +79,13 @@ test.describe('navigator', () => {
 
 test.describe('navigator on a tablet', { tag: ['@touch', '@tablet'] }, () => {
   test('a double tap zooms in and shows the navigator', async ({ page }) => {
-    await open(page, `/assets/${ASSET_ID}`, { previewRender: renderFor, sourceSize: SOURCE });
+    await open(page, `/assets/${ASSET_ID}`, SOURCE_MOCKS);
     await expect(page.getByTestId('view-render')).toBeVisible();
     const stage = await boxOf(page.locator('.editor-stage'));
     const centre = { x: stage.x + stage.w / 2, y: stage.y + stage.h / 2 };
-    await tapAt(page, centre.x, centre.y);
-    await tapAt(page, centre.x, centre.y);
+    await doubleTapAt(page, centre.x, centre.y);
     await expect(page.getByTestId('navigator')).toBeVisible();
-    await tapAt(page, centre.x, centre.y);
-    await tapAt(page, centre.x, centre.y);
+    await doubleTapAt(page, centre.x, centre.y);
     await expect(page.getByTestId('navigator')).toHaveCount(0);
   });
 });

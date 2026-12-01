@@ -546,6 +546,7 @@ test.describe('touch browse shell on a tablet', { tag: ['@touch', '@tablet'] }, 
     await expect(page).toHaveURL('/library');
     await page.clock.runFor(1000);
     await expect(tooltips).toHaveCount(0);
+    await expect(page.locator('html')).not.toHaveAttribute('data-page-motion');
 
     const box = await avatar(page).boundingBox();
     const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
