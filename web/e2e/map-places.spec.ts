@@ -200,27 +200,36 @@ test('the Places tab lists, renames and removes saved places', async ({ page }) 
 });
 
 test('a star card renames its place and moves it by dragging the star', async ({ page }) => {
-  const places = new PlacesMock({ saved: [HYTTA] });
+  const bryggen = savedPlace('place-bryggen', 'Bryggen', {
+    lat: 60.3972,
+    lon: 5.3245,
+    city: 'Bergen',
+    state: 'Vestland',
+    country: 'Norway'
+  });
+  const places = new PlacesMock({ saved: [bryggen] });
   await openPlacing(page, [], places);
-  await star(page).click();
-  const card = page.getByRole('dialog', { name: 'Hytta' });
-  await card.getByRole('button', { name: 'Rename Hytta' }).click();
-  const field = card.getByRole('textbox', { name: 'Name of Hytta' });
-  await field.fill('Hytta på Voss');
+  const marker = page.locator(`[data-map-place="${bryggen.id}"]`);
+  await marker.click();
+  const card = page.getByRole('dialog', { name: 'Bryggen' });
+  await card.getByRole('button', { name: 'Rename Bryggen' }).click();
+  const field = card.getByRole('textbox', { name: 'Name of Bryggen' });
+  await field.fill('Bryggen kai');
   await field.press('Enter');
-  await expect.poll(() => places.saved[0]?.name).toBe('Hytta på Voss');
+  await expect.poll(() => places.saved[0]?.name).toBe('Bryggen kai');
 
   await page
-    .getByRole('dialog', { name: 'Hytta på Voss' })
+    .getByRole('dialog', { name: 'Bryggen kai' })
     .getByRole('button', { name: 'Move', exact: true })
     .click();
-  const bar = page.getByRole('toolbar', { name: 'Move Hytta på Voss' });
+  const bar = page.getByRole('toolbar', { name: 'Move Bryggen kai' });
   await expect(bar).toBeVisible();
+  await expect(page).toHaveURL(/%2C14\.00/);
   await expect(page.getByRole('group', { name: 'Map view' })).toHaveCount(0);
   const photo = page.locator('[data-map-photo]').first();
   await expect(photo).toHaveCSS('opacity', '0.35');
   await expect(photo).toHaveCSS('pointer-events', 'none');
-  const box = (await star(page).boundingBox())!;
+  const box = (await marker.boundingBox())!;
   await page.mouse.move(box.x + 14, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + 94, box.y + box.height / 2 + 60, { steps: 8 });
@@ -236,12 +245,12 @@ test('a star card renames its place and moves it by dragging the star', async ({
         )
     )
     .toBe(0);
-  await expect.poll(() => places.saved[0]?.lat).not.toBe(HYTTA.lat);
-  expect(places.saved[0]!.lon).toBeGreaterThan(HYTTA.lon);
+  await expect.poll(() => places.saved[0]?.lat).not.toBe(bryggen.lat);
+  expect(places.saved[0]!.lon).toBeGreaterThan(bryggen.lon);
   expect(places.saved[0]!.city).toBe('Bergen');
 
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect.poll(() => places.saved[0]?.lat).toBe(HYTTA.lat);
+  await expect.poll(() => places.saved[0]?.lat).toBe(bryggen.lat);
 });
 
 test('right-clicking the map saves a place there', async ({ page }) => {

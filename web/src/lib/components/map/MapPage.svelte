@@ -27,6 +27,7 @@
   import { layout } from '#lib/device/layout.svelte.ts';
   import { idsNear } from '#lib/geotag/spots.ts';
   import { openTrackPhoto } from '#lib/geotag/trackLoupe.ts';
+  import { fly } from '#lib/map/flight.ts';
   import { onLocationsMoved } from '#lib/map/locationMoves.ts';
   import { parseView, readMapPhoto, WORLD_VIEW, type MapView } from '#lib/map/mapArea.ts';
   import { boxOf, MapCamera } from '#lib/map/mapCamera.svelte.ts';
@@ -117,7 +118,7 @@
   function flyTo(at: GeoPoint): void {
     const target = camera.map;
     if (!target) return;
-    target.flyTo({ center: [at.lon, at.lat], zoom: Math.max(target.getZoom(), PLACE_ZOOM) });
+    fly(target, at, Math.max(target.getZoom(), PLACE_ZOOM));
   }
 
   function mapCentre(): GeoPoint | null {

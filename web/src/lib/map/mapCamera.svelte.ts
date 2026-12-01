@@ -1,6 +1,7 @@
 import type { MapMarker } from '#lib/api/map.ts';
 import { boundsOf, sameView, type LngLatBox, type MapView } from '#lib/map/mapArea.ts';
-import { FIT_MS, FLY_MAX_MS } from '#lib/map/motion.ts';
+import { fly } from '#lib/map/flight.ts';
+import { FIT_MS } from '#lib/map/motion.ts';
 import { PHOTO_ZOOM } from '#lib/map/photoMarkers.ts';
 import type { Map as MapLibreMap, PaddingOptions } from 'maplibre-gl';
 
@@ -41,7 +42,7 @@ export class MapCamera {
   follow(view: MapView): boolean {
     const map = this.map;
     if (!map || (this.shown && sameView(view, this.shown))) return false;
-    map.flyTo({ center: [view.lon, view.lat], zoom: view.zoom, maxDuration: FLY_MAX_MS });
+    fly(map, view, view.zoom);
     return true;
   }
 
