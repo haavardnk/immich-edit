@@ -12,7 +12,7 @@ use url::Url;
 use crate::config::CfAccess;
 use crate::error::AppError;
 use crate::immich::ImmichError;
-use crate::immich::client::{ImmichAuth, ImmichClient, ImmichLogin, ImmichUser};
+use crate::immich::client::{ClientTimeout, ImmichAuth, ImmichClient, ImmichLogin, ImmichUser};
 use crate::immich::url::resolve_immich_base;
 use crate::services::auth_store::AuthKind;
 use crate::services::login_limiter::LoginKey;
@@ -40,7 +40,7 @@ pub fn public_client(base: &Url, cf_access: Option<&CfAccess>) -> Result<ImmichC
     ImmichClient::with_auth(
         base.clone(),
         ImmichAuth::ApiKey(String::new()),
-        EXCHANGE_TIMEOUT,
+        ClientTimeout::Total(EXCHANGE_TIMEOUT),
         cf_access,
     )
     .map_err(AppError::from)

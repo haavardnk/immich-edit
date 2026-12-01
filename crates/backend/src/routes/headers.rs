@@ -7,6 +7,7 @@ pub const CACHE_IMMUTABLE: &str = "private, max-age=31536000, immutable";
 pub const CACHE_REVALIDATE: &str = "private, max-age=0, must-revalidate";
 pub const CACHE_DAY: &str = "private, max-age=86400";
 pub const CACHE_MINUTE: &str = "private, max-age=60";
+pub const CACHE_NO_CACHE: &str = "private, no-cache";
 pub const EXPORT_WARNINGS: HeaderName = HeaderName::from_static("x-export-warnings");
 
 pub fn json_list(items: &[String]) -> Result<HeaderValue, AppError> {

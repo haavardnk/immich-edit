@@ -9,7 +9,7 @@ use wiremock::matchers::any;
 use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
 
 use crate::immich::ImmichClient;
-use crate::immich::client::ImmichAuth;
+use crate::immich::client::{ClientTimeout, ImmichAuth};
 use crate::services::search::{SearchShape, Searcher};
 
 pub type Pick = fn(usize) -> bool;
@@ -144,7 +144,7 @@ pub async fn serve(assets: &[Asset]) -> (MockServer, Searcher) {
     let immich = ImmichClient::with_auth(
         Url::parse(&server.uri()).unwrap(),
         ImmichAuth::ApiKey("key".into()),
-        Duration::from_secs(5),
+        ClientTimeout::Total(Duration::from_secs(5)),
         None,
     )
     .unwrap();

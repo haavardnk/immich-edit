@@ -1,9 +1,12 @@
 pub mod client;
 pub mod dto;
 mod original;
+mod playback;
+mod transport;
 pub mod url;
 
-pub use client::ImmichClient;
+pub use client::{ClientTimeout, ImmichClient};
+pub use playback::Playback;
 
 #[derive(Debug, Clone, thiserror::Error)]
 pub enum ImmichError {

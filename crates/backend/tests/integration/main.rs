@@ -57,6 +57,7 @@ mod middleware;
 mod models;
 mod people;
 mod places;
+mod playback;
 mod preferences;
 mod presets;
 mod preview;
