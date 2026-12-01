@@ -2,19 +2,6 @@ import { expect, test } from '@playwright/test';
 
 const UNAVAILABLE = "Can't reach the immich-edit server.";
 
-test('shows an unavailable state instead of the setup wizard when the backend is down', async ({
-  page
-}) => {
-  await page.route('**/api/**', (route) =>
-    route.fulfill({ status: 502, contentType: 'text/html', body: 'Bad Gateway' })
-  );
-
-  await page.goto('/');
-
-  await expect(page.getByText(UNAVAILABLE)).toBeVisible();
-  expect(new URL(page.url()).pathname).not.toBe('/setup');
-});
-
 test('recovers automatically once the backend comes back', async ({ page }) => {
   let down = true;
 

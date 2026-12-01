@@ -100,7 +100,9 @@ test('system mode follows the OS scheme', async ({ page }) => {
   expect(await rootState(page)).toEqual(LIGHT);
 });
 
-test('the account menu theme switch sets and saves the mode', async ({ page }) => {
+test('the account menu theme switch saves the mode and a reload paints it before the app starts', async ({
+  page
+}) => {
   const record = recordAppearance();
   await installMocks(page, { onAppearance: record.onAppearance });
   await page.goto('/photos');
@@ -117,14 +119,10 @@ test('the account menu theme switch sets and saves the mode', async ({ page }) =
 
   await theme.getByRole('radio', { name: 'System' }).click();
   await expect.poll(() => record.saved.at(-1)?.mode).toBe('system');
-});
 
-test('a reload paints the saved theme before the app starts', async ({ page }) => {
-  await installMocks(page);
-  await page.goto('/photos');
-  const menu = await openAccountMenu(page);
-  await menu.getByRole('radio', { name: 'Light' }).click();
+  await theme.getByRole('radio', { name: 'Light' }).click();
   await expect.poll(() => rootState(page)).toEqual(LIGHT);
+  await expect.poll(() => record.saved.at(-1)?.mode).toBe('light');
 
   await page.route(BLOCK_APP, (route) => route.abort());
   await page.reload();
@@ -177,7 +175,9 @@ async function top(locator: Locator): Promise<number> {
   return box.y;
 }
 
-test('the scheme in use comes first with its accents on the row', async ({ page }) => {
+test('the scheme in use comes first, its accent dots name their colour and a light accent saves alone', async ({
+  page
+}) => {
   const record = recordAppearance();
   await installMocks(page, { onAppearance: record.onAppearance });
   await openAppearance(page);
@@ -185,6 +185,11 @@ test('the scheme in use comes first with its accents on the row', async ({ page 
   const dark = page.getByRole('radiogroup', { name: 'Dark accent' });
   const light = page.getByRole('radiogroup', { name: 'Light accent' });
   expect(await top(dark)).toBeLessThan(await top(light));
+
+  const dot = dark.getByRole('radio').nth(2);
+  await expect(dot).not.toHaveAttribute('title');
+  await dot.hover();
+  await expect(page.locator('[data-tooltip-content]')).toHaveText('Blue');
 
   await light.getByRole('radio', { name: 'Teal' }).click();
 
@@ -208,16 +213,6 @@ test('the dark accent row offers the dark theme family accents', async ({ page }
   await expect(dark.getByRole('radio', { name: 'Violet' })).toHaveCount(0);
   await expect(light.getByRole('radio', { name: 'Violet' })).toBeVisible();
   await expect(light.getByRole('radio', { name: 'Cyan' })).toHaveCount(0);
-});
-
-test('an accent dot names its colour in an app tooltip', async ({ page }) => {
-  await installMocks(page);
-  await openAppearance(page);
-
-  const dot = page.getByRole('radiogroup', { name: 'Dark accent' }).getByRole('radio').nth(2);
-  await expect(dot).not.toHaveAttribute('title');
-  await dot.hover();
-  await expect(page.locator('[data-tooltip-content]')).toHaveText('Blue');
 });
 
 test('a theme that inherits the package palette drops the violet fallback', async ({ page }) => {

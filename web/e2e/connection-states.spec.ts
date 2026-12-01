@@ -7,16 +7,19 @@ function countdown(page: Page) {
   return page.getByTestId('reconnect-countdown');
 }
 
-test('a down immich-edit server counts down to its next retry', async ({ page }) => {
+test('a down immich-edit server shows instead of setup and counts down to its next retry', async ({
+  page
+}) => {
   await page.route('**/api/**', (route) =>
     route.fulfill({ status: 502, contentType: 'text/html', body: 'Bad Gateway' })
   );
-  await page.goto('/photos');
+  await page.goto('/');
 
   await expect(
     page.getByRole('heading', { name: "Can't reach the immich-edit server." })
   ).toBeVisible();
   await expect(page.getByText('It may still be starting up.')).toBeVisible();
+  expect(new URL(page.url()).pathname).not.toBe('/setup');
   await expect(countdown(page)).toHaveText(/^Retrying (in \d+ s|…)$/);
   await expect(countdown(page)).toHaveText('Retrying in 4 s', { timeout: 10_000 });
 });
