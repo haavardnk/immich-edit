@@ -50,6 +50,15 @@ export function starElement(place: SavedPlace | null): HTMLButtonElement {
   return element;
 }
 
+export function starMark(): HTMLSpanElement {
+  const element = document.createElement('span');
+  element.dataset['placeMark'] = '';
+  element.className =
+    'grid size-6 place-items-center rounded-full bg-light-100 shadow-lg ring-2 ring-primary starting:scale-75 starting:opacity-0 motion-safe:transition-[opacity,scale] motion-safe:duration-base motion-safe:ease-standard';
+  element.append(starIcon(false));
+  return element;
+}
+
 function pointOf(marker: Marker): GeoPoint {
   const at = marker.getLngLat();
   return { lat: at.lat, lon: at.lng };

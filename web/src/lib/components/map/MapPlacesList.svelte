@@ -2,17 +2,15 @@
   import type { MapMarker } from '#lib/api/map.ts';
   import type { RecentPlace, SavedPlace } from '#lib/api/places.ts';
   import { coordinateLabel } from '#lib/browse/info/photoInfo.ts';
-  import { locationName } from '#lib/browse/locationCopy.ts';
+  import { copySavedPlace } from '#lib/browse/locationCopy.ts';
   import ActionMenu from '#lib/components/ActionMenu.svelte';
   import MoreActionsButton from '#lib/components/MoreActionsButton.svelte';
   import NameField from '#lib/components/NameField.svelte';
   import { PLACE_ACTIONS, PLACE_MENU, type PlaceAction } from '#lib/geotag/placeMenu.ts';
   import { spotLine } from '#lib/geotag/placeSuggestions.ts';
-  import { idsNear, locationOfSpot } from '#lib/geotag/spots.ts';
+  import { idsNear } from '#lib/geotag/spots.ts';
   import type { MapPlacesHost } from '#lib/map/placeEditor.svelte.ts';
-  import { locationClipboard } from '#lib/stores/locationClipboard.svelte.ts';
   import { places } from '#lib/stores/places.svelte.ts';
-  import { toasts } from '#lib/stores/toasts.svelte.ts';
   import { countOf } from '#lib/utils/plural.ts';
   import { Button, Icon, IconButton } from '@immich/ui';
   import { mdiClockOutline, mdiStar, mdiStarPlusOutline } from '@mdi/js';
@@ -34,16 +32,10 @@
     return `${where(place)} · ${count === 0 ? 'no photos yet' : countOf(count, 'photo')}`;
   }
 
-  function copy(place: SavedPlace): void {
-    const location = locationOfSpot(place);
-    locationClipboard.copy(location);
-    toasts.push('success', `Copied ${place.name || locationName(location)}`);
-  }
-
   function run(action: PlaceAction, place: SavedPlace): void {
     if (action === 'rename') renaming = place.id;
     else if (action === 'move') host.move(place);
-    else if (action === 'copy') copy(place);
+    else if (action === 'copy') copySavedPlace(place);
     else if (action === 'photos') host.photos(place);
     else void places.remove(place);
   }

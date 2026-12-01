@@ -2,10 +2,11 @@ import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
 import type { BulkMenuAction } from '#lib/browse/bulk/bulkMenu.ts';
 import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
 import { locationStatus } from '#lib/browse/bulk/locationStatus.ts';
-import { locationName, pasteLocationTo } from '#lib/browse/locationCopy.ts';
+import { pasteLocationTo } from '#lib/browse/locationCopy.ts';
 import { placeAt } from '#lib/browse/locationOps.ts';
 import { matchTrackFor } from '#lib/browse/trackEntry.ts';
 import type { RecentPlace, SavedPlace } from '#lib/api/places.ts';
+import { locationName } from '#lib/geotag/placeLabel.ts';
 import { locationOfSpot } from '#lib/geotag/spots.ts';
 import { locationClipboard } from '#lib/stores/locationClipboard.svelte.ts';
 import { locationPicker } from '#lib/stores/locationPicker.svelte.ts';
@@ -35,7 +36,7 @@ class BulkLocation {
   readonly #blocked = $derived(bulkScope.count === 0 || bulkActions.metaBusy);
   readonly #copied = $derived(locationClipboard.copied);
 
-  readonly status = $derived(locationStatus(bulkScope.picked, bulkScope.count));
+  readonly status = $derived(locationStatus(bulkScope.picked, bulkScope.count, places.saved));
 
   readonly choose: BulkMenuAction = $derived({
     label: 'Choose on map…',
@@ -53,7 +54,7 @@ class BulkLocation {
       label: 'Paste location',
       icon: mdiContentPaste,
       bind: 'pasteLocation',
-      detail: locationName(copied),
+      detail: locationName(copied, places.saved),
       disabled: this.#blocked,
       run: () => void pasteLocationTo([...selection.selected])
     };

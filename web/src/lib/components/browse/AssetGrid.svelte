@@ -8,6 +8,7 @@
   import GridTiles from '#lib/components/browse/GridTiles.svelte';
   import RangeBubble from '#lib/components/browse/RangeBubble.svelte';
   import { selection } from '#lib/stores/selection.svelte.ts';
+  import { places } from '#lib/stores/places.svelte.ts';
   import { browseView } from '#lib/stores/browseView.svelte.ts';
   import { browseControls } from '#lib/stores/browseControls.svelte.ts';
   import { hides } from '#lib/browse/loadedFilter.ts';
@@ -55,7 +56,7 @@
 
   const items = $derived(assets.filter((a) => !hides(browseControls.filters, a)));
 
-  const days = $derived(dayHeaders ? groupDays(items) : null);
+  const days = $derived(dayHeaders ? groupDays(items, places.saved) : null);
 
   const scroll = new GridScroll({
     items: () => items,

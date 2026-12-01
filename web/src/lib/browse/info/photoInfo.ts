@@ -17,13 +17,6 @@ export interface GeoPoint {
   lon: number;
 }
 
-export interface Place {
-  name: string;
-  region: string | null;
-  point: GeoPoint | null;
-  coordinates: string | null;
-}
-
 export interface InfoSubject extends Dated {
   originalFileName: string;
 }
@@ -51,23 +44,6 @@ export function fileType(name: string): string | null {
   const dot = name.lastIndexOf('.');
   if (dot <= 0 || dot === name.length - 1) return null;
   return name.slice(dot + 1).toUpperCase();
-}
-
-export function placeOf(exif: ExifInfo | null): Place | null {
-  if (!exif) return null;
-  const names = [exif.city, exif.state, exif.country].filter(
-    (value): value is string => typeof value === 'string' && value.trim() !== ''
-  );
-  const coords = coordinates(exif);
-  const name = names[0] ?? (coords ? coordinateLabel(coords.lat, coords.lon) : null);
-  if (!name) return null;
-  const region = names.slice(1).join(', ');
-  return {
-    name,
-    region: region === '' ? null : region,
-    point: coords,
-    coordinates: coords ? coordinateLabel(coords.lat, coords.lon) : null
-  };
 }
 
 export function takenLabel(asset: Dated): string | null {

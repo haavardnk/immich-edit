@@ -7,8 +7,9 @@ import {
 } from '#lib/browse/tileOverlay.ts';
 import { album } from '#lib/testing/albums.ts';
 import { session } from '#lib/stores/session.svelte.ts';
-import { asset } from '#lib/testing/assets.ts';
+import { asset, exif } from '#lib/testing/assets.ts';
 import ComponentHost from '#lib/testing/ComponentHost.svelte';
+import { northOf, savedPlace } from '#lib/testing/places.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
 import type { ExifInfo } from '#lib/types/asset.ts';
 import { captureTime, fmtDay } from '#lib/utils/exif.ts';
@@ -25,7 +26,7 @@ type TileProps = ComponentProps<typeof AssetTile>;
 
 const Host: Component<{ component: Component<TileProps>; props: TileProps }> = ComponentHost;
 
-const NO_FACTS: TileFacts = { edited: false, albums: null, tags: null };
+const NO_FACTS: TileFacts = { edited: false, albums: null, tags: null, places: [] };
 
 const RATED = asset('a', {
   originalFileName: 'DSCF4120.RAF',
@@ -180,6 +181,24 @@ describe('AssetTile overlay', () => {
 
     expect(cluster()?.previousElementSibling?.className).toContain('max-w-[62%] shrink-0');
     expect(cluster()?.className).not.toContain('max-w-[62%]');
+  });
+
+  it('truncates a saved place name but keeps its distance whole', () => {
+    const hytta = { lat: 60.6289, lon: 6.4153 };
+    const near = northOf(hytta, 40);
+    const item = asset('h', {
+      exifInfo: exif({ city: 'Voss', latitude: near.lat, longitude: near.lon })
+    });
+    const places = [savedPlace('hytta', hytta, 100, 'Hytta')];
+    const overlay: TileOverlay = { icons: [], details: ['place'] };
+    render('full', { item, overlay, facts: { ...NO_FACTS, places } });
+
+    const name = target.querySelector<HTMLElement>('[data-testid="tile-name"]');
+    expect(name?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Hytta · 40 m');
+    const parts = name?.querySelectorAll(':scope > span > span') ?? [];
+    expect(parts[0]?.className).toContain('truncate');
+    expect(parts[1]?.className).toContain('shrink-0');
+    expect(parts[1]?.textContent).toBe(' · 40 m');
   });
 });
 

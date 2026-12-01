@@ -11,6 +11,7 @@
   import { assetAlbums } from '#lib/stores/assetAlbums.svelte.ts';
   import { browseView } from '#lib/stores/browseView.svelte.ts';
   import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
+  import { places } from '#lib/stores/places.svelte.ts';
   import { preferences } from '#lib/stores/preferences.svelte.ts';
   import { selection } from '#lib/stores/selection.svelte.ts';
   import { tagCache } from '#lib/stores/tagCache.svelte.ts';
@@ -46,7 +47,8 @@
     return {
       edited: editedThumbs.has(id),
       albums: need.albums ? assetAlbums.albumsOf(id) : null,
-      tags: need.tags ? (tagCache.get(id) ?? null) : null
+      tags: need.tags ? (tagCache.get(id) ?? null) : null,
+      places: places.saved
     };
   }
 

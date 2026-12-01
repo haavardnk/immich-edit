@@ -48,6 +48,7 @@
           busy: picking !== null && ids.includes(picking),
           title: dayTitle(day.key, today),
           subtitle: daySubtitle(day),
+          starred: day.saved.length > 0,
           selected: ids.every((id) => selection.has(id))
         }
       ];
@@ -93,6 +94,7 @@
     <DayHeader
       title={entry.title}
       subtitle={entry.subtitle}
+      starred={entry.starred}
       selected={entry.selected}
       selectionActive={selection.selecting || locked}
       busy={entry.busy}

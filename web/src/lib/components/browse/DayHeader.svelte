@@ -2,12 +2,13 @@
   import TruncationTooltip from '#lib/components/TruncationTooltip.svelte';
   import { held } from '#lib/input/modifiers.svelte.ts';
   import { Icon, Tooltip } from '@immich/ui';
-  import { mdiCheckCircle, mdiCircleOutline } from '@mdi/js';
+  import { mdiCheckCircle, mdiCircleOutline, mdiStar } from '@mdi/js';
   import { mergeProps } from 'bits-ui';
 
   let {
     title,
     subtitle,
+    starred = false,
     selected,
     selectionActive,
     busy = false,
@@ -15,6 +16,7 @@
   }: {
     title: string;
     subtitle: string;
+    starred?: boolean;
     selected: boolean;
     selectionActive: boolean;
     busy?: boolean;
@@ -59,6 +61,14 @@
         data-truncate
         class="min-w-0 truncate text-label font-normal text-dark/65 touch:ms-auto touch:ps-3 touch:text-xs"
       >
+        {#if starred}
+          <Icon
+            icon={mdiStar}
+            size="1em"
+            class="me-0.5 inline align-[-0.125em] text-primary starting:opacity-0 motion-safe:transition-opacity motion-safe:duration-base motion-safe:ease-standard"
+            aria-hidden="true"
+          />
+        {/if}
         {subtitle}
       </span>
     {/snippet}

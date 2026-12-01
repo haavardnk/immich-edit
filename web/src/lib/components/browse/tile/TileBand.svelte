@@ -54,7 +54,14 @@
       ? 'text-micro font-medium'
       : 'text-nano text-white/70'} {lineClass} {extra}"
   >
-    {detail.text}
+    {#if detail.distance}
+      <span class="flex min-w-0">
+        <span class="truncate">{detail.text}</span>
+        <span class="shrink-0 whitespace-pre">{` · ${detail.distance}`}</span>
+      </span>
+    {:else}
+      {detail.text}
+    {/if}
   </span>
 {/snippet}
 

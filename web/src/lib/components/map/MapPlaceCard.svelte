@@ -2,7 +2,7 @@
   import type { MapMarker } from '#lib/api/map.ts';
   import type { SavedPlace } from '#lib/api/places.ts';
   import { placeAt } from '#lib/browse/locationOps.ts';
-  import { locationName } from '#lib/browse/locationCopy.ts';
+  import { copySavedPlace } from '#lib/browse/locationCopy.ts';
   import { awayFrom, idsNear, locationOfSpot } from '#lib/geotag/spots.ts';
   import NameField from '#lib/components/NameField.svelte';
   import PlaceCaption from '#lib/components/map/PlaceCaption.svelte';
@@ -10,9 +10,7 @@
   import { PlaceCardAnchor } from '#lib/map/placeCardAnchor.svelte.ts';
   import { fitCircle } from '#lib/map/placeCircle.ts';
   import { places } from '#lib/stores/places.svelte.ts';
-  import { locationClipboard } from '#lib/stores/locationClipboard.svelte.ts';
   import { selection } from '#lib/stores/selection.svelte.ts';
-  import { toasts } from '#lib/stores/toasts.svelte.ts';
   import { countOf } from '#lib/utils/plural.ts';
   import { Button, Icon, IconButton } from '@immich/ui';
   import {
@@ -68,9 +66,7 @@
   });
 
   function copy(): void {
-    const location = locationOfSpot(place);
-    locationClipboard.copy(location);
-    toasts.push('success', `Copied ${place.name || locationName(location)}`);
+    copySavedPlace(place);
     onClose();
   }
 

@@ -35,6 +35,7 @@
   import { onEditorRoute } from '#lib/utils/route.ts';
   import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
   import { jobs } from '#lib/stores/jobs.svelte.ts';
+  import { places } from '#lib/stores/places.svelte.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
   import { animatePageChange } from '#lib/navigation/pageTransition.ts';
 
@@ -48,6 +49,7 @@
   onMount(() => {
     void editedThumbs.loadOnce();
     void jobs.load();
+    void places.ensure();
   });
 
   onNavigate((navigation) => {

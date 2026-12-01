@@ -54,6 +54,11 @@ in bulk, so a location can be moved but not removed):
 - **Radius**: every saved place covers a circle (100 m by default). Select a star on the map and
   drag **Radius** (on touch, tap the star, then **Radius**) from 10 m to 10 km to resize it and see
   how many photos fall inside.
+- **Named photos**: photos inside a saved place's circle show that place and their distance from
+  its center (for example **Cabin · 40 m**) in **Photo info**, the **Place** thumbnail overlay, and
+  the selection's location status; day headers list saved places with a star. Where circles
+  overlap, the smallest circle wins. Labels are computed locally without writing to Immich, so
+  moving, resizing, renaming, or removing a place updates them immediately.
 - **Manage**: rename, move, or remove saved places and clear recent places from the **Places** tab
   on **Map**. Saved and recent places sync across your devices.
 
