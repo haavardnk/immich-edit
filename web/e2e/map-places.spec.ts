@@ -317,7 +317,7 @@ test.describe('saved places on the touch map', { tag: '@touch' }, () => {
 
     const area = (await page.getByRole('region', { name: 'Map of your photos' }).boundingBox())!;
     const from = { x: area.x + area.width / 2, y: area.y + area.height / 2 };
-    await drag(page, from, { x: from.x - 90, y: from.y - 60 }, { settleMs: 50 });
+    await drag(page, from, { x: from.x - 90, y: from.y - 60 });
     await expect(page.locator('[data-place-mark] ~ [role="status"]')).toContainText('Bergen');
     await bar.getByRole('button', { name: 'Done' }).tap();
     await expect(bar).toHaveCount(0);
