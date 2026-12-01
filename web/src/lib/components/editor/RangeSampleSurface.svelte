@@ -3,13 +3,20 @@
   import { areaSample, pointSample } from '#lib/editor/rangeSample.ts';
   import { held } from '#lib/input/modifiers.svelte.ts';
   import { editor } from '#lib/stores/editor.svelte.ts';
+  import {
+    pickerTargets,
+    type RangeSampleMode,
+    type RangeTarget
+  } from '#lib/stores/editor/rangePicker.ts';
   import { imageRect } from '#lib/utils/imageRect.svelte.ts';
   import {
     surfacePixels,
+    surfaceReady,
     surfaceSize,
     type PreviewSurface,
     type UvRect
   } from '#lib/utils/previewSurface.ts';
+  import { serial } from '#lib/utils/serial.ts';
   import TouchMagnifier from './TouchMagnifier.svelte';
 
   const POINT_PX = 5;
@@ -26,9 +33,8 @@
   const active = $derived(!!picker?.ready && rect.w > 0 && rect.h > 0 && !!img);
   const noun = $derived(kind === 'luma_range' ? 'luminance' : 'color');
 
-  function pointBox(box: UvRect): UvRect {
-    if (!img) return box;
-    const { w, h } = surfaceSize(img);
+  function pointBox(source: PreviewSurface, box: UvRect): UvRect {
+    const { w, h } = surfaceSize(source);
     const du = POINT_PX / Math.max(w, 1);
     const dv = POINT_PX / Math.max(h, 1);
     return { u: box.u - du / 2, v: box.v - dv / 2, w: du, h: dv };
@@ -38,21 +44,27 @@
     return box.w > 0 || box.h > 0;
   }
 
+  const inOrder = serial();
+
+  async function commitPick(target: RangeTarget, box: UvRect, mode: RangeSampleMode) {
+    const source = await inOrder(() => surfaceReady(() => img));
+    if (!source || !pickerTargets(editor.rangePicker, target)) return;
+    const area = isArea(box);
+    const pixels = surfacePixels(source, area ? box : pointBox(source, box));
+    if (!pixels) return;
+    void editor.commitRangeSample(area ? areaSample(pixels) : pointSample(pixels), mode);
+  }
+
   const pick = new PhotoPick({
     track: (box) => {
       if (!img || isArea(box)) return;
-      const pixels = surfacePixels(img, pointBox(box));
+      const pixels = surfacePixels(img, pointBox(img, box));
       editor.previewRangeSample(pixels ? pointSample(pixels).rgb : null);
     },
     pick: (box, e) => {
-      if (!img) return;
-      const area = isArea(box);
-      const pixels = surfacePixels(img, area ? box : pointBox(box));
-      if (!pixels) return;
-      void editor.commitRangeSample(area ? areaSample(pixels) : pointSample(pixels), {
-        add: held('extend', e),
-        keep: e.pointerType !== 'touch'
-      });
+      if (!img || !picker) return;
+      const target = { layerId: picker.layerId, componentId: picker.componentId };
+      void commitPick(target, box, { add: held('extend', e), keep: e.pointerType !== 'touch' });
     }
   });
 

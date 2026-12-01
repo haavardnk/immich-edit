@@ -7,6 +7,22 @@ export function surfaceSize(el: PreviewSurface): { w: number; h: number } {
 
 export type UvRect = { u: number; v: number; w: number; h: number };
 
+const DECODE_ATTEMPTS = 3;
+
+export async function surfaceReady(
+  surface: () => PreviewSurface | null
+): Promise<PreviewSurface | null> {
+  for (let attempt = 0; attempt < DECODE_ATTEMPTS; attempt++) {
+    const el = surface();
+    if (!(el instanceof HTMLImageElement) || el.naturalWidth > 0) break;
+    await el.decode().catch(() => undefined);
+  }
+  const el = surface();
+  if (!el) return null;
+  const { w, h } = surfaceSize(el);
+  return w > 0 && h > 0 ? el : null;
+}
+
 export function surfacePixels(el: PreviewSurface, box: UvRect, maxEdge = 256): ImageData | null {
   const size = surfaceSize(el);
   if (size.w < 1 || size.h < 1) return null;
