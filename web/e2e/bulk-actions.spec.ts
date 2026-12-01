@@ -254,6 +254,7 @@ test('one selected photo gets its name, View and Edit instead of compare', async
   const bar = page.getByRole('toolbar', { name: 'Selection actions' });
   await expect(bar.getByText(first.originalFileName)).toBeVisible();
   await expect(bar.getByRole('button', { name: /^(Compare|Survey) selected$/ })).toHaveCount(0);
+  await expect(bar.getByRole('button', { name: 'Select all' })).toBeVisible();
   const view = bar.getByRole('button', { name: 'View selected' });
   await view.scrollIntoViewIfNeeded();
   await view.hover();

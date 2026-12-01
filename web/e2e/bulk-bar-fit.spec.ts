@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { resizeSettled } from './animations';
 import { bulkBar, bulkCullBar, glideTo, openBulkExport, openBulkOrganise, pick } from './browse';
 import { installMocks, openFilters } from './helpers';
 import { datedAssets, dayShots, smallPages } from './timeline';
@@ -20,17 +21,23 @@ const SELECTION = [
 
 const CULLING = [/^(Un)?[Ff]avorite/, /^(Un)?[Rr]eject/];
 
-const LAYOUTS = [
-  { width: 1440, filters: false, dock: false, labels: true, folded: false },
-  { width: 1280, filters: false, dock: false, labels: true, folded: false },
-  { width: 1024, filters: false, dock: false, labels: false, folded: false },
-  { width: 1024, filters: true, dock: false, labels: false, folded: true },
-  { width: 1024, filters: false, dock: true, labels: false, folded: true },
-  { width: 1024, filters: true, dock: true, labels: false, folded: true },
-  { width: 768, filters: false, dock: false, labels: false, folded: false }
+const LAYOUT_GROUPS = [
+  {
+    filters: false,
+    dock: false,
+    sizes: [
+      { width: 1440, labels: true, folded: false },
+      { width: 1280, labels: true, folded: false },
+      { width: 1024, labels: false, folded: false },
+      { width: 768, labels: false, folded: false }
+    ]
+  },
+  { filters: true, dock: false, sizes: [{ width: 1024, labels: false, folded: true }] },
+  { filters: false, dock: true, sizes: [{ width: 1024, labels: false, folded: true }] },
+  { filters: true, dock: true, sizes: [{ width: 1024, labels: false, folded: true }] }
 ] as const;
 
-type Layout = (typeof LAYOUTS)[number];
+type Size = (typeof LAYOUT_GROUPS)[number]['sizes'][number];
 
 test.use({ timezoneId: 'UTC' });
 
@@ -76,20 +83,20 @@ async function misfits(bar: Locator, bounds: 'window' | 'column'): Promise<strin
   }, bounds);
 }
 
-async function expectBarsFit(page: Page, layout: Layout): Promise<void> {
+async function expectBarsFit(page: Page, size: Size): Promise<void> {
   const bar = bulkBar(page);
   const pill = bulkCullBar(page);
   for (const name of SELECTION) await expect(bar.getByRole('button', { name })).toBeVisible();
   for (const name of CULLING) await expect(pill.getByRole('button', { name })).toBeVisible();
   await expect(bar.getByText(/^\d+ selected$/)).toBeVisible();
   const surveyText = bar.getByRole('button', { name: 'Survey selected' }).getByText('Survey');
-  if (layout.labels) await expect(surveyText).toBeVisible();
+  if (size.labels) await expect(surveyText).toBeVisible();
   else await expect(surveyText).toBeHidden();
   const rate = pill.getByRole('button', { name: 'Rate', exact: true });
   const label = pill.getByRole('button', { name: 'Colour label' });
   const stars = pill.getByRole('radio', { name: '3 stars' });
   const red = pill.getByRole('button', { name: /^Red label/ });
-  if (layout.folded) {
+  if (size.folded) {
     for (const folded of [rate, label]) await expect(folded).toBeVisible();
     for (const inline of [stars, red]) await expect(inline).toBeHidden();
   } else {
@@ -100,28 +107,35 @@ async function expectBarsFit(page: Page, layout: Layout): Promise<void> {
   await expect.poll(() => misfits(pill, 'column')).toEqual([]);
 }
 
-for (const layout of LAYOUTS) {
-  const extras = [layout.filters && 'the filter panel', layout.dock && 'the export dock']
+for (const group of LAYOUT_GROUPS) {
+  const extras = [group.filters && 'the filter panel', group.dock && 'the export dock']
     .filter(Boolean)
     .join(' and ');
-  const where = `${layout.width}${extras ? ` with ${extras} open` : ''}`;
+  const widths = group.sizes.map((size) => size.width).join(', ');
+  const where = `${widths}${extras ? ` with ${extras} open` : ''}`;
 
   test(`both bulk bars keep every control on one row at ${where}`, async ({ page }) => {
-    const held = await openPhotos(page, layout.width, layout.filters);
+    const held = await openPhotos(page, group.sizes[0].width, group.filters);
     await pick(page, 'IMG_0001.ARW');
     await pick(page, 'IMG_0002.ARW');
     await pick(page, 'IMG_0003.ARW');
-    if (layout.dock) await openBulkExport(page);
+    if (group.dock) await openBulkExport(page);
     const bar = bulkBar(page);
-    await expect(bar.getByText('3 selected')).toBeVisible();
-    if (layout.width >= 896) await expect(bar).toContainText('of 50401');
-    await expectBarsFit(page, layout);
+    for (const size of group.sizes) {
+      await resizeSettled(page, { width: size.width, height: 900 });
+      await expect(bar.getByText('3 selected')).toBeVisible();
+      if (size.width >= 896) await expect(bar).toContainText('of 50401');
+      await expectBarsFit(page, size);
+    }
 
     held.on = true;
     await bar.getByRole('button', { name: /^Select all$/ }).click();
     await expect.poll(() => held.release.length).toBeGreaterThan(0);
-    await expect(bar.getByRole('button', { name: 'Clear selection' })).toBeEnabled();
-    await expectBarsFit(page, layout);
+    for (const size of group.sizes) {
+      await resizeSettled(page, { width: size.width, height: 900 });
+      await expect(bar.getByRole('button', { name: 'Clear selection' })).toBeEnabled();
+      await expectBarsFit(page, size);
+    }
     held.on = false;
     for (const release of held.release) release();
   });
@@ -137,26 +151,6 @@ test('the selection bar replaces the global bar and gives it back on clear', asy
   await bulkBar(page).getByRole('button', { name: 'Clear selection' }).click();
   await expect(bulkBar(page)).toHaveCount(0);
   await expect(search).toBeVisible();
-});
-
-test('Shift+B focuses the first selection action, not Clear selection', async ({ page }) => {
-  await openPhotos(page, 1440, false);
-  await pick(page, 'IMG_0001.ARW');
-  await pick(page, 'IMG_0002.ARW');
-  await page.locator('[data-name="IMG_0002.ARW"]').focus();
-  await page.keyboard.press('Shift+B');
-  await expect(bulkBar(page).getByRole('button', { name: 'Organise', exact: true })).toBeFocused();
-});
-
-test('one photo shows its name, View and Edit instead of Compare and Survey', async ({ page }) => {
-  await openPhotos(page, 1440, false);
-  await pick(page, 'IMG_0001.ARW');
-  const bar = bulkBar(page);
-  await expect(bar.getByText('IMG_0001.ARW')).toBeVisible();
-  await expect(bar.getByRole('button', { name: 'View selected' })).toBeVisible();
-  await expect(bar.getByRole('link', { name: 'Edit selected' })).toBeVisible();
-  await expect(bar.getByRole('button', { name: 'Compare selected' })).toHaveCount(0);
-  await expect(bar.getByRole('button', { name: 'Select all' })).toBeVisible();
 });
 
 test('the selection bar and the culling pill animate in and out', async ({ page }) => {
@@ -184,18 +178,6 @@ test('the selection bar and the culling pill animate in and out', async ({ page 
   await bulkBar(page).getByRole('button', { name: 'Clear selection' }).click();
   await expect(bulkCullBar(page)).toHaveCount(0);
   await expect.poll(seen).toEqual(['Culling', 'Global navigation', 'Selection actions']);
-});
-
-test('two photos offer Compare and a third swaps it for Survey', async ({ page }) => {
-  await openPhotos(page, 1440, false);
-  const bar = bulkBar(page);
-  await pick(page, 'IMG_0001.ARW');
-  await pick(page, 'IMG_0002.ARW');
-  await expect(bar.getByRole('button', { name: 'Compare selected' })).toBeVisible();
-  await expect(bar.getByRole('button', { name: 'Survey selected' })).toHaveCount(0);
-  await pick(page, 'IMG_0003.ARW');
-  await expect(bar.getByRole('button', { name: 'Survey selected' })).toBeVisible();
-  await expect(bar.getByRole('button', { name: 'Compare selected' })).toHaveCount(0);
 });
 
 test('an album keeps Remove from the album in Organise', async ({ page }) => {

@@ -132,23 +132,9 @@ test('videos take a capture time shift and are counted as videos', async ({ page
   expect(times.calls[0]!.map((item) => item.id)).toEqual(clips.map((clip) => clip.id));
 });
 
-test('a whole-minute shift of a zoned camera is sent as minutes', async ({ page }) => {
-  const times = new CaptureTimeMock();
-  await open(page, times);
-  await selectAll(page);
-  const dialog = await openEditor(page);
-  await dialog.getByRole('button', { name: 'Camera: All cameras' }).click();
-  await page.getByRole('button', { name: /^iPhone 15 Pro/ }).click();
-  await dialog.getByRole('button', { name: 'One hour later' }).click();
-  await dialog.getByRole('button', { name: 'Apply to 2 photos' }).click();
-  await expect.poll(() => times.calls.length).toBe(1);
-  expect(times.calls[0]).toEqual([
-    { id: PHONE_1!.id, minutes: 60 },
-    { id: PHOTOS[3]!.id, minutes: 60 }
-  ]);
-});
-
-test('a camera matched to a photo from another camera lines up with it', async ({ page }) => {
+test('a camera matched to a photo from another camera rings it inside the strip and lines up', async ({
+  page
+}) => {
   const times = new CaptureTimeMock();
   await open(page, times);
   await selectAll(page);
@@ -160,39 +146,6 @@ test('a camera matched to a photo from another camera lines up with it', async (
     name: `Match to ${PHONE_1!.originalFileName} from iPhone 15 Pro`
   });
   await expect(reference).toContainText('iPhone 15 Pro');
-  await reference.click();
-
-  await expect(
-    dialog.getByRole('paragraph').filter({ hasText: 'ILCE-7M3 +1:01:00' })
-  ).toContainText(`Matched to ${PHONE_1!.originalFileName} from iPhone 15 Pro`);
-  await dialog.getByRole('button', { name: 'Apply to 2 photos' }).click();
-  await expect.poll(() => times.calls.length).toBe(1);
-  expect(times.calls[0]!.map((item) => item.id)).toEqual([SONY_1!.id, SONY_2!.id]);
-});
-
-test('reference photos show their time in the picked photo zone', async ({ page }) => {
-  await open(page, new CaptureTimeMock());
-  await selectAll(page);
-  const dialog = await openEditor(page);
-  await dialog.getByRole('radio', { name: 'Set by a photo' }).click();
-  await chooseCamera(page, dialog, 'All cameras', /^ILCE-7M3/);
-  const reference = dialog.getByRole('button', {
-    name: `Match to ${PHONE_1!.originalFileName} from iPhone 15 Pro`
-  });
-  await expect(reference).toContainText('14:04:12');
-  await pickZone(page, dialog, 'Bangkok', /Asia\/Bangkok/);
-  await expect(reference).toContainText('20:04:12');
-});
-
-test('the picked reference photo keeps its whole ring inside the strip', async ({ page }) => {
-  await open(page, new CaptureTimeMock());
-  await selectAll(page);
-  const dialog = await openEditor(page);
-  await dialog.getByRole('radio', { name: 'Set by a photo' }).click();
-  await dialog.getByRole('button', { name: 'Camera: All cameras' }).click();
-  await page.getByRole('button', { name: /^ILCE-7M3/ }).click();
-  const name = `Match to ${PHONE_1!.originalFileName} from iPhone 15 Pro`;
-  const reference = dialog.getByRole('button', { name });
   await reference.click();
   await expect(reference).toHaveAttribute('aria-pressed', 'true');
   await settleAnimations(page);
@@ -209,17 +162,29 @@ test('the picked reference photo keeps its whole ring inside the strip', async (
   });
   expect(style.shadow).toContain('inset');
   expect(parseFloat(style.offset)).toBeLessThan(0);
+
+  await expect(
+    dialog.getByRole('paragraph').filter({ hasText: 'ILCE-7M3 +1:01:00' })
+  ).toContainText(`Matched to ${PHONE_1!.originalFileName} from iPhone 15 Pro`);
+  await dialog.getByRole('button', { name: 'Apply to 2 photos' }).click();
+  await expect.poll(() => times.calls.length).toBe(1);
+  expect(times.calls[0]!.map((item) => item.id)).toEqual([SONY_1!.id, SONY_2!.id]);
 });
 
-test('one time for all spaces the photos a second apart by file name', async ({ page }) => {
+test('one time for all offers no camera and spaces every photo a second apart by file name', async ({
+  page
+}) => {
   const times = new CaptureTimeMock();
   await open(page, times);
   await selectAll(page);
   const dialog = await openEditor(page);
+  await chooseCamera(page, dialog, 'All cameras', /^ILCE-7M3/);
   await dialog.getByRole('radio', { name: 'One time for all' }).click();
+  await expect(dialog.getByRole('button', { name: /^Camera:/ })).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Apply to 4 photos' }).click();
   await expect.poll(() => times.calls.length).toBe(1);
   const sets = times.calls[0]!;
+  expect(sets).toHaveLength(4);
   expect(sets.map((item) => item.id)).toEqual(PHOTOS.map((asset) => asset.id));
   const stamps = sets.map((item) => Date.parse(item.at ?? ''));
   expect(stamps.slice(1).map((stamp, index) => stamp - stamps[index]!)).toEqual([1000, 1000, 1000]);
@@ -263,20 +228,7 @@ test('a time zone picked for one camera leaves the other camera alone', async ({
   expect(new Set(times.calls[0]!.map((item) => item.timeZone))).toEqual(new Set(['Asia/Bangkok']));
 });
 
-test('one time for all sets every camera and offers no camera', async ({ page }) => {
-  const times = new CaptureTimeMock();
-  await open(page, times);
-  await selectAll(page);
-  const dialog = await openEditor(page);
-  await chooseCamera(page, dialog, 'All cameras', /^ILCE-7M3/);
-  await dialog.getByRole('radio', { name: 'One time for all' }).click();
-  await expect(dialog.getByRole('button', { name: /^Camera:/ })).toHaveCount(0);
-  await dialog.getByRole('button', { name: 'Apply to 4 photos' }).click();
-  await expect.poll(() => times.calls.length).toBe(1);
-  expect(times.calls[0]).toHaveLength(4);
-});
-
-test('set by a photo with a camera and zone fits the dialog without scrolling', async ({
+test('set by a photo shows reference times in the picked zone and fits without scrolling', async ({
   page
 }) => {
   await open(page, new CaptureTimeMock());
@@ -287,7 +239,12 @@ test('set by a photo with a camera and zone fits the dialog without scrolling', 
   await dialog.getByRole('radio', { name: 'Set by a photo' }).click();
   await chooseCamera(page, dialog, 'All cameras', /^ILCE-7M3/);
   await expect(dialog.getByRole('group', { name: 'Photos from other cameras' })).toBeVisible();
+  const reference = dialog.getByRole('button', {
+    name: `Match to ${PHONE_1!.originalFileName} from iPhone 15 Pro`
+  });
+  await expect(reference).toContainText('14:04:12');
   await pickZone(page, dialog, 'Bangkok', /Asia\/Bangkok/);
+  await expect(reference).toContainText('20:04:12');
   await expect(dialog.getByRole('combobox', { name: 'Camera time zone' })).toBeVisible();
   await settleAnimations(page);
   await expectNoScroll(dialog);
@@ -314,14 +271,9 @@ test('one photo offers only the modes that fit one photo', async ({ page }) => {
   }
 });
 
-test('switching modes keeps the dialog one size', async ({ page }) => {
-  await open(page, new CaptureTimeMock());
-  await selectAll(page);
-  const dialog = await openEditor(page);
-  await expectOneSize(page, dialog, (chip) => chip.click());
-});
-
-test('the modes share one row and the shift and zone fields line up', async ({ page }) => {
+test('the modes share one row, the fields line up and switching modes keeps one size', async ({
+  page
+}) => {
   await open(page, new CaptureTimeMock());
   await selectAll(page);
   const dialog = await openEditor(page);
@@ -336,6 +288,7 @@ test('the modes share one row and the shift and zone fields line up', async ({ p
   const zone = dialog.getByRole('combobox', { name: 'Time zone' });
   await expect(zone).toHaveValue('As shot (UTC+1)');
   expect((await zone.boundingBox())!.height).toBeCloseTo(shift.height, 0);
+  await expectOneSize(page, dialog, (chip) => chip.click());
 });
 
 test('the info panel moves one photo to another zone and keeps its shown time', async ({
@@ -388,7 +341,9 @@ test('dates in file names become capture times and other names are left alone', 
 });
 
 test.describe('capture time on touch', { tag: '@touch' }, () => {
-  test('the Metadata sheet opens the editor and applies a shift', async ({ page }) => {
+  test('the Metadata sheet opens an editor that keeps one size across modes and applies a shift', async ({
+    page
+  }) => {
     const times = new CaptureTimeMock();
     await installMocks(page, { assets: PHOTOS, captureTime: times, metadataPushConsented: true });
     await page.goto('/photos');
@@ -397,23 +352,13 @@ test.describe('capture time on touch', { tag: '@touch' }, () => {
     await sheet.getByRole('button', { name: 'Capture time…' }).tap();
     const editor = page.getByRole('dialog', { name: 'Capture time' });
     await expect(editor).toBeVisible();
+    await expectOneSize(page, editor, (chip) => chip.tap());
+    const shift = editor.getByRole('radio', { name: 'Shift' });
+    await shift.tap();
+    await expect(shift).toBeChecked();
     await editor.getByRole('button', { name: 'One hour later' }).tap();
     await editor.getByRole('button', { name: /^Apply to/ }).tap();
     await expect.poll(() => times.calls.length).toBe(1);
-  });
-
-  test('switching modes keeps the editor one size', async ({ page }) => {
-    await installMocks(page, {
-      assets: PHOTOS,
-      captureTime: new CaptureTimeMock(),
-      metadataPushConsented: true
-    });
-    await page.goto('/photos');
-    await selectTwo(page);
-    const sheet = await openTouchMetadata(page);
-    await sheet.getByRole('button', { name: 'Capture time…' }).tap();
-    const editor = page.getByRole('dialog', { name: 'Capture time' });
-    await expect(editor).toBeVisible();
-    await expectOneSize(page, editor, (chip) => chip.tap());
+    expect(times.calls[0]).toContainEqual({ id: PHONE_1!.id, minutes: 60 });
   });
 });

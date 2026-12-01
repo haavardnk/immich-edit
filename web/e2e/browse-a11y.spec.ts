@@ -24,7 +24,7 @@ test('grid tiles and counts are readable by assistive tech', async ({ page }) =>
   );
 });
 
-test('shift+b moves focus into the selection actions', async ({ page }) => {
+test('shift+b moves focus to the first selection action, not Clear selection', async ({ page }) => {
   await installMocks(page, { assets: GRID_ASSETS.slice(0, 3) });
   await page.goto('/photos');
 
@@ -32,10 +32,12 @@ test('shift+b moves focus into the selection actions', async ({ page }) => {
     await page.locator(`[data-name="${name}"]`).getByRole('button', { name: 'Select' }).click();
   }
   await expect(page.getByText('2 selected')).toBeVisible();
+  await page.locator('[data-name="IMG_0002.ARW"]').focus();
   await page.keyboard.press('Shift+b');
 
   const toolbar = page.getByRole('toolbar', { name: 'Selection actions' });
   await expect.poll(() => toolbar.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await expect(toolbar.getByRole('button', { name: 'Organise', exact: true })).toBeFocused();
   expect(await focusRingClipped(page.locator(':focus'))).toBe('');
 });
 
@@ -89,6 +91,10 @@ test('two picks offer compare and more offer a survey of the first that fit', as
   await select('IMG_0002.ARW').click();
   await expect(compare).toBeEnabled();
   await expect(survey).toHaveCount(0);
+
+  await select('IMG_0003.ARW').click();
+  await expect(survey).toBeEnabled();
+  await expect(compare).toHaveCount(0);
 
   await page.keyboard.press('ControlOrMeta+a');
   await expect(page.getByText('10 selected')).toBeVisible();
