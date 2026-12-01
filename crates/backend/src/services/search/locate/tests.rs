@@ -9,7 +9,7 @@ use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
 
 use super::*;
 use crate::immich::ImmichClient;
-use crate::immich::client::ImmichAuth;
+use crate::immich::client::{ClientTimeout, ImmichAuth};
 use crate::services::search::SearchShape;
 
 type Shot = (DateTime<Utc>, Uuid);
@@ -95,7 +95,7 @@ async fn searcher(library: FakeLibrary) -> (MockServer, Searcher) {
     let immich = ImmichClient::with_auth(
         Url::parse(&server.uri()).unwrap(),
         ImmichAuth::ApiKey("key".into()),
-        Duration::from_secs(5),
+        ClientTimeout::Total(Duration::from_secs(5)),
         None,
     )
     .unwrap();

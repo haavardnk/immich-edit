@@ -78,7 +78,7 @@ mod tests {
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
     use super::*;
-    use crate::immich::client::ImmichAuth;
+    use crate::immich::client::{ClientTimeout, ImmichAuth};
 
     async fn sony_asset(expected_lookups: u64) -> (MockServer, ImmichClient, Uuid) {
         let server = MockServer::start().await;
@@ -95,7 +95,7 @@ mod tests {
         let immich = ImmichClient::with_auth(
             Url::parse(&server.uri()).unwrap(),
             ImmichAuth::ApiKey("key".into()),
-            Duration::from_secs(5),
+            ClientTimeout::Total(Duration::from_secs(5)),
             None,
         )
         .unwrap();

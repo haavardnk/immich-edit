@@ -13,11 +13,19 @@ use super::dto::{
     TimeBucketAssets, UploadResponse, UserName,
 };
 use super::original::{self, Split};
+use super::playback::{self, Playback};
+use super::transport::{body_err, parse_json, run, send, send_post_json};
 use super::{ImmichError, ImmichResult};
 use crate::config::CfAccess;
 use crate::telemetry::ErrorChain;
 
 const API_KEY_HEADER: &str = "x-api-key";
+
+#[derive(Debug, Clone, Copy)]
+pub enum ClientTimeout {
+    Total(Duration),
+    Unbounded,
+}
 
 #[derive(Clone)]
 pub enum ImmichAuth {
@@ -59,7 +67,7 @@ impl ImmichClient {
     pub fn with_auth(
         base: Url,
         auth: ImmichAuth,
-        request_timeout: Duration,
+        timeout: ClientTimeout,
         cf_access: Option<&CfAccess>,
     ) -> ImmichResult<Self> {
         let mut headers = HeaderMap::new();
@@ -67,13 +75,16 @@ impl ImmichClient {
         if let Some(cf_access) = cf_access {
             cf_access.insert_into(&mut headers);
         }
-        let http = Client::builder()
+        let builder = Client::builder()
             .default_headers(headers)
-            .timeout(request_timeout)
             .connect_timeout(Duration::from_secs(5))
-            .redirect(reqwest::redirect::Policy::none())
-            .build()
-            .map_err(|e| ImmichError::Transport(ErrorChain(&e).to_string()))?;
+            .redirect(reqwest::redirect::Policy::none());
+        let http = match timeout {
+            ClientTimeout::Total(limit) => builder.timeout(limit),
+            ClientTimeout::Unbounded => builder,
+        }
+        .build()
+        .map_err(|e| ImmichError::Transport(ErrorChain(&e).to_string()))?;
         let (auth_name, auth_value) = auth.header()?;
         Ok(Self {
             http,
@@ -245,6 +256,16 @@ impl ImmichClient {
     pub async fn original(&self, id: Uuid) -> ImmichResult<Bytes> {
         let url = self.url(&format!("api/assets/{id}/original"))?;
         original::download(|| self.authed(self.http.get(url.clone())), Split::DEFAULT).await
+    }
+
+    pub async fn video_playback(
+        &self,
+        id: Uuid,
+        headers: &HeaderMap,
+        idle: Duration,
+    ) -> ImmichResult<Playback> {
+        let url = self.url(&format!("api/assets/{id}/video/playback"))?;
+        playback::fetch(self.authed(self.http.get(url)), headers, idle).await
     }
 
     pub async fn list_people(&self, named_only: bool) -> ImmichResult<Vec<PersonSummary>> {
@@ -640,155 +661,6 @@ pub enum ThumbSize {
     Preview,
 }
 
-async fn send(req: reqwest::RequestBuilder) -> ImmichResult<Bytes> {
-    let resp = run_idempotent(req).await?;
-    resp.bytes().await.map_err(body_err)
-}
-
-fn parse_json<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> ImmichResult<T> {
-    serde_json::from_slice(bytes).map_err(|e| ImmichError::Decode(e.to_string()))
-}
-
-async fn send_post_json(req: reqwest::RequestBuilder) -> ImmichResult<Bytes> {
-    let resp = run(req).await?;
-    resp.bytes().await.map_err(body_err)
-}
-
-fn split(req: reqwest::RequestBuilder) -> ImmichResult<(Client, reqwest::Request)> {
-    let (client, request) = req.build_split();
-    Ok((client, request.map_err(map_send_err)?))
-}
-
-async fn run(req: reqwest::RequestBuilder) -> ImmichResult<reqwest::Response> {
-    let (client, request) = split(req)?;
-    let method = request.method().clone();
-    let path = request.url().path().to_owned();
-    logged(&method, &path, execute(&client, request).await)
-}
-
-fn logged(
-    method: &reqwest::Method,
-    path: &str,
-    result: ImmichResult<reqwest::Response>,
-) -> ImmichResult<reqwest::Response> {
-    let Err(err) = &result else {
-        return result;
-    };
-    if matches!(err, ImmichError::Unauthorized | ImmichError::NotFound) {
-        tracing::debug!(target: "upstream", %method, path, error = %ErrorChain(err), "immich request failed");
-    } else {
-        tracing::warn!(target: "upstream", %method, path, error = %ErrorChain(err), "immich request failed");
-    }
-    result
-}
-
-pub(super) fn body_err(err: reqwest::Error) -> ImmichError {
-    let detail = ErrorChain(&err.without_url()).to_string();
-    tracing::warn!(target: "upstream", error = %detail, "immich response body failed");
-    ImmichError::Transport(detail)
-}
-
-async fn execute(client: &Client, request: reqwest::Request) -> ImmichResult<reqwest::Response> {
-    let resp = client.execute(request).await.map_err(map_send_err)?;
-    let status = resp.status();
-    if status.is_success() {
-        return Ok(resp);
-    }
-    Err(match status.as_u16() {
-        401 => ImmichError::Unauthorized,
-        403 => forbidden(resp).await,
-        404 => ImmichError::NotFound,
-        408 => ImmichError::Timeout,
-        code @ 300..=399 => ImmichError::Redirect(code),
-        code @ 400..=499 => ImmichError::Rejected {
-            status: code,
-            message: rejection_message(resp, code).await,
-        },
-        code => ImmichError::Status(code),
-    })
-}
-
-async fn forbidden(resp: reqwest::Response) -> ImmichError {
-    let message = rejection_message(resp, 403).await;
-    if message.starts_with("Missing required permission") {
-        ImmichError::Rejected {
-            status: 403,
-            message,
-        }
-    } else {
-        ImmichError::Unauthorized
-    }
-}
-
-async fn rejection_message(resp: reqwest::Response, code: u16) -> String {
-    const MAX_CHARS: usize = 300;
-    let body = resp.bytes().await.unwrap_or_default();
-    let message = serde_json::from_slice::<serde_json::Value>(&body)
-        .ok()
-        .and_then(|json| match json.get("message")? {
-            serde_json::Value::String(text) => Some(text.clone()),
-            serde_json::Value::Array(items) => Some(
-                items
-                    .iter()
-                    .filter_map(serde_json::Value::as_str)
-                    .collect::<Vec<_>>()
-                    .join("; "),
-            ),
-            _ => None,
-        })
-        .map(|text| text.trim().chars().take(MAX_CHARS).collect::<String>())
-        .filter(|text| !text.is_empty());
-    message.unwrap_or_else(|| format!("HTTP {code}"))
-}
-
-pub(super) async fn run_idempotent(
-    req: reqwest::RequestBuilder,
-) -> ImmichResult<reqwest::Response> {
-    const ATTEMPTS: u32 = 3;
-    let (client, request) = split(req)?;
-    let method = request.method().clone();
-    let path = request.url().path().to_owned();
-    for attempt in 1..ATTEMPTS {
-        let Some(try_req) = request.try_clone() else {
-            break;
-        };
-        match execute(&client, try_req).await {
-            Err(err) if is_retryable(&err) => {
-                tracing::debug!(target: "upstream", %method, path, attempt, error = %ErrorChain(&err), "retrying immich request");
-                let base_ms = 100u64 << (attempt - 1);
-                let jitter_ms = jitter_ms(base_ms);
-                tokio::time::sleep(std::time::Duration::from_millis(base_ms + jitter_ms)).await;
-            }
-            result => return logged(&method, &path, result),
-        }
-    }
-    logged(&method, &path, execute(&client, request).await)
-}
-
-fn is_retryable(err: &ImmichError) -> bool {
-    matches!(
-        err,
-        ImmichError::Status(502..=504) | ImmichError::Transport(_) | ImmichError::Timeout
-    )
-}
-
-fn jitter_ms(base: u64) -> u64 {
-    use std::time::{SystemTime, UNIX_EPOCH};
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.subsec_nanos() as u64)
-        .unwrap_or(0);
-    nanos % base.max(1)
-}
-
-fn map_send_err(err: reqwest::Error) -> ImmichError {
-    if err.is_timeout() {
-        ImmichError::Timeout
-    } else {
-        ImmichError::Transport(ErrorChain(&err.without_url()).to_string())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use wiremock::matchers::{header, header_exists, method, path};
@@ -812,7 +684,7 @@ mod tests {
         let client = ImmichClient::with_auth(
             Url::parse(&mock.uri()).unwrap(),
             ImmichAuth::ApiKey("key".into()),
-            Duration::from_secs(5),
+            ClientTimeout::Total(Duration::from_secs(5)),
             Some(&cf_access),
         )
         .unwrap();
@@ -835,7 +707,7 @@ mod tests {
             let client = ImmichClient::with_auth(
                 Url::parse(&mock.uri()).unwrap(),
                 ImmichAuth::ApiKey("key".into()),
-                Duration::from_secs(5),
+                ClientTimeout::Total(Duration::from_secs(5)),
                 None,
             )
             .unwrap();

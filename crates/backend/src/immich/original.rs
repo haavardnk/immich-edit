@@ -3,7 +3,7 @@ use futures_util::future::try_join_all;
 use reqwest::header::{CONTENT_RANGE, CONTENT_TYPE, ETAG, HeaderValue, LAST_MODIFIED, RANGE};
 use reqwest::{RequestBuilder, Response, StatusCode};
 
-use super::client::{body_err, run_idempotent};
+use super::transport::{body_err, run_idempotent};
 use super::{ImmichError, ImmichResult};
 
 const MAX_ORIGINAL_BYTES: u64 = 2 << 30;

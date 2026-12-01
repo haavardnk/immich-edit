@@ -5,6 +5,7 @@ use crate::asset_key::AssetKey;
 
 mod album;
 mod map;
+mod media;
 mod tag;
 mod user;
 
@@ -30,6 +31,20 @@ pub struct AssetSummary {
     pub owner_id: Option<Uuid>,
     #[serde(rename = "libraryId", default, skip_serializing_if = "Option::is_none")]
     pub library_id: Option<Uuid>,
+    #[serde(
+        rename = "originalMimeType",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub original_mime_type: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "media::lenient_millis",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub duration: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visibility: Option<String>,
     #[serde(rename = "localDateTime", default)]
     pub local_date_time: Option<String>,
     #[serde(rename = "fileCreatedAt", default)]
@@ -79,6 +94,14 @@ pub struct AssetDetail {
     pub library_id: Option<Uuid>,
     #[serde(rename = "originalMimeType", default)]
     pub original_mime_type: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "media::lenient_millis",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub duration: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visibility: Option<String>,
     #[serde(rename = "localDateTime", default)]
     pub local_date_time: Option<String>,
     #[serde(rename = "fileCreatedAt", default)]
@@ -347,5 +370,49 @@ mod tests {
         let summary: AssetSummary = serde_json::from_str(json).unwrap();
         let out = serde_json::to_value(&summary).unwrap();
         assert!(out.get("libraryId").is_none());
+    }
+
+    #[test]
+    fn videos_pass_their_duration_visibility_and_mime_type_through() {
+        let json = r#"{"id":"00000000-0000-0000-0000-000000000001","type":"VIDEO","duration":4000,"visibility":"timeline","originalMimeType":"video/quicktime"}"#;
+        let summary: AssetSummary = serde_json::from_str(json).unwrap();
+        let detail: AssetDetail = serde_json::from_str(json).unwrap();
+        for out in [
+            serde_json::to_value(&summary).unwrap(),
+            serde_json::to_value(&detail).unwrap(),
+        ] {
+            assert_eq!(out["duration"], 4000);
+            assert_eq!(out["visibility"], "timeline");
+            assert_eq!(out["originalMimeType"], "video/quicktime");
+        }
+    }
+
+    #[test]
+    fn an_unreadable_duration_drops_only_that_field() {
+        for duration in [r#""0:00:04.000000""#, "null", "-1", "true"] {
+            let json = format!(
+                r#"{{"id":"00000000-0000-0000-0000-000000000001","type":"IMAGE","duration":{duration}}}"#
+            );
+            let summary: AssetSummary = serde_json::from_str(&json).unwrap();
+            let detail: AssetDetail = serde_json::from_str(&json).unwrap();
+            assert_eq!(
+                (summary.duration, detail.duration),
+                (None, None),
+                "{duration}"
+            );
+            assert!(
+                serde_json::to_value(&summary)
+                    .unwrap()
+                    .get("duration")
+                    .is_none()
+            );
+        }
+    }
+
+    #[test]
+    fn a_locked_visibility_still_parses() {
+        let json = r#"{"id":"00000000-0000-0000-0000-000000000001","visibility":"locked"}"#;
+        let summary: AssetSummary = serde_json::from_str(json).unwrap();
+        assert_eq!(summary.visibility.as_deref(), Some("locked"));
     }
 }

@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use url::Url;
 
 use crate::config::CfAccess;
-use crate::immich::client::{ImmichAuth, ImmichClient};
+use crate::immich::client::{ClientTimeout, ImmichAuth, ImmichClient};
 
 const TTL: Duration = Duration::from_secs(60);
 const FETCH_TIMEOUT: Duration = Duration::from_secs(10);
@@ -71,7 +71,7 @@ async fn fetch(base: &Url, cf_access: Option<&CfAccess>) -> Providers {
     let Ok(client) = ImmichClient::with_auth(
         base.clone(),
         ImmichAuth::ApiKey(String::new()),
-        FETCH_TIMEOUT,
+        ClientTimeout::Total(FETCH_TIMEOUT),
         cf_access,
     ) else {
         return Providers::unreachable();

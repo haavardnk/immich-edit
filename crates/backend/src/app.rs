@@ -288,6 +288,7 @@ pub fn router_with_web_dir(state: AppState, web_dir: &Path) -> Router {
         .route("/trash", post(routes::trash::trash))
         .route("/trash/restore", post(routes::trash::restore))
         .route("/assets/{id}/thumb", get(routes::assets::thumbnail))
+        .route("/assets/{id}/video", get(routes::assets::playback))
         .route(
             "/assets/{id}/copies",
             get(routes::copies::list).post(routes::copies::create),
@@ -421,9 +422,14 @@ pub fn router_with_web_dir(state: AppState, web_dir: &Path) -> Router {
                 HeaderValue::from_static("DENY"),
             ))
             .layer(
-                CompressionLayer::new().compress_when(DefaultPredicate::new().and(
-                    NotForContentType::const_new(routes::source::SOURCE_CONTENT_TYPE),
-                )),
+                CompressionLayer::new().compress_when(
+                    DefaultPredicate::new()
+                        .and(NotForContentType::const_new(
+                            routes::source::SOURCE_CONTENT_TYPE,
+                        ))
+                        .and(NotForContentType::const_new("video/"))
+                        .and(NotForContentType::const_new("audio/")),
+                ),
             )
             .layer(DefaultBodyLimit::max(body_bytes))
             .layer(RequestBodyLimitLayer::new(body_bytes))

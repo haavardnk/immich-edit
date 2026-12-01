@@ -5,7 +5,7 @@ use url::Url;
 use crate::config::CfAccess;
 use crate::error::AppError;
 use crate::immich::ImmichError;
-use crate::immich::client::{ImmichAuth, ImmichClient, ImmichUser};
+use crate::immich::client::{ClientTimeout, ImmichAuth, ImmichClient, ImmichUser};
 use crate::services::auth_store::AuthKind;
 
 const VALIDATE_TIMEOUT: Duration = Duration::from_secs(30);
@@ -19,7 +19,7 @@ pub async fn validate_password(
     let candidate = ImmichClient::with_auth(
         base.clone(),
         ImmichAuth::ApiKey(String::new()),
-        VALIDATE_TIMEOUT,
+        ClientTimeout::Total(VALIDATE_TIMEOUT),
         cf_access,
     )?;
     let login = candidate
@@ -43,7 +43,7 @@ pub async fn validate_api_key(
     let client = ImmichClient::with_auth(
         base.clone(),
         ImmichAuth::ApiKey(api_key.to_string()),
-        VALIDATE_TIMEOUT,
+        ClientTimeout::Total(VALIDATE_TIMEOUT),
         cf_access,
     )?;
     client.me().await.map_err(map_login_error)

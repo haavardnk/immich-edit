@@ -89,7 +89,7 @@ pub async fn run() -> anyhow::Result<()> {
         let Ok(client) = immich::ImmichClient::with_auth(
             base,
             immich::client::ImmichAuth::ApiKey(String::new()),
-            Duration::from_secs(ping_timeout),
+            immich::ClientTimeout::Total(Duration::from_secs(ping_timeout)),
             ping_cf_access.as_ref(),
         ) else {
             return;

@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use crate::asset_key::AssetKey;
 use crate::error::AppError;
-use crate::immich::ImmichClient;
+use crate::immich::{ClientTimeout, ImmichClient};
 use crate::services::job_runner::{ItemOutcome, JobExecutor, JobItemError};
 use crate::services::job_store::{JobItemRecord, JobRecord};
 use crate::services::render::RenderIdentity;
@@ -161,7 +161,9 @@ pub async fn job_immich(state: &AppState, job: &JobRecord) -> Result<ImmichClien
     ImmichClient::with_auth(
         base,
         auth,
-        std::time::Duration::from_secs(state.config.original_timeout_secs),
+        ClientTimeout::Total(std::time::Duration::from_secs(
+            state.config.original_timeout_secs,
+        )),
         state.config.cf_access.as_ref(),
     )
     .map_err(JobItemError::from)

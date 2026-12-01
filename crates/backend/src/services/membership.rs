@@ -203,7 +203,7 @@ mod tests {
     use url::Url;
 
     use super::*;
-    use crate::immich::client::ImmichAuth;
+    use crate::immich::client::{ClientTimeout, ImmichAuth};
 
     thread_local! {
         static IN_FLIGHT: Cell<usize> = const { Cell::new(0) };
@@ -233,7 +233,7 @@ mod tests {
         ImmichClient::with_auth(
             Url::parse("http://127.0.0.1:9").unwrap(),
             ImmichAuth::ApiKey("key".into()),
-            Duration::from_secs(1),
+            ClientTimeout::Total(Duration::from_secs(1)),
             None,
         )
         .unwrap()

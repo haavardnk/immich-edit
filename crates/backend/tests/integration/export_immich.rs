@@ -86,8 +86,8 @@ use crate::common::*;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use bytes::Bytes;
-use immich_edit_backend::immich::ImmichClient;
 use immich_edit_backend::immich::client::{ImmichAuth, UploadRequest};
+use immich_edit_backend::immich::{ClientTimeout, ImmichClient};
 use std::time::Duration;
 use tower::ServiceExt;
 use uuid::Uuid;
@@ -539,7 +539,7 @@ fn test_client(server: &MockServer) -> ImmichClient {
     ImmichClient::with_auth(
         server.uri().parse().unwrap(),
         ImmichAuth::ApiKey(TEST_API_KEY.into()),
-        Duration::from_secs(5),
+        ClientTimeout::Total(Duration::from_secs(5)),
         None,
     )
     .unwrap()
