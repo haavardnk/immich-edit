@@ -3,11 +3,14 @@ import { prefersReducedMotion } from 'svelte/motion';
 import type { Attachment } from 'svelte/attachments';
 
 const shown = new WeakMap<HTMLElement, boolean>();
+const running = new WeakMap<HTMLElement, Animation>();
 
 export function collapseX(collapsed: boolean): Attachment<HTMLElement> {
   return (node) => {
     const was = shown.get(node);
     shown.set(node, !collapsed);
+    running.get(node)?.cancel();
+    running.delete(node);
     if (was === undefined || was === !collapsed || prefersReducedMotion.current) {
       node.style.display = collapsed ? 'none' : '';
       return;
@@ -28,6 +31,10 @@ export function collapseX(collapsed: boolean): Attachment<HTMLElement> {
       duration: tokenMs('--transition-duration-base'),
       easing: cssToken('--ease-standard')
     });
-    if (collapsed) animation.onfinish = () => (node.style.display = 'none');
+    running.set(node, animation);
+    animation.onfinish = () => {
+      running.delete(node);
+      if (collapsed) node.style.display = 'none';
+    };
   };
 }

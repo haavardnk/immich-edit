@@ -38,5 +38,7 @@ Start with **Settings** > **Diagnostics** (**Copy support bundle** for bug repor
 | Export `408 Request Timeout` | Large RAW or slow link; raise `ORIGINAL_TIMEOUT_SECS` / `EXPORT_TIMEOUT_SECS` and proxy `proxy_read_timeout`. |
 | `This photo is too large for the server's memory` | Exceeds host RAM budget on CPU fallback; raise container memory limit or lower `RAW_FRAME_CACHE_MB`. |
 | AI mask missing or model download fails | Install models under **Administration** > **Models**; check `ML_RUNTIME` is not `off`. |
+| `This video can't play in this browser` | Immich served a codec the browser cannot decode. A fresh upload plays once Immich finishes transcoding it; otherwise set Immich **Video transcoding** to always transcode, then select **Retry**. See [Video playback](../reference/formats.md#video-playback). |
+| `The video player didn't load` | The browser could not download the player code, usually after a dropped connection or a server update mid-session; select **Retry**, or reload the page. |
 | `409 Conflict` on save | Another tab edited the same photo; reload to pick up the latest state. |
 | Mask pixels disappeared | `DATA_DIR/rasters/` was cleared or excluded from restore. Restore `rasters/` with the database. |

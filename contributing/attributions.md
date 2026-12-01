@@ -8,6 +8,8 @@ immich-edit builds on these projects:
   license.
 - [Material Design Icons](https://pictogrammers.com/library/mdi/) provides interface icons through
   `@mdi/js` under the Apache-2.0 license.
+- [Media Chrome](https://github.com/muxinc/media-chrome) provides the video player controls under
+  the MIT license.
 - [uuid](https://github.com/uuidjs/uuid) generates browser-side identifiers under the MIT license.
 - [RapidRAW](https://github.com/CyberTimon/RapidRAW) inspired parts of the editing pipeline.
 - [rawler](https://github.com/dnglab/dnglab) parses RAW files.

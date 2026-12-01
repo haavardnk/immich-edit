@@ -24,13 +24,12 @@ export function neighbourWindow(current: string, step: StepFn, radius: number): 
 export function preloadUrls(
   current: ThumbSource,
   step: StepFn,
-  render: (id: string) => string
+  render: (id: string) => string | null
 ): string[] {
-  const urls = neighbourWindow(current.id, step, PREVIEW_RADIUS).flatMap(({ asset, distance }) =>
-    distance <= RENDER_RADIUS
-      ? [immichPreviewUrl(asset), render(asset.id)]
-      : [immichPreviewUrl(asset)]
-  );
+  const urls = neighbourWindow(current.id, step, PREVIEW_RADIUS).flatMap(({ asset, distance }) => {
+    const rendered = distance <= RENDER_RADIUS ? render(asset.id) : null;
+    return rendered === null ? [immichPreviewUrl(asset)] : [immichPreviewUrl(asset), rendered];
+  });
   return [...new Set(urls)].filter((url) => url !== immichPreviewUrl(current));
 }
 

@@ -1,6 +1,7 @@
 import { isCopy } from '#lib/browse/assetKey.ts';
 import { ownsAsset } from '#lib/browse/ownership.ts';
 import type { AssetType } from '#lib/types/asset.ts';
+import { isVideo } from '#lib/video/media.ts';
 
 export type Capability = 'develop' | 'export' | 'metadata' | 'trash' | 'stack';
 export type Cause = 'shared' | 'video';
@@ -29,7 +30,7 @@ export const CAUSES: readonly Cause[] = ['shared', 'video'];
 
 const PRESENT: Record<Cause, (asset: CapabilityAsset) => boolean> = {
   shared: (asset) => !ownsAsset(asset),
-  video: (asset) => asset.type === 'VIDEO'
+  video: (asset) => isVideo(asset)
 };
 
 function reasons(one: string, all: string, some = all): Record<Extent, string> {

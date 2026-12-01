@@ -6,7 +6,8 @@ export function themeCss(themes: readonly ResolvedTheme[]): string {
       const declarations = Object.entries(theme.tokens)
         .map(([name, value]) => `${name}:${value};`)
         .join('');
-      return `:root.${theme.scheme}{${declarations}}`;
+      const selector = theme.scheme === 'dark' ? ':root.dark,:root .dark' : ':root.light';
+      return `${selector}{${declarations}}`;
     })
     .join('');
 }

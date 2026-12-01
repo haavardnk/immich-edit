@@ -7,6 +7,11 @@
 @custom-variant touch (&:where([data-layout="touch"], [data-layout="touch"] *));
 @custom-variant wide (&:where([data-wide], [data-wide] *));
 
+@theme inline {
+  --color-hairline: color-mix(in oklab, var(--immich-ui-light-950) 8%, transparent);
+  --color-ghost: color-mix(in oklab, var(--immich-ui-light-950) 5%, transparent);
+}
+
 @theme {
   --font-sans: 'Google Sans', sans-serif;
   --font-mono: 'Google Sans Code', monospace;
@@ -20,8 +25,6 @@
   --color-editor-chrome: #0b0b0d;
   --color-editor-panel: #0d0d0f;
   --color-image-canvas: var(--color-black);
-  --color-hairline: color-mix(in oklab, var(--immich-ui-light-950) 8%, transparent);
-  --color-ghost: color-mix(in oklab, var(--immich-ui-light-950) 5%, transparent);
   --color-recess: color-mix(in oklab, var(--color-black) 10%, transparent);
   --color-popover-shadow: color-mix(in srgb, var(--color-black) 50%, transparent);
   --color-plot-surface: var(--color-neutral-950);

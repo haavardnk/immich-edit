@@ -47,6 +47,15 @@ Click or tap a photo to open the loupe, then cull with keyboard or touch control
 - Press `Alt+1`–`8` in the loupe to apply recent tags quickly.
 - Press `I` for **Photo info** (EXIF, description editing, mini map, and tags).
 
+### Play videos
+
+A video plays in the loupe as soon as it opens, looping, and falls back to muted when the browser
+blocks sound. Press `Space` or `K` to play or pause, `M` to mute, `Shift+←` or `Shift+→` to seek
+5 seconds, and `F` for fullscreen. Click the video to play or pause it; on touch, tap it to show
+or hide the controls, and swipe beside them to step to the next item. Turning a phone to landscape
+plays the video edge to edge, with the toolbar and culling bar over it until playback hides them.
+Compare and Survey show a video as its poster; select the play button to open it in Single view.
+
 <!-- SCREENSHOT: capture.cjs browse-phone + loupe-phone + compose.cjs browse-touch -->
 ![Phone grid and loupe views for touch browsing, rating, and culling](../../../assets/shots/browse-touch.png)
 

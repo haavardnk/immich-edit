@@ -28,6 +28,7 @@ import {
   loupeClipWarn,
   loupeFilmstrip,
   loupeFullscreen,
+  loupeGreyCanvas,
   loupeInfo,
   loupeZoom
 } from '#lib/commands/loupe/view.ts';
@@ -38,7 +39,7 @@ export type Menu = readonly (readonly IconCommand[])[];
 export const LOUPE_VIEW_MODE_MENU: Menu = [[loupeSingle, loupeCompare, loupeSurvey]];
 
 export const LOUPE_MORE_MENU: Menu = [
-  [loupeFullscreen, loupeClipWarn, greyCanvas],
+  [loupeFullscreen, loupeClipWarn, loupeGreyCanvas],
   [loupeSetAlbumCover],
   [loupeTrash],
   [help]
@@ -49,7 +50,7 @@ const LOUPE_PHONE_VIEW: readonly IconCommand[] = [
   loupeFilmstrip,
   loupeFullscreen,
   loupeClipWarn,
-  greyCanvas
+  loupeGreyCanvas
 ];
 
 export const LOUPE_PHONE_MORE_MENU: Menu = [
@@ -69,7 +70,7 @@ export const LOUPE_PHONE_MULTI_MORE_MENU: Menu = [
 
 export const LOUPE_WIDE_MORE_MENU: Menu = [
   [loupeAutoAdvance],
-  [loupeFullscreen, loupeClipWarn, greyCanvas],
+  [loupeFullscreen, loupeClipWarn, loupeGreyCanvas],
   [loupeSetAlbumCover],
   [loupeTrash]
 ];

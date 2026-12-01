@@ -35,7 +35,7 @@ describe('theme tokens', () => {
   it('render one block per scheme', () => {
     const css = themeCss([themes.light, themes.dark]);
     expect(css.startsWith(':root.light{--immich-ui-primary-50:#f3f1fc;')).toBe(true);
-    expect(css).toContain('}:root.dark{--immich-ui-primary-50:#221533;');
+    expect(css).toContain('}:root.dark,:root .dark{--immich-ui-primary-50:#221533;');
     expect(css.endsWith('--color-gray-950:#120f15;}')).toBe(true);
   });
 });

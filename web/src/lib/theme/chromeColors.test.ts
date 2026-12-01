@@ -25,20 +25,29 @@ const IMAGE_SURFACES: Record<string, string[]> = {
     'border-white',
     'text-white'
   ],
+  '/src/lib/components/browse/ImmersiveChrome.svelte': ['from-black/70'],
   '/src/lib/components/browse/Loupe.svelte': ['bg-neutral-950'],
-  '/src/lib/components/browse/LoupePane.svelte': [
+  '/src/lib/components/browse/LoupePane.svelte': ['border-white/20', 'border-white/35'],
+  '/src/lib/components/browse/LoupePaneBadges.svelte': [
     'bg-neutral-950/85',
     'border-white/20',
-    'border-white/35',
     'text-neutral-950',
     'text-white/90'
   ],
   '/src/lib/components/browse/LoupePaneGrid.svelte': ['bg-black/50', 'bg-black/75', 'text-white'],
+  '/src/lib/components/browse/LoupePosterPane.svelte': [
+    'bg-black/55',
+    'bg-black/75',
+    'border-white/20',
+    'border-white/35',
+    'text-white'
+  ],
   '/src/lib/components/browse/LoupeStepButtons.svelte': [
     'bg-black/40',
     'bg-black/70',
     'text-white'
   ],
+  '/src/lib/components/browse/LoupeVideoPane.svelte': ['bg-black'],
   '/src/lib/components/browse/PeekView.svelte': [
     'bg-black/90',
     'text-white',
@@ -135,7 +144,9 @@ const IMAGE_SURFACES: Record<string, string[]> = {
   ],
   '/src/lib/components/editor/versions/VersionThumb.svelte': ['bg-black/60', 'text-white'],
   '/src/lib/components/preset/PresetTile.svelte': ['bg-black/55', 'from-black/80', 'text-white/90'],
-  '/src/lib/components/shell/Filmstrip.svelte': ['from-black/75', 'text-white'],
+  '/src/lib/components/shell/Filmstrip.svelte': ['bg-black/55', 'from-black/75', 'text-white'],
+  '/src/lib/components/video/VideoControlBar.svelte': ['from-black/70', 'text-white'],
+  '/src/lib/components/video/VideoPlayer.svelte': ['text-white'],
   '/src/lib/components/viewer/ViewerSplit.svelte': ['bg-white', 'bg-white/90'],
   '/src/lib/components/viewer/ViewerStatus.svelte': ['bg-black/70', 'text-white'],
   '/src/lib/components/viewer/ViewerWindow.svelte': ['ring-white/10'],
