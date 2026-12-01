@@ -1,7 +1,7 @@
 <script lang="ts">
   import ContextMenuItem from '#lib/components/ContextMenuItem.svelte';
   import Filmstrip from '#lib/components/shell/Filmstrip.svelte';
-  import { openInEditor } from '#lib/browse/loupeActions.ts';
+  import { loupeRefusal, openInEditor } from '#lib/browse/loupeActions.ts';
   import { pickFromStrip } from '#lib/browse/loupeNav.ts';
   import { hint } from '#lib/shortcuts/labels.ts';
   import { browseView } from '#lib/stores/browseView.svelte.ts';
@@ -19,7 +19,12 @@
   {@const member = multi && compare.members.includes(id)}
   {@const paneLabel = `${member ? 'Remove from' : 'Add to'} ${compare.mode === 'survey' ? 'survey' : 'compare'}`}
   {@const full = !member && multi && compare.full}
-  <ContextMenuItem title={hint('Open in editor', 'openEditor')} onSelect={() => openInEditor(id)}>
+  {@const refused = loupeRefusal('develop', id)}
+  <ContextMenuItem
+    title={refused ?? hint('Open in editor', 'openEditor')}
+    locked={!!refused}
+    onSelect={() => openInEditor(id)}
+  >
     Open in editor
   </ContextMenuItem>
   <ContextMenuItem

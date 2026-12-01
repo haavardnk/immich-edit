@@ -378,7 +378,7 @@ test('the count names photos hidden by the reject filter', async ({ page }) => {
     .getByRole('radio', { name: 'Hide', exact: true })
     .click();
 
-  await expect(page.getByText('2 photos, 1 hidden', { exact: true })).toBeVisible();
+  await expect(page.getByText('2 items, 1 hidden', { exact: true })).toBeVisible();
 });
 
 for (const [structuredSearch, choice, sent] of [

@@ -38,7 +38,7 @@
     const added = next.filter((id) => !current.has(id));
     if (added.length === 0) return;
     picking = false;
-    void addToAlbums([asset.id], added, 'photo');
+    void addToAlbums([asset.id], added);
   }
 </script>
 
@@ -120,7 +120,7 @@
           </TruncationTooltip>
           <span class="shrink-0 text-caption text-light-950/65 tabular-nums touch:text-sm">
             <span aria-hidden="true">{album.assetCount}</span>
-            <span class="sr-only">{countOf(album.assetCount, 'photo')}</span>
+            <span class="sr-only">{countOf(album.assetCount, 'item')}</span>
           </span>
         </li>
       {/each}

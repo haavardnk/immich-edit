@@ -10,7 +10,9 @@
 
   const scope = bulkScope;
   const blocked = $derived(scope.blocked('trash'));
-  const photos = $derived(scope.targetCount === 1 ? 'this photo' : 'selected photos');
+  const photos = $derived(
+    scope.targetCount === 1 ? `this ${scope.noun}` : `selected ${scope.noun}s`
+  );
   const title = $derived(hint(`Move ${photos} to the Immich trash`, 'trash'));
 </script>
 

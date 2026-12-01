@@ -87,7 +87,7 @@ test('the label filter asks the server for one color', async ({ page }) => {
   await expect(chips).toContainText('Green label');
   await expect(chips.locator('svg.text-green-500')).toHaveCount(1);
   await expect.poll(() => filters.at(-1)?.label).toBe('green');
-  await expect(page.getByText('1 photo', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 item', { exact: true })).toBeVisible();
   await expect(page.locator('[data-name="IMG_0002.ARW"]')).toHaveCount(0);
 });
 

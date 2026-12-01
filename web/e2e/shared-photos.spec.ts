@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { bulkBar, bulkCullBar, pick, selectedNames, tile } from './browse';
-import { installMocks, json, numberedAssets, type MockAssetSummary } from './helpers';
+import { asVideo, installMocks, json, numberedAssets, type MockAssetSummary } from './helpers';
 import { appBar, mockLibrary, selectTwo } from './touchShell';
 
 const OLA = '7b1c2d3e-4f50-4a61-8b72-9c83d4e5f601';
@@ -111,4 +111,34 @@ test('the culling pill explains a shared selection and deselects it', async ({ p
   expect(await selectedNames(page)).toEqual([OWN.originalFileName, THIRD.originalFileName]);
   await expect(favorite).toBeEnabled();
   await expect(pill.getByRole('button', { name: 'Deselect shared' })).toHaveCount(0);
+});
+
+test('a shared video is blocked for both causes and either deselect clears it', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const clip = { ...asVideo(SHARED), ownerId: OLA };
+  await installMocks(page, { assets: [OWN, clip, THIRD], metadataPushConsented: true });
+  await mockOla(page);
+  await page.goto('/photos');
+  await pick(page, OWN.originalFileName);
+  await pick(page, clip.originalFileName);
+
+  const pill = bulkCullBar(page);
+  const edits = bulkBar(page).getByRole('button', { name: 'Edits', exact: true });
+  await expect(pill.getByRole('button', { name: /^Favorite/ })).toBeDisabled();
+  await expect(edits).toBeDisabled();
+  await expect(pill.getByRole('button', { name: 'Deselect shared' })).toBeVisible();
+  await expect(pill.getByRole('button', { name: 'Deselect videos' })).toBeVisible();
+
+  await pill.getByRole('button', { name: 'Deselect videos' }).click();
+  expect(await selectedNames(page)).toEqual([OWN.originalFileName]);
+  await expect(pill.getByRole('button', { name: /^Favorite/ })).toBeEnabled();
+  await expect(edits).toBeEnabled();
+  await expect(pill.getByRole('button', { name: /^Deselect (shared|videos)$/ })).toHaveCount(0);
+
+  await pick(page, clip.originalFileName);
+  await pill.getByRole('button', { name: 'Deselect shared' }).click();
+  expect(await selectedNames(page)).toEqual([OWN.originalFileName]);
+  await expect(pill.getByRole('button', { name: /^Deselect (shared|videos)$/ })).toHaveCount(0);
 });

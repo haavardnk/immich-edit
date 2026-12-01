@@ -34,7 +34,7 @@ export function exportScope({
   const stackable = !blockedFor(assets, 'stack', count);
   return {
     stackable,
-    stackReason: reasonFor('stack', single),
+    stackReason: reasonFor('stack', single ? 'one' : 'all'),
     replaceReason: replaceBlocked({
       owned: stackable,
       trashOn,

@@ -1,10 +1,14 @@
 <script lang="ts">
+  import { lockedAria } from '#lib/actions/lockedAria.ts';
+  import DisabledReason from '#lib/components/DisabledReason.svelte';
   import ElementTooltip from '#lib/components/ElementTooltip.svelte';
-  import { chipFill } from '#lib/components/chips/chipStyles.ts';
+  import { chipFill, lockable } from '#lib/components/chips/chipStyles.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
+  import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
   import { SPLIT, WIDE_TEXT } from '#lib/browse/bulk/bulkBarFit.ts';
   import { bulkOrganise, type BulkMultiAction } from '#lib/browse/bulk/bulkOrganise.svelte.ts';
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
+  import { refusal } from '#lib/browse/capabilities.ts';
   import { editorHref } from '#lib/editor/navigation.ts';
   import { hint } from '#lib/shortcuts/labels.ts';
   import { twMerge } from '#lib/theme/tailwindMerge.ts';
@@ -17,7 +21,10 @@
   const scope = bulkScope;
   const iconSize = $derived(layout.mode === 'touch' ? '20px' : '16px');
   const editor = $derived(editorHref(scope.single?.id ?? '', currentPath()));
+  const refused = $derived(scope.single ? refusal([scope.single], 'develop') : null);
+  const touch = $derived(layout.mode === 'touch');
   const chipOnly = twMerge(chipFill, SPLIT.only);
+  const chipEdit = twMerge(lockable(chipFill), 'w-full');
   const buttonClass = $derived(
     `shrink-0 gap-1.5 px-2 touch:h-11 touch:px-2.5 ${chip ? SPLIT.hidden : ''}`
   );
@@ -53,28 +60,56 @@
   </Button>
 {/snippet}
 
+{#snippet edit(props: Record<string, unknown>)}
+  <Button
+    {...props}
+    size="small"
+    variant="ghost"
+    color="secondary"
+    class="{buttonClass} transition-opacity duration-fast {refused && touch ? 'opacity-50' : ''}"
+    aria-label="Edit selected"
+    {@attach lockedAria(!!refused && touch)}
+    disabled={!!refused && !touch}
+    href={refused ? undefined : editor}
+    onclick={refused ? () => bulkActions.explain('develop') : undefined}
+  >
+    <Icon icon={mdiPencilOutline} size={iconSize} class="shrink-0" aria-hidden="true" />
+    <span class={WIDE_TEXT}>Edit</span>
+  </Button>
+{/snippet}
+
 {#if bulkOrganise.view}
   {@render multi(bulkOrganise.view)}
   {#if bulkOrganise.editShown}
     {#if chip}
-      <a class={chipOnly} aria-label="Edit selected" href={editor}>Edit</a>
-    {/if}
-    <ElementTooltip text={hint('Edit selected', 'openEditor')}>
-      {#snippet child({ props })}
-        <Button
-          {...props}
-          size="small"
-          variant="ghost"
-          color="secondary"
-          class={buttonClass}
+      <DisabledReason
+        locked={!!refused && !touch}
+        reason={refused ?? ''}
+        class="{SPLIT.only} {SPLIT.fill}"
+      >
+        <a
+          class="{chipEdit} {refused ? 'opacity-50' : ''}"
           aria-label="Edit selected"
-          href={editor}
+          href={refused ? undefined : editor}
+          role={refused ? 'link' : undefined}
+          aria-disabled={refused ? 'true' : undefined}
+          onclick={refused ? () => bulkActions.explain('develop') : undefined}
         >
-          <Icon icon={mdiPencilOutline} size={iconSize} class="shrink-0" aria-hidden="true" />
-          <span class={WIDE_TEXT}>Edit</span>
-        </Button>
-      {/snippet}
-    </ElementTooltip>
+          Edit
+        </a>
+      </DisabledReason>
+    {/if}
+    {#if refused && !touch}
+      <DisabledReason locked reason={refused} class="flex shrink-0 {chip ? SPLIT.hidden : ''}">
+        {@render edit({})}
+      </DisabledReason>
+    {:else}
+      <ElementTooltip text={hint('Edit selected', 'openEditor')}>
+        {#snippet child({ props })}
+          {@render edit(props)}
+        {/snippet}
+      </ElementTooltip>
+    {/if}
   {/if}
 {:else}
   {@render multi(bulkOrganise.multi)}

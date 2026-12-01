@@ -30,6 +30,8 @@ describe('pickStage', () => {
     expect(stageNote(1, 4, undefined)).toBe('In 1 of 4');
     expect(stageNote(1, 4, 'add')).toBe('Add 3 photos');
     expect(stageNote(1, 4, 'remove')).toBe('Remove from 1 photo');
+    expect(stageNote(4, 4, undefined, 'video')).toBe('All 4 videos');
+    expect(stageNote(1, 4, 'add', 'item')).toBe('Add 3 items');
   });
 
   it('sums staged changes for the footer', () => {

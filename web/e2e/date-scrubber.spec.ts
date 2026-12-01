@@ -97,7 +97,7 @@ test('the rail shows years, a hover bubble with the day and the visible range', 
   const point = await railPoint(page, JULY, 0.55);
   await page.mouse.move(point.x, point.y);
   const bubble = page.getByTestId('date-rail-bubble');
-  await expect(bubble).toHaveText(/Tuesday 15 July 2025\s*1 photo$/);
+  await expect(bubble).toHaveText(/Tuesday 15 July 2025\s*1 item$/);
   const bubbleBox = await bubble.boundingBox();
   const railBox = await rail.boundingBox();
   expect((bubbleBox?.x ?? 0) + (bubbleBox?.width ?? 0)).toBeLessThan(railBox?.x ?? 0);
@@ -168,7 +168,7 @@ test('the rail seeks photos deep inside a month larger than the loaded window', 
   };
 
   await page.mouse.move(box.x + box.width / 2, track.y + track.height * 0.76);
-  await expect(page.getByTestId('date-rail-bubble')).toHaveText(/^Saturday 10 October\s*5 photos$/);
+  await expect(page.getByTestId('date-rail-bubble')).toHaveText(/^Saturday 10 October\s*5 items$/);
   await clickAt(0.76);
   await expect(page.locator(`[data-name="${DEEP}"]`)).toBeInViewport();
   await expect(page.locator('[data-name="IMG_0001.ARW"]')).toHaveCount(0);

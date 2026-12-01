@@ -17,7 +17,7 @@ export const FILTER_SECTIONS: FilterSection[] = [
   {
     id: 'library',
     title: 'Library',
-    keys: ['visibility', 'rejected', 'favoriteOnly']
+    keys: ['visibility', 'media', 'rejected', 'favoriteOnly']
   },
   { id: 'rating', title: 'Rating & label', keys: ['rating', 'label'] },
   ...ID_LIST_ORDER.map((key) => ({

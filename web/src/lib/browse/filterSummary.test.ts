@@ -22,6 +22,7 @@ describe('filter section summaries', () => {
 
   it.each<[FilterSectionId, Partial<BrowseFilters>, string]>([
     ['library', { visibility: 'archive' }, 'Archived'],
+    ['library', { media: 'videos', favoriteOnly: true }, 'Videos · Favorites'],
     ['library', { rejected: 'hide', favoriteOnly: true }, 'No rejected · Favorites'],
     ['albums', { albums: { ids: ['a1'], match: 'all' } }, 'Summer'],
     ['people', { noPeople: true }, 'No people'],

@@ -9,7 +9,7 @@
   import { library } from '#lib/stores/library.svelte.ts';
   import { fieldKey } from '#lib/browse/sortAssets.ts';
   import { arrangeLoaded } from '#lib/browse/loadedFilter.ts';
-  import { countOf } from '#lib/utils/plural.ts';
+  import { mediaCount } from '#lib/browse/mediaNoun.ts';
   import BrowsePage from '#lib/components/browse/BrowsePage.svelte';
   import FolderCrumbs from '#lib/components/library/FolderCrumbs.svelte';
   import FolderRows from '#lib/components/library/FolderRows.svelte';
@@ -77,7 +77,7 @@
       class="flex items-baseline justify-between border-t border-hairline px-3 pt-3 pb-1 sm:px-5 touch:px-4"
     >
       <h2 class="text-xs font-semibold text-light-950 touch:text-label">In this folder</h2>
-      <span class="text-xs text-dark/65">{countOf(assets.length, 'photo')}</span>
+      <span class="text-xs text-dark/65">{mediaCount(assets)}</span>
     </div>
   {/if}
 {/snippet}

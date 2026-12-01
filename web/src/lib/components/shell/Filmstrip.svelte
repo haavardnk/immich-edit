@@ -7,6 +7,7 @@
   import { ui } from '#lib/stores/ui.svelte.ts';
   import { assetPlaceholder, assetThumbUrl } from '#lib/api/assets.ts';
   import { createFilmstripLayout, visibleFilmstripRange } from '#lib/browse/filmstripLayout.ts';
+  import { allows } from '#lib/browse/capabilities.ts';
   import { isRejected } from '#lib/browse/reject.ts';
   import { LABEL_NAMES, LABEL_TEXT, labelOf, type LabelColor } from '#lib/stores/labels.ts';
   import { editorHref } from '#lib/editor/navigation.ts';
@@ -47,7 +48,9 @@
   const currentId = $derived(onSelect ? currentIdProp : (page.params.id ?? null));
   const thumbnailHeight = $derived(resizable ? ui.filmstripHeight : size);
 
-  const assets = $derived(browsing.visible);
+  const assets = $derived(
+    onSelect ? browsing.visible : browsing.visible.filter((asset) => allows(asset, 'develop'))
+  );
   const currentIndex = $derived(assets.findIndex((a) => a.id === currentId));
   const layout = $derived(createFilmstripLayout(assets, thumbnailHeight, GAP, PAD));
 

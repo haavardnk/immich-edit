@@ -29,7 +29,7 @@ pub async fn assets(
         .folder_assets(&path)
         .await?
         .into_iter()
-        .filter(AssetDetail::is_image)
+        .filter(AssetDetail::is_browsable)
         .collect();
     let assets = expand_assets(&state.edits, ctx.owner, assets).await?;
     Ok(Json(assets))

@@ -56,7 +56,7 @@
           <HighlightedText text={album.albumName} {query} />
         </span>
         <span class="block text-xs text-dark/65 touch:text-label">
-          {countOf(album.assetCount, 'photo')}
+          {countOf(album.assetCount, 'item')}
         </span>
       </TooltipLink>
     {/snippet}

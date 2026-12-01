@@ -1,3 +1,4 @@
+import type { MediaNoun } from '#lib/browse/mediaNoun.ts';
 import { countOf } from '#lib/utils/plural.ts';
 
 export type Stage = 'add' | 'remove';
@@ -23,11 +24,16 @@ export function shownCheck(holding: number, total: number, stage: Stage | undefi
   return initialCheck(holding, total);
 }
 
-export function stageNote(holding: number, total: number, stage: Stage | undefined): string | null {
-  if (stage === 'add') return `Add ${countOf(total - holding, 'photo')}`;
-  if (stage === 'remove') return `Remove from ${countOf(holding, 'photo')}`;
+export function stageNote(
+  holding: number,
+  total: number,
+  stage: Stage | undefined,
+  noun: MediaNoun = 'photo'
+): string | null {
+  if (stage === 'add') return `Add ${countOf(total - holding, noun)}`;
+  if (stage === 'remove') return `Remove from ${countOf(holding, noun)}`;
   if (holding <= 0) return null;
-  return holding >= total ? `All ${countOf(total, 'photo')}` : `In ${holding} of ${total}`;
+  return holding >= total ? `All ${countOf(total, noun)}` : `In ${holding} of ${total}`;
 }
 
 export function stageSummary(stages: ReadonlyMap<string, Stage>): {

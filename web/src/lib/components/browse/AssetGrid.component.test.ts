@@ -232,7 +232,10 @@ describe('AssetGrid', () => {
   it('toggles the filter panel with Shift+F', async () => {
     const panel = mount(PanelHost, {
       target,
-      props: { component: BrowseDock, props: { sortBasis: 'capture', title: 'Photos' } }
+      props: {
+        component: BrowseDock,
+        props: { sortBasis: 'capture', title: 'Photos', noun: 'photo' }
+      }
     });
     render();
     press('F', { shiftKey: true });
@@ -352,6 +355,26 @@ describe('AssetGrid', () => {
     click(deselectShared()!);
     expect([...selection.selected]).toEqual(['a']);
     expect(star()?.disabled).toBe(false);
+  });
+
+  it('culls videos but keeps them out of develop', () => {
+    render({ assets: [asset('a'), asset('v', { type: 'VIDEO', duration: 42_000 })] });
+    const video = tiles()[1];
+    expect(video?.querySelector('[aria-label="Video, 0:42"]')).not.toBeNull();
+    expect(video?.querySelector('a[aria-label="Edit"]')).toBeNull();
+    expect(tiles()[0]?.querySelector('a[aria-label="Edit"]')).not.toBeNull();
+    expect(video?.querySelector<HTMLButtonElement>('[role="radio"]')?.disabled).toBe(false);
+    click(selectButton(0));
+    click(selectButton(1));
+    const pill = document.querySelector('[aria-label="Culling"]');
+    const deselectVideos = [...(pill?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
+      (button) => button.textContent?.trim() === 'Deselect videos'
+    );
+    expect(pill?.querySelector<HTMLButtonElement>('[role="radio"]')?.disabled).toBe(false);
+    press("'", { ctrlKey: true });
+    expect(copies.createVirtualCopies).not.toHaveBeenCalled();
+    click(deselectVideos!);
+    expect([...selection.selected]).toEqual(['a']);
   });
 
   it('steps the thumbnail size from the keyboard and shows the size HUD', () => {

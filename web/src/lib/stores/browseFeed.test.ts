@@ -62,8 +62,7 @@ describe('BrowseFeed pagination', () => {
     expect(seen.map((call) => call.cursor)).toEqual([undefined, 'c2']);
     expect(seen[0]?.filter).toEqual({
       scope: { album: 'a1' },
-      visibility: 'timeline',
-      media: 'photos'
+      visibility: 'timeline'
     });
   });
 

@@ -154,7 +154,7 @@ test.describe('tag actions on the desktop', () => {
       'Immich deletes the tag Travel / Norway and its 2 sub-tags.'
     );
     await expect(dialog).toContainText(
-      'They come off 640 photos. The photos stay in your library with their other tags.'
+      'They come off 640 items. The items stay in your library with their other tags.'
     );
     const request = apiRequest(page, 'DELETE', '/api/tags/norway');
     await dialog.getByRole('button', { name: 'Delete tag', exact: true }).click();
@@ -186,7 +186,7 @@ test.describe('tag actions on the desktop', () => {
     await (await rowMenu(page, 'Film')).getByRole('button', { name: 'Delete tag' }).click();
     const dialog = page.getByRole('dialog', { name: 'Delete tag' });
     await expect(dialog).toContainText(
-      'It comes off 220 photos. The photos stay in your library with their other tags.'
+      'It comes off 220 items. The items stay in your library with their other tags.'
     );
     await dialog.getByRole('button', { name: 'Delete tag', exact: true }).click();
     await expect(tagLink(page, 'Film')).toHaveCount(0);
@@ -209,7 +209,7 @@ test.describe('tag actions on touch', () => {
       await openTouch(page, '/tags', { tags: tagTree(), metadataPushConsented: true });
       const sheet = page.getByRole('dialog', { name: 'Travel' });
       await longPressUntil(page, tagLink(page, 'Travel'), sheet);
-      await expect(sheet).toContainText('1290 photos · 5 sub-tags');
+      await expect(sheet).toContainText('1290 items · 5 sub-tags');
       await sheet.getByRole('button', { name: 'Delete tag' }).tap();
       const confirm = page.getByRole('dialog', { name: 'Delete tag' });
       await expect(confirm).toContainText('and its 5 sub-tags.');

@@ -8,7 +8,7 @@ import {
 } from '#lib/stores/browseControls.svelte.ts';
 import { immichCapabilities } from '#lib/stores/immichCapabilities.svelte.ts';
 import { LABEL_COLORS } from '#lib/stores/labels.ts';
-import type { Visibility } from '#lib/types/search.ts';
+import type { MediaFilter, Visibility } from '#lib/types/search.ts';
 import { EXACT_RATINGS, RANGE_RATINGS, type RatingFilter } from './rating';
 import { UNKNOWN_EXIF, type ExifFilterKey } from './exifFilters';
 import { megabytes } from './fileSize';
@@ -24,6 +24,7 @@ import { structuredRoute, supportsFilter } from './browseRoutes';
 import { readBound } from './dateBounds';
 
 const VISIBILITIES: Visibility[] = ['timeline', 'archive', 'hidden'];
+const MEDIA: MediaFilter[] = ['all', 'photos', 'videos'];
 const LABELS: LabelFilter[] = ['any', 'none', ...LABEL_COLORS];
 
 const PARAMS: Record<keyof BrowseFilters, string> = {
@@ -39,6 +40,7 @@ const PARAMS: Record<keyof BrowseFilters, string> = {
   minSize: 'minsize',
   maxSize: 'maxsize',
   visibility: 'visibility',
+  media: 'media',
   takenAfter: 'after',
   takenBefore: 'before',
   addedAfter: 'addedafter',
@@ -87,6 +89,8 @@ export function readFilterParams(url: ReadonlyURL): BrowseFilters {
   const get = (key: keyof BrowseFilters): string | null => params.get(PARAMS[key]);
   const structured = structuredRoute(url);
   const ratings: RatingFilter[] = structured ? [...EXACT_RATINGS, ...RANGE_RATINGS] : EXACT_RATINGS;
+  const visibility =
+    VISIBILITIES.find((v) => v === get('visibility')) ?? FILTER_DEFAULTS.visibility;
   const filters: BrowseFilters = {
     favoriteOnly: get('favoriteOnly') === '1',
     notInAlbum: get('notInAlbum') === '1',
@@ -99,7 +103,11 @@ export function readFilterParams(url: ReadonlyURL): BrowseFilters {
     filename: get('filename') ?? '',
     minSize: megabytes(get('minSize')),
     maxSize: megabytes(get('maxSize')),
-    visibility: VISIBILITIES.find((v) => v === get('visibility')) ?? FILTER_DEFAULTS.visibility,
+    visibility,
+    media:
+      visibility === 'hidden'
+        ? FILTER_DEFAULTS.media
+        : (MEDIA.find((m) => m === get('media')) ?? FILTER_DEFAULTS.media),
     takenAfter: readBound(get('takenAfter')),
     takenBefore: readBound(get('takenBefore')),
     addedAfter: readBound(get('addedAfter')),

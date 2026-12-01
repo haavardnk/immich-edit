@@ -13,7 +13,7 @@ Browse **Photos**, **Albums**, **People**, **Tags**, **Folders**, **Map**, **Fav
 
 - **Search**: smart CLIP search (when enabled in Immich) plus filename, description, folder/path,
   and OCR text search.
-- **Filters**: combine rating, favorite, color label, reject state, albums, people, tags, date
+- **Filters**: combine media (photos, videos, or both), rating, favorite, color label, reject state, albums, people, tags, date
   taken/added, camera/lens, place, file size, and visibility. Active filters stay in the URL for
   bookmarks and browser navigation.
 - **Saved views**: select **Save view** to store a filter, sort order, and thumbnail size under a
@@ -64,6 +64,9 @@ bar with the **selection bar** and show the **culling bar**:
   same keys as the loupe. Floats over the grid on desktop and replaces the tab bar on touch.
 - **Shared photos**: a photo owned by another Immich user shows their avatar on its tile and cannot
   be rated, labelled, or tagged. Select **Deselect shared** to keep only your own photos.
+- **Videos**: a video tile shows a play badge with its length. Videos take ratings, favorites,
+  rejects, color labels, tags, and albums, but **Edit**, **Edits**, and **Export** are unavailable
+  for them. Select **Deselect videos** to keep only the photos.
 
 <!-- SCREENSHOT: capture.cjs selection-desktop + compose.cjs selection-desktop -->
 ![Desktop grid selection showing the top selection bar and floating culling bar](../../../assets/shots/selection-desktop.png)

@@ -1,12 +1,15 @@
 import { isCopy } from '#lib/browse/assetKey.ts';
 import { ownsAsset } from '#lib/browse/ownership.ts';
+import type { AssetType } from '#lib/types/asset.ts';
 
-export type Capability = 'metadata' | 'trash' | 'stack';
-export type Cause = 'shared';
+export type Capability = 'develop' | 'export' | 'metadata' | 'trash' | 'stack';
+export type Cause = 'shared' | 'video';
+export type Extent = 'one' | 'all' | 'some';
 
 export interface CapabilityAsset {
   id: string;
   ownerId?: string;
+  type?: AssetType;
 }
 
 export interface Blocker {
@@ -18,40 +21,73 @@ interface Gate {
   cause: Cause;
   skipsBlocked: boolean;
   exempt?: (asset: CapabilityAsset) => boolean;
-  one: string;
-  many: string;
+  reasons: Record<Extent, string>;
 }
 
-const CAPABILITIES: readonly Capability[] = ['metadata', 'trash', 'stack'];
+const CAPABILITIES: readonly Capability[] = ['develop', 'export', 'metadata', 'trash', 'stack'];
+export const CAUSES: readonly Cause[] = ['shared', 'video'];
 
 const PRESENT: Record<Cause, (asset: CapabilityAsset) => boolean> = {
-  shared: (asset) => !ownsAsset(asset)
+  shared: (asset) => !ownsAsset(asset),
+  video: (asset) => asset.type === 'VIDEO'
 };
 
+function reasons(one: string, all: string, some = all): Record<Extent, string> {
+  return { one, all, some };
+}
+
+const VIDEO_EDIT = 'Videos cannot be edited.';
+const VIDEO_EXPORT = 'Videos cannot be exported.';
+const SHARED_TAGS =
+  'Shared by another Immich user. Only the owner can rate, flag, label or tag it.';
+const SHARED_TRASH = 'Shared by another Immich user. Only the owner can move a photo to the trash.';
+
 const GATES: Record<Capability, Gate> = {
+  develop: {
+    cause: 'video',
+    skipsBlocked: false,
+    reasons: reasons(
+      VIDEO_EDIT,
+      VIDEO_EDIT,
+      'Some selected items are videos. Only photos can be edited.'
+    )
+  },
+  export: {
+    cause: 'video',
+    skipsBlocked: false,
+    reasons: reasons(
+      VIDEO_EXPORT,
+      VIDEO_EXPORT,
+      'Some selected items are videos. Only photos can be exported.'
+    )
+  },
   metadata: {
     cause: 'shared',
     skipsBlocked: false,
-    one: 'Shared by another Immich user. Only the owner can rate, flag, label or tag it.',
-    many: 'Some selected photos are shared by another Immich user. Only the owner can rate, flag, label or tag them.'
+    reasons: reasons(
+      SHARED_TAGS,
+      'Some selected photos are shared by another Immich user. Only the owner can rate, flag, label or tag them.'
+    )
   },
   trash: {
     cause: 'shared',
     skipsBlocked: true,
     exempt: (asset) => isCopy(asset.id),
-    one: 'Shared by another Immich user. Only the owner can move a photo to the trash.',
-    many: 'Shared by another Immich user. Only the owner can move a photo to the trash.'
+    reasons: reasons(SHARED_TRASH, SHARED_TRASH)
   },
   stack: {
     cause: 'shared',
     skipsBlocked: true,
-    one: 'Shared by another Immich user. Only the owner can stack it.',
-    many: 'The selected photos are shared by another Immich user. Only the owner can stack them.'
+    reasons: reasons(
+      'Shared by another Immich user. Only the owner can stack it.',
+      'The selected photos are shared by another Immich user. Only the owner can stack them.'
+    )
   }
 };
 
 const DESELECT_LABEL: Record<Cause, string> = {
-  shared: 'Deselect shared'
+  shared: 'Deselect shared',
+  video: 'Deselect videos'
 };
 
 export function allows(asset: CapabilityAsset, capability: Capability): boolean {
@@ -91,9 +127,18 @@ export function causeOf(capability: Capability): Cause {
   return GATES[capability].cause;
 }
 
-export function reasonFor(capability: Capability, single = true): string {
-  const gate = GATES[capability];
-  return single ? gate.one : gate.many;
+export function extentOf(offenders: number, count: number): Extent {
+  if (count <= 1) return 'one';
+  return offenders >= count ? 'all' : 'some';
+}
+
+export function refusal(assets: readonly CapabilityAsset[], capability: Capability): string | null {
+  if (assets.length === 0 || !blockedFor(assets, capability)) return null;
+  return reasonFor(capability, extentOf(offendersOf(assets, capability).length, assets.length));
+}
+
+export function reasonFor(capability: Capability, extent: Extent = 'one'): string {
+  return GATES[capability].reasons[extent];
 }
 
 export function deselectLabel(cause: Cause): string {

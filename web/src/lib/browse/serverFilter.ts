@@ -5,13 +5,16 @@ import { EXIF_FILTERS, UNKNOWN_EXIF } from './exifFilters';
 import { toBytes } from './fileSize';
 import { ID_FILTERS, idSet } from './idFilters';
 import { endInstant, localSpan, startInstant } from './dateBounds';
+import { shownMedia } from './mediaFilter';
 
 export function serverFilter(
   filters: BrowseFilters,
   base: BrowseFilter,
   structured: boolean
 ): BrowseFilter {
-  const filter: BrowseFilter = { ...base, visibility: filters.visibility, media: 'photos' };
+  const filter: BrowseFilter = { ...base, visibility: filters.visibility };
+  const media = shownMedia(filters);
+  if (media !== 'all') filter.media = media;
   const rating = ratingMatch(isRange(filters.rating) && !structured ? 'any' : filters.rating);
   if (filters.favoriteOnly) filter.favorite = true;
   if (filters.notInAlbum) filter.notInAlbum = true;

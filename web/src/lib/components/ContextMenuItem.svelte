@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lockedAria } from '#lib/actions/lockedAria.ts';
   import ElementTooltip from '#lib/components/ElementTooltip.svelte';
   import { ContextMenu as Bits } from 'bits-ui';
   import type { Snippet } from 'svelte';
@@ -11,6 +12,7 @@
     detail,
     icon,
     disabled = false,
+    locked = false,
     danger = false,
     onSelect,
     children
@@ -19,6 +21,7 @@
     detail?: string;
     icon?: string;
     disabled?: boolean;
+    locked?: boolean;
     danger?: boolean;
     onSelect: () => void;
     children: Snippet;
@@ -34,7 +37,14 @@
 {/snippet}
 
 {#if layout.mode === 'touch'}
-  <MenuRow {icon} {disabled} {danger} onclick={onSelect}>
+  <MenuRow
+    {icon}
+    {disabled}
+    {danger}
+    class="transition-opacity duration-fast {locked ? 'opacity-50' : ''}"
+    onclick={onSelect}
+    {@attach lockedAria(locked)}
+  >
     <span class="min-w-0 flex-1 truncate">{@render children()}</span>
     {@render trailing()}
   </MenuRow>
@@ -43,7 +53,7 @@
     {#snippet child({ props })}
       <Bits.Item
         {...props}
-        {disabled}
+        disabled={disabled || locked}
         {onSelect}
         class="flex cursor-pointer items-center gap-2.5 px-3 py-1.5 text-xs outline-none select-none data-disabled:cursor-default data-disabled:opacity-40 {danger
           ? 'text-danger data-highlighted:bg-danger/10'

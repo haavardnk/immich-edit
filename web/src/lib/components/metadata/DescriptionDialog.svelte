@@ -3,7 +3,7 @@
   import TextArea from '#lib/components/TextArea.svelte';
   import MenuRow from '#lib/components/MenuRow.svelte';
   import { descriptionEditor } from '#lib/stores/descriptionEditor.svelte.ts';
-  import { countOf } from '#lib/utils/plural.ts';
+  import { mediaCount } from '#lib/browse/mediaNoun.ts';
   import { Button } from '@immich/ui';
 
   const editor = descriptionEditor;
@@ -12,7 +12,7 @@
 {#if editor.assets}
   <Dialog
     title="Description"
-    subtitle={countOf(editor.assets.length, 'photo')}
+    subtitle={mediaCount(editor.assets)}
     onClose={editor.close}
     bodyClass="flex flex-col gap-4"
   >

@@ -284,7 +284,6 @@ describe('browseControls filter', () => {
       untagged: true,
       noPeople: true,
       visibility: 'archive',
-      media: 'photos',
       rating: 'unrated',
       filename: 'DSC',
       takenLocal: { from: '2024-01-01T00:00:00' }
