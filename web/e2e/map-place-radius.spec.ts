@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openPlacing } from './mapFixtures';
 import { PlacesMock, savedPlace } from './placesMocks';
-import { longPress } from './touch';
+import { longPressUntil } from './touch';
 
 const NEAR = savedPlace('place-near', 'Nær', {
   lat: 60.3948,
@@ -257,12 +257,13 @@ test.describe('saved place radius on the touch map', { tag: '@touch' }, () => {
     const places = new PlacesMock({ saved: [] });
     await openPlacing(page, [], places);
     const area = (await page.getByRole('region', { name: 'Map of your photos' }).boundingBox())!;
-    await longPress(page, area.x + area.width / 2 + 30, area.y + area.height / 3);
-    await page
-      .getByRole('dialog')
-      .filter({ hasText: 'This spot' })
-      .getByRole('button', { name: 'Save place here' })
-      .tap();
+    const menu = page.getByRole('dialog').filter({ hasText: 'This spot' });
+    await longPressUntil(
+      page,
+      { x: area.x + area.width / 2 + 30, y: area.y + area.height / 3 },
+      menu
+    );
+    await menu.getByRole('button', { name: 'Save place here' }).tap();
     const form = page.getByRole('dialog', { name: 'New place' });
     await expect(form.getByRole('textbox', { name: 'Place name' })).toHaveValue('Bergen');
     await expect(form.locator('[data-place-radius-value]')).toHaveText('100 m');

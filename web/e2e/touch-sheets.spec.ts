@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { restingBox } from './animations';
 import { openBrowse } from './browse';
 import { ASSET_EXIF, ASSET_SUMMARY, installMocks, numberedAssets, ACCOUNT_NAME } from './helpers';
-import { drag, longPress, openTileLoupe, swipe, tapCentre } from './touch';
+import { drag, longPressUntil, openTileLoupe, swipe, tapCentre } from './touch';
 import { open } from './touchShell';
 
 const SECOND_ID = '00000000-0000-0000-0000-000000000002';
@@ -125,14 +125,8 @@ test.describe('touch sheets', { tag: '@touch' }, () => {
     const thumb = page
       .getByTestId('filmstrip-scroll')
       .getByRole('button', { name: 'IMG_0002.ARW', exact: true });
-    await expect(thumb).toBeVisible();
-    const box = await thumb.boundingBox();
-    expect(box).not.toBeNull();
-    if (!box) return;
-    await longPress(page, box.x + box.width / 2, box.y + box.height / 2);
-
     const sheet = page.getByRole('dialog', { name: 'Actions' });
-    await expect(sheet).toBeVisible();
+    await longPressUntil(page, thumb, sheet);
     await expect(sheet.getByRole('button', { name: 'Open in editor' })).toBeVisible();
     await expect(page.getByRole('img', { name: 'IMG_0001.ARW' })).toBeVisible();
 

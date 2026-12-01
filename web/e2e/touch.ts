@@ -61,17 +61,20 @@ export async function openTileLoupe(page: Page, tile: Locator): Promise<void> {
   await tile.locator('> a').click({ position: { x: 8, y: 8 } });
 }
 
-export async function longPress(page: Page, x: number, y: number, ms = 700): Promise<void> {
-  await dispatch(page, 'touchStart', [{ x, y }]);
-  await page.waitForTimeout(ms);
-  await dispatch(page, 'touchEnd', []);
-}
-
-export async function longPressUntil(page: Page, target: Locator, shown: Locator): Promise<void> {
+async function pressPoint(target: Locator | TouchPoint): Promise<TouchPoint> {
+  if (!('boundingBox' in target)) return target;
   await target.scrollIntoViewIfNeeded();
   const box = await target.boundingBox();
   if (!box) throw new Error('nothing to press');
-  await dispatch(page, 'touchStart', [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }]);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+export async function longPressUntil(
+  page: Page,
+  target: Locator | TouchPoint,
+  shown: Locator
+): Promise<void> {
+  await dispatch(page, 'touchStart', [await pressPoint(target)]);
   try {
     await expect(shown).toBeVisible();
   } finally {
