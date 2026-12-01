@@ -24,7 +24,8 @@ const SHARED_BINDS = [
   'loupeClose@loupe',
   'compareExit@compare',
   'surveyExit@survey',
-  'gridClearSelection@grid'
+  'gridClearSelection@grid',
+  'settingsSearch@global'
 ];
 
 const BINDS = KEYBINDS as readonly Keybind[];

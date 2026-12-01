@@ -1,5 +1,12 @@
+import { createHost } from '#lib/commands/host.ts';
 import type { Command } from '#lib/commands/types.ts';
 import { mapFullscreen } from '#lib/map/mapFullscreen.svelte.ts';
+
+export interface MapSearchCommandHost {
+  start: () => void;
+}
+
+export const mapSearchHost = createHost<MapSearchCommandHost>();
 
 export const MAP_COMMANDS: readonly Command[] = [
   {
@@ -18,5 +25,14 @@ export const MAP_COMMANDS: readonly Command[] = [
     gate: 'outsideFields',
     active: () => mapFullscreen.on,
     run: () => mapFullscreen.exit()
+  },
+  {
+    id: 'map.search',
+    contexts: ['global'],
+    label: 'Search places',
+    bind: 'settingsSearch',
+    gate: 'outsideFields',
+    active: () => mapSearchHost.get() !== null,
+    run: () => mapSearchHost.get()?.start()
   }
 ];

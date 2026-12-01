@@ -3,13 +3,19 @@ import type { RecentPlace, SavedPlace, Spot } from '#lib/api/places.ts';
 import { coordinateLabel } from '#lib/browse/info/photoInfo.ts';
 import type { ParsedCoordinates } from '#lib/geotag/coordinates.ts';
 import { distanceMetres } from '#lib/geotag/spots.ts';
-import { mdiCrosshairsGps, mdiHistory, mdiLinkVariant, mdiStar } from '@mdi/js';
+import {
+  mdiCrosshairsGps,
+  mdiHistory,
+  mdiLinkVariant,
+  mdiMapMarkerOutline,
+  mdiStar
+} from '@mdi/js';
 
 export type SectionId = 'go' | 'saved' | 'recent' | 'found';
 
 export interface PlaceSuggestion {
   key: string;
-  icon: string | null;
+  icon: string;
   saved: boolean;
   trail: string | null;
   place: Place;
@@ -139,7 +145,7 @@ export function placeSections(input: SuggestionInput): PlaceSection[] {
       heading: null,
       items: input.found.map((place) => ({
         key: `found:${place.lat},${place.lon},${place.name}`,
-        icon: null,
+        icon: mdiMapMarkerOutline,
         saved: false,
         trail: null,
         place

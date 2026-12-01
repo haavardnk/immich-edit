@@ -18,6 +18,8 @@ export interface PlaceMenuAt {
   x: number;
   y: number;
   at: GeoPoint;
+  name?: string;
+  detail?: string;
 }
 
 export interface MapPlacesHost {

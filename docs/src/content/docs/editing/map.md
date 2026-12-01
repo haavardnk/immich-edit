@@ -12,6 +12,9 @@ photos, manage saved places, and assign missing locations.
 - Filter by **Favorites** and date range in the header; use the map view bar to toggle **Saved
   places**, **Fit all photos**, or **Fullscreen** (`F`, `Esc` or **Exit fullscreen** to return).
   With a track loaded in fullscreen, a compact card keeps the match summary and **Place** at hand.
+- **Search places** (`/`) in the map view bar finds a place, address, saved place, coordinates, or
+  map link directly on the map. Picking a result flies there and opens its spot menu with **Save
+  place here** (a saved place opens its card); select the pin anytime to reopen it.
 - On desktop and landscape tablets, the side panel lists photos in view, unplaced photos, and saved
   places; on phones and portrait tablets, tap the floating pill at the bottom to open them.
 - Open any photo in the loupe or editor and return directly to your map position.
@@ -44,8 +47,9 @@ in bulk, so a location can be moved but not removed):
 ## Saved and recent places
 
 - **Save a place**: in the location picker, select the star beside the place name, name it, and
-  choose **Save place** — or select **New place** in the **Places** tab, or right-click (press and
-  hold on touch) anywhere on the map and choose **Save place here**.
+  choose **Save place** — or select **New place** in the **Places** tab, search with **Search
+  places** on the map, or right-click (press and hold on touch) anywhere on the map and choose
+  **Save place here**.
 - **Reuse**: open **Saved** beside the search field, type part of a name, or pick a saved or recent
   place directly from **Metadata** > **Location…** in the selection bar.
 - **On the map**: toggle saved place stars from the map view bar. Photos dropped near a star snap to

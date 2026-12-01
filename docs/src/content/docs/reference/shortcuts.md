@@ -15,11 +15,11 @@ typing in a text field.
 
 ## General
 
-| Keys            | Action                                 | Available in                   |
-| --------------- | -------------------------------------- | ------------------------------ |
-| `?` / `Shift+/` | Show keyboard shortcuts                | Anywhere                       |
-| `/`             | Search settings while Settings is open | Anywhere                       |
-| `G`             | Back to the grid                       | Loupe, Compare, Survey, Editor |
+| Keys            | Action                                | Available in                   |
+| --------------- | ------------------------------------- | ------------------------------ |
+| `?` / `Shift+/` | Show keyboard shortcuts               | Anywhere                       |
+| `/`             | Search settings, or places on the map | Anywhere                       |
+| `G`             | Back to the grid                      | Loupe, Compare, Survey, Editor |
 
 ## Culling
 

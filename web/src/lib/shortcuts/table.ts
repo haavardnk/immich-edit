@@ -37,7 +37,7 @@ export const KEYBINDS = [
     keys: ['/'],
     contexts: ['global'],
     group: 'General',
-    label: 'Search settings while Settings is open'
+    label: 'Search settings, or places on the map'
   },
   {
     id: 'backToGrid',
