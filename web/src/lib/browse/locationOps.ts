@@ -8,6 +8,8 @@ import { withExif } from '#lib/browse/assetMeta.ts';
 import { allows } from '#lib/browse/capabilities.ts';
 import { resolveAssets } from '#lib/browse/assetLookup.ts';
 import { sourceId } from '#lib/browse/assetKey.ts';
+import { listedCount } from '#lib/browse/listedMedia.ts';
+import { mediaCount, nounOf, type MediaNoun } from '#lib/browse/mediaNoun.ts';
 import { browsing } from '#lib/stores/browsing.svelte.ts';
 import { libraryChanged } from '#lib/stores/libraryChange.ts';
 import { locationsMoved } from '#lib/map/locationMoves.ts';
@@ -106,11 +108,13 @@ async function undo(previous: readonly Previous[]): Promise<void> {
   }
   restore(back.map(({ id, exif }) => ({ id, exif })));
   libraryChanged();
-  const kept = previous.length - back.length;
+  const placed = new Set(back.map(({ id }) => id));
+  const keeping = previous.filter(({ id }) => !placed.has(id)).map(({ id }) => id);
+  const kept = keeping.length;
   if (kept > 0) {
     toasts.push(
       'warn',
-      `${countOf(kept, 'photo')} had no location before and ${kept === 1 ? 'keeps' : 'keep'} the new one`,
+      `${listedCount(keeping)} had no location before and ${kept === 1 ? 'keeps' : 'keep'} the new one`,
       { description: 'Immich cannot remove a location.' }
     );
   }
@@ -119,14 +123,14 @@ async function undo(previous: readonly Previous[]): Promise<void> {
 async function ownedWithConsent(assets: readonly AssetSummary[]): Promise<LocationPlan | null> {
   const plan = planLocation(assets);
   if (plan.owned.length === 0) {
-    toasts.push('warn', 'Another Immich user owns these photos');
+    toasts.push('warn', `Another Immich user owns these ${nounOf(assets)}s`);
     return null;
   }
   return (await metadataConsent.gate()) ? plan : null;
 }
 
-function refusedLine(refused: number): string | undefined {
-  return refused > 0 ? `${countOf(refused, 'photo')} owned by someone else kept theirs` : undefined;
+function refusedLine(refused: number, noun: MediaNoun): string | undefined {
+  return refused > 0 ? `${countOf(refused, noun)} owned by someone else kept theirs` : undefined;
 }
 
 export interface FollowUp {
@@ -163,9 +167,9 @@ export async function applyLocations(
   libraryChanged();
   const refused = plan.refused + previous.length - written.length;
   const extra = then && written.length > 0 ? await then(written.map(({ id }) => id)) : null;
-  const title = `Placed ${countOf(written.length, 'photo')}`;
+  const title = `Placed ${listedCount(written.map(({ id }) => id))}`;
   toasts.push('success', extra ? `${title} ${extra.note}` : title, {
-    description: refusedLine(refused),
+    description: refusedLine(refused, nounOf(assets)),
     action: {
       label: 'Undo',
       run: () => {
@@ -200,9 +204,9 @@ export async function applyLocation(
   places.noteUse(to);
   toasts.push(
     'success',
-    owned.length === 1 ? 'Location set' : `Location set for ${countOf(owned.length, 'photo')}`,
+    owned.length === 1 ? 'Location set' : `Location set for ${mediaCount(owned)}`,
     {
-      description: refusedLine(refused),
+      description: refusedLine(refused, nounOf(assets)),
       action: { label: 'Undo', run: () => void undo(previous) }
     }
   );

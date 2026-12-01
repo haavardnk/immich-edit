@@ -12,12 +12,11 @@
   import { bulkMenubar } from '#lib/browse/bulk/bulkMenubar.svelte.ts';
   import { bulkMetadata } from '#lib/browse/bulk/bulkMetadata.svelte.ts';
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
-  import { countOf } from '#lib/utils/plural.ts';
   import { mdiFileDocumentEditOutline } from '@mdi/js';
 
   const blocked = $derived(bulkScope.blocked('metadata'));
   const row = $derived(bulkMetadata.location);
-  const status = $derived(bulkLocation.status ?? countOf(bulkScope.targetCount, 'photo'));
+  const status = $derived(bulkLocation.status ?? bulkScope.targetLabel);
 
   function pick(action: BulkMenuAction): void {
     bulkMenubar.close();

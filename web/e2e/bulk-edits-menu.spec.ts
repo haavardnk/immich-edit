@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { bulkBar, glideTo, openBulkEdits, pick } from './browse';
 import {
+  asVideo,
   installMocks,
   jobsPanel,
   numberedAssets,
@@ -201,4 +202,17 @@ test('create virtual copy in the edits menu copies every selected photo', async 
   await expect(menu).toBeHidden();
   await expect.poll(() => [...posted].sort()).toEqual([SECOND.id, THIRD.id].sort());
   await expect(bulkBar(page).getByRole('button', { name: /^Create virtual cop/ })).toHaveCount(0);
+});
+
+test('a video selection locks the edits menu and says why', async ({ page }) => {
+  const video = asVideo(SECOND);
+  await installMocks(page, { assets: [SOURCE, video] });
+  await page.goto('/photos');
+  await pick(page, video.originalFileName);
+
+  const edits = bulkBar(page).getByRole('button', { name: 'Edits', exact: true });
+  await expect(edits).toBeDisabled();
+  await edits.hover({ force: true });
+  await expect(page.getByText('Videos cannot be edited.', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-menu-row]')).toHaveCount(0);
 });

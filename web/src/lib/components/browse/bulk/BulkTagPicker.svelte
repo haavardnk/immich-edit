@@ -76,6 +76,7 @@
 {/snippet}
 
 <BulkPickList
+  noun={bulkScope.noun}
   {items}
   {total}
   {holding}

@@ -53,7 +53,7 @@ describe('BrowseHeader', () => {
     render('desktop');
 
     expect(target.querySelector('h1')?.textContent).toBe('Photos');
-    expect(target.textContent).toContain('12 photos');
+    expect(target.textContent).toContain('12 items');
     expect(labelled('Thumbnail size S')).not.toBeNull();
     expect(labelled('Thumbnail info: icons')).not.toBeNull();
     expect(labelled('Filters')).not.toBeNull();

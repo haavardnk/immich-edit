@@ -1,6 +1,7 @@
 import { deleteCopy } from '#lib/api/copies.ts';
 import { restoreAssets, trashAssets } from '#lib/api/trash.ts';
 import { sourceId } from '#lib/browse/assetKey.ts';
+import type { MediaNoun } from '#lib/browse/mediaNoun.ts';
 import { chunked } from '#lib/utils/chunked.ts';
 import { countOf } from '#lib/utils/plural.ts';
 import {
@@ -127,19 +128,24 @@ class TrashStore {
       );
     }
     if (trashed.length === 0 && deleted.length === 0) return null;
-    const message = trashedMessage(trashed.length, deleted.length);
-    if (trashed.length > 0) this.offerUndo(trashed, removal, message);
+    const message = trashedMessage(trashed.length, deleted.length, plan.noun);
+    if (trashed.length > 0) this.offerUndo(trashed, removal, message, plan.noun);
     else toasts.push('success', message);
     return landings;
   }
 
-  private offerUndo(ids: string[], removal: Removal, message: string): void {
+  private offerUndo(
+    ids: string[],
+    removal: Removal,
+    message: string,
+    noun: MediaNoun = 'photo'
+  ): void {
     toasts.push('success', message, {
-      action: { label: 'Undo', run: () => void this.restore(ids, removal) }
+      action: { label: 'Undo', run: () => void this.restore(ids, removal, noun) }
     });
   }
 
-  private async restore(ids: string[], removal: Removal): Promise<void> {
+  private async restore(ids: string[], removal: Removal, noun: MediaNoun): Promise<void> {
     const { done, error } = await inChunks(ids, restoreAssets);
     const restored = new Set(done);
     if (done.length > 0) libraryChanged();
@@ -148,7 +154,7 @@ class TrashStore {
       toasts.fail('Restore from trash', error);
       return;
     }
-    toasts.push('success', `Restored ${countOf(done.length, 'photo')} from the Immich trash`);
+    toasts.push('success', `Restored ${countOf(done.length, noun)} from the Immich trash`);
   }
 }
 

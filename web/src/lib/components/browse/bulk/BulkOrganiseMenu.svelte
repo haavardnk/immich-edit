@@ -15,7 +15,7 @@
   import BulkMenu from '#lib/components/browse/bulk/BulkMenu.svelte';
   import BulkOrganiseRows from '#lib/components/browse/bulk/BulkOrganiseRows.svelte';
   import BulkTagPicker from '#lib/components/browse/bulk/BulkTagPicker.svelte';
-  import { countOf } from '#lib/utils/plural.ts';
+  import { listedCount } from '#lib/browse/listedMedia.ts';
   import { mdiArchiveOutline } from '@mdi/js';
 
   const PICKERS: readonly BulkPicker[] = ['albums', 'tags'];
@@ -61,7 +61,7 @@
           locked={row.needs !== null && bulkScope.blocked(row.needs)}
           onLocked={row.needs === null ? undefined : explain(row.needs)}
           title={row.title}
-          subtitle={countOf(bulkScope.sources.length, 'photo')}
+          subtitle={listedCount(bulkScope.sources)}
           appearance="panel"
           contentClass="flex w-80 flex-col"
           customAnchor={menu}

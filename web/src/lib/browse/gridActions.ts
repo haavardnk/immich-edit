@@ -31,7 +31,7 @@ export function gridCurrent(items: readonly AssetSummary[]): string | null {
   return items.find((asset) => selection.has(asset.id))?.id ?? null;
 }
 
-function pickedAssets(items: readonly AssetSummary[]): AssetSummary[] {
+export function pickedAssets(items: readonly AssetSummary[]): AssetSummary[] {
   const targets = new Set(gridTargets());
   return items.filter((asset) => targets.has(asset.id));
 }

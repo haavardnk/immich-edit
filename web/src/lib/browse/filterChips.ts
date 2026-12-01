@@ -12,6 +12,7 @@ import { EXIF_LABELS, exifSummary, type ExifFilterKey } from '#lib/browse/exifFi
 import { ID_EXCLUSIONS, idChipLabel, idSummary, type IdFilterKey } from '#lib/browse/idFilters.ts';
 import { dateChipLabel, dateRange, type DateBasis } from '#lib/browse/datePeriods.ts';
 import { sizeLabel } from '#lib/browse/fileSize.ts';
+import type { MediaNoun } from '#lib/browse/mediaNoun.ts';
 import { countOf } from '#lib/utils/plural.ts';
 
 export interface FilterChip {
@@ -29,6 +30,12 @@ const VISIBILITY_LABELS: Record<BrowseFilters['visibility'], string> = {
   timeline: 'Timeline',
   archive: 'Archived',
   hidden: 'Hidden'
+};
+
+const MEDIA_LABELS: Record<BrowseFilters['media'], string> = {
+  all: 'Photos and videos',
+  photos: 'Photos',
+  videos: 'Videos'
 };
 
 const REJECTED_LABELS: Record<RejectedFilter, string> = {
@@ -89,6 +96,7 @@ const PAIRED: Partial<Record<FilterKey, FilterKey>> = {
 
 const CHIPS: Record<FilterKey, ChipBuilder> = {
   visibility: (filters) => ({ label: VISIBILITY_LABELS[filters.visibility] }),
+  media: (filters) => ({ label: MEDIA_LABELS[filters.media] }),
   rating: (filters) => ({ label: ratingLabel(filters.rating) }),
   favoriteOnly: () => ({ label: 'Favorites' }),
   notInAlbum: () => ({ label: ID_EXCLUSIONS.albums.label }),
@@ -168,15 +176,15 @@ export function withoutFilter(filters: BrowseFilters, key: FilterKey): BrowseFil
   return partner ? { ...cleared, [partner]: FILTER_DEFAULTS[partner] } : cleared;
 }
 
-export function photoCountLabel(total: number, hidden: number): string {
-  const photos = countOf(total, 'photo');
-  return hidden > 0 ? `${photos}, ${hidden} hidden` : photos;
+export function totalCountLabel(total: number, hidden: number, noun: MediaNoun): string {
+  const items = countOf(total, noun);
+  return hidden > 0 ? `${items}, ${hidden} hidden` : items;
 }
 
-export function photoCountBadge(total: number, hidden: number): string {
+export function totalCountBadge(total: number, hidden: number): string {
   return hidden > 0 ? `${total} · ${hidden} hidden` : `${total}`;
 }
 
-export function showPhotosLabel(total: number | undefined): string {
-  return total === undefined ? 'Show photos' : `Show ${countOf(total, 'photo')}`;
+export function showResultsLabel(total: number | undefined, noun: MediaNoun): string {
+  return total === undefined ? `Show ${noun}s` : `Show ${countOf(total, noun)}`;
 }

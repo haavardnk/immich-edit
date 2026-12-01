@@ -5,16 +5,15 @@ import { resolveAssets } from '#lib/browse/assetLookup.ts';
 import { applyLocation, locationOf, type GeoLocation } from '#lib/browse/locationOps.ts';
 import { isManagedTag } from '#lib/browse/managedTags.ts';
 import { ownsAsset } from '#lib/browse/ownership.ts';
-import { allows } from '#lib/browse/capabilities.ts';
 import { setDescriptions } from '#lib/metadata/descriptionOps.ts';
 import { descriptionChanges, descriptionOf } from '#lib/metadata/descriptions.ts';
+import { ownedOnly } from '#lib/metadata/ownedOnly.ts';
 import { metadataConsent } from '#lib/stores/metadataConsent.svelte.ts';
 import { storedLocation } from '#lib/stores/locationClipboard.svelte.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
 import type { TagRef } from '#lib/types/asset.ts';
 import { isRecord } from '#lib/utils/isRecord.ts';
-import { countOf } from '#lib/utils/plural.ts';
 import { readStored, writeStored } from '#lib/utils/storage.ts';
 
 export type MetadataField = 'description' | 'location' | 'tags' | 'rating';
@@ -110,25 +109,15 @@ class MetadataClipboard {
 
   openPaste = async (ids: readonly string[]): Promise<void> => {
     try {
-      const assets = await resolveAssets(ids);
+      const owned = ownedOnly(await resolveAssets(ids));
+      if (!owned) return;
       const sources = new Set<string>();
-      const owned = assets.filter((asset) => {
+      this.pasting = owned.filter((asset) => {
         const source = sourceId(asset.id);
-        if (!allows(asset, 'metadata') || sources.has(source)) return false;
+        if (sources.has(source)) return false;
         sources.add(source);
         return true;
       });
-      if (owned.length === 0) {
-        toasts.push('warn', 'Another Immich user owns these photos');
-        return;
-      }
-      const others = new Set(
-        assets.filter((asset) => !allows(asset, 'metadata')).map((a) => sourceId(a.id))
-      );
-      if (others.size > 0) {
-        toasts.push('info', `${countOf(others.size, 'photo')} owned by someone else left out`);
-      }
-      this.pasting = owned;
     } catch (error) {
       toasts.fail('Paste metadata', error);
     }

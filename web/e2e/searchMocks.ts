@@ -162,6 +162,12 @@ export function matchesIds(ids: string[], set: IdSet | undefined): boolean {
   );
 }
 
+export function matchesMedia(asset: MockAssetSummary, media: unknown): boolean {
+  if (media === 'photos') return asset.type === 'IMAGE';
+  if (media === 'videos') return asset.type === 'VIDEO';
+  return true;
+}
+
 export function matchesManagedTags(tags: MockTag[], filter: ManagedFilter): boolean {
   const values = tags.map((t) => t.value.toLowerCase());
   const rejected = values.includes('immich-edit/reject');

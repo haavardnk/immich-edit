@@ -74,7 +74,7 @@ describe('exportScope', () => {
       count: 2,
       trashOn: true
     });
-    expect(scope.stackReason).toBe(reasonFor('stack', false));
+    expect(scope.stackReason).toBe(reasonFor('stack', 'all'));
     expect(scope.replaceReason).toBe(REPLACE_NONE_OWNED);
   });
 

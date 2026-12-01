@@ -35,6 +35,7 @@ export interface AssetSummary {
   type: AssetType;
   ownerId?: string;
   libraryId?: string;
+  duration?: number | null;
   localDateTime?: string | null;
   fileCreatedAt: string | null;
   createdAt?: string | null;

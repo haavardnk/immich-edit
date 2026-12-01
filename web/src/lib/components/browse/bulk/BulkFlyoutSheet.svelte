@@ -3,7 +3,6 @@
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
   import Popover from '#lib/components/Popover.svelte';
   import { layout } from '#lib/device/layout.svelte.ts';
-  import { countOf } from '#lib/utils/plural.ts';
   import type { Snippet } from 'svelte';
 
   let {
@@ -27,7 +26,7 @@
     onOpenChange={(next) => bulkMenubar.setSheet(name, next)}
     appearance={picker ? 'panel' : 'menu'}
     {title}
-    subtitle={subtitle ?? countOf(bulkScope.targetCount, 'photo')}
+    subtitle={subtitle ?? bulkScope.targetLabel}
     sheetPicker={picker}
     sheetClose="icon"
     sheetClass={picker ? 'flex min-h-full flex-col px-4' : ''}

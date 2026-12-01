@@ -75,29 +75,29 @@ test.describe('touch sheets on a phone', { tag: ['@touch', '@phone'] }, () => {
     const [first] = assets;
     if (first) Object.assign(first, { tags: [GREEN] });
     await open(page, '/photos', { assets, tags: [GREEN] });
-    const count = page.locator('header[data-app-bar]').getByText(/^\d+ photos?$/);
-    await expect(count).toHaveText('3 photos');
+    const count = page.locator('header[data-app-bar]').getByText(/^\d+ items?$/);
+    await expect(count).toHaveText('3 items');
 
     const toggle = page.getByRole('button', { name: /^Filters/ });
     await toggle.tap();
     await expectLargeDetent(page, 'Filters');
     const sheet = page.getByRole('dialog', { name: 'Filters' });
     await expect(page.getByRole('complementary', { name: /filters/i })).toHaveCount(0);
-    await expect(sheet.getByRole('button', { name: 'Show 3 photos' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Show 3 items' })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Reset all filters' })).toBeDisabled();
 
     await filterSection(sheet, 'Rating & label').tap();
     await sheet.getByRole('button', { name: 'Green label' }).tap();
-    await expect(sheet.getByRole('button', { name: 'Show 1 photo' })).toBeVisible();
-    await expect(count).toHaveText('1 photo');
+    await expect(sheet.getByRole('button', { name: 'Show 1 item' })).toBeVisible();
+    await expect(count).toHaveText('1 item');
     expect(await seriousViolations(page)).toEqual([]);
 
     await sheet.getByRole('button', { name: 'Reset all filters' }).tap();
-    await expect(sheet.getByRole('button', { name: 'Show 3 photos' })).toBeVisible();
-    await expect(count).toHaveText('3 photos');
+    await expect(sheet.getByRole('button', { name: 'Show 3 items' })).toBeVisible();
+    await expect(count).toHaveText('3 items');
 
     await sheet.getByRole('button', { name: 'Red label' }).tap();
-    const none = sheet.getByRole('button', { name: 'Show 0 photos', exact: true });
+    const none = sheet.getByRole('button', { name: 'Show 0 items', exact: true });
     await expect(none).toBeEnabled();
     await none.tap();
     await expect(sheet).toBeHidden();

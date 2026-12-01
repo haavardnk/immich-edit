@@ -52,6 +52,17 @@ async fn folder_assets_forward_the_requested_path() {
                 "id": uuid::Uuid::from_u128(0xf01d),
                 "originalFileName": "CLIP0001.MP4",
                 "type": "VIDEO"
+            },
+            {
+                "id": uuid::Uuid::from_u128(0xf01e),
+                "originalFileName": "IMG_0002.MOV",
+                "type": "VIDEO",
+                "visibility": "hidden"
+            },
+            {
+                "id": uuid::Uuid::from_u128(0xf01f),
+                "originalFileName": "MEMO.M4A",
+                "type": "AUDIO"
             }
         ])))
         .mount(&server)
@@ -70,8 +81,13 @@ async fn folder_assets_forward_the_requested_path() {
 
     assert_eq!(res.status(), StatusCode::OK);
     let body = body_json(res).await;
-    assert_eq!(body.as_array().unwrap().len(), 1);
-    assert_eq!(body[0]["id"], asset_id().to_string());
+    let names: Vec<&str> = body
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|a| a["originalFileName"].as_str())
+        .collect();
+    assert_eq!(names, ["DSC0001.ARW", "CLIP0001.MP4"]);
 }
 
 #[tokio::test]

@@ -64,7 +64,7 @@ describe('AlbumConfirmDialog', () => {
     const dialog = document.querySelector('[role="dialog"]');
     expect(dialog?.querySelector('b')?.textContent).toBe('Norway');
     expect(dialog?.textContent).toContain(
-      'Immich deletes the album Norway. Its 2 photos stay in your library'
+      'Immich deletes the album Norway. Its 2 items stay in your library'
     );
     expect(document.activeElement).toBe(button('Delete album'));
 

@@ -1,5 +1,5 @@
 import { otherMembers } from '#lib/browse/albumRole.ts';
-import { albumPhotos, ownerName } from '#lib/browse/albumSharing.ts';
+import { albumItems, ownerName } from '#lib/browse/albumSharing.ts';
 import type { AlbumSummary } from '#lib/types/album.ts';
 import type { DialogText, DialogTextPart } from '#lib/browse/dialogText.ts';
 import { countOf } from '#lib/utils/plural.ts';
@@ -7,9 +7,9 @@ import { countOf } from '#lib/utils/plural.ts';
 export type AlbumConfirmKind = 'delete' | 'leave';
 
 function keptPhotos(count: number): string {
-  if (count === 0) return '. It has no photos.';
+  if (count === 0) return '. It is empty.';
   const verb = count === 1 ? 'stays' : 'stay';
-  return `. Its ${albumPhotos(count)} ${verb} in your library and in any other albums.`;
+  return `. Its ${albumItems(count)} ${verb} in your library and in any other albums.`;
 }
 
 function firstName(name: string): string {

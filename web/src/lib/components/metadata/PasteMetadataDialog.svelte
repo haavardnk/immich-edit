@@ -2,13 +2,13 @@
   import CheckboxRow from '#lib/components/CheckboxRow.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
   import { locationName } from '#lib/geotag/placeLabel.ts';
+  import { mediaCount } from '#lib/browse/mediaNoun.ts';
   import {
     METADATA_FIELDS,
     metadataClipboard,
     type MetadataField
   } from '#lib/stores/metadataClipboard.svelte.ts';
   import { places } from '#lib/stores/places.svelte.ts';
-  import { countOf } from '#lib/utils/plural.ts';
   import { Button } from '@immich/ui';
 
   const LABELS: Record<MetadataField, string> = {
@@ -41,7 +41,7 @@
 {#if clipboard.pasting && clipboard.copied}
   <Dialog
     title="Paste metadata"
-    subtitle={countOf(clipboard.pasting.length, 'photo')}
+    subtitle={mediaCount(clipboard.pasting)}
     onClose={clipboard.close}
     bodyClass="flex flex-col gap-3"
   >

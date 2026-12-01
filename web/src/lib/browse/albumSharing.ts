@@ -17,8 +17,8 @@ function sharer(album: AlbumSummary): string {
   return ownerName(album) ?? 'another Immich user';
 }
 
-export function albumPhotos(count: number): string {
-  return `${count.toLocaleString('en-GB')} ${count === 1 ? 'photo' : 'photos'}`;
+export function albumItems(count: number): string {
+  return `${count.toLocaleString('en-GB')} ${count === 1 ? 'item' : 'items'}`;
 }
 
 export function sharingNote(album: AlbumSummary, userId: string | null): string {
@@ -28,7 +28,7 @@ export function sharingNote(album: AlbumSummary, userId: string | null): string 
 }
 
 export function albumCaption(album: AlbumSummary, userId: string | null): string {
-  return `${albumPhotos(album.assetCount)} · ${sharingNote(album, userId)}`;
+  return `${albumItems(album.assetCount)} · ${sharingNote(album, userId)}`;
 }
 
 export function roleLine(album: AlbumSummary, userId: string | null): string | null {

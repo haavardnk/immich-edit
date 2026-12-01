@@ -3,6 +3,7 @@ import { ADVANCE_MS, ratingHud } from '#lib/browse/ratingHud.svelte.ts';
 import { browseView } from '#lib/stores/browseView.svelte.ts';
 import { browsing } from '#lib/stores/browsing.svelte.ts';
 import { compare } from '#lib/stores/compare.svelte.ts';
+import { toasts } from '#lib/stores/toasts.svelte.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
 import type { ExifInfo } from '#lib/types/asset.ts';
 import { goto } from '$app/navigation';
@@ -12,6 +13,7 @@ import {
   dropFocusedPane,
   leaveLoupeOnNavigate,
   loupeFocusedId,
+  loupeRefusal,
   openInEditor,
   rateFocused,
   rateFocusedAndAdvance,
@@ -185,6 +187,18 @@ describe('loupe actions', () => {
     expect(browseView.loupeBehindEditor).toBe(true);
     browseView.releaseLoupeBehindEditor();
     expect(browseView.loupeId).toBeNull();
+  });
+
+  it('keeps a video out of the editor and says why', () => {
+    browsing.set([{ ...summary('v'), type: 'VIDEO' }]);
+    browseView.openLoupe('v');
+    const push = vi.spyOn(toasts, 'push');
+    expect(loupeRefusal('develop')).toBe('Videos cannot be edited.');
+    expect(loupeRefusal('metadata')).toBeNull();
+    openInEditor();
+    expect(goto).not.toHaveBeenCalled();
+    expect(push).toHaveBeenCalledWith('info', 'Videos cannot be edited.');
+    push.mockRestore();
   });
 
   it.each([

@@ -3,9 +3,9 @@ import {
   activeFilterChips,
   activeFilterCount,
   activeFilterValues,
-  photoCountBadge,
-  photoCountLabel,
-  showPhotosLabel,
+  showResultsLabel,
+  totalCountBadge,
+  totalCountLabel,
   withoutFilter
 } from './filterChips';
 import { FILTER_DEFAULTS, type BrowseFilters } from '#lib/stores/browseControls.svelte.ts';
@@ -35,6 +35,7 @@ describe('browse filter chips', () => {
       minSize: 25,
       maxSize: 100,
       visibility: 'archive',
+      media: 'videos',
       takenAfter: '2024-01-01',
       takenBefore: '2024-12-31',
       addedAfter: '2025-01-01',
@@ -50,6 +51,7 @@ describe('browse filter chips', () => {
     });
     expect(chips.map((c) => c.label)).toEqual([
       'Archived',
+      'Videos',
       '3 stars',
       'Favorites',
       'Not in any album',
@@ -161,26 +163,31 @@ describe('browse filter chips', () => {
   });
 
   it.each([
-    [1, 0, '1 photo'],
-    [1000, 0, '1000 photos'],
-    [1000, 12, '1000 photos, 12 hidden']
-  ])('counts %i photos with %i hidden', (total, hidden, label) => {
-    expect(photoCountLabel(total, hidden)).toBe(label);
+    [1, 0, 'photo', '1 photo'],
+    [1000, 0, 'photo', '1000 photos'],
+    [1000, 12, 'photo', '1000 photos, 12 hidden'],
+    [2, 0, 'video', '2 videos'],
+    [40, 3, 'item', '40 items, 3 hidden']
+  ] as const)('counts %i with %i hidden as %s', (total, hidden, noun, label) => {
+    expect(totalCountLabel(total, hidden, noun)).toBe(label);
   });
 
   it.each([
     [1, 0, '1'],
     [1000, 12, '1000 · 12 hidden']
   ])('badges %i photos with %i hidden', (total, hidden, badge) => {
-    expect(photoCountBadge(total, hidden)).toBe(badge);
+    expect(totalCountBadge(total, hidden)).toBe(badge);
   });
 
   it.each([
-    [undefined, 'Show photos'],
-    [0, 'Show 0 photos'],
-    [1, 'Show 1 photo'],
-    [1204, 'Show 1204 photos']
-  ])('labels the filter sheet button for %s photos as %s', (total, label) => {
-    expect(showPhotosLabel(total)).toBe(label);
+    [undefined, 'photo', 'Show photos'],
+    [0, 'photo', 'Show 0 photos'],
+    [1, 'photo', 'Show 1 photo'],
+    [1204, 'photo', 'Show 1204 photos'],
+    [3, 'video', 'Show 3 videos'],
+    [undefined, 'item', 'Show items'],
+    [40, 'item', 'Show 40 items']
+  ] as const)('labels the filter sheet button for %s %s as %s', (total, noun, label) => {
+    expect(showResultsLabel(total, noun)).toBe(label);
   });
 });

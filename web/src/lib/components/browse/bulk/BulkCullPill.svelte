@@ -3,6 +3,7 @@
   import { PILL, PILL_FOLD } from '#lib/browse/bulk/bulkBarFit.ts';
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
   import { deselectLabel } from '#lib/browse/capabilities.ts';
+  import { reveal } from '#lib/motion/reveal.ts';
   import { shift } from '#lib/motion/shift.ts';
   import DisabledReason from '#lib/components/DisabledReason.svelte';
   import BulkDivider from '#lib/components/browse/bulk/BulkDivider.svelte';
@@ -33,18 +34,24 @@
           locked={bulkActions.metaBusy || scope.blocked('metadata')}
         />
       </DisabledReason>
-      {#if scope.partly('metadata')}
-        <BulkDivider />
-        <Button
-          size="small"
-          variant="ghost"
-          color="primary"
-          class="shrink-0"
-          onclick={() => bulkActions.deselect('shared')}
-        >
-          {deselectLabel('shared')}
-        </Button>
+      {#if scope.deselectable.length > 0}
+        <div class="flex shrink-0 items-center" transition:reveal={{ axis: 'x' }}>
+          <BulkDivider />
+        </div>
       {/if}
+      {#each scope.deselectable as cause (cause)}
+        <div class="flex shrink-0 items-center" transition:reveal={{ axis: 'x' }}>
+          <Button
+            size="small"
+            variant="ghost"
+            color="primary"
+            class="shrink-0"
+            onclick={() => bulkActions.deselect(cause)}
+          >
+            {deselectLabel(cause)}
+          </Button>
+        </div>
+      {/each}
     </div>
   </div>
 {/if}

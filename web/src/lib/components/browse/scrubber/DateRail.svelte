@@ -2,6 +2,8 @@
   import { trackFraction, type DateScrub } from '#lib/browse/dateScrub.svelte.ts';
   import { railMarks } from '#lib/browse/scrubberModel.ts';
   import { scrubLabel } from '#lib/browse/scrubDays.ts';
+  import { shownNoun } from '#lib/browse/mediaFilter.ts';
+  import { browseControls } from '#lib/stores/browseControls.svelte.ts';
   import { pointerDrag } from '#lib/gestures/drag.ts';
   import { observeSize } from '#lib/actions/observeSize.ts';
 
@@ -15,7 +17,7 @@
 
   const marks = $derived(railMarks(scrub.model, height, 24, 10));
   const hovered = $derived(scrub.month(scrub.preview));
-  const label = $derived(scrubLabel(scrub.previewDay, hovered));
+  const label = $derived(scrubLabel(scrub.previewDay, hovered, shownNoun(browseControls.filters)));
 
   function measure(): void {
     height = track?.clientHeight ?? 0;

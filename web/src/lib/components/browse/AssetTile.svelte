@@ -92,7 +92,9 @@
         ? 'opacity-0 group-hover:opacity-100 touch:opacity-100'
         : 'opacity-0 group-hover:opacity-100 touch:hidden'
   );
-  const href = $derived(editorHref(asset.id, currentPath()));
+  const developable = $derived(allows(asset, 'develop'));
+  const href = $derived(developable ? editorHref(asset.id, currentPath()) : currentPath());
+  const video = $derived(asset.type === 'VIDEO' ? { duration: asset.duration ?? null } : null);
 
   function onClick(e: MouseEvent): void {
     if (held('extend', e)) {
@@ -183,12 +185,13 @@
       <Icon icon={mdiCheck} size="16px" aria-hidden="true" />
     {/if}
   </button>
-  {#if marks.length > 0 || sharedBy}
+  {#if marks.length > 0 || sharedBy || video}
     <TileMarks
       {marks}
       {label}
       low={shape.low}
       owner={sharedBy}
+      {video}
       class={info === 'none' ? hoverOnly : ''}
     />
   {/if}
@@ -196,14 +199,16 @@
     <div
       class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-1.5 transition-opacity opacity-0 group-hover:opacity-100 touch:hidden"
     >
-      <IconLink
-        {...hoverButton}
-        icon={mdiPencilOutline}
-        {href}
-        tooltip={hint('Edit', 'openEditor')}
-        aria-label="Edit"
-        onclick={() => onActivate?.()}
-      />
+      {#if developable}
+        <IconLink
+          {...hoverButton}
+          icon={mdiPencilOutline}
+          {href}
+          tooltip={hint('Edit', 'openEditor')}
+          aria-label="Edit"
+          onclick={() => onActivate?.()}
+        />
+      {/if}
       {#if isCopy(asset.id) && onDeleteCopy}
         <DeleteConfirmation
           bind:pending={pendingDelete}

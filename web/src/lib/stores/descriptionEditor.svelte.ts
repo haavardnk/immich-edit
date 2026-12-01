@@ -1,15 +1,14 @@
 import { sourceId } from '#lib/browse/assetKey.ts';
 import { setDescriptions } from '#lib/metadata/descriptionOps.ts';
 import { resolveAssets } from '#lib/browse/assetLookup.ts';
-import { allows } from '#lib/browse/capabilities.ts';
 import {
   descriptionChanges,
   descriptionValues,
   type DescriptionValue
 } from '#lib/metadata/descriptions.ts';
+import { ownedOnly } from '#lib/metadata/ownedOnly.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
-import { countOf } from '#lib/utils/plural.ts';
 
 class DescriptionEditor {
   assets = $state.raw<AssetSummary[] | null>(null);
@@ -20,17 +19,8 @@ class DescriptionEditor {
   readonly mixed = $derived(this.values.length > 1);
 
   open = (assets: readonly AssetSummary[]): void => {
-    const owned = assets.filter((asset) => allows(asset, 'metadata'));
-    if (owned.length === 0) {
-      toasts.push('warn', 'Another Immich user owns these photos');
-      return;
-    }
-    if (owned.length < assets.length) {
-      toasts.push(
-        'info',
-        `${countOf(assets.length - owned.length, 'photo')} owned by someone else left out`
-      );
-    }
+    const owned = ownedOnly(assets);
+    if (!owned) return;
     const sources = new Set<string>();
     const unique = owned.filter((asset) => {
       const source = sourceId(asset.id);

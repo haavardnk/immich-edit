@@ -11,6 +11,7 @@ import type { ExifInfo } from '../src/lib/types/asset';
 import type { EditRecord } from '../src/lib/types/edits';
 import {
   matchesExif,
+  matchesMedia,
   matchesIds,
   matchesManagedTags,
   searchShapeProblem,
@@ -148,6 +149,7 @@ export type MockAssetSummary = Omit<typeof ASSET_SUMMARY, 'exifInfo'> & {
   libraryId?: string;
   createdAt?: string;
   localDateTime?: string;
+  duration?: number | null;
 };
 
 export function numberedAssets(
@@ -164,6 +166,15 @@ export function numberedAssets(
       ...fields
     };
   });
+}
+
+export function asVideo(asset: MockAssetSummary, duration = 42_000): MockAssetSummary {
+  return {
+    ...asset,
+    originalFileName: asset.originalFileName.replace(/^IMG_(\d+)\.ARW$/, 'CLIP_$1.MP4'),
+    type: 'VIDEO',
+    duration
+  };
 }
 
 export const ASSET_DETAIL = {
@@ -514,6 +525,7 @@ export async function installMocks(
   const matching = (body: Record<string, unknown>, pageAssets: MockAssetSummary[]): Listed[] => {
     const filter = (body.filter ?? {}) as {
       scope?: { tag?: string };
+      media?: string;
       albums?: IdSet;
       people?: IdSet;
       tags?: IdSet;
@@ -525,6 +537,7 @@ export async function installMocks(
     return expanded(ordered(body.sort as MockSort, pageAssets))
       .filter((a) => !trashed.has(a.id.split('_')[0] ?? a.id))
       .filter((a) => takenWithin(a, filter))
+      .filter((a) => matchesMedia(a, filter.media))
       .map((a): Listed => ({ ...a, tags: tagsOf(a.id, a.tags) }))
       .filter((a) => tagIds.length === 0 || a.tags.some((t) => tagIds.includes(t.id)))
       .filter((a) => matchesManagedTags(a.tags, filter))
@@ -677,11 +690,13 @@ export async function installMocks(
       const filter =
         (
           (req.postDataJSON() as {
-            filter?: ManagedFilter & ExifFilter & { albums?: IdSet; people?: IdSet; tags?: IdSet };
+            filter?: ManagedFilter &
+              ExifFilter & { albums?: IdSet; people?: IdSet; tags?: IdSet; media?: string };
           }) ?? {}
         ).filter ?? {};
       const matching = assets.filter(
         (a) =>
+          matchesMedia(a, filter.media) &&
           matchesManagedTags(tagsOf(a.id, a.tags), filter) &&
           matchesIds(
             tagsOf(a.id, a.tags).map((t) => t.id),

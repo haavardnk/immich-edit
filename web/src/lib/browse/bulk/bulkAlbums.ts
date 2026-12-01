@@ -6,6 +6,8 @@ import {
   removalText,
   type AlbumRemoval
 } from '#lib/browse/bulk/albumRemoval.ts';
+import { listedNoun } from '#lib/browse/listedMedia.ts';
+import type { MediaNoun } from '#lib/browse/mediaNoun.ts';
 import { album } from '#lib/stores/album.svelte.ts';
 import { assetAlbums } from '#lib/stores/assetAlbums.svelte.ts';
 import { browsing, type Removal } from '#lib/stores/browsing.svelte.ts';
@@ -37,7 +39,7 @@ function refreshAlbums(albumIds: Iterable<string>): void {
 export async function addToAlbums(
   ids: string[],
   albumIds: readonly string[],
-  noun = 'selected photo'
+  noun: MediaNoun = listedNoun(ids)
 ): Promise<boolean> {
   if (albumIds.length === 0 || !(await metadataConsent.gate())) return false;
   const failed = await addEach(ids, albumIds);
@@ -48,9 +50,8 @@ export async function addToAlbums(
     toasts.push('warn', `${failed} album additions failed`);
     return false;
   }
-  const photos = countOf(ids.length, noun);
   const where = albumIds.length === 1 ? 'the album' : `${albumIds.length} albums`;
-  toasts.push('success', `Added ${photos} to ${where}`);
+  toasts.push('success', `Added ${countOf(ids.length, noun)} to ${where}`);
   return true;
 }
 
@@ -72,6 +73,7 @@ export async function changeAlbums(
   viewing: string | null
 ): Promise<boolean> {
   if (add.length + remove.length === 0 || !(await metadataConsent.gate())) return false;
+  const noun = listedNoun(ids);
   let failed = await addEach(ids, add);
   const gone = new Set<string>();
   for (const albumId of remove) {
@@ -94,16 +96,17 @@ export async function changeAlbums(
     toasts.push('warn', `${failed} album changes failed`);
     return false;
   }
-  toasts.push('success', `Updated albums for ${countOf(ids.length, 'photo')}`);
+  toasts.push('success', `Updated albums for ${countOf(ids.length, noun)}`);
   return true;
 }
 
 async function undoRemoval(
   target: AlbumSummary,
   removed: string[],
-  removal: Removal
+  removal: Removal,
+  noun: MediaNoun
 ): Promise<void> {
-  if (await addToAlbums(removed, [target.id], 'photo')) browsing.reinsert(removal);
+  if (await addToAlbums(removed, [target.id], noun)) browsing.reinsert(removal);
 }
 
 export async function removeFromViewedAlbum(target: AlbumSummary, ids: string[]): Promise<boolean> {
@@ -118,14 +121,15 @@ export async function removeFromViewedAlbum(target: AlbumSummary, ids: string[])
   assetAlbums.forget(ids);
   if (outcome.removed.length > 0) void album.refresh(target.id);
   const gone = new Set(outcome.removed);
+  const noun = listedNoun(outcome.removed);
   const { removal } = dropFromView(
     new Set(browsing.assets.filter((a) => gone.has(sourceId(a.id))).map((a) => a.id))
   );
   selection.clear();
-  const text = removalText(outcome, target.albumName);
+  const text = removalText(outcome, target.albumName, noun);
   const undo =
     outcome.removed.length > 0
-      ? { label: 'Undo', run: () => void undoRemoval(target, outcome.removed, removal) }
+      ? { label: 'Undo', run: () => void undoRemoval(target, outcome.removed, removal, noun) }
       : undefined;
   toasts.push(text.kind, text.message, { description: text.description, action: undo });
   return outcome.removed.length > 0;

@@ -1,6 +1,7 @@
 <script lang="ts">
   import SearchField from '#lib/components/SearchField.svelte';
   import { shownCheck, stageNote, stageSummary, type Stage } from '#lib/browse/bulk/pickStage.ts';
+  import type { MediaNoun } from '#lib/browse/mediaNoun.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
   import { Button, Checkbox, Icon } from '@immich/ui';
   import type { Snippet } from 'svelte';
@@ -16,6 +17,7 @@
   let {
     items,
     total,
+    noun = 'photo',
     holding,
     stages,
     searchLabel,
@@ -27,6 +29,7 @@
   }: {
     items: readonly PickItem[];
     total: number;
+    noun?: MediaNoun;
     holding: (id: string) => number;
     stages: ReadonlyMap<string, Stage>;
     searchLabel: string;
@@ -60,7 +63,7 @@
   {@const count = holding(item.id)}
   {@const stage = stages.get(item.id)}
   {@const check = shownCheck(count, total, stage)}
-  {@const note = stageNote(count, total, stage) ?? item.detail ?? null}
+  {@const note = stageNote(count, total, stage, noun) ?? item.detail ?? null}
   {@const id = `${uid}-${item.id}`}
   <div
     class="flex h-10 w-full items-center gap-2.5 border-b border-hairline px-3 hover:bg-subtle touch:h-14 touch:gap-3 touch:px-4"

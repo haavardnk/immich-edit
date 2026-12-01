@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { lockedAria } from '#lib/actions/lockedAria.ts';
+  import DisabledReason from '#lib/components/DisabledReason.svelte';
+  import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
   import { ROOMY_TEXT } from '#lib/browse/bulk/bulkBarFit.ts';
   import {
     BULK_EXPORT_BUTTON,
@@ -17,6 +20,7 @@
   const scope = bulkScope;
   const exporting = $derived(bulkExportDock.open);
   const blocked = $derived(scope.count === 0 || scope.selectingAll);
+  const refused = $derived(scope.blocked('export'));
 
   let sheetOpen = $state(false);
   const sheet = presence(() => sheetOpen);
@@ -28,14 +32,15 @@
     variant="ghost"
     color="secondary"
     shape="round"
-    class="size-11 shrink-0"
+    class="size-11 shrink-0 transition-opacity duration-fast {refused ? 'opacity-50' : ''}"
     icon={mdiExportVariant}
     title={hint('Export selected photos', 'openExport')}
     aria-label="Export selected photos"
     aria-haspopup="dialog"
     aria-expanded={sheetOpen}
+    {@attach lockedAria(refused)}
     disabled={blocked}
-    onclick={() => (sheetOpen = true)}
+    onclick={() => (sheetOpen = bulkActions.explain('export'))}
   />
   {#if sheet.mounted}
     <TouchBulkExportSheet
@@ -46,20 +51,22 @@
     />
   {/if}
 {:else}
-  <Button
-    id={BULK_EXPORT_BUTTON}
-    size="small"
-    variant="ghost"
-    color={exporting ? 'primary' : 'secondary'}
-    class="shrink-0 gap-1.5 px-2 {exporting ? 'bg-primary/10' : ''}"
-    title={hint('Export selected photos', 'openExport')}
-    aria-label="Export selected photos"
-    aria-expanded={exporting}
-    aria-controls={exporting ? BULK_EXPORT_PANEL : undefined}
-    disabled={blocked}
-    onclick={bulkExportDock.toggle}
-  >
-    <Icon icon={mdiExportVariant} size="16px" class="shrink-0" aria-hidden="true" />
-    <span class={ROOMY_TEXT}>Export</span>
-  </Button>
+  <DisabledReason locked={refused} reason={scope.reason('export')} class="flex shrink-0">
+    <Button
+      id={BULK_EXPORT_BUTTON}
+      size="small"
+      variant="ghost"
+      color={exporting ? 'primary' : 'secondary'}
+      class="shrink-0 gap-1.5 px-2 {exporting ? 'bg-primary/10' : ''}"
+      title={hint('Export selected photos', 'openExport')}
+      aria-label="Export selected photos"
+      aria-expanded={exporting}
+      aria-controls={exporting ? BULK_EXPORT_PANEL : undefined}
+      disabled={blocked || refused}
+      onclick={bulkExportDock.toggle}
+    >
+      <Icon icon={mdiExportVariant} size="16px" class="shrink-0" aria-hidden="true" />
+      <span class={ROOMY_TEXT}>Export</span>
+    </Button>
+  </DisabledReason>
 {/if}

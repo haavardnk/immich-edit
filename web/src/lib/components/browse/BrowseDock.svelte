@@ -8,16 +8,19 @@
   import { browseView } from '#lib/stores/browseView.svelte.ts';
   import { filterPanelHost } from '#lib/commands/grid/filterPanelHost.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
+  import type { MediaNoun } from '#lib/browse/mediaNoun.ts';
   import { onMount, tick } from 'svelte';
 
   let {
     favoriteLocked = false,
     count,
+    noun,
     sortBasis,
     title
   }: {
     favoriteLocked?: boolean;
     count?: number;
+    noun: MediaNoun;
     sortBasis: 'capture' | 'edit' | null;
     title: string;
   } = $props();
@@ -40,7 +43,7 @@
 </script>
 
 {#if layout.compact}
-  <FilterSheet {favoriteLocked} {count} {title} />
+  <FilterSheet {favoriteLocked} {count} {noun} {title} />
   <ViewSheet {sortBasis} />
 {:else if dock}
   <aside

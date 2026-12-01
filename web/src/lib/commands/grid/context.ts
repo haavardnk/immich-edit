@@ -9,6 +9,7 @@ export interface GridCommandSpec {
   contexts?: readonly KeybindContext[];
   shown?: () => boolean;
   unavailable?: () => string | null;
+  refused?: (host: GridHost) => string | null;
   yields?: (host: GridHost, trigger: CommandTrigger) => boolean;
   run: (host: GridHost, trigger?: CommandTrigger) => void;
   release?: () => void;
@@ -21,9 +22,15 @@ export function gridCommand(spec: GridCommandSpec): Command {
     bind: spec.bind,
     gate: 'outsideControls',
     active: () => browseView.loupeId === null && gridHost.get() !== null,
-    enabled: () => !gridHost.get()?.selectingAll(),
+    enabled: () => {
+      const host = gridHost.get();
+      return !host?.selectingAll() && !(host && spec.refused?.(host));
+    },
     shown: spec.shown,
-    unavailable: spec.unavailable,
+    unavailable: () => {
+      const host = gridHost.get();
+      return (host && spec.refused?.(host)) || (spec.unavailable?.() ?? null);
+    },
     yields: (trigger) => {
       const host = gridHost.get();
       if (!host || host.selectingAll()) return false;

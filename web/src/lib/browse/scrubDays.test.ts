@@ -38,12 +38,12 @@ describe('day counts', () => {
 
   it('labels a day when known and the month otherwise', () => {
     const month = { month: '2024-02', year: 2024, count: 5, start: 0, end: 1 };
-    expect(scrubLabel({ key: '2024-02-03', count: 2 }, month)).toEqual({
+    expect(scrubLabel({ key: '2024-02-03', count: 2 }, month, 'photo')).toEqual({
       title: 'Saturday 3 February 2024',
       count: '2 photos'
     });
-    expect(scrubLabel({ key: '2024-02-03', count: null }, month)?.count).toBeNull();
-    expect(scrubLabel(null, month)).toEqual({ title: 'February 2024', count: '5 photos' });
-    expect(scrubLabel(null, null)).toBeNull();
+    expect(scrubLabel({ key: '2024-02-03', count: null }, month, 'photo')?.count).toBeNull();
+    expect(scrubLabel(null, month, 'item')).toEqual({ title: 'February 2024', count: '5 items' });
+    expect(scrubLabel(null, null, 'video')).toBeNull();
   });
 });

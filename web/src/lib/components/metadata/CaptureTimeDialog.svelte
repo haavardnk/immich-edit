@@ -3,6 +3,7 @@
   import CaptureTimeBody from '#lib/components/metadata/CaptureTimeBody.svelte';
   import { CONTENT_CAP, type Detent } from '#lib/components/sheet/sheetSnap.ts';
   import { captureEditor } from '#lib/stores/captureEditor.svelte.ts';
+  import { listedNoun } from '#lib/browse/listedMedia.ts';
   import { countOf } from '#lib/utils/plural.ts';
   import { Button } from '@immich/ui';
 
@@ -14,9 +15,11 @@
   let width = $state(0);
   const detents = $derived(width > 0 && width < TWO_COLUMNS ? STACKED : undefined);
 
+  const noun = $derived(listedNoun(editor.photos.map((photo) => photo.id)));
+
   const subtitle = $derived(
     [
-      countOf(editor.photos.length, 'photo'),
+      countOf(editor.photos.length, noun),
       editor.cameras.length > 1 ? countOf(editor.cameras.length, 'camera') : ''
     ]
       .filter(Boolean)
@@ -54,7 +57,7 @@
           disabled={editor.changed === 0}
           onclick={editor.apply}
         >
-          {editor.changed === 0 ? 'Apply' : `Apply to ${countOf(editor.changed, 'photo')}`}
+          {editor.changed === 0 ? 'Apply' : `Apply to ${countOf(editor.changed, noun)}`}
         </Button>
       </div>
     {/snippet}

@@ -5,9 +5,11 @@
   import {
     browseControls,
     type FilterKey,
+    type MediaFilter,
     type RejectedFilter,
     type Visibility
   } from '#lib/stores/browseControls.svelte.ts';
+  import { reveal } from '#lib/motion/reveal.ts';
   import { mdiHeart, mdiHeartOutline } from '@mdi/js';
 
   let {
@@ -21,6 +23,12 @@
     { value: 'hidden', label: 'Hidden' }
   ];
 
+  const mediaOptions: { value: MediaFilter; label: string }[] = [
+    { value: 'all', label: 'All' },
+    { value: 'photos', label: 'Photos' },
+    { value: 'videos', label: 'Videos' }
+  ];
+
   const rejectedOptions: { value: RejectedFilter; label: string }[] = [
     { value: 'any', label: 'Show' },
     { value: 'hide', label: 'Hide' },
@@ -28,6 +36,12 @@
   ];
 
   const favoriteOnly = $derived(browseControls.filters.favoriteOnly);
+  const mediaShown = $derived(supports('media') && browseControls.filters.visibility !== 'hidden');
+
+  function showVisibility(value: Visibility): void {
+    browseControls.filters.visibility = value;
+    if (value === 'hidden') browseControls.filters.media = 'all';
+  }
 </script>
 
 {#if supports('visibility')}
@@ -36,9 +50,21 @@
       options={visibilityOptions}
       value={browseControls.filters.visibility}
       label="Show"
-      onChange={(value) => (browseControls.filters.visibility = value)}
+      onChange={showVisibility}
     />
   </FilterRow>
+{/if}
+{#if mediaShown}
+  <div class="-mt-2 pt-2 touch:-mt-2.5 touch:pt-2.5" transition:reveal>
+    <FilterRow label="Media">
+      <ChipChoice
+        options={mediaOptions}
+        value={browseControls.filters.media}
+        label="Media"
+        onChange={(value) => (browseControls.filters.media = value)}
+      />
+    </FilterRow>
+  </div>
 {/if}
 <FilterRow label="Rejected">
   <ChipChoice

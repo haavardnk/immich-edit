@@ -64,7 +64,7 @@ async function narrowByOwner(page: Page, press: (target: Locator) => Promise<voi
   await expect(badge('Family')).toBeVisible();
   await expect(badge('Portfolio picks')).toBeVisible();
   await expect(badge('Norway 2026')).toHaveCount(0);
-  await expect(cards(page).filter({ hasText: 'Family' })).toContainText(/1 photo\s*$/);
+  await expect(cards(page).filter({ hasText: 'Family' })).toContainText(/1 item\s*$/);
   await expect(page.getByRole('list', { name: 'Albums' })).not.toContainText(/shared/i);
 
   await press(chip(page, 'Mine'));
@@ -113,7 +113,7 @@ async function createAlbum(page: Page, press: (target: Locator) => Promise<void>
 
   await page.goBack();
   await expect(page).toHaveURL('/albums');
-  await expect(cards(page).filter({ hasText: 'Lofoten winter' })).toContainText('0 photos');
+  await expect(cards(page).filter({ hasText: 'Lofoten winter' })).toContainText('0 items');
 }
 
 async function cancelWhileCreating(page: Page, press: (target: Locator) => Promise<void>) {

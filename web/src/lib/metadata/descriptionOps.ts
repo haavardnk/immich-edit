@@ -1,11 +1,22 @@
 import { browseTarget, setDescription } from '#lib/browse/assetMeta.ts';
+import { listedCount } from '#lib/browse/listedMedia.ts';
 import type { DescriptionChange } from '#lib/metadata/descriptions.ts';
 import { metadataConsent } from '#lib/stores/metadataConsent.svelte.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
-import { countOf } from '#lib/utils/plural.ts';
 import { countFailures } from '#lib/utils/pool.ts';
 
 const CONCURRENCY = 6;
+
+function counted(changes: readonly DescriptionChange[]): string {
+  return listedCount(changes.map((change) => change.id));
+}
+
+function missing(
+  changes: readonly DescriptionChange[],
+  done: readonly DescriptionChange[]
+): DescriptionChange[] {
+  return changes.filter((change) => !done.includes(change));
+}
 
 async function write(
   changes: readonly DescriptionChange[],
@@ -25,9 +36,9 @@ async function write(
 
 async function undo(changes: readonly DescriptionChange[]): Promise<void> {
   const back = await write(changes, (change) => change.from);
-  const failed = changes.length - back.length;
-  if (failed > 0) {
-    toasts.push('warn', `Could not undo the description of ${countOf(failed, 'photo')}`);
+  const failed = missing(changes, back);
+  if (failed.length > 0) {
+    toasts.push('warn', `Could not undo the description of ${counted(failed)}`);
   }
 }
 
@@ -35,16 +46,16 @@ export async function setDescriptions(changes: readonly DescriptionChange[]): Pr
   if (changes.length === 0) return true;
   if (!(await metadataConsent.gate())) return false;
   const written = await write(changes, (change) => change.to);
-  const failed = changes.length - written.length;
+  const failed = missing(changes, written);
   if (written.length === 0) {
-    toasts.push('warn', `Could not change the description of ${countOf(failed, 'photo')}`);
+    toasts.push('warn', `Could not change the description of ${counted(failed)}`);
     return false;
   }
   toasts.push(
-    failed > 0 ? 'warn' : 'success',
-    `Changed the description of ${countOf(written.length, 'photo')}`,
+    failed.length > 0 ? 'warn' : 'success',
+    `Changed the description of ${counted(written)}`,
     {
-      description: failed > 0 ? `${countOf(failed, 'photo')} could not be changed` : undefined,
+      description: failed.length > 0 ? `${counted(failed)} could not be changed` : undefined,
       action: { label: 'Undo', run: () => void undo(written) }
     }
   );
