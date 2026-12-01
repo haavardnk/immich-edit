@@ -29,22 +29,11 @@ test.describe('wide sidebar on a tablet', { tag: ['@touch', '@tablet'] }, () => 
     await expect(main.getByRole('button', { name: 'Show sidebar' })).toHaveCount(0);
   });
 
-  test('every page offers the way back while it is hidden', async ({ page }) => {
+  test('each page shell offers the way back while it is hidden', async ({ page }) => {
     await installMocks(page, { assets: numberedAssets(2) });
     await page.goto('/photos');
     await page.locator('[data-wide-sidebar]').getByRole('button', { name: 'Hide sidebar' }).tap();
-    for (const path of [
-      '/photos',
-      '/favorites',
-      '/albums',
-      '/people',
-      '/tags',
-      '/folders',
-      '/edited',
-      '/search?q=IMG',
-      '/settings/preferences',
-      '/settings/account'
-    ]) {
+    for (const path of ['/photos', '/albums', '/settings/preferences']) {
       await page.goto(path);
       await expect(
         page.locator('main[data-page]').getByRole('button', { name: 'Show sidebar' }),

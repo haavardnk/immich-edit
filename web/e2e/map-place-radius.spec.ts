@@ -253,7 +253,7 @@ test.describe('saved place radius on the touch map', { tag: '@touch' }, () => {
     await expect(page.getByText('Resized Nær to 1 km')).toBeVisible();
   });
 
-  test('a new place sets its radius in the name sheet', async ({ page }) => {
+  test('a new place sets its radius in the name sheet', { tag: '@phone' }, async ({ page }) => {
     const places = new PlacesMock({ saved: [] });
     await openPlacing(page, [], places);
     const area = (await page.getByRole('region', { name: 'Map of your photos' }).boundingBox())!;

@@ -44,7 +44,26 @@ async function closeView(page: Page): Promise<void> {
   await expect(surface(page, 'View')).toBeHidden();
 }
 
+async function visit(page: Page, path: string): Promise<void> {
+  await page.evaluate((href) => {
+    const link = document.createElement('a');
+    link.href = href;
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }, path);
+}
+
 const DEFAULT_SIZE = /^\s*X?L$/;
+
+const ROUTES: { path: string; sorts: boolean; order: string[] }[] = [
+  { path: '/albums/album-lofoten', sorts: true, order: ['Newest', 'Oldest'] },
+  { path: '/people/person-ingrid', sorts: true, order: ['Newest', 'Oldest'] },
+  { path: '/tags/tag-sky', sorts: true, order: ['Newest', 'Oldest'] },
+  { path: '/folders?path=/photos/2026/Norway', sorts: true, order: ['Newest', 'Oldest'] },
+  { path: '/search?q=IMG', sorts: false, order: [] },
+  { path: '/edited', sorts: false, order: ['Newest', 'Oldest'] }
+];
 
 test.describe('view and filters on touch', { tag: '@touch' }, () => {
   test('the app bar has separate View and Filters buttons beside Select', async ({ page }) => {
@@ -114,25 +133,29 @@ test.describe('view and filters on touch', { tag: '@touch' }, () => {
     );
   });
 
-  for (const { path, sorts, order } of [
-    { path: '/albums/album-lofoten', sorts: true, order: ['Newest', 'Oldest'] },
-    { path: '/people/person-ingrid', sorts: true, order: ['Newest', 'Oldest'] },
-    { path: '/tags/tag-sky', sorts: true, order: ['Newest', 'Oldest'] },
-    { path: '/folders?path=/photos/2026/Norway', sorts: true, order: ['Newest', 'Oldest'] },
-    { path: '/search?q=IMG', sorts: false, order: [] },
-    { path: '/edited', sorts: false, order: ['Newest', 'Oldest'] }
-  ]) {
-    test(`view options stay reachable on ${path}`, async ({ page }) => {
-      await open(page, path);
-      const panel = await openView(page);
-      await expect(panel.getByRole('radiogroup', { name: 'Sort by' })).toHaveCount(sorts ? 1 : 0);
-      await expect(panel.getByRole('radiogroup', { name: 'Order' }).getByRole('radio')).toHaveText(
-        order
-      );
-      await expect(panel.getByRole('radiogroup', { name: 'Thumbnail size' })).toBeVisible();
-      await expect(panel.getByRole('radiogroup', { name: 'Thumbnail info' })).toBeVisible();
-    });
-  }
+  test('view options stay reachable on every browse route', async ({ page }) => {
+    for (const [index, { path, sorts, order }] of ROUTES.entries()) {
+      await test.step(path, async () => {
+        if (index === 0) await open(page, path);
+        else await visit(page, path);
+        await expect(page).toHaveURL(
+          (url) => `${url.pathname}${decodeURIComponent(url.search)}` === path
+        );
+        await expect(page.locator('html')).not.toHaveAttribute('data-page-motion');
+        await expect(surface(page, 'View')).toBeHidden();
+        await expect(viewToggle(page)).not.toHaveAttribute('aria-expanded', 'true');
+
+        const panel = await openView(page);
+        await expect(panel.getByRole('radiogroup', { name: 'Sort by' })).toHaveCount(sorts ? 1 : 0);
+        await expect(
+          panel.getByRole('radiogroup', { name: 'Order' }).getByRole('radio')
+        ).toHaveText(order);
+        await expect(panel.getByRole('radiogroup', { name: 'Thumbnail size' })).toBeVisible();
+        await expect(panel.getByRole('radiogroup', { name: 'Thumbnail info' })).toBeVisible();
+        await closeView(page);
+      });
+    }
+  });
 });
 
 test.describe('the View sheet on a phone', { tag: ['@touch', '@phone'] }, () => {

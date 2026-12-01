@@ -142,14 +142,18 @@ test('@touch a ZIP export closes the sheet, toasts the job and downloads the ZIP
   expect((await download).url()).toMatch(/\/api\/jobs\/job-queued\/download$/);
 });
 
-test('@touch an export to Immich closes the sheet and toasts the job', async ({ page }) => {
-  const { dialog } = await openTouchExport(page);
-  await dialog.getByRole('radio', { name: 'Immich', exact: true }).tap();
-  await dialog.getByRole('button', { name: 'Export 2 to Immich' }).tap();
+test(
+  '@touch an export to Immich closes the sheet and toasts the job',
+  { tag: '@phone' },
+  async ({ page }) => {
+    const { dialog } = await openTouchExport(page);
+    await dialog.getByRole('radio', { name: 'Immich', exact: true }).tap();
+    await dialog.getByRole('button', { name: 'Export 2 to Immich' }).tap();
 
-  await expect(dialog).toBeHidden();
-  await expectToastOn(page, 'Export to Immich');
-});
+    await expect(dialog).toBeHidden();
+    await expectToastOn(page, 'Export to Immich');
+  }
+);
 
 test('@touch the sheet opens at full height with presets beside the close button', async ({
   page
@@ -217,23 +221,27 @@ test('a single photo downloads directly in the chosen format', async ({ page }) 
   await expect(jobsPanel(page)).toHaveCount(0);
 });
 
-test('@touch a single photo downloads directly and closes the sheet', async ({ page }) => {
-  const exports = recordExports();
-  const { dialog } = await openTouchExport(page, 1, exports.opts);
-  await expect(dialog).toHaveAccessibleName('Export 1 photo');
-  await expect(dialog.getByText(/selected/)).toHaveCount(0);
-  await expect(dialog.getByRole('combobox', { name: 'Format' })).toHaveCount(0);
-  await dialog.getByRole('button', { name: /^File/ }).tap();
-  await dialog.getByRole('combobox', { name: 'Format' }).tap();
-  await page.getByRole('option', { name: 'PNG' }).tap();
+test(
+  '@touch a single photo downloads directly and closes the sheet',
+  { tag: '@phone' },
+  async ({ page }) => {
+    const exports = recordExports();
+    const { dialog } = await openTouchExport(page, 1, exports.opts);
+    await expect(dialog).toHaveAccessibleName('Export 1 photo');
+    await expect(dialog.getByText(/selected/)).toHaveCount(0);
+    await expect(dialog.getByRole('combobox', { name: 'Format' })).toHaveCount(0);
+    await dialog.getByRole('button', { name: /^File/ }).tap();
+    await dialog.getByRole('combobox', { name: 'Format' }).tap();
+    await page.getByRole('option', { name: 'PNG' }).tap();
 
-  const download = page.waitForEvent('download');
-  await dialog.getByRole('button', { name: 'Download PNG' }).tap();
-  expect((await download).suggestedFilename()).toBe('IMG_0001_edit.jpg');
-  expectSingleExport(exports.requests);
-  await expect(dialog).toBeHidden();
-  await expect(jobsPanel(page)).toHaveCount(0);
-});
+    const download = page.waitForEvent('download');
+    await dialog.getByRole('button', { name: 'Download PNG' }).tap();
+    expect((await download).suggestedFilename()).toBe('IMG_0001_edit.jpg');
+    expectSingleExport(exports.requests);
+    await expect(dialog).toBeHidden();
+    await expect(jobsPanel(page)).toHaveCount(0);
+  }
+);
 
 test('a video selection locks Export and its key with the reason', async ({ page }) => {
   const video = asVideo(ASSETS[1]!);

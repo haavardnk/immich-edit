@@ -29,27 +29,27 @@ function zoom(page: Page): string {
 }
 
 test.describe('map on touch', { tag: '@touch' }, () => {
-  test('the map keeps its photos behind a pill on phones and in a panel on tablets', async ({
-    page
-  }) => {
+  test('the map keeps its photos behind a pill on phones', { tag: '@phone' }, async ({ page }) => {
     await openMap(page);
     const area = (await page.getByRole('region', { name: 'Map of your photos' }).boundingBox())!;
     expect(area.height).toBeGreaterThan(300);
-    const compact = (page.viewportSize()?.width ?? 0) < 700;
-    if (compact) {
-      const pill = page.locator('[data-map-pill]');
-      await expect(pill).toContainText('4 photos in view');
-      await expect(page.locator('[data-map-sheet]')).toHaveCount(0);
-      await pill.tap();
-      await expect(page.locator('[data-map-sheet]')).toContainText('4 photos');
-      await page.getByRole('button', { name: 'Close photos' }).tap();
-      await expect(pill).toBeVisible();
-    } else {
-      const panel = page.getByRole('complementary', { name: 'Photos in view' });
-      await expect(panel).toHaveCount(0);
-      await page.getByRole('button', { name: 'Side panel' }).tap();
-      await expect(panel).toContainText(/photos? in view/);
-    }
+    const pill = page.locator('[data-map-pill]');
+    await expect(pill).toContainText('4 photos in view');
+    await expect(page.locator('[data-map-sheet]')).toHaveCount(0);
+    await pill.tap();
+    await expect(page.locator('[data-map-sheet]')).toContainText('4 photos');
+    await page.getByRole('button', { name: 'Close photos' }).tap();
+    await expect(pill).toBeVisible();
+  });
+
+  test('the map keeps its photos in a panel on tablets', { tag: '@tablet' }, async ({ page }) => {
+    await openMap(page);
+    const area = (await page.getByRole('region', { name: 'Map of your photos' }).boundingBox())!;
+    expect(area.height).toBeGreaterThan(300);
+    const panel = page.getByRole('complementary', { name: 'Photos in view' });
+    await expect(panel).toHaveCount(0);
+    await page.getByRole('button', { name: 'Side panel' }).tap();
+    await expect(panel).toContainText(/photos? in view/);
   });
 
   test('a long press on the map selects photos and offers Location', async ({ page }) => {
@@ -117,75 +117,85 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     expect(mapView(page)).toMatch(/,12\.00$/);
   });
 
-  test('opening a photo from the sheet hides the sheet until the loupe closes', async ({
-    page
-  }) => {
-    test.skip((page.viewportSize()?.width ?? 0) >= 700, 'wide layouts use the side panel');
-    await openStack(page);
-    const sheet = page.locator('[data-map-sheet]');
-    await openTray(page);
-    const tile = sheet.locator('[role="group"][data-name] > a').first();
-    await expect(tile).toBeVisible();
-    await tile.tap({ position: { x: 8, y: 8 } });
-    await expect(page.getByRole('button', { name: 'Back (Esc)' })).toBeVisible();
-    await expect(sheet).toHaveCount(0);
-    await page.getByRole('button', { name: 'Back (Esc)' }).tap();
-    await expect(sheet).toBeVisible();
-  });
-
-  test('a long press in the tray drags a photo out onto the map', async ({ page }) => {
-    test.skip((page.viewportSize()?.width ?? 0) >= 700, 'wide layouts drag from the side panel');
-    const writes: LocationWrite[] = [];
-    await openPlacing(page, writes);
-    await openTray(page);
-    await page.getByRole('radio', { name: 'No location' }).tap();
-    const sheet = page.locator('[data-map-sheet]');
-    const tile = sheet.locator('[role="group"][data-name="IMG_0002.ARW"]');
-    const box = await restingBox(tile);
-    const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    await touchDown(page, from);
-    await expect(page.getByText('1 selected')).toBeVisible();
-    const top = (await sheet.boundingBox())!.y;
-    for (let y = from.y; y > top + 20; y -= 30) await touchMoveTo(page, { x: from.x, y });
-    await touchMoveTo(page, { x: from.x, y: top + 20 });
-    const area = (await page.getByRole('region', { name: 'Map of your photos' }).boundingBox())!;
-    for (let step = 1; step <= 6; step += 1) {
-      await touchMoveTo(page, { x: from.x, y: top + 20 + ((area.y + 260 - top - 20) * step) / 6 });
+  test(
+    'opening a photo from the sheet hides the sheet until the loupe closes',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await openStack(page);
+      const sheet = page.locator('[data-map-sheet]');
+      await openTray(page);
+      const tile = sheet.locator('[role="group"][data-name] > a').first();
+      await expect(tile).toBeVisible();
+      await tile.tap({ position: { x: 8, y: 8 } });
+      await expect(page.getByRole('button', { name: 'Back (Esc)' })).toBeVisible();
+      await expect(sheet).toHaveCount(0);
+      await page.getByRole('button', { name: 'Back (Esc)' }).tap();
+      await expect(sheet).toBeVisible();
     }
-    await expect(
-      page.getByRole('status').filter({ hasText: 'Drop to place 1 photo' })
-    ).toBeVisible();
-    await expect(page.locator('[data-drop-pin]')).toBeVisible();
-    await expect(page.locator('[data-map-pill]')).toHaveCount(0);
-    await touchUp(page);
-    await confirmDrop(page, 'Place');
-    await expect.poll(() => writes.length).toBe(1);
-    expect(writes[0]!.ids).toEqual([PLACED[1]!.id]);
-    await expect(page.locator('[data-drop-pin]')).toHaveCount(0);
-    await expect(page.locator('[data-map-pill]')).toBeVisible();
-  });
+  );
 
-  test('the pill and the open sheet sit above the bottom bars', async ({ page }) => {
-    test.skip((page.viewportSize()?.width ?? 0) >= 700, 'wide layouts use the side panel');
-    await openStack(page);
-    const pill = page.locator('[data-map-pill]');
-    const area = (await page.getByRole('region', { name: 'Map of your photos' }).boundingBox())!;
-    const idle = (await pill.boundingBox())!;
-    expect(idle.y + idle.height).toBeLessThan(area.y + area.height);
-    const photo = page.locator(`[data-map-photo="${STACK[2]!.id}"]`);
-    await photo.tap();
-    await expect(page.locator('[data-map-sheet]')).toBeVisible();
-    await focusedView(page);
-    await doubleTapCentre(page, photo);
-    const bar = bulkCullBar(page);
-    await expect(bar).toBeVisible();
-    await expect(page.getByRole('radio', { name: 'In view' })).toBeVisible();
-    const tray = (await page.locator('[data-map-sheet]').boundingBox())!;
-    const dock = (await bar.boundingBox())!;
-    expect(tray.y + tray.height).toBeLessThanOrEqual(dock.y + 1);
-    await page.getByRole('button', { name: 'Show all', exact: true }).tap();
-    await expect(page.locator('[data-map-sheet]')).toContainText('in view');
-  });
+  test(
+    'a long press in the tray drags a photo out onto the map',
+    { tag: '@phone' },
+    async ({ page }) => {
+      const writes: LocationWrite[] = [];
+      await openPlacing(page, writes);
+      await openTray(page);
+      await page.getByRole('radio', { name: 'No location' }).tap();
+      const sheet = page.locator('[data-map-sheet]');
+      const tile = sheet.locator('[role="group"][data-name="IMG_0002.ARW"]');
+      const box = await restingBox(tile);
+      const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await touchDown(page, from);
+      await expect(page.getByText('1 selected')).toBeVisible();
+      const top = (await sheet.boundingBox())!.y;
+      for (let y = from.y; y > top + 20; y -= 30) await touchMoveTo(page, { x: from.x, y });
+      await touchMoveTo(page, { x: from.x, y: top + 20 });
+      const area = (await page.getByRole('region', { name: 'Map of your photos' }).boundingBox())!;
+      for (let step = 1; step <= 6; step += 1) {
+        await touchMoveTo(page, {
+          x: from.x,
+          y: top + 20 + ((area.y + 260 - top - 20) * step) / 6
+        });
+      }
+      await expect(
+        page.getByRole('status').filter({ hasText: 'Drop to place 1 photo' })
+      ).toBeVisible();
+      await expect(page.locator('[data-drop-pin]')).toBeVisible();
+      await expect(page.locator('[data-map-pill]')).toHaveCount(0);
+      await touchUp(page);
+      await confirmDrop(page, 'Place');
+      await expect.poll(() => writes.length).toBe(1);
+      expect(writes[0]!.ids).toEqual([PLACED[1]!.id]);
+      await expect(page.locator('[data-drop-pin]')).toHaveCount(0);
+      await expect(page.locator('[data-map-pill]')).toBeVisible();
+    }
+  );
+
+  test(
+    'the pill and the open sheet sit above the bottom bars',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await openStack(page);
+      const pill = page.locator('[data-map-pill]');
+      const area = (await page.getByRole('region', { name: 'Map of your photos' }).boundingBox())!;
+      const idle = (await pill.boundingBox())!;
+      expect(idle.y + idle.height).toBeLessThan(area.y + area.height);
+      const photo = page.locator(`[data-map-photo="${STACK[2]!.id}"]`);
+      await photo.tap();
+      await expect(page.locator('[data-map-sheet]')).toBeVisible();
+      await focusedView(page);
+      await doubleTapCentre(page, photo);
+      const bar = bulkCullBar(page);
+      await expect(bar).toBeVisible();
+      await expect(page.getByRole('radio', { name: 'In view' })).toBeVisible();
+      const tray = (await page.locator('[data-map-sheet]').boundingBox())!;
+      const dock = (await bar.boundingBox())!;
+      expect(tray.y + tray.height).toBeLessThanOrEqual(dock.y + 1);
+      await page.getByRole('button', { name: 'Show all', exact: true }).tap();
+      await expect(page.locator('[data-map-sheet]')).toContainText('in view');
+    }
+  );
 
   test('a long press on a group drags all its photos', async ({ page }) => {
     const writes: LocationWrite[] = [];
@@ -216,62 +226,66 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     expect(writes).toEqual([]);
   });
 
-  test('Back on the map returns to Library past earlier map views', async ({ page }) => {
-    test.skip((page.viewportSize()?.width ?? 0) >= 700, 'wide layouts have the sidebar, not Back');
-    await installMocks(page, { assets: STACK, mapMarkers: STACK_MARKERS });
-    await page.goto('/library');
-    await page.getByRole('link', { name: /^Map/ }).filter({ visible: true }).first().tap();
-    await expect(page).toHaveURL(/\/map/);
-    await page.goto('/map?at=60.39750,5.32400,8.00');
-    await expect(markers(page).first()).toBeVisible();
-    await page.getByRole('button', { name: 'Back', exact: true }).tap();
-    await expect(page).toHaveURL(/\/library$/);
-  });
-
-  test('leaving the map and coming back keeps its view and tab', async ({ page }) => {
-    await openStack(page);
-    await stack(page).tap();
-    const at = await focusedView(page);
-    await page.getByRole('radio', { name: 'No location' }).tap();
-    const wide = (page.viewportSize()?.width ?? 0) >= 700;
-    await page
-      .getByRole('link', { name: /^Photos/ })
-      .filter({ visible: true })
-      .first()
-      .tap();
-    await expect(page).toHaveURL(/\/photos/);
-    if (!wide) {
-      await page
-        .getByRole('link', { name: /^Library/ })
-        .filter({ visible: true })
-        .first()
-        .tap();
-      await page.waitForURL(/\/(library|map)/);
-    }
-    if (!new URL(page.url()).pathname.startsWith('/map')) {
+  test(
+    'Back on the map returns to Library past earlier map views',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await installMocks(page, { assets: STACK, mapMarkers: STACK_MARKERS });
+      await page.goto('/library');
       await page.getByRole('link', { name: /^Map/ }).filter({ visible: true }).first().tap();
+      await expect(page).toHaveURL(/\/map/);
+      await page.goto('/map?at=60.39750,5.32400,8.00');
+      await expect(markers(page).first()).toBeVisible();
+      await page.getByRole('button', { name: 'Back', exact: true }).tap();
+      await expect(page).toHaveURL(/\/library$/);
     }
-    await expect(page).toHaveURL(/\/map/);
-    await openTray(page);
-    await expect(page.getByRole('radio', { name: 'No location' })).toBeChecked();
-    await expect.poll(() => mapView(page)).toBe(at);
-  });
+  );
 
-  test('Back to Library and into the map again starts fresh', async ({ page }) => {
-    test.skip((page.viewportSize()?.width ?? 0) >= 700, 'wide layouts have the sidebar, not Back');
-    await installMocks(page, { assets: STACK, mapMarkers: STACK_MARKERS });
-    await page.goto('/library');
-    await page.getByRole('link', { name: /^Map/ }).filter({ visible: true }).first().tap();
-    await expect(stack(page)).toBeVisible();
-    const fitted = await restingView(page);
-    await stack(page).tap();
-    await focusedView(page);
-    await page.getByRole('button', { name: 'Back', exact: true }).tap();
-    await expect(page).toHaveURL(/\/library$/);
-    await page.getByRole('link', { name: /^Map/ }).filter({ visible: true }).first().tap();
-    await expect(page.locator('[data-map-pill]')).toContainText('3 photos in view');
-    await expect.poll(() => mapView(page)).toBe(fitted);
-  });
+  for (const { device, tag, back } of [
+    { device: 'phone', tag: '@phone', back: /^Library/ },
+    { device: 'tablet', tag: '@tablet', back: /^Map/ }
+  ]) {
+    test(
+      `leaving the map and coming back keeps its view and tab on a ${device}`,
+      { tag },
+      async ({ page }) => {
+        await openStack(page);
+        await stack(page).tap();
+        const at = await focusedView(page);
+        await page.getByRole('radio', { name: 'No location' }).tap();
+        await page
+          .getByRole('link', { name: /^Photos/ })
+          .filter({ visible: true })
+          .first()
+          .tap();
+        await expect(page).toHaveURL(/\/photos/);
+        await page.getByRole('link', { name: back }).filter({ visible: true }).first().tap();
+        await expect(page).toHaveURL(/\/map/);
+        await openTray(page);
+        await expect(page.getByRole('radio', { name: 'No location' })).toBeChecked();
+        await expect.poll(() => mapView(page)).toBe(at);
+      }
+    );
+  }
+
+  test(
+    'Back to Library and into the map again starts fresh',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await installMocks(page, { assets: STACK, mapMarkers: STACK_MARKERS });
+      await page.goto('/library');
+      await page.getByRole('link', { name: /^Map/ }).filter({ visible: true }).first().tap();
+      await expect(stack(page)).toBeVisible();
+      const fitted = await restingView(page);
+      await stack(page).tap();
+      await focusedView(page);
+      await page.getByRole('button', { name: 'Back', exact: true }).tap();
+      await expect(page).toHaveURL(/\/library$/);
+      await page.getByRole('link', { name: /^Map/ }).filter({ visible: true }).first().tap();
+      await expect(page.locator('[data-map-pill]')).toContainText('3 photos in view');
+      await expect.poll(() => mapView(page)).toBe(fitted);
+    }
+  );
 
   test('Library lists the map', async ({ page }) => {
     await installMocks(page, { assets: ASSETS, mapMarkers: MARKERS });

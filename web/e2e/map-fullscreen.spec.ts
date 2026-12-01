@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { restingBox, type Box } from './animations';
 import { installMocks, numberedAssets } from './helpers';
 import { markers, openMap, openStack, pointOnMap, stack } from './mapFixtures';
 
@@ -26,17 +27,38 @@ function card(page: Page) {
   return page.locator('[data-track-card]');
 }
 
-async function openTrack(page: Page): Promise<void> {
+async function openTrack(page: Page, press: 'click' | 'tap' = 'click'): Promise<void> {
   await installMocks(page, { assets: SHOOT, metadataPushConsented: true });
   await page.goto('/map');
-  await page.getByRole('button', { name: 'Geotag from track', exact: true }).click();
+  await page.getByRole('button', { name: 'Geotag from track', exact: true })[press]();
   await page.getByLabel('Choose track files').setInputFiles(GPX);
   await expect(page.getByText('Hardangervidda').first()).toBeVisible();
 }
 
-async function boxOf(locator: Locator) {
-  await expect.poll(async () => (await locator.boundingBox()) !== null).toBe(true);
-  return (await locator.boundingBox())!;
+type TrackCard = {
+  place: Locator;
+  viewport: { width: number; height: number };
+  box: Box;
+  button: Box;
+};
+
+async function openTouchTrackCard(page: Page): Promise<TrackCard> {
+  await openTrack(page, 'tap');
+  await page.getByRole('button', { name: 'Fullscreen', exact: true }).tap();
+  await expect(page.locator('[data-track-sheet]')).toBeHidden();
+  const place = card(page).getByRole('button', { name: /^(Place|Save time)/ });
+  await expect(place).toBeVisible();
+  const viewport = page.viewportSize()!;
+  const box = await restingBox(card(page));
+  const button = await restingBox(place);
+  return { place, viewport, box, button };
+}
+
+async function expectTouchViewBar(page: Page): Promise<void> {
+  const photos = page
+    .locator('[data-map-view-bar]')
+    .getByRole('button', { name: 'Photos on the map', exact: true });
+  expect((await restingBox(photos)).width).toBe(44);
 }
 
 async function expectTopRight(page: Page, bar: Locator): Promise<void> {
@@ -49,10 +71,10 @@ async function expectTopRight(page: Page, bar: Locator): Promise<void> {
     .poll(async () => Math.abs((await right(exitButton(page))) - (await right(zoom))))
     .toBeLessThan(2);
   const viewport = page.viewportSize()!;
-  const shown = await boxOf(bar);
+  const shown = await restingBox(bar);
   expect(shown.x).toBeGreaterThan(viewport.width / 2);
   expect(shown.y).toBeLessThan(20);
-  expect((await boxOf(zoom)).y).toBeGreaterThan(shown.y + shown.height);
+  expect((await restingBox(zoom)).y).toBeGreaterThan(shown.y + shown.height);
 }
 
 async function expectCovers(page: Page): Promise<void> {
@@ -189,7 +211,7 @@ test.describe('fullscreen map on touch', { tag: '@touch' }, () => {
     await expect(fullscreen(page)).toHaveCount(0);
   });
 
-  test('a tapped marker zooms without opening the tray', async ({ page }) => {
+  test('a tapped marker zooms without opening the tray', { tag: '@phone' }, async ({ page }) => {
     await openMap(page);
     await page.getByRole('button', { name: 'Fullscreen', exact: true }).tap();
     await expect(page).toHaveURL(/at=/);
@@ -200,45 +222,41 @@ test.describe('fullscreen map on touch', { tag: '@touch' }, () => {
     await expect(fullscreen(page)).toBeVisible();
   });
 
-  test('a track card stacks on portrait screens and sits in a row on landscape', async ({
-    page
-  }, info) => {
-    await installMocks(page, { assets: SHOOT, metadataPushConsented: true });
-    await page.goto('/map');
-    await page.getByRole('button', { name: 'Geotag from track', exact: true }).tap();
-    await page.getByLabel('Choose track files').setInputFiles(GPX);
-    await expect(page.getByText('Hardangervidda').first()).toBeVisible();
-    await page.getByRole('button', { name: 'Fullscreen', exact: true }).tap();
-    await expect(page.locator('[data-track-sheet]')).toBeHidden();
-    const place = card(page).getByRole('button', { name: /^(Place|Save time)/ });
-    await expect(place).toBeVisible();
-    const photos = page
-      .locator('[data-map-view-bar]')
-      .getByRole('button', { name: 'Photos on the map', exact: true });
-    expect((await boxOf(photos)).width).toBe(44);
-    const viewport = page.viewportSize()!;
-    const box = await boxOf(card(page));
-    const button = await boxOf(place);
-    if (info.project.name === 'touch-phone') {
+  test(
+    'a track card stacks on a portrait phone and sits in a row on landscape',
+    { tag: '@phone' },
+    async ({ page }) => {
+      const { viewport, box, button } = await openTouchTrackCard(page);
+      await expectTouchViewBar(page);
       expect(Math.round(viewport.width - box.width)).toBe(24);
       expect(button.width).toBeGreaterThan(box.width - 40);
       await page.setViewportSize({ width: 844, height: 390 });
       await expect
         .poll(async () => (await card(page).boundingBox())?.height ?? Infinity)
         .toBeLessThan(90);
-      const row = await boxOf(card(page));
+      const row = await restingBox(card(page));
       expect(Math.round(844 - (row.x + row.width))).toBe(12);
       expect(row.width).toBeLessThan(700);
       await expect(page.getByRole('complementary', { name: 'Geotag from track' })).toBeHidden();
-    } else {
+      await exitButton(page).tap();
+      await expect(card(page)).toHaveCount(0);
+    }
+  );
+
+  test(
+    'a track card sits in a row on a landscape tablet and stacks on portrait',
+    { tag: '@tablet' },
+    async ({ page }) => {
+      const { place, viewport, box, button } = await openTouchTrackCard(page);
+      await expectTouchViewBar(page);
       expect(Math.abs(box.x + box.width / 2 - viewport.width / 2)).toBeLessThan(2);
       expect(button.width).toBeLessThan(box.width / 2);
       await page.setViewportSize({ width: 820, height: 1180 });
       await expect.poll(async () => (await card(page).boundingBox())?.width).toBe(796);
-      const column = await boxOf(place);
+      const column = await restingBox(place);
       expect(column.width).toBeGreaterThan(760);
+      await exitButton(page).tap();
+      await expect(card(page)).toHaveCount(0);
     }
-    await exitButton(page).tap();
-    await expect(card(page)).toHaveCount(0);
-  });
+  );
 });

@@ -93,17 +93,21 @@ async function rowGap(page: Page): Promise<TouchPoint> {
 }
 
 test.describe('touch selection', () => {
-  test('@touch a long press picks the photo and enters select mode', async ({ page }) => {
-    await openTouchTimeline(page, MOCKS);
-    await longPressUntil(page, tile(page, 'IMG_0003.ARW'), appBar(page).getByText('1 selected'));
+  test(
+    '@touch a long press picks the photo and enters select mode',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await openTouchTimeline(page, MOCKS);
+      await longPressUntil(page, tile(page, 'IMG_0003.ARW'), appBar(page).getByText('1 selected'));
 
-    await expect(page).toHaveURL(/\/photos$/);
-    await expect(tile(page, 'IMG_0003.ARW')).toHaveAttribute('data-selected', 'true');
-    await expect(bulkBar(page)).toBeVisible();
-    await expect(
-      tile(page, 'IMG_0004.ARW').getByRole('button', { name: 'Select', exact: true })
-    ).toHaveCSS('opacity', '1');
-  });
+      await expect(page).toHaveURL(/\/photos$/);
+      await expect(tile(page, 'IMG_0003.ARW')).toHaveAttribute('data-selected', 'true');
+      await expect(bulkBar(page)).toBeVisible();
+      await expect(
+        tile(page, 'IMG_0004.ARW').getByRole('button', { name: 'Select', exact: true })
+      ).toHaveCSS('opacity', '1');
+    }
+  );
 
   test('@touch dragging on after the long press selects the range in between', async ({ page }) => {
     await openTouchTimeline(page, MOCKS);
@@ -131,50 +135,54 @@ test.describe('touch selection', () => {
     await expect(page.getByText(/in range/)).toHaveCount(0);
   });
 
-  test('@touch a long press in a gap between photos leaves the touch to scrolling', async ({
-    page
-  }) => {
-    await openTouchTimeline(page, MOCKS);
-    const gap = await rowGap(page);
-    await page.evaluate(() => {
-      const seen: boolean[] = [];
-      Object.assign(window, { touchMovesPrevented: seen });
-      window.addEventListener('touchmove', (event) => seen.push(event.defaultPrevented), {
-        passive: true
+  test(
+    '@touch a long press in a gap between photos leaves the touch to scrolling',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await openTouchTimeline(page, MOCKS);
+      const gap = await rowGap(page);
+      await page.evaluate(() => {
+        const seen: boolean[] = [];
+        Object.assign(window, { touchMovesPrevented: seen });
+        window.addEventListener('touchmove', (event) => seen.push(event.defaultPrevented), {
+          passive: true
+        });
       });
-    });
 
-    await holdPastLongPress(page, gap);
-    await touchMoveTo(page, { x: gap.x, y: gap.y - 40 });
-    await touchMoveTo(page, { x: gap.x, y: gap.y - 80 });
-    await touchUp(page);
+      await holdPastLongPress(page, gap);
+      await touchMoveTo(page, { x: gap.x, y: gap.y - 40 });
+      await touchMoveTo(page, { x: gap.x, y: gap.y - 80 });
+      await touchUp(page);
 
-    const prevented = await page.evaluate(
-      () => Reflect.get(window, 'touchMovesPrevented') as boolean[]
-    );
-    expect(prevented.length).toBeGreaterThan(0);
-    expect(prevented).not.toContain(true);
-    await expect(bulkBar(page)).toHaveCount(0);
-    expect(await selectedNames(page)).toEqual([]);
-  });
+      const prevented = await page.evaluate(
+        () => Reflect.get(window, 'touchMovesPrevented') as boolean[]
+      );
+      expect(prevented.length).toBeGreaterThan(0);
+      expect(prevented).not.toContain(true);
+      await expect(bulkBar(page)).toHaveCount(0);
+      expect(await selectedNames(page)).toEqual([]);
+    }
+  );
 
-  test('@touch a tap outside select mode opens the loupe instead of picking it', async ({
-    page
-  }) => {
-    await openTouchTimeline(page, MOCKS);
-    const check = tile(page, 'IMG_0002.ARW').getByRole('button', { name: 'Select', exact: true });
-    await expect(check).toHaveCount(0);
+  test(
+    '@touch a tap outside select mode opens the loupe instead of picking it',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await openTouchTimeline(page, MOCKS);
+      const check = tile(page, 'IMG_0002.ARW').getByRole('button', { name: 'Select', exact: true });
+      await expect(check).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Select photos' }).tap();
-    await expect(check).toHaveCSS('opacity', '1');
-    await appBar(page).getByRole('button', { name: 'Exit selection' }).tap();
-    await expect(check).toHaveCount(0);
+      await page.getByRole('button', { name: 'Select photos' }).tap();
+      await expect(check).toHaveCSS('opacity', '1');
+      await appBar(page).getByRole('button', { name: 'Exit selection' }).tap();
+      await expect(check).toHaveCount(0);
 
-    await tapTile(page, 'IMG_0002.ARW');
-    await expect(loupeToolbar(page).getByRole('heading')).toHaveText('IMG_0002.ARW');
-    await expect(page).toHaveURL(/\/photos$/);
-    expect(await selectedNames(page)).toEqual([]);
-  });
+      await tapTile(page, 'IMG_0002.ARW');
+      await expect(loupeToolbar(page).getByRole('heading')).toHaveText('IMG_0002.ARW');
+      await expect(page).toHaveURL(/\/photos$/);
+      expect(await selectedNames(page)).toEqual([]);
+    }
+  );
 
   test('@touch Select enters select mode, taps toggle and the X leaves it', async ({ page }) => {
     await openTouchTimeline(page, MOCKS);
@@ -209,54 +217,62 @@ test.describe('touch selection', () => {
     await expect(page).toHaveURL(/\/albums$/);
   });
 
-  test('@touch Back drops the picked photos with select mode', async ({ page }) => {
-    await openTouchTimeline(page, MOCKS, '/albums');
-    await selectTwo(page);
+  test(
+    '@touch Back drops the picked photos with select mode',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await openTouchTimeline(page, MOCKS, '/albums');
+      await selectTwo(page);
 
-    await page.goBack();
-    await expect(bulkBar(page)).toHaveCount(0);
-    expect(await selectedNames(page)).toEqual([]);
-    await expect(page).toHaveURL(/\/photos$/);
-  });
+      await page.goBack();
+      await expect(bulkBar(page)).toHaveCount(0);
+      expect(await selectedNames(page)).toEqual([]);
+      await expect(page).toHaveURL(/\/photos$/);
+    }
+  );
 
-  test('@touch the X and Back stop select all and leave select mode', async ({ page }) => {
-    const paged = numberedAssets(4);
-    const held = new Map<number, () => void>();
-    await open(page, '/photos', {
-      assets: paged,
-      searchPages: paged.map((asset) => [asset]),
-      onMetadata: async (body) => {
-        if (typeof body.cursor !== 'string' || !body.sort) return;
-        const pageNumber = Number(body.cursor);
-        await new Promise<void>((resolve) => held.set(pageNumber, resolve));
-      }
-    });
-    const select = page.getByRole('button', { name: 'Select photos' });
-    const selectAll = appBar(page).getByRole('button', { name: 'Select all' });
+  test(
+    '@touch the X and Back stop select all and leave select mode',
+    { tag: '@phone' },
+    async ({ page }) => {
+      const paged = numberedAssets(4);
+      const held = new Map<number, () => void>();
+      await open(page, '/photos', {
+        assets: paged,
+        searchPages: paged.map((asset) => [asset]),
+        onMetadata: async (body) => {
+          if (typeof body.cursor !== 'string' || !body.sort) return;
+          const pageNumber = Number(body.cursor);
+          await new Promise<void>((resolve) => held.set(pageNumber, resolve));
+        }
+      });
+      const select = page.getByRole('button', { name: 'Select photos' });
+      const selectAll = appBar(page).getByRole('button', { name: 'Select all' });
 
-    await select.tap();
-    await tapTile(page, 'IMG_0001.ARW');
-    await selectAll.tap();
-    await expect.poll(() => held.has(2)).toBe(true);
-    await appBar(page).getByRole('button', { name: 'Clear selection' }).tap();
-    await expect(bulkBar(page)).toHaveCount(0);
-    held.get(2)?.();
-    await expect(tile(page, 'IMG_0002.ARW')).toBeVisible();
-    expect(await selectedNames(page)).toEqual([]);
+      await select.tap();
+      await tapTile(page, 'IMG_0001.ARW');
+      await selectAll.tap();
+      await expect.poll(() => held.has(2)).toBe(true);
+      await appBar(page).getByRole('button', { name: 'Clear selection' }).tap();
+      await expect(bulkBar(page)).toHaveCount(0);
+      held.get(2)?.();
+      await expect(tile(page, 'IMG_0002.ARW')).toBeVisible();
+      expect(await selectedNames(page)).toEqual([]);
 
-    await select.tap();
-    await tapTile(page, 'IMG_0001.ARW');
-    await selectAll.tap();
-    await expect.poll(() => held.has(3)).toBe(true);
-    await page.goBack();
-    await expect(bulkBar(page)).toHaveCount(0);
-    held.get(3)?.();
-    await expect(tile(page, 'IMG_0003.ARW')).toBeVisible();
-    expect(await selectedNames(page)).toEqual([]);
-    await expect(page).toHaveURL(/\/photos$/);
-  });
+      await select.tap();
+      await tapTile(page, 'IMG_0001.ARW');
+      await selectAll.tap();
+      await expect.poll(() => held.has(3)).toBe(true);
+      await page.goBack();
+      await expect(bulkBar(page)).toHaveCount(0);
+      held.get(3)?.();
+      await expect(tile(page, 'IMG_0003.ARW')).toBeVisible();
+      expect(await selectedNames(page)).toEqual([]);
+      await expect(page).toHaveURL(/\/photos$/);
+    }
+  );
 
-  test('@touch the X leaves no extra Back step behind', async ({ page }) => {
+  test('@touch the X leaves no extra Back step behind', { tag: '@phone' }, async ({ page }) => {
     await openTouchTimeline(page, MOCKS, '/albums');
     const before = await entryIndex(page);
     await page.getByRole('button', { name: 'Select photos' }).tap();

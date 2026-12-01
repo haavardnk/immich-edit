@@ -1,7 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { ASSET_ID, numberedAssets } from './helpers';
+import { settleAnimations } from './animations';
+import { cullBar, loupeToolbar, tile } from './browse';
+import { numberedAssets } from './helpers';
 import { openTileLoupe } from './touch';
-import { open } from './touchShell';
+import { appBar, drawer, open, openDrawer, tab } from './touchShell';
 
 type TopEdge = { position: string; top: number; background: string | null; colours: number };
 
@@ -43,52 +45,71 @@ test.describe(
   'the top edge gives iOS an opaque bar to tint the status bar with',
   { tag: ['@touch', '@phone'] },
   () => {
-    for (const path of ['/photos', '/search', '/settings']) {
-      test(
-        `the app bar on ${path} is a sticky page-coloured surface`,
-        { tag: '@touch-smoke' },
-        async ({ page }) => {
-          await open(page, path, { assets: ASSETS });
-          const bar = page.locator('[data-app-bar]');
+    test(
+      'the app bar on Photos, Search and Settings is a sticky page-coloured surface',
+      { tag: '@touch-smoke' },
+      async ({ page }) => {
+        const expectStickyAppBar = async (path: string, title: string): Promise<void> => {
+          await expect(page).toHaveURL(path);
+          await expect(appBar(page).getByRole('heading', { level: 1 })).toHaveText(title);
+          await expect(page.locator('html')).not.toHaveAttribute('data-page-motion');
+          await settleAnimations(page);
+          const bar = appBar(page);
           await expect(bar).toBeVisible();
+          const colour = await background(bar);
+          await expect
+            .poll(() => topEdge(page))
+            .toEqual({ position: 'sticky', top: 0, background: colour, colours: 1 });
+        };
 
-          expect(await topEdge(page)).toEqual({
-            position: 'sticky',
-            top: 0,
-            background: await background(bar),
-            colours: 1
-          });
-        }
-      );
-    }
+        await test.step('/photos', async () => {
+          await open(page, '/photos', { assets: ASSETS });
+          await expectStickyAppBar('/photos', 'Photos');
+        });
 
-    test('the editor toolbar backs the top edge with the editor chrome', async ({ page }) => {
-      await open(page, `/assets/${ASSET_ID}`);
-      const toolbar = page.getByRole('navigation', { name: 'Editor toolbar' });
-      await expect(toolbar).toBeVisible();
-      expect(await topEdge(page)).toEqual({
-        position: 'sticky',
-        top: 0,
-        background: await background(toolbar),
-        colours: 1
-      });
-    });
+        await test.step('/search', async () => {
+          await tab(page, 'Search').tap();
+          await expectStickyAppBar('/search', 'Search');
+        });
 
-    test('the loupe bars keep the app chrome colour and back the top edge', async ({ page }) => {
+        await test.step('/settings', async () => {
+          const panel = await openDrawer(page);
+          await panel.getByRole('button', { name: 'Settings', exact: true }).tap();
+          await expect(drawer(page)).toBeHidden();
+          await expectStickyAppBar('/settings', 'Settings');
+        });
+      }
+    );
+
+    test('the loupe bars keep the app chrome colour and the editor toolbar backs the top edge', async ({
+      page
+    }) => {
       await open(page, '/photos', { assets: ASSETS });
-      const chrome = await background(page.locator('[data-app-bar]'));
-      await openTileLoupe(page, page.locator('[role="group"][data-name="IMG_0002.ARW"]'));
-      const toolbar = page.getByRole('navigation', { name: 'Loupe toolbar' });
-      const cullBar = page.getByRole('navigation', { name: 'Photo actions' });
-      await expect(toolbar.getByRole('heading')).toHaveText('IMG_0002.ARW');
 
-      expect(await background(cullBar)).toBe(chrome);
-      expect(await background(toolbar)).toBe(chrome);
-      expect(await topEdge(page)).toEqual({
-        position: 'fixed',
-        top: 0,
-        background: chrome,
-        colours: 1
+      await test.step('loupe', async () => {
+        const chrome = await background(page.locator('[data-app-bar]'));
+        await openTileLoupe(page, tile(page, 'IMG_0002.ARW'));
+        const toolbar = loupeToolbar(page);
+        await expect(toolbar.getByRole('heading')).toHaveText('IMG_0002.ARW');
+
+        expect(await background(cullBar(page))).toBe(chrome);
+        expect(await background(toolbar)).toBe(chrome);
+        await expect
+          .poll(() => topEdge(page))
+          .toEqual({ position: 'fixed', top: 0, background: chrome, colours: 1 });
+      });
+
+      await test.step('editor', async () => {
+        await cullBar(page).getByRole('button', { name: 'Edit', exact: true }).tap();
+        await expect(page).toHaveURL(new RegExp(`/assets/${ASSETS[1]!.id}\\?from=`));
+        await expect(loupeToolbar(page)).toHaveCount(0);
+        const toolbar = page.getByRole('navigation', { name: 'Editor toolbar' });
+        await expect(toolbar).toBeVisible();
+        await settleAnimations(page);
+        const colour = await background(toolbar);
+        await expect
+          .poll(() => topEdge(page))
+          .toEqual({ position: 'sticky', top: 0, background: colour, colours: 1 });
       });
     });
   }

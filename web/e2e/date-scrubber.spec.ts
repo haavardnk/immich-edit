@@ -333,40 +333,46 @@ test.describe('touch scrubber', () => {
     expect(log.windows.at(-1)).toMatchObject({ assetId: ASSETS[JULY * 10]?.id });
   });
 
-  test('@touch dragging the thumb scrolls inside a library that spans one month', async ({
-    page
-  }) => {
-    await open(page, '/photos', { assets: ONE_MONTH });
-    const thumb = page.getByTestId('date-thumb');
-    await scrollGridTo(page, 40);
-    await expect(thumb).toHaveCSS('opacity', '1');
-    const box = await thumb.boundingBox();
-    const track = await page.getByTestId('date-thumb-track').boundingBox();
-    if (!box || !track) throw new Error('no thumb');
-    const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    const target = { x: start.x, y: track.y + track.height * 0.76 };
+  test(
+    '@touch dragging the thumb scrolls inside a library that spans one month',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await open(page, '/photos', { assets: ONE_MONTH });
+      const thumb = page.getByTestId('date-thumb');
+      await scrollGridTo(page, 40);
+      await expect(thumb).toHaveCSS('opacity', '1');
+      const box = await thumb.boundingBox();
+      const track = await page.getByTestId('date-thumb-track').boundingBox();
+      if (!box || !track) throw new Error('no thumb');
+      const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      const target = { x: start.x, y: track.y + track.height * 0.76 };
 
-    await touchDown(page, start);
-    for (let step = 1; step <= 8; step += 1) {
-      await touchMoveTo(page, { x: start.x, y: start.y + ((target.y - start.y) * step) / 8 });
+      await touchDown(page, start);
+      for (let step = 1; step <= 8; step += 1) {
+        await touchMoveTo(page, { x: start.x, y: start.y + ((target.y - start.y) * step) / 8 });
+      }
+      await expect(page.locator(`[data-name="${DEEP}"]`)).toBeInViewport();
+      await touchUp(page);
+
+      await expect(page.getByTestId('date-thumb-bubble')).toHaveCount(0);
+      await expect(page.locator(`[data-name="${DEEP}"]`)).toBeInViewport();
+      await expect(page.locator('[data-name="IMG_0001.ARW"]')).not.toBeInViewport();
     }
-    await expect(page.locator(`[data-name="${DEEP}"]`)).toBeInViewport();
-    await touchUp(page);
+  );
 
-    await expect(page.getByTestId('date-thumb-bubble')).toHaveCount(0);
-    await expect(page.locator(`[data-name="${DEEP}"]`)).toBeInViewport();
-    await expect(page.locator('[data-name="IMG_0001.ARW"]')).not.toBeInViewport();
-  });
-
-  test('@touch the thumb hides a moment after scrolling stops', async ({ page }) => {
-    await page.clock.install();
-    await open(page, '/photos', { assets: ASSETS });
-    const thumb = page.getByTestId('date-thumb');
-    await scrollGridTo(page, 300);
-    await expect(thumb).toHaveCSS('opacity', '1');
-    await page.clock.runFor(1000);
-    await expect(thumb).toHaveCSS('opacity', '1');
-    await page.clock.runFor(700);
-    await expect(thumb).toHaveCSS('opacity', '0');
-  });
+  test(
+    '@touch the thumb hides a moment after scrolling stops',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await page.clock.install();
+      await open(page, '/photos', { assets: ASSETS });
+      const thumb = page.getByTestId('date-thumb');
+      await scrollGridTo(page, 300);
+      await expect(thumb).toHaveCSS('opacity', '1');
+      await page.clock.runFor(1000);
+      await expect(thumb).toHaveCSS('opacity', '1');
+      await page.clock.runFor(700);
+      await expect(thumb).toHaveCSS('opacity', '0');
+    }
+  );
 });
