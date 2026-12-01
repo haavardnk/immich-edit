@@ -20,6 +20,10 @@ export const chipMore = `${shape} text-primary hover:bg-ghost`;
 
 export const chipFill = twMerge(chip, 'min-w-0 grow px-1.5 touch:px-2.5');
 
+export function lockable(base: string): string {
+  return twMerge(base, 'transition-[color,background-color,opacity]');
+}
+
 export const chipRow = 'flex flex-wrap gap-1 touch:gap-1.5';
 
 export const chipRemovable =

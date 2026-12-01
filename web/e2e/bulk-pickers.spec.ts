@@ -75,7 +75,7 @@ test('the albums page counts the photos just added to an album', async ({ page }
   });
   await page.goto('/albums');
   const card = page.getByRole('link', { name: /^Test/ });
-  await expect(card).toContainText('0 photos');
+  await expect(card).toContainText('0 items');
   await page.getByRole('link', { name: 'Photos', exact: true }).click();
   await pick(page, FIRST.originalFileName);
   await pick(page, SECOND.originalFileName);
@@ -85,7 +85,7 @@ test('the albums page counts the photos just added to an album', async ({ page }
   await expect(page.getByText('Updated albums for 2 photos')).toBeVisible();
 
   await page.getByRole('link', { name: /^Albums \d+$/ }).click();
-  await expect(card).toContainText('2 photos');
+  await expect(card).toContainText('2 items');
 });
 
 test('the tag checklist searches, adds one tag and removes another', async ({ page }) => {

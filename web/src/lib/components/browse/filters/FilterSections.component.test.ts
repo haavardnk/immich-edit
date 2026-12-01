@@ -63,7 +63,7 @@ describe('FilterSections layout parity', () => {
         layout(
           'sheet',
           FilterSheet,
-          { favoriteLocked: locked, count: 3, title: 'Photos' },
+          { favoriteLocked: locked, count: 3, title: 'Photos', noun: 'photo' },
           {
             exclude: [
               button('Save view'),
@@ -85,7 +85,9 @@ describe('FilterSections layout parity', () => {
 
 describe('FilterSheet', () => {
   it('holds only the filters, with Reset and Save view in its header', async () => {
-    const destroy = renderLayout(layout('sheet', FilterSheet, { count: 3, title: 'Photos' }));
+    const destroy = renderLayout(
+      layout('sheet', FilterSheet, { count: 3, title: 'Photos', noun: 'photo' })
+    );
     try {
       await settle();
       const sheet = document.querySelector('[role="dialog"]');

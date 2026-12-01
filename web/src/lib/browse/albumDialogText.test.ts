@@ -15,7 +15,7 @@ function plain(lines: DialogTextPart[][]): string[] {
 }
 
 describe('deleteAlbumText', () => {
-  it('names the album and keeps the photos', () => {
+  it('names the album and keeps the items', () => {
     const text = deleteAlbumText(
       album('a', { albumName: 'Norway', assetCount: 412, ownerId: ME, members: [MINE] }),
       ME
@@ -23,20 +23,20 @@ describe('deleteAlbumText', () => {
     expect(text.title).toBe('Delete album');
     expect(text.confirm).toBe('Delete album');
     expect(plain(text.lines)).toEqual([
-      'Immich deletes the album *Norway*. Its 412 photos stay in your library and in any other albums.',
+      'Immich deletes the album *Norway*. Its 412 items stay in your library and in any other albums.',
       'This cannot be undone.'
     ]);
   });
 
-  it('adds the shared consequence and handles one or no photos', () => {
+  it('adds the shared consequence and handles one or no items', () => {
     const shared = album('a', { albumName: 'Family', assetCount: 1, members: [MINE, ANNE] });
     expect(plain(deleteAlbumText(shared, ME).lines)).toEqual([
-      'Immich deletes the album *Family*. Its 1 photo stays in your library and in any other albums.',
+      'Immich deletes the album *Family*. Its 1 item stays in your library and in any other albums.',
       'The album is shared with 1 person. It disappears for them too, and its shared links stop working.',
       'This cannot be undone.'
     ]);
     expect(plain(deleteAlbumText(album('a', { albumName: 'Empty' }), ME).lines)[0]).toBe(
-      'Immich deletes the album *Empty*. It has no photos.'
+      'Immich deletes the album *Empty*. It is empty.'
     );
   });
 });

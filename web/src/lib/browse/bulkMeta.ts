@@ -1,4 +1,5 @@
 import * as assetMeta from '#lib/browse/assetMeta.ts';
+import { listedCount } from '#lib/browse/listedMedia.ts';
 import * as tagOps from '#lib/browse/tagOps.ts';
 import { LABEL_NAMES, labelTagFor, type LabelColor } from '#lib/stores/labels.ts';
 import { metadataConsent } from '#lib/stores/metadataConsent.svelte.ts';
@@ -33,7 +34,7 @@ export function setLabel(ids: string[], color: LabelColor | null): Promise<boole
   return apply(
     ids,
     (target) => assetMeta.setLabel(target, color),
-    (count) => `${what} ${countOf(count, 'photo')}`,
+    (count) => `${what} ${listedCount(ids, count)}`,
     () => tagReady('label', () => labelTagFor(color))
   );
 }

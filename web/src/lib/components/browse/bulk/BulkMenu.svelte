@@ -3,9 +3,8 @@
   import { bulkMenubar } from '#lib/browse/bulk/bulkMenubar.svelte.ts';
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
   import Popover from '#lib/components/Popover.svelte';
-  import { chipMenu } from '#lib/components/chips/chipStyles.ts';
+  import { chipMenu, lockable } from '#lib/components/chips/chipStyles.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
-  import { countOf } from '#lib/utils/plural.ts';
   import { Button, Icon } from '@immich/ui';
   import { mdiChevronDown } from '@mdi/js';
   import { mergeProps } from 'bits-ui';
@@ -81,7 +80,7 @@
   align="start"
   onOpenChange={setOpen}
   title={label}
-  subtitle={countOf(bulkScope.targetCount, 'photo')}
+  subtitle={bulkScope.targetLabel}
   {contentClass}
   bind:content
   onCloseAutoFocus={closeFocus}
@@ -91,7 +90,7 @@
       <button
         {...mergeProps(props, triggerProps)}
         type="button"
-        class="{chipMenu} {SPLIT.fill} {blocked ? 'opacity-50' : ''}"
+        class="{lockable(chipMenu)} {SPLIT.fill} {blocked ? 'opacity-50' : ''}"
         aria-label={label}
         aria-disabled={blocked || undefined}
         {disabled}

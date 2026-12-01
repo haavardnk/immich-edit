@@ -63,7 +63,7 @@ async function showSidebarAlbums(page: Page): Promise<void> {
 
 async function confirmDelete(page: Page, press: (target: Locator) => Promise<void>) {
   const dialog = page.getByRole('dialog', { name: 'Delete album' });
-  await expect(dialog).toContainText('Immich deletes the album Archive. It has no photos.');
+  await expect(dialog).toContainText('Immich deletes the album Archive. It is empty.');
   await expect(dialog).toContainText('This cannot be undone.');
   const request = apiRequest(page, 'DELETE', '/api/albums/album-empty');
   await press(dialog.getByRole('button', { name: 'Delete album', exact: true }));
@@ -224,7 +224,7 @@ test.describe('album actions on touch', { tag: '@touch' }, () => {
     );
     const actions = sheet(page, 'Archive');
     await longPressUntil(page, card(page, 'Archive').getByRole('link'), actions);
-    await expect(actions).toContainText('0 photos · only you');
+    await expect(actions).toContainText('0 items · only you');
     await expect(actions.getByRole('button', { name: /album|Rename|description/ })).toHaveText([
       'Open album',
       'Rename',
@@ -257,7 +257,7 @@ test.describe('album actions on a tablet', { tag: ['@touch', '@tablet'] }, () =>
     await open(page, '/albums');
     const actions = sheet(page, 'Family');
     await longPressUntil(page, card(page, 'Family').getByRole('link'), actions);
-    await expect(actions).toContainText('1 photo · shared by Anne Berg');
+    await expect(actions).toContainText('1 item · shared by Anne Berg');
     await expect(actions.getByRole('button', { name: /album/ })).toHaveText([
       'Open album',
       'Leave album'

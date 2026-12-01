@@ -31,7 +31,8 @@
       browseView.filtersOpen ||
       browseView.viewOpen ||
       !bulkScope.selecting ||
-      bulkScope.count === 0
+      bulkScope.count === 0 ||
+      bulkScope.blocked('export')
     ) {
       bulkExportDock.close();
     }

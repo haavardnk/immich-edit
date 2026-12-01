@@ -5,17 +5,20 @@
   import BottomSheet from '#lib/components/sheet/BottomSheet.svelte';
   import SheetActionButton from '#lib/components/sheet/SheetActionButton.svelte';
   import { presence } from '#lib/components/sheet/presence.svelte.ts';
-  import { activeFilterCount, showPhotosLabel } from '#lib/browse/filterChips.ts';
+  import { activeFilterCount, showResultsLabel } from '#lib/browse/filterChips.ts';
+  import type { MediaNoun } from '#lib/browse/mediaNoun.ts';
   import { browseControls } from '#lib/stores/browseControls.svelte.ts';
   import { browseView } from '#lib/stores/browseView.svelte.ts';
 
   let {
     favoriteLocked = false,
     count,
+    noun,
     title
   }: {
     favoriteLocked?: boolean;
     count?: number;
+    noun: MediaNoun;
     title: string;
   } = $props();
 
@@ -46,7 +49,7 @@
         <FilterSections {favoriteLocked} />
         {#snippet footer()}
           <SheetActionButton onclick={() => browseView.setFiltersOpen(false)}>
-            {showPhotosLabel(count)}
+            {showResultsLabel(count, noun)}
           </SheetActionButton>
         {/snippet}
       </BottomSheet>

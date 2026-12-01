@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  asVideo,
   installMocks,
   jobsPanel,
   json,
@@ -8,7 +9,7 @@ import {
   type InstallOpts
 } from './helpers';
 import { unfoldExport } from './exportSections';
-import { openBulkExport } from './browse';
+import { bulkBar, openBulkExport, pick } from './browse';
 import { tapCentre } from './touch';
 import { open } from './touchShell';
 
@@ -232,4 +233,36 @@ test('@touch a single photo downloads directly and closes the sheet', async ({ p
   expectSingleExport(exports.requests);
   await expect(dialog).toBeHidden();
   await expect(jobsPanel(page)).toHaveCount(0);
+});
+
+test('a video selection locks Export and its key with the reason', async ({ page }) => {
+  const video = asVideo(ASSETS[1]!);
+  await installMocks(page, { assets: [ASSETS[0]!, video] });
+  await page.goto('/photos');
+  await pick(page, video.originalFileName);
+
+  const exporting = bulkBar(page).getByRole('button', { name: 'Export selected photos' });
+  await expect(exporting).toBeDisabled();
+  await exporting.hover({ force: true });
+  await expect(page.getByText('Videos cannot be exported.', { exact: true })).toBeVisible();
+
+  await page.keyboard.press('Shift+E');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Videos cannot be exported.' })
+  ).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Export', exact: true })).toHaveCount(0);
+});
+
+test('the open export dock closes when a video joins the selection', async ({ page }) => {
+  const video = asVideo(ASSETS[1]!);
+  await installMocks(page, { assets: [ASSETS[0]!, video] });
+  await page.goto('/photos');
+  await pick(page, ASSETS[0]!.originalFileName);
+  const panel = await openBulkExport(page);
+
+  await pick(page, video.originalFileName);
+  await expect(panel).toHaveCount(0);
+  await expect(
+    bulkBar(page).getByRole('button', { name: 'Export selected photos' })
+  ).toBeDisabled();
 });

@@ -23,7 +23,8 @@ describe('planTrash', () => {
       copies: [`${B}_1`],
       versions: [`${A}_1`],
       skipped: 1,
-      external: 0
+      external: 0,
+      noun: 'photo'
     });
   });
 
@@ -39,6 +40,26 @@ describe('planTrash', () => {
       []
     );
     expect(plan.external).toBe(1);
+  });
+
+  it('names videos and mixed picks', () => {
+    const videos = planTrash(
+      [
+        { id: A, ownerId: 'me', type: 'VIDEO' },
+        { id: B, ownerId: 'me', type: 'VIDEO' }
+      ],
+      []
+    );
+    expect(videos.noun).toBe('video');
+    expect(trashDialogText(videos, 30).lines[0]).toMatch(/^2 videos move to the Immich trash/);
+    const mixed = planTrash(
+      [
+        { id: A, ownerId: 'me', type: 'VIDEO' },
+        { id: B, ownerId: 'me', type: 'IMAGE' }
+      ],
+      []
+    );
+    expect(mixed.noun).toBe('item');
   });
 
   it('lets a picked copy travel with its trashed master', () => {
@@ -72,7 +93,8 @@ describe('trashDialogText', () => {
       copies: [`${C}_1`],
       versions: [`${A}_1`],
       skipped: 1,
-      external: 0
+      external: 0,
+      noun: 'photo' as const
     };
     const text = trashDialogText(plan, 30);
     expect(text.title).toBe('Move to Immich trash');
@@ -86,7 +108,14 @@ describe('trashDialogText', () => {
 
   it('asks to delete when only copies are picked', () => {
     const text = trashDialogText(
-      { masters: [], copies: [`${A}_1`], versions: [], skipped: 0, external: 0 },
+      {
+        masters: [],
+        copies: [`${A}_1`],
+        versions: [],
+        skipped: 0,
+        external: 0,
+        noun: 'photo' as const
+      },
       30
     );
     expect(text).toMatchObject({ title: 'Delete virtual copy', confirm: 'Delete' });
@@ -94,7 +123,7 @@ describe('trashDialogText', () => {
 
   it('warns that a read-only external library brings photos back', () => {
     const text = trashDialogText(
-      { masters: [A], copies: [], versions: [], skipped: 0, external: 1 },
+      { masters: [A], copies: [], versions: [], skipped: 0, external: 1, noun: 'photo' as const },
       30
     );
     expect(text.lines[1]).toBe(
@@ -110,5 +139,6 @@ describe('helpers', () => {
       'Moved 1 photo to the Immich trash and deleted 2 virtual copies'
     );
     expect(trashedMessage(0, 1)).toBe('Deleted 1 virtual copy');
+    expect(trashedMessage(1, 0, 'video')).toBe('Moved 1 video to the Immich trash');
   });
 });

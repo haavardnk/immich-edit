@@ -14,6 +14,7 @@ import { sortAssets, timeOf, type SortKey } from './sortAssets';
 
 export const LOADED_FILTERS: (keyof BrowseFilters)[] = [
   'favoriteOnly',
+  'media',
   'rating',
   'filename',
   'minSize',

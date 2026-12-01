@@ -1,11 +1,14 @@
 import { surveyUnavailable } from '#lib/browse/compareEntry.ts';
-import { openInEditor } from '#lib/browse/loupeActions.ts';
+import { loupeRefusal, openInEditor } from '#lib/browse/loupeActions.ts';
 import { paneColumns, paneWindow } from '#lib/browse/loupeLayout.ts';
 import { openFirstLoupe, openLastLoupe, selectViewMode, stepLoupe } from '#lib/browse/loupeNav.ts';
 import { loupeCommand } from '#lib/commands/loupe/context.ts';
 import type { Command, CommandTrigger } from '#lib/commands/types.ts';
 import { compare, type CompareMode } from '#lib/stores/compare.svelte.ts';
 import { mdiCompare, mdiGrid, mdiImageOutline, mdiPencilOutline } from '@mdi/js';
+
+const developRefusal = (): string | null => loupeRefusal('develop');
+const developable = (): boolean => !developRefusal();
 
 function toEdge(trigger?: CommandTrigger): void {
   void (trigger?.key === 'Home' ? openFirstLoupe() : openLastLoupe());
@@ -65,6 +68,8 @@ export const loupeOpenEditor = loupeCommand({
   label: 'Edit',
   icon: mdiPencilOutline,
   bind: 'openEditor',
+  enabled: developable,
+  unavailable: developRefusal,
   run: () => openInEditor()
 });
 
@@ -102,6 +107,8 @@ export const LOUPE_NAVIGATION_COMMANDS: readonly Command[] = [
     id: 'compare.openEditor',
     contexts: ['compare', 'survey'],
     bind: 'paneOpenEditor',
+    enabled: developable,
+    unavailable: developRefusal,
     run: () => openInEditor()
   })
 ];

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { tile } from './browse';
-import { ASSET_SUMMARY, installMocks, type MockAssetSummary } from './helpers';
+import { ASSET_SUMMARY, asVideo, installMocks, type MockAssetSummary } from './helpers';
 import { open } from './touchShell';
 
 const DEFAULT_ICONS = ['edited', 'favorite', 'rejected', 'label', 'rating', 'copy'];
@@ -154,4 +154,22 @@ test.describe('thumbnail info on touch', { tag: '@touch' }, () => {
     ).toHaveCount(0);
     await expect(reset).toBeDisabled();
   });
+});
+
+test('a video keeps its badge in every thumbnail info mode', async ({ page }) => {
+  const video = { ...asVideo(ASSET_SUMMARY, 3_723_000), isFavorite: true };
+  await installMocks(page, { assets: [video], tileOverlay: { icons: [], details: [] } });
+  await page.goto('/photos');
+  const clip = tile(page, video.originalFileName);
+  const badge = clip.getByRole('img', { name: 'Video, 1:02:03' });
+  await expect(badge).toHaveText('1:02:03');
+  await expect(clip.getByRole('img', { name: 'Favorite' })).toHaveCount(0);
+
+  const menu = await openMenu(page);
+  await menu.getByRole('button', { name: 'Reset thumbnail info' }).click();
+  await menu.getByRole('radio', { name: 'Hover only' }).click();
+  await page.keyboard.press('Escape');
+  await page.mouse.move(0, 0);
+  await expect(clip.getByRole('img', { name: 'Favorite' })).toHaveCSS('opacity', '0');
+  await expect(badge).toHaveCSS('opacity', '1');
 });

@@ -1,5 +1,6 @@
 <script lang="ts">
   import TileOwner from '#lib/components/browse/tile/TileOwner.svelte';
+  import TileVideoBadge from '#lib/components/browse/tile/TileVideoBadge.svelte';
   import type { TopMark } from '#lib/browse/tileContent.ts';
   import { OVERLAY_ICON_PATHS } from '#lib/browse/overlayIcons.ts';
   import { LABEL_NAMES, LABEL_TEXT, type LabelColor } from '#lib/stores/labels.ts';
@@ -10,12 +11,14 @@
     label,
     low,
     owner = null,
+    video = null,
     class: className = ''
   }: {
     marks: readonly TopMark[];
     label: LabelColor | null;
     low: boolean;
     owner?: string | null;
+    video?: { duration: number | null } | null;
     class?: string;
   } = $props();
 </script>
@@ -25,6 +28,9 @@
     ? 'h-5 max-w-[calc(100%-2.125rem)] flex-row-reverse flex-wrap content-start overflow-hidden'
     : 'flex-col'}"
 >
+  {#if video}
+    <TileVideoBadge duration={video.duration} />
+  {/if}
   {#if owner}
     <TileOwner id={owner} />
   {/if}

@@ -1,6 +1,7 @@
 import { dayTitle } from '#lib/browse/dayGroups.ts';
 import { monthLabel, type ScrubMonth } from '#lib/browse/scrubberModel.ts';
 import type { SortDir } from '#lib/types/search.ts';
+import type { MediaNoun } from '#lib/browse/mediaNoun.ts';
 import { countOf } from '#lib/utils/plural.ts';
 
 export type ScrubDay = { key: string; count: number };
@@ -42,12 +43,16 @@ export function dayAt(days: readonly ScrubDay[], offset: number): ScrubDay | nul
   return days.at(-1) ?? null;
 }
 
-export function scrubLabel(day: PreviewDay | null, month: ScrubMonth | null): ScrubLabel | null {
+export function scrubLabel(
+  day: PreviewDay | null,
+  month: ScrubMonth | null,
+  noun: MediaNoun
+): ScrubLabel | null {
   if (day) {
     return {
       title: dayTitle(day.key),
-      count: day.count === null ? null : countOf(day.count, 'photo')
+      count: day.count === null ? null : countOf(day.count, noun)
     };
   }
-  return month ? { title: monthLabel(month.month), count: countOf(month.count, 'photo') } : null;
+  return month ? { title: monthLabel(month.month), count: countOf(month.count, noun) } : null;
 }

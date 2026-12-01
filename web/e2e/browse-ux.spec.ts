@@ -155,7 +155,7 @@ test('grid shows total count without loaded progress', async ({ page }) => {
 
   await page.goto('/photos');
 
-  await expect(page.getByText('1000 photos', { exact: true })).toBeVisible();
+  await expect(page.getByText('1000 items', { exact: true })).toBeVisible();
   await expect(page.getByText('1 of 1000', { exact: true })).toHaveCount(0);
   await expect(page.getByText('1 loaded', { exact: true })).toHaveCount(0);
 });

@@ -1,6 +1,5 @@
 import { sourceId } from '#lib/browse/assetKey.ts';
 import { resolveAssets } from '#lib/browse/assetLookup.ts';
-import { allows } from '#lib/browse/capabilities.ts';
 import { CameraClocks } from '#lib/metadata/cameraClocks.svelte.ts';
 import { CameraZones, type CameraZone } from '#lib/metadata/cameraZones.svelte.ts';
 import { cameraLabel, countCameras, type Camera } from '#lib/metadata/cameras.ts';
@@ -22,9 +21,9 @@ import {
 import { cameraShiftText, clocksText } from '#lib/metadata/clockText.ts';
 import { nameTime, withTimeOfDay } from '#lib/metadata/fileNameTime.ts';
 import { deviceZone, wallToInstant } from '#lib/metadata/photoTime.ts';
+import { ownedOnly } from '#lib/metadata/ownedOnly.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
-import { countOf } from '#lib/utils/plural.ts';
 
 export type CaptureMode = 'shift' | 'photo' | 'once' | 'name';
 export type PreviewFilter = 'all' | 'changed' | 'reordered';
@@ -277,17 +276,8 @@ class CaptureEditor {
   }
 
   open = (assets: readonly AssetSummary[]): void => {
-    const owned = assets.filter((asset) => allows(asset, 'metadata'));
-    if (owned.length === 0) {
-      toasts.push('warn', 'Another Immich user owns these photos');
-      return;
-    }
-    if (owned.length < assets.length) {
-      toasts.push(
-        'info',
-        `${countOf(assets.length - owned.length, 'photo')} owned by someone else left out`
-      );
-    }
+    const owned = ownedOnly(assets);
+    if (!owned) return;
     const sources = new Set<string>();
     const photos = owned.flatMap((asset) => {
       const photo = clockPhoto(asset);

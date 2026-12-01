@@ -9,13 +9,22 @@ import { editorAssetId, leaveEditor, selectedShapeNudges } from '#lib/commands/e
 import { returnPath } from '#lib/utils/route.ts';
 import { mdiArrowLeft } from '@mdi/js';
 import { backExit } from '#lib/browse/backToGrid.ts';
+import { allows } from '#lib/browse/capabilities.ts';
+import type { AssetSummary } from '#lib/types/album.ts';
 
 function openInEditor(id: string): void {
   void goto(editorHref(id, returnPath()), { replace: true });
 }
 
+function developableFrom(id: string, delta: number): AssetSummary | null {
+  const step = (from: string) => (delta < 0 ? browsing.prevOf(from) : browsing.nextOf(from));
+  let target = step(id);
+  while (target && !allows(target, 'develop')) target = step(target.id);
+  return target;
+}
+
 function navigate(id: string, delta: number): void {
-  const target = delta < 0 ? browsing.prevOf(id) : browsing.nextOf(id);
+  const target = developableFrom(id, delta);
   if (target) {
     browsing.prefetchNear(target.id);
     openInEditor(target.id);
@@ -23,9 +32,7 @@ function navigate(id: string, delta: number): void {
   }
   const request = delta < 0 ? browsing.requestPrevious() : browsing.requestMore();
   void request.then((loaded) => {
-    if (!loaded || page.params.id !== id) return;
-    const next = delta < 0 ? browsing.prevOf(id) : browsing.nextOf(id);
-    if (next) openInEditor(next.id);
+    if (loaded && page.params.id === id) navigate(id, delta);
   });
 }
 

@@ -9,6 +9,8 @@
   import { browseControls } from '#lib/stores/browseControls.svelte.ts';
   import { monthCounts } from '#lib/stores/monthCounts.svelte.ts';
   import { hides } from '#lib/browse/loadedFilter.ts';
+  import { shownMedia, shownNoun } from '#lib/browse/mediaFilter.ts';
+  import { nounOf } from '#lib/browse/mediaNoun.ts';
   import { trash } from '#lib/stores/trash.svelte.ts';
   import { toasts } from '#lib/stores/toasts.svelte.ts';
   import type { AssetSummary } from '#lib/types/album.ts';
@@ -67,10 +69,14 @@
   const assets = $derived(feed ? feed.assets : listed);
   const loading = $derived(pageLoading || (feed ? feed.loading && !feed.loadedOnce : false));
   const total = $derived(totalCount ?? feed?.totalCount);
-  const hiddenCount = $derived(
-    assets.filter((asset) => hides(browseControls.filters, asset)).length
+  const shown = $derived(assets.filter((asset) => !hides(browseControls.filters, asset)));
+  const hiddenCount = $derived(assets.length - shown.length);
+  const headerTotal = $derived(countLoaded ? shown.length : total);
+  const noun = $derived(
+    countLoaded && shownMedia(browseControls.filters) === 'all' && shown.length > 0
+      ? nounOf(shown)
+      : shownNoun(browseControls.filters)
   );
-  const headerTotal = $derived(countLoaded ? assets.length - hiddenCount : total);
   const dayHeaders = $derived(sortBasis === 'capture' && browseControls.sortField === 'taken');
   const timeline = $derived(dayHeaders && feed?.metadataBacked ? feed : null);
 
@@ -129,6 +135,7 @@
         {context}
         totalCount={headerTotal}
         hiddenCount={countLoaded ? 0 : hiddenCount}
+        {noun}
         {sortBasis}
         {bar}
         {titleActions}
@@ -177,5 +184,5 @@
       {/if}
     {/if}
   </div>
-  <BrowseDock {favoriteLocked} count={headerTotal} {sortBasis} {title} />
+  <BrowseDock {favoriteLocked} count={headerTotal} {noun} {sortBasis} {title} />
 </div>

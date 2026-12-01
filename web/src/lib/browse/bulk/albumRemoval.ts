@@ -1,3 +1,4 @@
+import type { MediaNoun } from '#lib/browse/mediaNoun.ts';
 import type { ToastKind } from '#lib/stores/toasts.svelte.ts';
 import { countOf } from '#lib/utils/plural.ts';
 
@@ -29,14 +30,18 @@ function notes(outcome: AlbumRemoval): string[] {
   return lines;
 }
 
-export function removalText(outcome: AlbumRemoval, albumName: string): RemovalText {
+export function removalText(
+  outcome: AlbumRemoval,
+  albumName: string,
+  noun: MediaNoun = 'photo'
+): RemovalText {
   const lines = notes(outcome);
   const removed = outcome.removed.length;
   if (removed === 0) {
     const message = lines.length > 0 ? `Nothing removed: ${lines.join('; ')}` : 'Nothing removed';
     return { kind: 'info', message };
   }
-  const message = `Removed ${countOf(removed, 'photo')} from ${albumName}`;
+  const message = `Removed ${countOf(removed, noun)} from ${albumName}`;
   if (lines.length === 0) return { kind: 'success', message };
   return { kind: 'warn', message, description: lines.join('; ') };
 }

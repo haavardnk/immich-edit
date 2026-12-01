@@ -424,21 +424,23 @@ async fn per_photo_locations_are_checked_before_immich() {
 }
 
 #[tokio::test]
-async fn summaries_keep_the_order_and_skip_photos_gone_from_immich() {
+async fn summaries_keep_the_order_and_skip_assets_gone_or_hidden_motion_parts() {
     let server = MockServer::start().await;
     let first = uuid::Uuid::from_u128(0xa1);
     let gone = uuid::Uuid::from_u128(0xa2);
     let last = uuid::Uuid::from_u128(0xa3);
     let video = uuid::Uuid::from_u128(0xa4);
-    for (id, name, kind) in [
-        (first, "A.ARW", "IMAGE"),
-        (last, "C.ARW", "IMAGE"),
-        (video, "V.MP4", "VIDEO"),
+    let motion = uuid::Uuid::from_u128(0xa5);
+    for (id, name, kind, visibility) in [
+        (first, "A.ARW", "IMAGE", "timeline"),
+        (last, "C.ARW", "IMAGE", "timeline"),
+        (video, "V.MP4", "VIDEO", "timeline"),
+        (motion, "M.MOV", "VIDEO", "hidden"),
     ] {
         Mock::given(method("GET"))
             .and(path(format!("/api/assets/{id}")))
             .respond_with(ResponseTemplate::new(200).set_body_json(json!({
-                "id": id, "originalFileName": name, "type": kind
+                "id": id, "originalFileName": name, "type": kind, "visibility": visibility
             })))
             .mount(&server)
             .await;
@@ -453,7 +455,7 @@ async fn summaries_keep_the_order_and_skip_photos_gone_from_immich() {
         &app,
         "POST",
         "/api/assets/summaries",
-        Some(json!({ "ids": [last, gone, video, first] })),
+        Some(json!({ "ids": [last, gone, motion, video, first] })),
     )
     .await;
     let names: Vec<&str> = assets
@@ -464,7 +466,7 @@ async fn summaries_keep_the_order_and_skip_photos_gone_from_immich() {
                 .collect()
         })
         .unwrap_or_default();
-    if status != StatusCode::OK || names != ["C.ARW", "A.ARW"] {
+    if status != StatusCode::OK || names != ["C.ARW", "V.MP4", "A.ARW"] {
         panic!("{status}: {assets}");
     }
 }

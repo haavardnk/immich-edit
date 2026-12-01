@@ -27,7 +27,7 @@
     albums.map((album) => ({
       id: album.id,
       label: album.albumName,
-      detail: countOf(album.assetCount, 'photo'),
+      detail: countOf(album.assetCount, 'item'),
       thumb: album.albumThumbnailAssetId ? assetThumbUrl({ id: album.albumThumbnailAssetId }) : null
     }))
   );
@@ -65,6 +65,7 @@
 </script>
 
 <BulkPickList
+  noun={bulkScope.noun}
   {items}
   {total}
   {holding}

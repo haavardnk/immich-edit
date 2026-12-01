@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   albumCaption,
   albumDateRange,
-  albumPhotos,
+  albumItems,
   ownerName,
   roleLine,
   sharingNote
@@ -15,10 +15,10 @@ const ANNE: AlbumMember = { userId: 'user-anne', name: 'Anne Berg', role: 'owner
 const OLE: AlbumMember = { userId: 'user-ole', name: 'Ole', role: 'viewer' };
 const MINE: AlbumMember = { userId: ME, name: 'Me', role: 'owner' };
 
-describe('albumPhotos', () => {
+describe('albumItems', () => {
   it('groups thousands and picks the singular', () => {
-    expect(albumPhotos(1)).toBe('1 photo');
-    expect(albumPhotos(1024)).toBe('1,024 photos');
+    expect(albumItems(1)).toBe('1 item');
+    expect(albumItems(1024)).toBe('1,024 items');
   });
 });
 
@@ -26,7 +26,7 @@ describe('sharing text', () => {
   it('describes a private album', () => {
     const own = album('a', { ownerId: ME, assetCount: 412, members: [MINE] });
     expect(sharingNote(own, ME)).toBe('only you');
-    expect(albumCaption(own, ME)).toBe('412 photos · only you');
+    expect(albumCaption(own, ME)).toBe('412 items · only you');
     expect(roleLine(own, ME)).toBeNull();
   });
 

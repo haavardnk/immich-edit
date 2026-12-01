@@ -2,6 +2,7 @@ import type {
   BrowseFilter,
   SearchSort,
   SortDir,
+  MediaFilter,
   SortField,
   Visibility
 } from '#lib/types/search.ts';
@@ -13,7 +14,7 @@ import type { ExifFilterKey } from '#lib/browse/exifFilters.ts';
 import { NO_IDS, idFilter, type IdFilter, type IdFilterKey } from '#lib/browse/idFilters.ts';
 import { serverFilter } from '#lib/browse/serverFilter.ts';
 
-export type { SortDir, SortField, Visibility };
+export type { MediaFilter, SortDir, SortField, Visibility };
 export type LabelFilter = 'any' | 'none' | LabelColor;
 export type RejectedFilter = 'any' | 'hide' | 'only';
 export const REJECTED_FILTERS: RejectedFilter[] = ['any', 'hide', 'only'];
@@ -32,6 +33,7 @@ export interface BrowseFilters {
   minSize: number | null;
   maxSize: number | null;
   visibility: Visibility;
+  media: MediaFilter;
   takenAfter: string;
   takenBefore: string;
   addedAfter: string;
@@ -82,6 +84,7 @@ export const FILTER_DEFAULTS: BrowseFilters = {
   minSize: null,
   maxSize: null,
   visibility: 'timeline',
+  media: 'all',
   takenAfter: '',
   takenBefore: '',
   addedAfter: '',

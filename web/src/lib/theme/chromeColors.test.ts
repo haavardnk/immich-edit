@@ -62,6 +62,7 @@ const IMAGE_SURFACES: Record<string, string[]> = {
   '/src/lib/components/browse/tile/TileCluster.svelte': ['ring-white/70', 'text-white/75'],
   '/src/lib/components/browse/tile/TileMarks.svelte': ['bg-black/55', 'text-white'],
   '/src/lib/components/browse/tile/TileOwner.svelte': ['bg-black/55'],
+  '/src/lib/components/browse/tile/TileVideoBadge.svelte': ['bg-black/55'],
   '/src/lib/components/editor/BrushCanvas.svelte': ['border-white/90', 'rgb(', 'rgba('],
   '/src/lib/components/editor/ClickCanvas.svelte': [
     'bg-black/70',

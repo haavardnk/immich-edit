@@ -1,4 +1,6 @@
 import { allows, reasonFor } from '#lib/browse/capabilities.ts';
+import { nounOf, type MediaNoun } from '#lib/browse/mediaNoun.ts';
+import type { AssetType } from '#lib/types/asset.ts';
 import { countOf } from '#lib/utils/plural.ts';
 import { isCopy, sourceId } from './assetKey';
 import { externalLibraryNote, inExternalLibrary } from './externalLibrary';
@@ -7,6 +9,7 @@ export interface TrashTarget {
   id: string;
   ownerId?: string;
   libraryId?: string;
+  type?: AssetType;
 }
 
 export interface TrashPlan {
@@ -15,6 +18,7 @@ export interface TrashPlan {
   versions: string[];
   skipped: number;
   external: number;
+  noun: MediaNoun;
 }
 
 export interface TrashDialogText {
@@ -48,7 +52,8 @@ export function planTrash(
   const versions = loaded
     .filter((a) => a.copyOf !== undefined && masters.has(a.copyOf))
     .map((a) => a.id);
-  return { masters: [...masters], copies, versions, skipped, external };
+  const noun = nounOf(picked.filter((target) => !isCopy(target.id)));
+  return { masters: [...masters], copies, versions, skipped, external, noun };
 }
 
 export function trashBlocked(plan: TrashPlan, trashOn: boolean): string | null {
@@ -71,14 +76,15 @@ export function trashPeriod(trashDays: number | null): string {
 
 export function trashDialogText(plan: TrashPlan, trashDays: number | null): TrashDialogText {
   const masters = plan.masters.length;
+  const noun = plan.noun;
   const lines: string[] = [];
   if (masters > 0) {
     const them = masters === 1 ? 'it' : 'them';
     lines.push(
-      `${countOf(masters, 'photo moves', 'photos move')} to the Immich trash. Immich deletes ${them} for good ${trashPeriod(trashDays)}; restore ${them} from the Immich trash until then.`
+      `${countOf(masters, `${noun} moves`, `${noun}s move`)} to the Immich trash. Immich deletes ${them} for good ${trashPeriod(trashDays)}; restore ${them} from the Immich trash until then.`
     );
   }
-  const external = externalLibraryNote(plan.external, masters);
+  const external = externalLibraryNote(plan.external, masters, noun);
   if (external) lines.push(external);
   if (plan.versions.length > 0) {
     lines.push(
@@ -92,7 +98,7 @@ export function trashDialogText(plan: TrashPlan, trashDays: number | null): Tras
   }
   if (plan.skipped > 0) {
     lines.push(
-      `${countOf(plan.skipped, 'photo shared', 'photos shared')} by another Immich user ${plan.skipped === 1 ? 'is' : 'are'} skipped.`
+      `${countOf(plan.skipped, `${noun} shared`, `${noun}s shared`)} by another Immich user ${plan.skipped === 1 ? 'is' : 'are'} skipped.`
     );
   }
   if (masters > 0) {
@@ -105,9 +111,13 @@ export function trashDialogText(plan: TrashPlan, trashDays: number | null): Tras
   };
 }
 
-export function trashedMessage(trashed: number, deleted: number): string {
+export function trashedMessage(
+  trashed: number,
+  deleted: number,
+  noun: MediaNoun = 'photo'
+): string {
   const parts: string[] = [];
-  if (trashed > 0) parts.push(`Moved ${countOf(trashed, 'photo', 'photos')} to the Immich trash`);
+  if (trashed > 0) parts.push(`Moved ${countOf(trashed, noun)} to the Immich trash`);
   if (deleted > 0) {
     const copies = countOf(deleted, 'virtual copy', 'virtual copies');
     parts.push(trashed > 0 ? `deleted ${copies}` : `Deleted ${copies}`);

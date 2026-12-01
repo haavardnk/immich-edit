@@ -69,7 +69,7 @@ test.describe('touch browse shell on a phone', { tag: ['@touch', '@phone'] }, ()
     });
 
     const bar = page.locator('header[data-app-bar]');
-    await expect(bar.getByText(/^\d+ photos?$/)).toBeVisible();
+    await expect(bar.getByText(/^\d+ items?$/)).toBeVisible();
     await expect(bar.getByRole('button')).toHaveCount(4);
     await expect(bar.getByRole('button', { name: 'Select photos' })).toBeVisible();
     await expect(bar.getByRole('button', { name: 'View', exact: true })).toBeVisible();
@@ -278,10 +278,7 @@ test.describe('touch browse shell on a phone', { tag: ['@touch', '@phone'] }, ()
     await open(page, '/albums');
 
     const cards = page.getByRole('list', { name: 'Albums' }).getByRole('link');
-    await expect(cards).toHaveText([
-      /^\s*Family\s*1 photo\s*$/,
-      /^\s*Lofoten winter\s*3 photos\s*$/
-    ]);
+    await expect(cards).toHaveText([/^\s*Family\s*1 item\s*$/, /^\s*Lofoten winter\s*3 items\s*$/]);
     const [first, second] = await Promise.all([
       cards.nth(0).boundingBox(),
       cards.nth(1).boundingBox()

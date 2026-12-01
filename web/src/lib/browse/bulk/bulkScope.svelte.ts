@@ -4,13 +4,17 @@ import {
   blockedFor,
   causedBy,
   offendersOf,
+  CAUSES,
+  extentOf,
   reasonFor,
   type Capability,
   type Cause
 } from '#lib/browse/capabilities.ts';
+import { nounOf } from '#lib/browse/mediaNoun.ts';
 import { isRejected } from '#lib/browse/reject.ts';
 import { labelOf } from '#lib/stores/labels.ts';
 import { selection } from '#lib/stores/selection.svelte.ts';
+import { countOf } from '#lib/utils/plural.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
 import { commonValue, coverage } from '#lib/utils/selectionState.ts';
 
@@ -39,6 +43,8 @@ class BulkScope {
     this.selectingAll ? this.items.length : (this.#preview?.size ?? this.count)
   );
   readonly picked = $derived(this.items.filter((asset) => selection.has(asset.id)));
+  readonly noun = $derived(nounOf(this.picked));
+  readonly targetLabel = $derived(countOf(this.targetCount, this.noun));
   readonly single = $derived(
     !this.selectingAll && this.targetCount === 1 ? (this.picked[0] ?? null) : null
   );
@@ -66,9 +72,17 @@ class BulkScope {
     return offenders > 0 && offenders < this.count;
   };
 
-  reason = (capability: Capability): string => reasonFor(capability, this.count === 1);
+  reason = (capability: Capability): string =>
+    reasonFor(capability, extentOf(this.offenders(capability).length, this.count));
 
   causedBy = (cause: Cause): AssetSummary[] => causedBy(this.picked, cause);
+
+  readonly deselectable = $derived(
+    CAUSES.filter((cause) => {
+      const caused = causedBy(this.picked, cause).length;
+      return caused > 0 && caused < this.count;
+    })
+  );
 
   attach = (source: BulkSource): (() => void) => {
     this.#source = source;

@@ -7,6 +7,7 @@ import {
   type MetaOutcome,
   type MetaTarget
 } from '#lib/browse/assetMeta.ts';
+import { refusal, type Capability } from '#lib/browse/capabilities.ts';
 import type { CullKind } from '#lib/browse/cullMark.ts';
 import { cullState, type CullActions } from '#lib/browse/cullState.ts';
 import { leaveLoupeFor, type Leaving } from '#lib/browse/loupeAway.svelte.ts';
@@ -21,6 +22,7 @@ import type { LabelColor } from '#lib/stores/labels.ts';
 import { loupeTags } from '#lib/stores/loupeTags.svelte.ts';
 import { navHistory } from '#lib/stores/navHistory.ts';
 import { recentTags } from '#lib/stores/recentTags.svelte.ts';
+import { toasts } from '#lib/stores/toasts.svelte.ts';
 import { trash } from '#lib/stores/trash.svelte.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
 import type { TagRef } from '#lib/types/asset.ts';
@@ -35,6 +37,14 @@ export function loupeFocusedId(): string | null {
 export function loupeAsset(): AssetSummary | null {
   const id = loupeFocusedId();
   return id ? (browsing.assets.find((asset) => asset.id === id) ?? null) : null;
+}
+
+export function loupeRefusal(
+  capability: Capability,
+  id: string | null = loupeFocusedId()
+): string | null {
+  const asset = id ? browsing.find(id) : null;
+  return asset ? refusal([asset], capability) : null;
 }
 
 export function canDropPane(): boolean {
@@ -170,6 +180,11 @@ export function leaveLoupeOnNavigate(
 
 export function openInEditor(id: string | null = loupeFocusedId()): void {
   if (!id) return;
+  const refused = loupeRefusal('develop', id);
+  if (refused) {
+    toasts.push('info', refused);
+    return;
+  }
   browseView.setEditorReturnLoupe(id);
   void goto(editorHref(id, currentPath()));
 }
