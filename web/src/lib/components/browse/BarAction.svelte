@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lockedAria } from '#lib/actions/lockedAria.ts';
   import { Button, Icon } from '@immich/ui';
   import type { HTMLButtonAttributes } from 'svelte/elements';
 
@@ -26,7 +27,7 @@
   size="small"
   variant="ghost"
   color="secondary"
-  aria-disabled={blocked || undefined}
+  {@attach lockedAria(blocked)}
   class="h-14 min-w-0 flex-1 flex-col gap-0.5 rounded-xl px-0 text-caption font-medium text-light-950 {blocked
     ? 'opacity-50'
     : ''} {className}"
