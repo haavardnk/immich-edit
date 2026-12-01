@@ -17,4 +17,12 @@ describe('listed media', () => {
   it('calls ids outside the list photos', () => {
     expect(listedCount(['gone'])).toBe('1 photo');
   });
+
+  it('names ids outside the list by the unlisted noun when asked', () => {
+    browsing.set([asset('a'), asset('b', { type: 'VIDEO' })]);
+    expect(listedNoun(['a', 'gone'], { unlisted: 'item' })).toBe('item');
+    expect(listedCount(['gone'], 1, { unlisted: 'item' })).toBe('1 item');
+    expect(listedCount(['b'], 1, { unlisted: 'item' })).toBe('1 video');
+    expect(listedCount(['a', 'a'], 2, { unlisted: 'item' })).toBe('2 photos');
+  });
 });

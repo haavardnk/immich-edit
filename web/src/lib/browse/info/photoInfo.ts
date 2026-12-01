@@ -4,6 +4,7 @@ import {
   exifDetailRows,
   withZone,
   type Dated,
+  type Timed,
   type ExifRow
 } from '#lib/utils/exif.ts';
 
@@ -24,7 +25,7 @@ export interface Place {
   coordinates: string | null;
 }
 
-export interface InfoSubject extends Dated {
+export interface InfoSubject extends Timed {
   originalFileName: string;
 }
 

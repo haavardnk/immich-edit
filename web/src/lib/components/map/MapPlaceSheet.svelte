@@ -14,6 +14,7 @@
   import { places } from '#lib/stores/places.svelte.ts';
   import { selection } from '#lib/stores/selection.svelte.ts';
   import { toasts } from '#lib/stores/toasts.svelte.ts';
+  import { listedNoun } from '#lib/browse/listedMedia.ts';
   import { countOf } from '#lib/utils/plural.ts';
   import { mdiMapMarkerOutline } from '@mdi/js';
 
@@ -78,7 +79,10 @@
     {#if movable.length > 0}
       <MenuRow
         icon={mdiMapMarkerOutline}
-        label="Place {countOf(movable.length, 'selected photo')} here"
+        label="Place {countOf(
+          movable.length,
+          `selected ${listedNoun(movable, { unlisted: 'item' })}`
+        )} here"
         onclick={placeHere}
       />
     {/if}

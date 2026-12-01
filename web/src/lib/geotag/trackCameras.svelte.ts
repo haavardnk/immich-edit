@@ -1,3 +1,4 @@
+import { nounOf, type MediaNoun } from '#lib/browse/mediaNoun.ts';
 import { camerasText, changeText } from '#lib/geotag/cameraChanges.ts';
 import { CameraClocks } from '#lib/metadata/cameraClocks.svelte.ts';
 import { cameraKey, camerasOf, type Camera } from '#lib/metadata/cameras.ts';
@@ -16,6 +17,7 @@ export interface CameraRow {
   zone: string | null;
   asShot: string;
   change: string;
+  noun: MediaNoun;
 }
 
 export class TrackCameras {
@@ -52,7 +54,8 @@ export class TrackCameras {
         shiftMs,
         zone,
         asShot: asShotText(this.#shots.get(camera.key) ?? []),
-        change: changeText(zone, shiftMs)
+        change: changeText(zone, shiftMs),
+        noun: nounOf(this.#source.candidates.filter((asset) => this.keyOf(asset.id) === camera.key))
       };
     })
   );

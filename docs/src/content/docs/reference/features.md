@@ -19,11 +19,11 @@ roadmap promise.
 | Configurable grid thumbnail overlays (Hover only, Icons, Full) | ✓ Yes | Choose icons and up to 4 detail lines; stored per account |
 | Ratings, favorites, tags, color labels, rejects, descriptions | ✓ Yes | Written to Immich after one-time consent; owned photos only |
 | Selection bar (Organise, Edits, Metadata, compare, export, trash) and culling bar | ✓ Yes | Every layout; shared photos show their owner and can be deselected |
-| Bulk capture time: shift, set by a photo, sync cameras, one time for all, from file names | ✓ Yes | [Metadata](../editing/metadata.md); owned photos |
+| Bulk capture time: shift, set by a photo, sync cameras, one time for all, from file names | ✓ Yes | [Metadata](../editing/metadata.md); owned photos and videos |
 | Bulk descriptions and copy/paste of description, location, tags, and rating | ✓ Yes | [Metadata](../editing/metadata.md) |
 | Title, creator, copyright, camera, lens, and exposure fields | ✗ No | Immich cannot store them |
 | Map view of geotagged photos, fullscreen map, and photo info mini map | ✓ Yes | [Map and geotagging](../editing/map.md) |
-| Set, move, drag-drop, bulk, and copy/paste photo locations | ✓ Yes | Owned photos; Immich cannot clear GPS in bulk |
+| Set, move, drag-drop, bulk, and copy/paste photo and video locations | ✓ Yes | Owned items; Immich cannot clear GPS in bulk |
 | Saved and recent places, coordinates and map links in place search | ✓ Yes | [Map and geotagging](../editing/map.md#saved-and-recent-places) |
 | Geotagging from GPX, KML, and TCX tracks with per-camera and per-track time zones and shifts, reference pins, and capture-time correction | ✓ Yes | [Map and geotagging](../editing/map.md#geotag-photos-from-a-track) |
 | Video playback in the loupe, with culling, tags, albums, and fullscreen | ✓ Yes | [Browse and cull](../editing/browse-and-cull.md#play-videos); no video editing or export |

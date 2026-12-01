@@ -1,6 +1,7 @@
 import { coordinates } from '#lib/browse/info/photoInfo.ts';
 import type { GeoLocation } from '#lib/browse/locationOps.ts';
 import { applyLocations } from '#lib/browse/locationOps.ts';
+import { mediaCount, nounOf, type MediaNoun } from '#lib/browse/mediaNoun.ts';
 import { fieldKey, sortAssets } from '#lib/browse/sortAssets.ts';
 import { applyCaptureTimes, captureTimesAfter } from '#lib/metadata/captureTimeOps.ts';
 import { clockPhoto, planWrites, type ClockChange } from '#lib/metadata/captureTimes.ts';
@@ -11,16 +12,9 @@ import { cellOf, namePlaces } from '#lib/geotag/placeNames.ts';
 import { trackCaptureChanges } from '#lib/geotag/trackCapture.ts';
 import { loadedTrack, trackLogOf, type LoadedTrack } from '#lib/geotag/loadedTracks.ts';
 import { parseTrackFile, trackFormat } from '#lib/geotag/trackFile.ts';
-import {
-  covers,
-  photosAround,
-  searchRange,
-  stillsOnly,
-  type TimeRange
-} from '#lib/geotag/trackPhotos.ts';
+import { covers, photosAround, searchRange, type TimeRange } from '#lib/geotag/trackPhotos.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
-import { countOf } from '#lib/utils/plural.ts';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -62,6 +56,7 @@ export class TrackSession {
       'asc'
     )
   );
+  readonly noun = $derived(nounOf(this.photos));
   readonly matches: PhotoMatch[] = $derived(
     matchPhotos(
       this.photos.map((asset) => ({
@@ -98,17 +93,37 @@ export class TrackSession {
       this.trackZone
     )
   );
-  readonly captureWrites = $derived(planWrites(this.captureChanges).write.length);
+  readonly #captureWritten = $derived(planWrites(this.captureChanges).write);
+  readonly captureWrites = $derived(this.#captureWritten.length);
+  readonly timeNoun = $derived(
+    this.#subsetNoun(
+      this.#captureWritten.flatMap((write) => {
+        const row = this.row(write.id);
+        return row ? [row.asset] : [];
+      })
+    )
+  );
+  readonly placedNoun = $derived(
+    this.#subsetNoun(
+      this.rows.filter((row) => row.match.outcome.kind === 'placed').map((row) => row.asset)
+    )
+  );
   readonly timeWrites = $derived(this.fixTime ? this.captureWrites : 0);
 
   row(id: string): { asset: AssetSummary; match: PhotoMatch } | null {
     return this.#rowById.get(id) ?? null;
   }
-  readonly located = $derived(
-    this.photos.filter((asset) => asset.exifInfo && coordinates(asset.exifInfo)).length
+  readonly #locatedPhotos = $derived(
+    this.photos.filter((asset) => asset.exifInfo && coordinates(asset.exifInfo))
   );
+  readonly located = $derived(this.#locatedPhotos.length);
+  readonly locatedNoun = $derived(this.#subsetNoun(this.#locatedPhotos));
   get selection(): boolean {
     return this.scope === 'selection';
+  }
+
+  #subsetNoun(assets: readonly AssetSummary[]): MediaNoun {
+    return assets.length > 0 ? nounOf(assets) : this.noun;
   }
 
   shiftOf(id: string): number {
@@ -132,7 +147,7 @@ export class TrackSession {
   open = (selected: readonly AssetSummary[] = []): void => {
     this.active = true;
     this.scope = selected.length > 0 ? 'selection' : 'track';
-    this.candidates = stillsOnly(selected);
+    this.candidates = [...selected];
   };
 
   hoverPin = (id: string | null): void => {
@@ -280,7 +295,7 @@ export class TrackSession {
 
   get summary(): string {
     const { placed } = this.counts;
-    return `${placed} of ${countOf(this.photos.length, 'photo')} on the track`;
+    return `${placed} of ${mediaCount(this.photos)} on the track`;
   }
 }
 

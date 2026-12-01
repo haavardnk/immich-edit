@@ -13,7 +13,7 @@
   import { locationClipboard } from '#lib/stores/locationClipboard.svelte.ts';
   import { places } from '#lib/stores/places.svelte.ts';
   import { toasts } from '#lib/stores/toasts.svelte.ts';
-  import { countOf } from '#lib/utils/plural.ts';
+  import { listedCount } from '#lib/browse/listedMedia.ts';
   import { Button, Icon, IconButton } from '@immich/ui';
   import { mdiClockOutline, mdiStar, mdiStarPlusOutline } from '@mdi/js';
 
@@ -21,8 +21,8 @@
 
   let renaming = $state<string | null>(null);
 
-  const counts = $derived(
-    new Map(places.saved.map((place) => [place.id, idsNear(markers, place).length]))
+  const nearby = $derived(
+    new Map(places.saved.map((place) => [place.id, idsNear(markers, place)]))
   );
 
   function where(spot: RecentPlace | SavedPlace): string {
@@ -30,8 +30,8 @@
   }
 
   function line(place: SavedPlace): string {
-    const count = counts.get(place.id) ?? 0;
-    return `${where(place)} · ${count === 0 ? 'no photos yet' : countOf(count, 'photo')}`;
+    const ids = nearby.get(place.id) ?? [];
+    return `${where(place)} · ${ids.length === 0 ? 'no photos yet' : listedCount(ids, ids.length, { unlisted: 'item' })}`;
   }
 
   function copy(place: SavedPlace): void {

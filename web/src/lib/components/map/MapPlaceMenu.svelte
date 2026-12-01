@@ -7,6 +7,7 @@
   import { locationClipboard } from '#lib/stores/locationClipboard.svelte.ts';
   import { selection } from '#lib/stores/selection.svelte.ts';
   import { toasts } from '#lib/stores/toasts.svelte.ts';
+  import { listedNoun } from '#lib/browse/listedMedia.ts';
   import { countOf } from '#lib/utils/plural.ts';
   import { mdiContentCopy, mdiMapMarkerOutline, mdiStarPlusOutline } from '@mdi/js';
 
@@ -61,7 +62,10 @@
       {#if chosen.length > 0}
         <MenuRow
           icon={mdiMapMarkerOutline}
-          label="Place {countOf(chosen.length, 'selected photo')} here"
+          label="Place {countOf(
+            chosen.length,
+            `selected ${listedNoun(chosen, { unlisted: 'item' })}`
+          )} here"
           onclick={placeHere}
         />
       {/if}

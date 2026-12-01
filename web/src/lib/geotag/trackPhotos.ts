@@ -6,10 +6,6 @@ const SEARCH_MARGIN = 14 * HOUR;
 const PAGE = 500;
 const MAX_PAGES = 10;
 
-export function stillsOnly(assets: readonly AssetSummary[]): AssetSummary[] {
-  return assets.filter((asset) => asset.type !== 'VIDEO');
-}
-
 export interface TimeRange {
   start: number;
   end: number;
@@ -26,8 +22,7 @@ export function covers(range: TimeRange | null, start: number, end: number): boo
 export async function photosAround(range: TimeRange): Promise<AssetSummary[]> {
   const filter = {
     takenAfter: new Date(range.start).toISOString(),
-    takenBefore: new Date(range.end).toISOString(),
-    media: 'photos' as const
+    takenBefore: new Date(range.end).toISOString()
   };
   const found: AssetSummary[] = [];
   let cursor: string | undefined;

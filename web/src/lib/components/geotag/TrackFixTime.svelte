@@ -11,7 +11,7 @@
 {#if count > 0}
   <CheckboxRow
     checked={session.fixTime}
-    label="Save corrected capture time in Immich ({countOf(count, 'photo')})"
+    label="Save corrected capture time in Immich ({countOf(count, session.timeNoun)})"
     onChange={(next) => (session.fixTime = next)}
   />
 {/if}

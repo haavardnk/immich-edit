@@ -12,6 +12,7 @@
   import { locationClipboard } from '#lib/stores/locationClipboard.svelte.ts';
   import { selection } from '#lib/stores/selection.svelte.ts';
   import { toasts } from '#lib/stores/toasts.svelte.ts';
+  import { listedNoun } from '#lib/browse/listedMedia.ts';
   import { countOf } from '#lib/utils/plural.ts';
   import { Button, Icon, IconButton } from '@immich/ui';
   import {
@@ -154,7 +155,7 @@
       <span class="flex-1"></span>
       {#if movable.length > 0}
         <Button size="small" class="touch:h-11" onclick={placeHere}>
-          Place {countOf(movable.length, 'selected photo')} here
+          Place {countOf(movable.length, `selected ${listedNoun(movable, { unlisted: 'item' })}`)} here
         </Button>
       {/if}
     </div>

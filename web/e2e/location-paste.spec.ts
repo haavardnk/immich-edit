@@ -1,14 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
 import { bulkBar, openBulkLocation, openTouchLocation, pick } from './browse';
-import { installMocks } from './helpers';
+import { asVideo, installMocks } from './helpers';
 import { BERGEN, type LocationWrite, PLACED } from './mapFixtures';
 import { selectTwo } from './touchShell';
 
 const COPIED = { lat: 60.3975, lon: 5.324, place: BERGEN };
 
-async function openPhotos(page: Page, writes: LocationWrite[]): Promise<void> {
+async function openPhotos(
+  page: Page,
+  writes: LocationWrite[],
+  assets: typeof PLACED = PLACED
+): Promise<void> {
   await installMocks(page, {
-    assets: PLACED,
+    assets,
     placeName: BERGEN,
     metadataPushConsented: true,
     onLocation: (body) => writes.push(body)
@@ -60,6 +64,26 @@ test('a location copied from one photo pastes onto a selection', async ({ page }
 
   await page.keyboard.press('Alt+Shift+V');
   await expect.poll(() => writes.length).toBe(2);
+});
+
+test('a location copied from a photo pastes onto videos', async ({ page }) => {
+  const writes: LocationWrite[] = [];
+  const assets = PLACED.map((asset, index) => (index === 0 ? asset : asVideo(asset)));
+  await openPhotos(page, writes, assets);
+  await pick(page, 'IMG_0001.ARW');
+  await page.keyboard.press('Alt+Shift+C');
+  await expect(page.getByText('Copied Bergen')).toBeVisible();
+  await clearSelection(page);
+
+  await pick(page, 'CLIP_0002.MP4');
+  await pick(page, 'CLIP_0004.MP4');
+  await openBulkLocation(page);
+  await expect(page.getByText('0 of 2 have a location', { exact: true })).toBeVisible();
+  await locationMenu(page).getByRole('button', { name: 'Paste location' }).click();
+
+  await expect(page.getByText('Location set for 2 videos')).toBeVisible();
+  expect(writes).toHaveLength(1);
+  expect(writes[0]!.ids.sort()).toEqual([PLACED[1]!.id, PLACED[3]!.id].sort());
 });
 
 test.describe('location on touch', { tag: '@touch' }, () => {

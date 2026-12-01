@@ -14,7 +14,7 @@
   const session = trackSession;
 
   const subtitle = $derived(
-    session.selection ? countOf(session.photos.length, 'selected photo') : ''
+    session.selection ? countOf(session.photos.length, `selected ${session.noun}`) : ''
   );
 </script>
 

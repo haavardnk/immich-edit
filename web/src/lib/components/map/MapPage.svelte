@@ -49,7 +49,7 @@
   import { places } from '#lib/stores/places.svelte.ts';
   import { selection } from '#lib/stores/selection.svelte.ts';
   import { trackSession } from '#lib/stores/trackSession.svelte.ts';
-  import { countOf } from '#lib/utils/plural.ts';
+  import { listedCount } from '#lib/browse/listedMedia.ts';
   import { afterNavigate, beforeNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import type { Map as MapLibreMap } from 'maplibre-gl';
@@ -96,7 +96,15 @@
   const side = new MapSide();
   let wanted = $state<string | null>(readMapPhoto(page.url.searchParams));
 
-  const count = $derived(map.loaded ? countOf(map.markers.length, 'photo') : undefined);
+  const count = $derived(
+    map.loaded
+      ? listedCount(
+          map.markers.map((marker) => marker.id),
+          map.markers.length,
+          { unlisted: 'item' }
+        )
+      : undefined
+  );
 
   function fitAll(animate = true): void {
     camera.fitAll(map.extent, animate);

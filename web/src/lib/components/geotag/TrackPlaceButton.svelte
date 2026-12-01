@@ -12,9 +12,9 @@
   const saving = $derived(session.timeWrites);
   const label = $derived(
     saving === 0
-      ? `Place ${countOf(placed, 'photo')}`
+      ? `Place ${countOf(placed, session.placedNoun)}`
       : placed === 0
-        ? `Save time for ${countOf(saving, 'photo')}`
+        ? `Save time for ${countOf(saving, session.timeNoun)}`
         : `Place ${placed} & save time`
   );
 </script>

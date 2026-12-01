@@ -15,7 +15,7 @@
   import { PlaceStars } from '#lib/map/placeStars.ts';
   import { locationPicker, type LocationRequest } from '#lib/stores/locationPicker.svelte.ts';
   import { places } from '#lib/stores/places.svelte.ts';
-  import { countOf } from '#lib/utils/plural.ts';
+  import { mediaCount } from '#lib/browse/mediaNoun.ts';
   import { Button, Icon } from '@immich/ui';
   import { mdiMapMarkerOutline } from '@mdi/js';
   import type { Map as MapLibreMap, Marker } from 'maplibre-gl';
@@ -40,7 +40,7 @@
   let stars = $state.raw<PlaceStars | null>(null);
 
   const title = $derived(single && located === 1 ? 'Edit location' : 'Set location');
-  const subtitle = single ? single.originalFileName : countOf(initial.assets.length, 'photo');
+  const subtitle = single ? single.originalFileName : mediaCount(initial.assets);
   const placeName = $derived.by(() => {
     const place = at?.place;
     const parts = [place?.city, place?.state, place?.country].filter(
