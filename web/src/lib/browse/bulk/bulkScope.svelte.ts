@@ -1,7 +1,13 @@
-import { isCopy, sourceId } from '#lib/browse/assetKey.ts';
-import { trashReason } from '#lib/browse/bulk/bulkMarks.ts';
+import { sourceId } from '#lib/browse/assetKey.ts';
 import { scopeLine } from '#lib/browse/bulk/bulkRules.ts';
-import { NOT_OWNER, SOME_NOT_OWNER, ownsAsset } from '#lib/browse/ownership.ts';
+import {
+  blockedFor,
+  causedBy,
+  offendersOf,
+  reasonFor,
+  type Capability,
+  type Cause
+} from '#lib/browse/capabilities.ts';
 import { isRejected } from '#lib/browse/reject.ts';
 import { labelOf } from '#lib/stores/labels.ts';
 import { selection } from '#lib/stores/selection.svelte.ts';
@@ -36,13 +42,7 @@ class BulkScope {
   readonly single = $derived(
     !this.selectingAll && this.targetCount === 1 ? (this.picked[0] ?? null) : null
   );
-  readonly allOwned = $derived(this.picked.every(ownsAsset));
-  readonly shared = $derived(this.picked.filter((asset) => !ownsAsset(asset)));
-  readonly partlyShared = $derived(this.shared.length > 0 && this.shared.length < this.count);
   readonly sources = $derived([...new Set([...selection.selected].map(sourceId))]);
-  readonly trashable = $derived(this.picked.some((a) => isCopy(a.id) || ownsAsset(a)));
-  readonly trashReason = $derived(trashReason(this.trashable));
-  readonly notOwnedReason = $derived(this.count === 1 ? NOT_OWNER : SOME_NOT_OWNER);
   readonly favorite = $derived(coverage(this.picked, this.count, (a) => a.isFavorite));
   readonly rejected = $derived(coverage(this.picked, this.count, (a) => isRejected(a)));
   readonly rating = $derived(commonValue(this.picked, this.count, (a) => a.exifInfo?.rating ?? 0));
@@ -56,6 +56,19 @@ class BulkScope {
   readonly closeLabel = $derived(
     this.selectingAll || this.count > 0 ? 'Clear selection' : 'Exit selection'
   );
+
+  offenders = (capability: Capability): AssetSummary[] => offendersOf(this.picked, capability);
+
+  blocked = (capability: Capability): boolean => blockedFor(this.picked, capability);
+
+  partly = (capability: Capability): boolean => {
+    const offenders = this.offenders(capability).length;
+    return offenders > 0 && offenders < this.count;
+  };
+
+  reason = (capability: Capability): string => reasonFor(capability, this.count === 1);
+
+  causedBy = (cause: Cause): AssetSummary[] => causedBy(this.picked, cause);
 
   attach = (source: BulkSource): (() => void) => {
     this.#source = source;

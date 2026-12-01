@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { NOT_OWNER, ownsAsset } from '#lib/browse/ownership.ts';
+  import { allows, reasonFor } from '#lib/browse/capabilities.ts';
   import { copyLocationOf, pasteLocationOnto } from '#lib/browse/locationCopy.ts';
   import { locationOf } from '#lib/browse/locationOps.ts';
   import DisabledReason from '#lib/components/DisabledReason.svelte';
@@ -12,19 +12,19 @@
 
   let { asset }: { asset: AssetSummary } = $props();
 
-  const owned = $derived(ownsAsset(asset));
+  const locked = $derived(!allows(asset, 'metadata'));
   const here = $derived(locationOf(asset.exifInfo));
 </script>
 
 <div class="mt-2 flex items-center gap-1">
-  <DisabledReason locked={!owned} reason={NOT_OWNER} class="flex">
+  <DisabledReason {locked} reason={reasonFor('metadata')} class="flex">
     <Button
       size="small"
       variant="outline"
       color="secondary"
       leadingIcon={mdiMapMarkerOutline}
       class="touch:h-11"
-      disabled={!owned}
+      disabled={locked}
       onclick={() => locationPicker.open([asset])}
     >
       {here ? 'Edit location' : 'Set location'}
@@ -43,7 +43,7 @@
     />
   {/if}
   {#if locationClipboard.copied}
-    <DisabledReason locked={!owned} reason={NOT_OWNER} class="flex">
+    <DisabledReason {locked} reason={reasonFor('metadata')} class="flex">
       <IconButton
         size="small"
         variant="ghost"
@@ -52,7 +52,7 @@
         class="touch:size-11"
         title={hint('Paste location', 'pasteLocation')}
         aria-label="Paste location"
-        disabled={!owned}
+        disabled={locked}
         onclick={() => void pasteLocationOnto([asset])}
       />
     </DisabledReason>

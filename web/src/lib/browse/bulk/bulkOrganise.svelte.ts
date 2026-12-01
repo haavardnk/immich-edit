@@ -2,6 +2,7 @@ import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
 import type { BulkMenuAction } from '#lib/browse/bulk/bulkMenu.ts';
 import { multiDetail } from '#lib/browse/bulk/bulkRules.ts';
 import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
+import type { Capability } from '#lib/browse/capabilities.ts';
 import { SURVEY_MIN, type MultiMode } from '#lib/browse/compareEntry.ts';
 import { editableViewedAlbum } from '#lib/browse/viewedAlbum.ts';
 import { layout } from '#lib/device/layout.svelte.ts';
@@ -24,7 +25,7 @@ export interface BulkPickerRow {
   label: string;
   title: string;
   icon: string;
-  ownerOnly: boolean;
+  needs: Capability | null;
   disabled: boolean;
 }
 
@@ -44,7 +45,7 @@ class BulkOrganise {
     label: 'Albums…',
     title: 'Albums',
     icon: mdiImageAlbum,
-    ownerOnly: false,
+    needs: null,
     disabled: this.#blocked
   });
 
@@ -53,7 +54,7 @@ class BulkOrganise {
     label: 'Tags…',
     title: 'Tags',
     icon: mdiTagOutline,
-    ownerOnly: true,
+    needs: 'metadata',
     disabled: this.#blocked
   });
 

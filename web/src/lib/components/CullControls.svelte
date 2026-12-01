@@ -10,15 +10,15 @@
     isFavorite,
     rejected,
     label,
-    owned,
+    locked,
     starSize,
     actions
   }: CullState & { starSize: number; actions: CullActions } = $props();
 </script>
 
 <div class="shrink-0">
-  <StarRating {rating} size={starSize} disabled={!owned} onchange={actions.rate} />
+  <StarRating {rating} size={starSize} disabled={locked} onchange={actions.rate} />
 </div>
-<FavoriteButton {isFavorite} disabled={!owned} ontoggle={actions.favorite} />
-<RejectButton isRejected={rejected} disabled={!owned} ontoggle={actions.reject} />
-<LabelPicker {label} disabled={!owned} onchange={actions.label} />
+<FavoriteButton {isFavorite} disabled={locked} ontoggle={actions.favorite} />
+<RejectButton isRejected={rejected} disabled={locked} ontoggle={actions.reject} />
+<LabelPicker {label} disabled={locked} onchange={actions.label} />

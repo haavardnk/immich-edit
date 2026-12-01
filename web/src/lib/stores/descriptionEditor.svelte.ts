@@ -1,7 +1,7 @@
 import { sourceId } from '#lib/browse/assetKey.ts';
 import { setDescriptions } from '#lib/metadata/descriptionOps.ts';
 import { resolveAssets } from '#lib/browse/assetLookup.ts';
-import { ownsAsset } from '#lib/browse/ownership.ts';
+import { allows } from '#lib/browse/capabilities.ts';
 import {
   descriptionChanges,
   descriptionValues,
@@ -20,7 +20,7 @@ class DescriptionEditor {
   readonly mixed = $derived(this.values.length > 1);
 
   open = (assets: readonly AssetSummary[]): void => {
-    const owned = assets.filter((asset) => ownsAsset(asset));
+    const owned = assets.filter((asset) => allows(asset, 'metadata'));
     if (owned.length === 0) {
       toasts.push('warn', 'Another Immich user owns these photos');
       return;

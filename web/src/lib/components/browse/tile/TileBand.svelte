@@ -5,7 +5,7 @@
   import type { ClusterItem, TileDetail } from '#lib/browse/tileContent.ts';
   import type { TileLayout } from '#lib/browse/tileLayout.ts';
   import type { TileInfo } from '#lib/browse/tileOverlay.ts';
-  import { NOT_OWNER } from '#lib/browse/ownership.ts';
+  import { reasonFor } from '#lib/browse/capabilities.ts';
 
   let {
     info,
@@ -13,7 +13,7 @@
     details,
     cluster,
     rating,
-    owned,
+    locked,
     onRate
   }: {
     info: TileInfo;
@@ -21,7 +21,7 @@
     details: readonly TileDetail[];
     cluster: readonly ClusterItem[];
     rating: number;
-    owned: boolean;
+    locked: boolean;
     onRate?: (rating: number | null) => void;
   } = $props();
 
@@ -74,8 +74,8 @@
         onkeydown={(e) => e.stopPropagation()}
         onmousedown={(e) => e.preventDefault()}
       >
-        <DisabledReason locked={!owned} reason={NOT_OWNER}>
-          <StarRating {rating} size={12} disabled={!owned} onchange={onRate} />
+        <DisabledReason {locked} reason={reasonFor('metadata')}>
+          <StarRating {rating} size={12} disabled={locked} onchange={onRate} />
         </DisabledReason>
       </span>
     {/if}

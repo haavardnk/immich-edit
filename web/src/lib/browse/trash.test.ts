@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { session } from '#lib/stores/session.svelte.ts';
-import { NOT_OWNER_TRASH } from '#lib/browse/bulk/bulkMarks.ts';
+import { reasonFor } from '#lib/browse/capabilities.ts';
 import { TRASH_OFF, planTrash, trashBlocked, trashDialogText, trashedMessage } from './trash';
 
 const A = '11111111-1111-1111-1111-111111111111';
@@ -54,7 +54,7 @@ describe('planTrash', () => {
 describe('trashBlocked', () => {
   it('refuses shared photos and a disabled trash', () => {
     const shared = planTrash([{ id: C, ownerId: 'partner' }], []);
-    expect(trashBlocked(shared, true)).toBe(NOT_OWNER_TRASH);
+    expect(trashBlocked(shared, true)).toBe(reasonFor('trash'));
     const owned = planTrash([{ id: A, ownerId: 'me' }], []);
     expect(trashBlocked(owned, false)).toBe(TRASH_OFF);
     expect(trashBlocked(owned, true)).toBeNull();

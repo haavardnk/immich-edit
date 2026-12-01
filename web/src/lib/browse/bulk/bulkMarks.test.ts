@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mdiCircle, mdiCircleOutline, mdiCloseCircle, mdiHeart, mdiHeartOutline } from '@mdi/js';
-import {
-  coverageOf,
-  favoriteMark,
-  labelLook,
-  NOT_OWNER_TRASH,
-  rejectMark,
-  trashReason
-} from './bulkMarks';
+import { coverageOf, favoriteMark, labelLook, rejectMark } from './bulkMarks';
 
 describe('coverageOf', () => {
   it.each([
@@ -63,12 +56,5 @@ describe('looks', () => {
   it('tints the label dot with the shared colour', () => {
     expect(labelLook('red')).toEqual({ icon: mdiCircle, tone: expect.stringContaining('red') });
     expect(labelLook(null)).toEqual({ icon: mdiCircleOutline, tone: '' });
-  });
-});
-
-describe('trashReason', () => {
-  it('explains why photos shared by others cannot be trashed', () => {
-    expect(trashReason(true)).toBeNull();
-    expect(trashReason(false)).toBe(NOT_OWNER_TRASH);
   });
 });

@@ -6,7 +6,7 @@ import { libraryChanged } from '#lib/stores/libraryChange.ts';
 import { rejected } from '#lib/stores/rejected.svelte.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 import { ensureRejectTag, isRejected, setRejectedTags } from '#lib/browse/reject.ts';
-import { ownsAsset } from '#lib/browse/ownership.ts';
+import { allows } from '#lib/browse/capabilities.ts';
 import { slotQueue, type SlotQueue } from '#lib/browse/metaSlots.ts';
 import {
   isLabelTag,
@@ -21,7 +21,7 @@ import type { AssetSummary } from '#lib/types/album.ts';
 import type { ExifInfo, TagRef } from '#lib/types/asset.ts';
 import { errorMessage } from '#lib/utils/errors.ts';
 
-export type AssetMeta = Pick<AssetSummary, 'ownerId' | 'isFavorite' | 'exifInfo' | 'tags'>;
+export type AssetMeta = Pick<AssetSummary, 'id' | 'ownerId' | 'isFavorite' | 'exifInfo' | 'tags'>;
 
 export type MetaFields = Partial<Pick<AssetMeta, 'isFavorite' | 'exifInfo' | 'tags'>>;
 
@@ -76,7 +76,7 @@ export function browseTarget(
 
 export async function writableMeta(target: MetaTarget): Promise<boolean> {
   const asset = target.read();
-  if (!asset || !ownsAsset(asset)) return false;
+  if (!asset || !allows(asset, 'metadata')) return false;
   return metadataConsent.gate();
 }
 

@@ -6,7 +6,7 @@
   import DisabledReason from '#lib/components/DisabledReason.svelte';
   import LoupePaneControls from '#lib/components/browse/LoupePaneControls.svelte';
   import LoupeViewTools from '#lib/components/browse/LoupeViewTools.svelte';
-  import { NOT_OWNER } from '#lib/browse/ownership.ts';
+  import { reasonFor } from '#lib/browse/capabilities.ts';
 
   import type { CullActions, CullState } from '#lib/browse/cullState.ts';
 
@@ -50,12 +50,16 @@
     : 'grid-cols-[minmax(0,1fr)_auto_auto]'}"
 >
   <div class="min-w-0 overflow-hidden">
-    <DisabledReason locked={!cull.owned} reason={NOT_OWNER} class="flex min-w-0 items-center gap-2">
+    <DisabledReason
+      locked={cull.locked}
+      reason={reasonFor('metadata')}
+      class="flex min-w-0 items-center gap-2"
+    >
       <CullControls {...cull} starSize={16} {actions} />
       <div class="flex min-w-0 flex-1">
         <TagPicker
           {tags}
-          disabled={!cull.owned}
+          disabled={cull.locked}
           open={browseView.loupeTagsOpen}
           onToggle={() => (browseView.loupeTagsOpen = !browseView.loupeTagsOpen)}
           onClose={() => (browseView.loupeTagsOpen = false)}

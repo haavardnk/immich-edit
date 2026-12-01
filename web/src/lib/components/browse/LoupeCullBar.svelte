@@ -3,7 +3,7 @@
   import type { CullActions, CullState } from '#lib/browse/cullState.ts';
   import type { TagActions } from '#lib/browse/loupeActions.ts';
   import { isManagedTag } from '#lib/browse/managedTags.ts';
-  import { NOT_OWNER } from '#lib/browse/ownership.ts';
+  import { reasonFor } from '#lib/browse/capabilities.ts';
   import BarAction from '#lib/components/browse/BarAction.svelte';
   import DisabledReason from '#lib/components/DisabledReason.svelte';
   import LabelPicker from '#lib/components/LabelPicker.svelte';
@@ -34,7 +34,7 @@
   } = $props();
 
   const stacked = $derived(density === 'stacked');
-  const locked = $derived(!cull.owned);
+  const locked = $derived(cull.locked);
   const favorite = $derived(favoriteMark(coverageOf(cull.isFavorite)));
   const reject = $derived(rejectMark(coverageOf(cull.rejected)));
   const label = $derived(labelLook(cull.label));
@@ -51,7 +51,7 @@
 >
   <DisabledReason
     {locked}
-    reason={NOT_OWNER}
+    reason={reasonFor('metadata')}
     class="flex shrink-0 {stacked ? 'col-span-2 justify-center py-1' : ''}"
   >
     <StarRating
@@ -63,7 +63,7 @@
   </DisabledReason>
   <DisabledReason
     {locked}
-    reason={NOT_OWNER}
+    reason={reasonFor('metadata')}
     class="flex min-w-0 items-center {stacked
       ? 'justify-center'
       : 'gap-1 border-l border-hairline pl-3'}"

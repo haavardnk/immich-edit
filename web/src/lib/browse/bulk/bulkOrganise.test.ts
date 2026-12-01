@@ -41,10 +41,10 @@ describe('bulkOrganise', () => {
     selection.replace(['a']);
     expect(bulkOrganise.albums).toMatchObject({
       picker: 'albums',
-      ownerOnly: false,
+      needs: null,
       disabled: false
     });
-    expect(bulkOrganise.tags).toMatchObject({ picker: 'tags', ownerOnly: true, disabled: false });
+    expect(bulkOrganise.tags).toMatchObject({ picker: 'tags', needs: 'metadata', disabled: false });
   });
 
   it('offers remove only inside an album the user can edit', () => {
