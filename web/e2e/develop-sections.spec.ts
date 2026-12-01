@@ -182,12 +182,7 @@ for (const tag of ['@phone', '@tablet']) {
         .toBe(true);
       const row = await grip.locator('xpath=ancestor::li').boundingBox();
       const from = await centre(grip);
-      await drag(
-        page,
-        from,
-        { x: from.x, y: from.y - (row?.height ?? 44) * 2 },
-        { steps: 16, settleMs: 120 }
-      );
+      await drag(page, from, { x: from.x, y: from.y - (row?.height ?? 44) * 2 }, { steps: 16 });
       await expect
         .poll(() => orderOf(saved).filter((id) => id.startsWith('color.')))
         .toEqual(['color.grading', 'color.basic', 'color.mix', 'color.bw']);

@@ -215,7 +215,7 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     const oslo = page.locator(`[data-map-photo="${PLACED[2]!.id}"]`);
     const box = (await oslo.boundingBox())!;
     const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    await drag(page, from, { x: from.x - 80, y: from.y }, { settleMs: 50 });
+    await drag(page, from, { x: from.x - 80, y: from.y });
     await page.waitForTimeout(800);
     expect(writes).toEqual([]);
   });
@@ -306,7 +306,7 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     await expect(map.locator('canvas')).toBeVisible();
     const box = (await map.boundingBox())!;
     const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    await drag(page, centre, { x: centre.x - 60, y: centre.y - 40 }, { settleMs: 50 });
+    await drag(page, centre, { x: centre.x - 60, y: centre.y - 40 });
     await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
     await dialog.getByRole('button', { name: 'Save', exact: true }).tap();
     await expect(dialog).toHaveCount(0);

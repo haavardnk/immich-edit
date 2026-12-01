@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openBrowse } from './browse';
 import { ASSET_EXIF, ASSET_SUMMARY, installMocks, numberedAssets, ACCOUNT_NAME } from './helpers';
-import { drag, longPress, openTileLoupe, tapCentre } from './touch';
+import { drag, longPress, openTileLoupe, swipe, tapCentre } from './touch';
 import { open } from './touchShell';
 
 const SECOND_ID = '00000000-0000-0000-0000-000000000002';
@@ -79,7 +79,7 @@ async function settledHandle(sheet: Locator): Promise<{ x: number; y: number }> 
 
 async function dragHandle(page: Page, sheet: Locator, distance: number): Promise<void> {
   const start = await settledHandle(sheet);
-  await drag(page, start, { x: start.x, y: start.y + distance });
+  await swipe(page, start, { x: start.x, y: start.y + distance });
 }
 
 test.describe('touch sheets', { tag: '@touch' }, () => {
