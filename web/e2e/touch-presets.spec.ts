@@ -5,6 +5,8 @@ import { ASSET_ID, type PreviewRequest } from './helpers';
 import { tapCentre, touchDown, touchMoveTo, touchUp } from './touch';
 import { open } from './touchShell';
 
+const SAVE_ROUNDTRIP_MS = 300;
+
 function preset(id: string, name: string, group_name: string | null, exposure = 0) {
   const edits = neutralEdits();
   edits.basic.exposure_ev = exposure;
@@ -141,7 +143,7 @@ test.describe('touch presets', { tag: '@touch' }, () => {
     await touchMoveTo(page, { x: point.x, y: point.y - 120 });
     await expect(pill(page)).toHaveCount(0);
     await touchUp(page);
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(SAVE_ROUNDTRIP_MS);
     expect(saves).toEqual([]);
   });
 

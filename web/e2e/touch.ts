@@ -81,11 +81,13 @@ export async function longPressUntil(page: Page, target: Locator, shown: Locator
 
 type Glide = { steps?: number; stepMs?: number };
 
-async function glide(
+const REST_MS = 150;
+
+export async function touchGlide(
   page: Page,
   from: TouchPoint,
   to: TouchPoint,
-  { steps = 12, stepMs = 16 }: Glide
+  { steps = 12, stepMs = 16 }: Glide = {}
 ): Promise<void> {
   await dispatch(page, 'touchStart', [from]);
   for (let step = 1; step <= steps; step += 1) {
@@ -94,15 +96,19 @@ async function glide(
   }
 }
 
+export async function liftAtRest(page: Page): Promise<void> {
+  await page.waitForTimeout(REST_MS);
+  await dispatch(page, 'touchEnd', []);
+}
+
 export async function drag(
   page: Page,
   from: TouchPoint,
   to: TouchPoint,
-  { settleMs = 150, ...pace }: Glide & { settleMs?: number } = {}
+  pace: Glide = {}
 ): Promise<void> {
-  await glide(page, from, to, pace);
-  await page.waitForTimeout(settleMs);
-  await dispatch(page, 'touchEnd', []);
+  await touchGlide(page, from, to, pace);
+  await liftAtRest(page);
 }
 
 export async function swipe(
@@ -111,7 +117,7 @@ export async function swipe(
   to: TouchPoint,
   pace: Glide = {}
 ): Promise<void> {
-  await glide(page, from, to, pace);
+  await touchGlide(page, from, to, pace);
   await dispatch(page, 'touchEnd', []);
 }
 

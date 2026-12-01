@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { restingBox } from './animations';
 import {
   ASSET_SUMMARY,
   gotoAsset,
@@ -8,6 +9,8 @@ import {
   recordViewPreviews,
   type PreviewRequest
 } from './helpers';
+
+const PAST_TOOLTIP_DELAY_MS = 1000;
 
 function exposureSlider(page: import('@playwright/test').Page) {
   return page
@@ -344,12 +347,13 @@ test('only sliders that drive a preview hint the alt drag', async ({ page }) => 
 
   await page.getByRole('button', { name: 'Detail', exact: true }).click();
   const tooltip = page.locator('[data-tooltip-content]');
+  await restingBox(geometrySlider(page, 'Radius'));
   await geometrySlider(page, 'Radius').hover();
   await expect(tooltip).toHaveText(/^(⌥|Alt) \+ drag to preview$/);
   await geometrySlider(page, 'Radius').dispatchEvent('pointerdown');
   await expect(tooltip).toHaveCount(0);
   await exposureSlider(page).hover();
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(PAST_TOOLTIP_DELAY_MS);
   await expect(tooltip).toHaveCount(0);
 });
 

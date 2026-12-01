@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { settledValue } from './animations';
 import { gotoAsset, installMocks } from './helpers';
 import { webgpu } from './webgpu';
 
@@ -9,6 +10,7 @@ const fixtures = path.join(web, 'e2e/fixtures/render/fit');
 const spec = JSON.parse(fs.readFileSync(path.join(fixtures, 'case.json'), 'utf8'));
 const dcp = path.join(web, '../crates/backend/assets/dcp', spec.dcp);
 const FRAME = { timeout: 60_000 };
+const PAST_VIEW_DEBOUNCE_MS = 500;
 
 test.use(webgpu);
 test.describe.configure({ timeout: 180_000 });
@@ -41,6 +43,20 @@ function pixels(canvas: Locator): () => Promise<string> {
   return () => canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL());
 }
 
+async function restingPixels(canvas: Locator): Promise<string> {
+  const blank = await canvas.evaluate((c: HTMLCanvasElement) => {
+    const empty = document.createElement('canvas');
+    empty.width = c.width;
+    empty.height = c.height;
+    return empty.toDataURL();
+  });
+  return settledValue(pixels(canvas), {
+    ...FRAME,
+    intervals: [250],
+    accept: (now) => now !== blank
+  });
+}
+
 async function nudgeExposure(page: Page): Promise<void> {
   await page.getByRole('slider', { name: 'Exposure', exact: true }).focus();
   await page.keyboard.press('ArrowRight');
@@ -64,7 +80,7 @@ test('a display slider renders in the browser without a server round trip', asyn
   posts.length = 0;
   await nudgeExposure(page);
   await expect.poll(pixels(canvas), FRAME).not.toBe(before);
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(PAST_VIEW_DEBOUNCE_MS);
 
   expect(posts).toEqual([]);
   expect(complaints).toEqual([]);
@@ -81,19 +97,18 @@ test('at 1:1 a slider tick posts nothing and a pan posts one tile', async ({ pag
   const tile = page.locator('canvas[data-testid="view-render"]');
   await expect(tile).toBeVisible(FRAME);
   await expect.poll(() => posts.filter((p) => p === 'tile').length, FRAME).toBe(1);
-  await page.waitForTimeout(500);
-  const before = await pixels(tile)();
+  const before = await restingPixels(tile);
 
   posts.length = 0;
   await nudgeExposure(page);
   await expect.poll(pixels(tile), FRAME).not.toBe(before);
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(PAST_VIEW_DEBOUNCE_MS);
   expect(posts).toEqual([]);
 
   await base.hover();
   await page.mouse.wheel(400, 0);
   await expect.poll(() => posts, FRAME).toEqual(['tile']);
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(PAST_VIEW_DEBOUNCE_MS);
   expect(posts).toEqual(['tile']);
 });
 
@@ -144,7 +159,7 @@ for (const [picks, estimates, post, skipped] of verdicts) {
     await gotoAsset(page);
 
     await expect.poll(() => posts, FRAME).toContain(post);
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(PAST_VIEW_DEBOUNCE_MS);
     expect(posts).not.toContain(skipped);
   });
 }

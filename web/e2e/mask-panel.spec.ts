@@ -12,6 +12,8 @@ import {
   ZOOM_NAME
 } from './helpers';
 
+const PENDING_UPLOAD_MS = 300;
+
 type SavedRadial = { center?: { x: number; y: number }; feather?: number };
 
 function lastRadial(saves: Array<Record<string, unknown>>): SavedRadial | undefined {
@@ -343,7 +345,7 @@ for (const shown of [true, false]) {
     await page.mouse.up();
     await expect.poll(() => rasters).toBeGreaterThan(uploaded);
     if (shown) {
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(PENDING_UPLOAD_MS);
       expect(await paintedAlpha(page, 'brush-canvas')).toBeGreaterThan(0);
       await expect(weight).toHaveCount(0);
     }

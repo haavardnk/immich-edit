@@ -4,6 +4,10 @@ import { openTileLoupe } from './touch';
 import { backButton } from './touchShell';
 import { mockVideoStream } from './videoMocks';
 
+const ASSET_DELAY_MS = 800;
+const STILL_MS = 1000;
+const RETURN_CAP_MS = 2500;
+
 const PLACES = [
   { city: 'Oslo', latitude: 59.9139, longitude: 10.7522 },
   { city: 'Bergen', latitude: 60.39, longitude: 5.32 }
@@ -54,41 +58,59 @@ interface ReturnFrame {
   info: string | null;
 }
 
-async function recordReturn(page: Page): Promise<() => Promise<ReturnFrame[]>> {
-  await page.evaluate(() => {
-    const frames: ReturnFrame[] = [];
-    Reflect.set(window, '__returnFrames', frames);
-    const started = performance.now();
-    const sample = (): void => {
-      const sheet = [...document.querySelectorAll('[role="dialog"]')]
-        .find((dialog) => {
-          const title = document.getElementById(dialog.getAttribute('aria-labelledby') ?? '');
-          return title?.textContent.trim() === 'Info';
-        })
-        ?.querySelector('[data-sheet-panel]');
-      const info = sheet ?? document.querySelector('aside[aria-label="Info"]');
-      const box = info?.getBoundingClientRect();
-      const motion = document
-        .getAnimations()
-        .filter((animation) => (animation as CSSAnimation).animationName?.startsWith('page-'));
-      frames.push({
-        moving: motion.length > 0,
-        pageGroup: motion.some((animation) =>
-          (animation.effect as KeyframeEffect | null)?.pseudoElement?.includes('(page)')
-        ),
-        loupe: document.querySelector('[data-loupe-root]') !== null,
-        editor: document.querySelector('nav[aria-label="Editor toolbar"]') !== null,
-        info: box ? `${Math.round(box.x)},${Math.round(box.y)} ${Math.round(box.width)}` : null
-      });
-      if (performance.now() - started < 2500) requestAnimationFrame(sample);
-    };
-    requestAnimationFrame(sample);
-  });
+async function recordReturn(
+  page: Page,
+  arrived: 'loupe' | 'editor',
+  delayMs = 0
+): Promise<() => Promise<ReturnFrame[]>> {
+  const timing = { still: STILL_MS, earliest: delayMs + STILL_MS, cap: RETURN_CAP_MS };
+  await page.evaluate(
+    ({ surface, still, earliest, cap }) => {
+      const frames: ReturnFrame[] = [];
+      Reflect.set(window, '__returnFrames', frames);
+      Reflect.set(window, '__returnDone', false);
+      const started = performance.now();
+      let stillSince: number | null = null;
+      const sample = (): void => {
+        const sheet = [...document.querySelectorAll('[role="dialog"]')]
+          .find((dialog) => {
+            const title = document.getElementById(dialog.getAttribute('aria-labelledby') ?? '');
+            return title?.textContent.trim() === 'Info';
+          })
+          ?.querySelector('[data-sheet-panel]');
+        const info = sheet ?? document.querySelector('aside[aria-label="Info"]');
+        const box = info?.getBoundingClientRect();
+        const motion = document
+          .getAnimations()
+          .filter((animation) => (animation as CSSAnimation).animationName?.startsWith('page-'));
+        const frame: ReturnFrame = {
+          moving: motion.length > 0,
+          pageGroup: motion.some((animation) =>
+            (animation.effect as KeyframeEffect | null)?.pseudoElement?.includes('(page)')
+          ),
+          loupe: document.querySelector('[data-loupe-root]') !== null,
+          editor: document.querySelector('nav[aria-label="Editor toolbar"]') !== null,
+          info: box ? `${Math.round(box.x)},${Math.round(box.y)} ${Math.round(box.width)}` : null
+        };
+        const resting =
+          frame[surface] &&
+          !frame.moving &&
+          frame.info !== null &&
+          frame.info === frames.at(-1)?.info;
+        const now = performance.now();
+        stillSince = resting ? (stillSince ?? now) : null;
+        frames.push(frame);
+        const settled =
+          stillSince !== null && now - stillSince >= still && now - started >= earliest;
+        if (settled || now - started >= cap) Reflect.set(window, '__returnDone', true);
+        else requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    },
+    { surface: arrived, ...timing }
+  );
   return async () => {
-    await page.waitForFunction(
-      () => (Reflect.get(window, '__returnFrames') as ReturnFrame[]).length > 0
-    );
-    await page.waitForTimeout(2600);
+    await page.waitForFunction(() => Reflect.get(window, '__returnDone') === true);
     return page.evaluate(() => Reflect.get(window, '__returnFrames') as ReturnFrame[]);
   };
 }
@@ -124,7 +146,7 @@ for (const tag of [[], ['@touch']]) {
       await expect.poll(motions).toEqual([expect.stringMatching(/^(push|rise)$/)]);
       await expect(page.locator('html')).not.toHaveAttribute('data-page-motion');
 
-      const frames = await recordReturn(page);
+      const frames = await recordReturn(page, 'loupe');
       await goBack(page);
       await expect(page).toHaveURL('/photos');
       await expect(infoButton(page)).toHaveAttribute('aria-pressed', 'true');
@@ -158,11 +180,11 @@ for (const tag of [[], ['@touch']]) {
       );
 
       await page.route(`**/api/assets/${PHOTOS[1]!.id}`, async (route) => {
-        await new Promise((resolve) => setTimeout(resolve, 800));
+        await new Promise((resolve) => setTimeout(resolve, ASSET_DELAY_MS));
         await route.fallback();
       });
 
-      const frames = await recordReturn(page);
+      const frames = await recordReturn(page, 'editor', ASSET_DELAY_MS);
       await goBack(page);
       await expect(page).toHaveURL(/\/assets\//);
       await expect(page.getByRole('link', { name: 'Open Bergen on the map' })).toBeVisible();

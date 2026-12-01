@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { restingBox, stillBox } from './animations';
 import { bulkCullBar, openTouchLocation, openTouchMetadata } from './browse';
 import { installMocks } from './helpers';
 import { doubleTapCentre, drag, longPressUntil, touchDown, touchMoveTo, touchUp } from './touch';
@@ -17,11 +18,14 @@ import {
   STACK,
   STACK_MARKERS,
   openStack,
-  stack
+  stack,
+  mapView,
+  restingView,
+  focusedView
 } from './mapFixtures';
 
 function zoom(page: Page): string {
-  return new URL(page.url()).searchParams.get('at')?.split(',')[2] ?? '';
+  return mapView(page).split(',')[2] ?? '';
 }
 
 test.describe('map on touch', { tag: '@touch' }, () => {
@@ -62,10 +66,10 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     const writes: LocationWrite[] = [];
     await openPlacing(page, writes);
     const oslo = page.locator(`[data-map-photo="${PLACED[2]!.id}"]`);
-    const box = (await oslo.boundingBox())!;
+    const box = await restingBox(oslo);
     const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await touchDown(page, from);
-    await page.waitForTimeout(650);
+    await expect(oslo).toHaveAttribute('data-dragging', '');
     for (let step = 1; step <= 8; step += 1) {
       await touchMoveTo(page, { x: from.x - step * 12, y: from.y - step * 6 });
     }
@@ -78,16 +82,16 @@ test.describe('map on touch', { tag: '@touch' }, () => {
   test('a double tap on a photo marks it without zooming the map', async ({ page }) => {
     await openStack(page);
     await stack(page).tap();
-    await expect(page.locator(`[data-map-photo="${STACK[0]!.id}"]`)).toBeVisible();
-    await page.waitForTimeout(900);
-    const photo = page.locator(`[data-map-photo="${STACK[0]!.id}"]`);
-    const before = (await photo.boundingBox())!;
+    const marker = `[data-map-photo="${STACK[0]!.id}"]`;
+    const photo = page.locator(marker);
+    await expect(photo).toBeVisible();
+    await focusedView(page);
+    const before = await restingBox(photo);
     const zoomed = zoom(page);
-    expect(zoomed).not.toBe('');
     await doubleTapCentre(page, photo);
     await expect(photo).toHaveAttribute('data-marked', 'all');
     await expect(page.getByText('2 selected')).toBeVisible();
-    await page.waitForTimeout(600);
+    expect(await stillBox(page, marker, 600)).toBeLessThan(2);
     const after = (await photo.boundingBox())!;
     expect(zoom(page)).toBe(zoomed);
     expect(Math.abs(after.x - before.x)).toBeLessThan(2);
@@ -99,17 +103,18 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     await installMocks(page, { assets: STACK, mapMarkers: STACK_MARKERS });
     await page.goto('/map?at=60.39750,5.32400,6.00');
     await stack(page).tap();
-    await page.waitForTimeout(1500);
-    const photo = page.locator(`[data-map-photo="${STACK[0]!.id}"]`);
+    const marker = `[data-map-photo="${STACK[0]!.id}"]`;
+    const photo = page.locator(marker);
     await expect(photo).toBeVisible();
-    const before = (await photo.boundingBox())!;
+    await focusedView(page);
+    const before = await restingBox(photo);
     await doubleTapCentre(page, photo);
     await expect(page.getByText('2 selected')).toBeVisible();
-    await page.waitForTimeout(1500);
+    expect(await stillBox(page, marker, 1500)).toBeLessThan(2);
     const after = (await photo.boundingBox())!;
     expect(Math.abs(after.x - before.x)).toBeLessThan(2);
     expect(Math.abs(after.y - before.y)).toBeLessThan(2);
-    expect(new URL(page.url()).searchParams.get('at')).toMatch(/,12\.00$/);
+    expect(mapView(page)).toMatch(/,12\.00$/);
   });
 
   test('opening a photo from the sheet hides the sheet until the loupe closes', async ({
@@ -136,12 +141,10 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     await page.getByRole('radio', { name: 'No location' }).tap();
     const sheet = page.locator('[data-map-sheet]');
     const tile = sheet.locator('[role="group"][data-name="IMG_0002.ARW"]');
-    await expect(tile).toBeVisible();
-    await page.waitForTimeout(400);
-    const box = (await tile.boundingBox())!;
+    const box = await restingBox(tile);
     const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await touchDown(page, from);
-    await page.waitForTimeout(700);
+    await expect(page.getByText('1 selected')).toBeVisible();
     const top = (await sheet.boundingBox())!.y;
     for (let y = from.y; y > top + 20; y -= 30) await touchMoveTo(page, { x: from.x, y });
     await touchMoveTo(page, { x: from.x, y: top + 20 });
@@ -172,7 +175,7 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     const photo = page.locator(`[data-map-photo="${STACK[2]!.id}"]`);
     await photo.tap();
     await expect(page.locator('[data-map-sheet]')).toBeVisible();
-    await page.waitForTimeout(600);
+    await focusedView(page);
     await doubleTapCentre(page, photo);
     const bar = bulkCullBar(page);
     await expect(bar).toBeVisible();
@@ -187,10 +190,10 @@ test.describe('map on touch', { tag: '@touch' }, () => {
   test('a long press on a group drags all its photos', async ({ page }) => {
     const writes: LocationWrite[] = [];
     await openStack(page, writes);
-    const box = (await stack(page).boundingBox())!;
+    const box = await restingBox(stack(page));
     const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await touchDown(page, from);
-    await page.waitForTimeout(650);
+    await expect(stack(page)).toHaveAttribute('data-dragging', '');
     for (let step = 1; step <= 8; step += 1) {
       await touchMoveTo(page, { x: from.x + step * 12, y: from.y - step * 6 });
     }
@@ -204,10 +207,12 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     const writes: LocationWrite[] = [];
     await openPlacing(page, writes);
     const oslo = page.locator(`[data-map-photo="${PLACED[2]!.id}"]`);
-    const box = (await oslo.boundingBox())!;
+    const fitted = await restingView(page);
+    const box = await restingBox(oslo);
     const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await drag(page, from, { x: from.x - 80, y: from.y });
-    await page.waitForTimeout(800);
+    await restingView(page, (at) => at !== fitted);
+    await expect(page.locator('[data-drop-confirm]')).toHaveCount(0);
     expect(writes).toEqual([]);
   });
 
@@ -226,8 +231,7 @@ test.describe('map on touch', { tag: '@touch' }, () => {
   test('leaving the map and coming back keeps its view and tab', async ({ page }) => {
     await openStack(page);
     await stack(page).tap();
-    await page.waitForTimeout(1500);
-    const at = new URL(page.url()).searchParams.get('at');
+    const at = await focusedView(page);
     await page.getByRole('radio', { name: 'No location' }).tap();
     const wide = (page.viewportSize()?.width ?? 0) >= 700;
     await page
@@ -250,7 +254,7 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     await expect(page).toHaveURL(/\/map/);
     await openTray(page);
     await expect(page.getByRole('radio', { name: 'No location' })).toBeChecked();
-    await expect.poll(() => new URL(page.url()).searchParams.get('at')).toBe(at);
+    await expect.poll(() => mapView(page)).toBe(at);
   });
 
   test('Back to Library and into the map again starts fresh', async ({ page }) => {
@@ -259,16 +263,14 @@ test.describe('map on touch', { tag: '@touch' }, () => {
     await page.goto('/library');
     await page.getByRole('link', { name: /^Map/ }).filter({ visible: true }).first().tap();
     await expect(stack(page)).toBeVisible();
-    await page.waitForTimeout(800);
-    const fitted = new URL(page.url()).searchParams.get('at');
+    const fitted = await restingView(page);
     await stack(page).tap();
-    await page.waitForTimeout(1500);
-    expect(new URL(page.url()).searchParams.get('at')).not.toBe(fitted);
+    await focusedView(page);
     await page.getByRole('button', { name: 'Back', exact: true }).tap();
     await expect(page).toHaveURL(/\/library$/);
     await page.getByRole('link', { name: /^Map/ }).filter({ visible: true }).first().tap();
     await expect(page.locator('[data-map-pill]')).toContainText('3 photos in view');
-    await expect.poll(() => new URL(page.url()).searchParams.get('at')).toBe(fitted);
+    await expect.poll(() => mapView(page)).toBe(fitted);
   });
 
   test('Library lists the map', async ({ page }) => {
