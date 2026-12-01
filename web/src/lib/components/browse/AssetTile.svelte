@@ -14,7 +14,7 @@
   import { tileDrag } from '#lib/browse/tileDrag.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
   import { labelOf } from '#lib/stores/labels.ts';
-  import { editorHref } from '#lib/editor/navigation.ts';
+  import { openHref } from '#lib/browse/openHref.ts';
   import { clusterItems, tileDetails, topMarks, type TileFacts } from '#lib/browse/tileContent.ts';
   import { tileLayout } from '#lib/browse/tileLayout.ts';
   import type { TileInfo, TileOverlay } from '#lib/browse/tileOverlay.ts';
@@ -94,7 +94,7 @@
         : 'opacity-0 group-hover:opacity-100 touch:hidden'
   );
   const developable = $derived(allows(asset, 'develop'));
-  const href = $derived(developable ? editorHref(asset.id, currentPath()) : currentPath());
+  const href = $derived(openHref(asset, currentPath()));
   const video = $derived(isVideo(asset) ? { duration: asset.duration ?? null } : null);
 
   function onClick(e: MouseEvent): void {

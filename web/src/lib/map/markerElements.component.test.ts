@@ -1,4 +1,4 @@
-import { clusterElement, markedOf, showMarked } from '#lib/map/markerElements.ts';
+import { clusterElement, markedOf, photoElement, showMarked } from '#lib/map/markerElements.ts';
 import { describe, expect, it } from 'vitest';
 
 describe('marker elements', () => {
@@ -16,5 +16,11 @@ describe('marker elements', () => {
     expect(element.querySelectorAll('[data-mark-check]')).toHaveLength(1);
     showMarked(element, 'some');
     expect(element.querySelector('[data-mark-check]')).toBeNull();
+  });
+
+  it('counts items, since markers do not say what media they hold', () => {
+    expect(clusterElement(3).getAttribute('aria-label')).toBe('3 items');
+    expect(photoElement(undefined, 2).getAttribute('aria-label')).toBe('2 items');
+    expect(photoElement(undefined, 1).getAttribute('aria-label')).toBe('1 item');
   });
 });

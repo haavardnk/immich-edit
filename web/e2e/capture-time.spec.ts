@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { settleAnimations } from './animations';
 import { bulkBar, openBulkMetadata, openTouchMetadata, pick, tile } from './browse';
 import { CaptureTimeMock } from './captureTimeMocks';
-import { installMocks, numberedAssets } from './helpers';
+import { asVideo, installMocks, numberedAssets } from './helpers';
 import { openTileLoupe } from './touch';
 import { selectTwo } from './touchShell';
 
@@ -114,6 +114,22 @@ test('shifting one camera by seconds writes set times and undoes them', async ({
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect.poll(() => times.calls.length).toBe(2);
   expect(times.calls[1]!.map((item) => item.id)).toEqual([SONY_1!.id, SONY_2!.id]);
+});
+
+test('videos take a capture time shift and are counted as videos', async ({ page }) => {
+  const times = new CaptureTimeMock();
+  const clips = PHOTOS.slice(0, 2).map((asset) => asVideo(asset));
+  await installMocks(page, { assets: clips, captureTime: times, metadataPushConsented: true });
+  await page.goto('/photos');
+  for (const clip of clips) await pick(page, clip.originalFileName);
+  const dialog = await openEditor(page);
+  await expect(dialog).toContainText('2 videos · 2 cameras');
+  await dialog.getByRole('button', { name: 'One hour later' }).click();
+  await dialog.getByRole('button', { name: 'Apply to 2 videos' }).click();
+
+  await expect(page.getByText('Changed the capture time of 2 videos')).toBeVisible();
+  expect(times.calls).toHaveLength(1);
+  expect(times.calls[0]!.map((item) => item.id)).toEqual(clips.map((clip) => clip.id));
 });
 
 test('a whole-minute shift of a zoned camera is sent as minutes', async ({ page }) => {

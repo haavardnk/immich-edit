@@ -1,5 +1,7 @@
 import { DropConfirm, dropQuestion, placeLine } from '#lib/map/dropConfirm.svelte.ts';
-import { describe, expect, it, vi } from 'vitest';
+import { browsing } from '#lib/stores/browsing.svelte.ts';
+import { asset } from '#lib/testing/assets.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('#lib/api/map.ts', () => ({
   reverseGeocode: vi.fn(() => Promise.resolve({ city: 'Bergen', state: null, country: 'Norway' }))
@@ -21,12 +23,29 @@ const HYTTA = {
 };
 
 describe('drop confirmation', () => {
+  afterEach(() => browsing.clear());
+
   it('words the question for one photo or many', () => {
+    browsing.set([asset('a'), asset('b')]);
     expect(dropQuestion({ ids: ['a'], verb: 'place', saved: null })).toBe('Place this photo here?');
     expect(dropQuestion({ ...DROP, saved: null })).toBe('Move 2 photos here?');
     expect(dropQuestion({ ...DROP, saved: HYTTA })).toBe('Move 2 photos at Hytta?');
     expect(placeLine({ city: 'Bergen', state: null, country: 'Norway' })).toBe('Bergen, Norway');
     expect(placeLine(null)).toBeNull();
+  });
+
+  it('names videos and mixed drops by what is listed', () => {
+    browsing.set([asset('a'), asset('b', { type: 'VIDEO' })]);
+    expect(dropQuestion({ ids: ['b'], verb: 'place', saved: null })).toBe('Place this video here?');
+    expect(dropQuestion({ ...DROP, saved: null })).toBe('Move 2 items here?');
+  });
+
+  it('calls markers it has not loaded items', () => {
+    browsing.set([asset('a')]);
+    expect(dropQuestion({ ids: ['gone'], verb: 'place', saved: null })).toBe(
+      'Place this item here?'
+    );
+    expect(dropQuestion({ ...DROP, saved: null })).toBe('Move 2 items here?');
   });
 
   it('resolves with the named place on confirm and false on cancel', async () => {

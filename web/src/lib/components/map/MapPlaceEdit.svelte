@@ -51,7 +51,7 @@
     edit ? { city: null, state: null, country: null, ...editor.where, ...edit.at } : null
   );
   const inside = $derived(
-    spot ? idsNear(markers, editor.dragged ?? spot, editor.createRadius).length : 0
+    spot ? idsNear(markers, editor.dragged ?? spot, editor.createRadius) : []
   );
 
   $effect(() => {
@@ -272,7 +272,7 @@
     >
       <p class="text-sm font-semibold text-light-950">New place</p>
       <div class="mb-2">
-        <PlaceCaption count={inside} {spot} />
+        <PlaceCaption ids={inside} {spot} />
       </div>
       {@render nameForm(true)}
     </div>

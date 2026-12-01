@@ -4,7 +4,7 @@ description: Explore geotagged photos, save places, and geotag shoots from GPX, 
 ---
 
 Open **Map** from the sidebar (under **Library** > **Collections** on phones) to browse geotagged
-photos, manage saved places, and assign missing locations.
+photos and videos, manage saved places, and assign missing locations.
 
 ## Browse the map
 
@@ -71,7 +71,9 @@ in bulk, so a location can be moved but not removed):
 
 ## Geotag photos from a track
 
-Geotag still photos with a GPX, KML, or TCX track from a watch, phone app, or GPS logger:
+Geotag photos and videos with a GPX, KML, or TCX track from a watch, phone app, or GPS logger. A
+video matches by its capture time, like a photo. Some action cameras record local time but label
+it UTC; open **Camera time** and set that camera's time zone to where you filmed:
 
 1. Select photos and choose **Metadata** > **Location…** > **Geotag from track**, or select
    **Geotag from track** in the map header to match every photo taken during the track.

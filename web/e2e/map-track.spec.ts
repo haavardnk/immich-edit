@@ -2,9 +2,10 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import { openBulkLocation, openTouchLocation } from './browse';
 import { CaptureTimeMock } from './captureTimeMocks';
-import { installMocks, numberedAssets } from './helpers';
+import { asVideo, installMocks, numberedAssets } from './helpers';
 import { BERGEN, pointOnMap } from './mapFixtures';
 import { selectTwo } from './touchShell';
+import { mockVideoStream } from './videoMocks';
 
 const GPX = fileURLToPath(new URL('./fixtures/hike.gpx', import.meta.url));
 
@@ -232,6 +233,72 @@ test('each camera keeps its own time zone and shift', async ({ page }) => {
   );
   await expect(sony.getByRole('textbox')).toHaveCount(0);
   await expect(sony.getByRole('combobox')).toHaveCount(0);
+});
+
+test('a track places a video beside a photo and opens it in the loupe', async ({ page }) => {
+  const written: Written[] = [];
+  const [first, second] = numberedAssets(2);
+  const clip = asVideo(shot(first!, '2026-10-31T08:10:00.000Z', PHONE));
+  const still = shot(second!, '2026-10-31T08:20:00.000Z', PHONE);
+  await installMocks(page, {
+    assets: [clip, still],
+    placeName: BERGEN,
+    metadataPushConsented: true,
+    onLocations: (items) => written.push(...items)
+  });
+  await mockVideoStream(page);
+  await page.goto('/map');
+  await page.getByRole('button', { name: 'Geotag from track' }).click();
+  const panel = page.getByRole('complementary', { name: 'Geotag from track' });
+  await loadTrack(page);
+
+  const link = panel.getByRole('link', { name: 'Open CLIP_0001.MP4' });
+  await expect(link).not.toHaveAttribute('href', /\/assets\//);
+  await link.click();
+  const loupe = page.locator('[data-loupe-root]');
+  await expect(loupe.getByTestId('video-media')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(loupe).toHaveCount(0);
+
+  await panel.getByRole('button', { name: 'Place 2 items', exact: true }).click();
+  await expect(page.getByText('Placed 2 items')).toBeVisible();
+  expect(written).toEqual([
+    { id: clip.id, latitude: 60.11, longitude: 6.71 },
+    { id: still.id, latitude: 60.12, longitude: 6.72 }
+  ]);
+});
+
+test('a camera zone row corrects a clip that claims UTC for its local time', async ({ page }) => {
+  const written: Written[] = [];
+  const wall = '2026-10-31T09:20:00.000Z';
+  const [first] = numberedAssets(1);
+  const clip = asVideo({
+    ...first!,
+    fileCreatedAt: wall,
+    localDateTime: wall,
+    exifInfo: { dateTimeOriginal: wall, timeZone: 'UTC', make: 'GoPro', model: 'HERO12 Black' }
+  } as ReturnType<typeof numberedAssets>[number]);
+  await installMocks(page, {
+    assets: [clip],
+    placeName: BERGEN,
+    metadataPushConsented: true,
+    onLocations: (items) => written.push(...items)
+  });
+  await page.goto('/map');
+  await page.getByRole('button', { name: 'Geotag from track' }).click();
+  const panel = page.getByRole('complementary', { name: 'Geotag from track' });
+  await loadTrack(page);
+  await expect(panel.getByRole('button', { name: 'Place 0 videos', exact: true })).toBeDisabled();
+
+  await openShifts(panel);
+  const zone = cameraShift(panel).getByRole('combobox', {
+    name: 'HERO12 Black time zone',
+    exact: true
+  });
+  await pickZone(page, zone, 'Oslo', /Europe\/Oslo/);
+  await panel.getByRole('button', { name: 'Place 1 video', exact: true }).click();
+  await expect(page.getByText('Placed 1 video')).toBeVisible();
+  expect(written).toEqual([{ id: clip.id, latitude: 60.12, longitude: 6.72 }]);
 });
 
 test('a track logged in local time gets its time zone', async ({ page }) => {

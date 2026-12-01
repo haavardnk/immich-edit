@@ -10,6 +10,8 @@ import type { LocationMove } from '#lib/map/locationMoves.ts';
 import { MapFeed } from '#lib/map/mapFeed.svelte.ts';
 import { UnplacedFeed } from '#lib/map/unplacedFeed.svelte.ts';
 import { errorMessage } from '#lib/utils/errors.ts';
+import { listedCount } from '#lib/browse/listedMedia.ts';
+import { nounOf } from '#lib/browse/mediaNoun.ts';
 import { countOf } from '#lib/utils/plural.ts';
 
 export type MapTab = 'view' | 'unplaced' | 'places';
@@ -39,10 +41,11 @@ export class MapPageState {
     if (this.tab === 'places') return 'Places';
     if (this.tab === 'unplaced') {
       const shown = this.unplaced.assets.length;
-      const more = this.unplaced.hasMore ? '+' : '';
-      return `${shown}${more} ${shown === 1 && !more ? 'photo' : 'photos'} without location`;
+      const noun = nounOf(this.unplaced.assets);
+      const count = this.unplaced.hasMore ? `${shown}+ ${noun}s` : countOf(shown, noun);
+      return `${count} without location`;
     }
-    const count = countOf(this.shownIds.length, 'photo');
+    const count = listedCount(this.shownIds, this.shownIds.length, { unlisted: 'item' });
     return this.picked ? count : `${count} in view`;
   });
 

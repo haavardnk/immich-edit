@@ -7,9 +7,8 @@ vi.mock('#lib/stores/browsing.svelte.ts', () => ({
 }));
 
 describe('unplaced feed', () => {
-  it('asks for photos without a country inside the map filters, on each photo clock', () => {
+  it('asks for media without a country inside the map filters, on each capture clock', () => {
     expect(unplacedFilter({ favorite: true, after: '2024-01-01' })).toEqual({
-      media: 'photos',
       visibility: 'timeline',
       country: [null],
       favorite: true,
@@ -17,7 +16,7 @@ describe('unplaced feed', () => {
     });
   });
 
-  it('drops photos that have coordinates and pages on', async () => {
+  it('drops media that have coordinates and pages on', async () => {
     const located = {
       ...asset('a'),
       exifInfo: { ...asset('a').exifInfo, latitude: 60, longitude: 5 }

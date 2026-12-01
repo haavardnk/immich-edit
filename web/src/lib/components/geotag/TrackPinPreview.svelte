@@ -1,7 +1,7 @@
 <script lang="ts">
   import { thumbUrl } from '#lib/api/assets.ts';
   import TooltipLink from '#lib/components/TooltipLink.svelte';
-  import { editorHref } from '#lib/editor/navigation.ts';
+  import { openHref } from '#lib/browse/openHref.ts';
   import { currentPath } from '#lib/utils/route.ts';
   import { MATCH_TONES, matchStatus, matchTimes } from '#lib/geotag/trackRows.ts';
   import type { PinPoint } from '#lib/map/trackOverlay.ts';
@@ -53,7 +53,7 @@
     {#if onOpen}
       <TooltipLink
         tooltip="Open {row.asset.originalFileName}"
-        href={editorHref(id, currentPath())}
+        href={openHref(row.asset, currentPath())}
         onclick={(event) => {
           event.preventDefault();
           onOpen();

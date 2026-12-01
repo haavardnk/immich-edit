@@ -34,7 +34,7 @@
 
   const place = $derived(editor.resizing);
   const radius = $derived(editor.draft ?? shown?.radius_m ?? 0);
-  const inside = $derived(shown ? idsNear(markers, shown, radius).length : 0);
+  const inside = $derived(shown ? idsNear(markers, shown, radius) : []);
   const sheet = $derived(!layout.landscape);
   const aside = $derived(layout.landscape && layout.phone);
 
@@ -65,7 +65,7 @@
     <div class="min-w-0">
       <p class="truncate text-base font-semibold text-light-950">{shown?.name}</p>
       {#if shown}
-        <PlaceCaption count={inside} spot={shown} />
+        <PlaceCaption ids={inside} spot={shown} />
       {/if}
     </div>
   </div>

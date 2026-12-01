@@ -51,11 +51,8 @@ impl SearchPage {
     }
 
     fn emptied_by(&mut self, excluded: &HashSet<Uuid>) -> bool {
-        if excluded.is_empty() {
-            return false;
-        }
         self.items
-            .retain(|asset| !excluded.contains(&asset.id.source()));
+            .retain(|asset| asset.is_browsable() && !excluded.contains(&asset.id.source()));
         self.items.is_empty() && self.next_cursor.is_some()
     }
 }

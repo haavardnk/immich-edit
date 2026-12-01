@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { bulkBar, openBulkMetadata, openTouchMetadata, pick, tile } from './browse';
-import { installMocks, numberedAssets } from './helpers';
+import { asVideo, installMocks, numberedAssets, type MockAssetSummary } from './helpers';
 import { selectTwo } from './touchShell';
 
 const PHOTOS = numberedAssets(3).map((asset, index) => ({
@@ -19,7 +19,7 @@ interface Write {
   body: Record<string, unknown>;
 }
 
-async function open(page: Page): Promise<Write[]> {
+async function open(page: Page, assets: MockAssetSummary[] = PHOTOS): Promise<Write[]> {
   const writes: Write[] = [];
   page.on('request', (request) => {
     const path = new URL(request.url()).pathname;
@@ -27,9 +27,9 @@ async function open(page: Page): Promise<Write[]> {
       writes.push({ path, body: request.postDataJSON() as Record<string, unknown> });
     }
   });
-  await installMocks(page, { assets: PHOTOS, metadataPushConsented: true });
+  await installMocks(page, { assets, metadataPushConsented: true });
   await page.goto('/photos');
-  await expect(tile(page, 'IMG_0001.ARW')).toBeVisible();
+  await expect(tile(page, assets[0]!.originalFileName)).toBeVisible();
   return writes;
 }
 
@@ -98,6 +98,36 @@ test('metadata copied from one photo pastes the chosen fields onto others', asyn
   await expect(fields.getByRole('checkbox', { name: 'Tags' })).toHaveCount(0);
   await expect(fields.locator('label')).toHaveText(['Description', 'Location', 'Rating']);
   await expect(fields).toContainText('Bergen');
+  await dialog.getByRole('checkbox', { name: 'Rating' }).check();
+  await dialog.getByRole('button', { name: 'Paste', exact: true }).click();
+
+  await expect(dialog).toHaveCount(0);
+  await expect
+    .poll(() => writes.filter((write) => write.path === `/api/assets/${PHOTOS[2]!.id}`).length)
+    .toBe(2);
+  expect(writes).toContainEqual({
+    path: `/api/assets/${PHOTOS[2]!.id}`,
+    body: { description: 'Fløyen at dusk' }
+  });
+  expect(writes).toContainEqual({ path: `/api/assets/${PHOTOS[1]!.id}`, body: { rating: 4 } });
+  expect(writes.some((write) => write.path === '/api/assets/location')).toBe(true);
+});
+
+test('metadata copied from a video pastes onto a photo and a video', async ({ page }) => {
+  const assets = PHOTOS.map((asset, index) => (index === 1 ? asset : asVideo(asset)));
+  const writes = await open(page, assets);
+  await pick(page, 'CLIP_0001.MP4');
+  let menu = await openBulkMetadata(page);
+  await menu.getByRole('button', { name: 'Copy metadata' }).click();
+  await expect(page.getByText('Copied the metadata of CLIP_0001.MP4')).toBeVisible();
+  await bulkBar(page).getByRole('button', { name: 'Clear selection' }).click();
+
+  await pick(page, 'IMG_0002.ARW');
+  await pick(page, 'CLIP_0003.MP4');
+  menu = await openBulkMetadata(page);
+  await menu.getByRole('button', { name: 'Paste metadata…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Paste metadata' });
+  await expect(dialog).toContainText('2 items');
   await dialog.getByRole('checkbox', { name: 'Rating' }).check();
   await dialog.getByRole('button', { name: 'Paste', exact: true }).click();
 

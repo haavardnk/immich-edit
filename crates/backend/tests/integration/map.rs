@@ -82,7 +82,7 @@ async fn map_settings_reject_half_or_bad_urls_and_non_admins() {
 }
 
 #[tokio::test]
-async fn markers_forward_the_favorite_filter_and_drop_videos() {
+async fn markers_forward_the_favorite_filter_and_keep_videos() {
     let server = MockServer::start().await;
     let video = uuid::Uuid::from_u128(0xdead_beef);
     Mock::given(method("GET"))
@@ -97,30 +97,17 @@ async fn markers_forward_the_favorite_filter_and_drop_videos() {
         .await;
     Mock::given(method("POST"))
         .and(path("/api/search/metadata"))
-        .and(body_is(json!({
-            "type": "VIDEO",
-            "size": 1000,
-            "page": 1,
-            "withExif": false,
-            "isFavorite": true
-        })))
-        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
-            "assets": {
-                "items": [{ "id": video, "originalFileName": "clip.mp4", "type": "VIDEO" }],
-                "count": 1,
-                "total": 1,
-                "nextPage": null
-            }
-        })))
-        .expect(1)
+        .respond_with(ResponseTemplate::new(500))
+        .expect(0)
         .mount(&server)
         .await;
     let app = test_app(&server).await;
     let (status, markers) = send_json(&app, "GET", "/api/map/markers?favorite=true", None).await;
     if status != StatusCode::OK
-        || markers.as_array().map(Vec::len) != Some(1)
+        || markers.as_array().map(Vec::len) != Some(2)
         || markers[0]["city"] != "Bergen"
         || markers[0]["lat"] != 60.3975
+        || markers[1]["id"] != video.to_string()
     {
         panic!("{status}: {markers}");
     }

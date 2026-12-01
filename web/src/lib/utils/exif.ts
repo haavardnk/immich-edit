@@ -1,4 +1,5 @@
 import type { ExifInfo } from '#lib/types/asset.ts';
+import { formatDuration } from '#lib/video/duration.ts';
 
 export function fmtAperture(v: number | null): string | null {
   if (v == null) return null;
@@ -37,6 +38,10 @@ export interface Dated {
   localDateTime?: string | null;
   fileCreatedAt?: string | null;
   exifInfo: ExifInfo | null;
+}
+
+export interface Timed extends Dated {
+  duration?: number | null;
 }
 
 export interface CaptureTime {
@@ -136,7 +141,7 @@ export interface ExifRow {
   value: string;
 }
 
-export function exifDetailRows(asset: Dated | null): ExifRow[] {
+export function exifDetailRows(asset: Timed | null): ExifRow[] {
   const exif = asset?.exifInfo;
   if (!exif) return [];
   const items: Array<[string, string | null]> = [
@@ -147,6 +152,7 @@ export function exifDetailRows(asset: Dated | null): ExifRow[] {
     ['Shutter', fmtShutter(exif.exposureTime)],
     ['ISO', exif.iso != null ? String(exif.iso) : null],
     ['Dimensions', fmtDim(exif.exifImageWidth, exif.exifImageHeight)],
+    ['Duration', asset.duration != null ? formatDuration(asset.duration) : null],
     ['Size', fmtSize(exif.fileSizeInByte)],
     ['Taken', exif.dateTimeOriginal ? withZone(fmtDate(captureTime(asset)), asset) : null]
   ];

@@ -1,7 +1,7 @@
 <script lang="ts">
   import MapPin from '#lib/components/map/MapPin.svelte';
   import type { PhotoDrag } from '#lib/map/photoDrag.svelte.ts';
-  import { countOf } from '#lib/utils/plural.ts';
+  import { listedCount } from '#lib/browse/listedMedia.ts';
   import { Icon } from '@immich/ui';
   import { mdiMapMarkerDown } from '@mdi/js';
   import type { Snippet } from 'svelte';
@@ -77,7 +77,7 @@
       role="status"
     >
       <Icon icon={mdiMapMarkerDown} size="16px" aria-hidden="true" />
-      Drop to place {countOf(drag.ids.length, 'photo')}
+      Drop to place {listedCount(drag.ids)}
     </p>
     {#if point}
       <div

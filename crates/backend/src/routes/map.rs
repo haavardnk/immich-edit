@@ -4,22 +4,16 @@ use axum::Json;
 use axum::extract::{Query, State};
 use chrono::{NaiveDateTime, TimeDelta};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
-use uuid::Uuid;
 
 use crate::error::AppError;
 use crate::immich::dto::{MapMarker, PlaceName};
-use crate::immich::{ImmichClient, ImmichResult};
 use crate::routes::auth::AuthCtx;
 use crate::routes::search::searcher;
 use crate::services::map::{Place, StyleSource, resolve_styles};
 use crate::services::search::TakenWindow;
-use crate::services::search::filter::{BrowseFilter, MediaKind};
+use crate::services::search::filter::BrowseFilter;
 use crate::services::search::local_taken::LocalSpan;
 use crate::state::AppState;
-
-const VIDEO_PAGE_SIZE: u32 = 1000;
-const MAX_VIDEO_PAGES: u32 = 50;
 
 mod admin;
 
@@ -54,37 +48,6 @@ pub struct MarkerQuery {
     until: Option<NaiveDateTime>,
 }
 
-async fn video_ids(immich: &ImmichClient, favorite: bool) -> ImmichResult<HashSet<Uuid>> {
-    let mut ids = HashSet::new();
-    let mut page: u32 = 1;
-    for _ in 0..MAX_VIDEO_PAGES {
-        let mut body = json!({
-            "type": "VIDEO",
-            "size": VIDEO_PAGE_SIZE,
-            "page": page,
-            "withExif": false,
-        });
-        if favorite {
-            body["isFavorite"] = json!(true);
-        }
-        let res = immich.search_metadata(&body).await?;
-        if res.items.is_empty() {
-            break;
-        }
-        ids.extend(res.items.into_iter().map(|a| a.id.source()));
-        let Some(next) = res
-            .next_page
-            .as_deref()
-            .and_then(|s| s.parse::<u32>().ok())
-            .filter(|&n| n > page)
-        else {
-            break;
-        };
-        page = next;
-    }
-    Ok(ids)
-}
-
 async fn taken_window(
     state: &AppState,
     ctx: &AuthCtx,
@@ -96,7 +59,6 @@ async fn taken_window(
     };
     let filter = BrowseFilter {
         favorite: query.favorite,
-        media: Some(MediaKind::Photos),
         taken_local: Some(span),
         ..BrowseFilter::default()
     };
@@ -126,11 +88,8 @@ pub async fn markers(
         }
         excluded = window.excluded;
     }
-    let (mut markers, videos) = tokio::try_join!(
-        ctx.immich.map_markers(&params),
-        video_ids(&ctx.immich, query.favorite),
-    )?;
-    markers.retain(|m| !videos.contains(&m.id) && !excluded.contains(&m.id));
+    let mut markers = ctx.immich.map_markers(&params).await?;
+    markers.retain(|m| !excluded.contains(&m.id));
     Ok(Json(markers))
 }
 
