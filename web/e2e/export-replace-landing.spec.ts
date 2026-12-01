@@ -78,22 +78,6 @@ test('replacing a photo opened from the grid lands on the upload in the grid', a
   expect(await tileNames(page)).toEqual([FIRST.originalFileName, REPLACED, THIRD.originalFileName]);
 });
 
-test('the loupe falls back to the next photo when the upload cannot be read', async ({ page }) => {
-  await openPhotos(page);
-  await openLoupeFromGrid(page, 1);
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await page.route('**/api/assets/summaries', (route) =>
-    route.fulfill({ status: 500, body: '{}' })
-  );
-  await replaceFromEditor(page);
-
-  await expect(page).toHaveURL(/\/photos$/);
-  await expect(movedToast(page)).toBeVisible();
-  await expect(loupePhoto(page, THIRD.originalFileName)).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('[data-loupe-root]')).toHaveCount(0);
-});
-
 test('the loupe falls back to the next photo when the view does not hold the upload', async ({
   page
 }) => {

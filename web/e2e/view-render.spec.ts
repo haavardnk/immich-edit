@@ -43,7 +43,9 @@ async function expectDeviceExact(page: Page): Promise<void> {
 test.use({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
 
 test.describe('view rendering', () => {
-  test('paints one device pixel per source pixel at every zoom', async ({ page }) => {
+  test('paints one device pixel per source pixel at every zoom and one full frame at fit', async ({
+    page
+  }) => {
     const requests: PreviewRequest[] = [];
     await installMocks(page, {
       ...SOURCE_MOCKS,
@@ -53,6 +55,10 @@ test.describe('view rendering', () => {
     await expect(page.getByRole('img', { name: 'IMG_0001.ARW' })).toBeVisible();
 
     await expect(page.getByTestId('view-render')).toBeVisible();
+    const viewRequest = requests.filter((r) => r.lane === 'roi').at(-1);
+    if (!viewRequest) throw new Error('no view request was sent');
+    expect(viewRequest.roi ?? null).toBeNull();
+    expect(await page.getByTestId('view-render').count()).toBe(1);
     await expectDeviceExact(page);
     const fit = await deviceGeometry(page);
 
@@ -69,30 +75,6 @@ test.describe('view rendering', () => {
     expect(roi[2]).toBeGreaterThan(0);
     expect(roi[2]).toBeLessThan(1);
     expect(roi[0] + roi[2]).toBeLessThanOrEqual(1);
-  });
-
-  test('renders the full frame without a roi when fitted', async ({ page }) => {
-    const requests: PreviewRequest[] = [];
-    await installMocks(page, {
-      ...SOURCE_MOCKS,
-      onPreview: (req) => requests.push(req)
-    });
-    await gotoAsset(page);
-    await expect(page.getByTestId('view-render')).toBeVisible();
-
-    const viewRequest = requests.filter((r) => r.lane === 'roi').at(-1);
-    if (!viewRequest) throw new Error('no view request was sent');
-    expect(viewRequest.roi ?? null).toBeNull();
-    expect(await page.getByTestId('view-render').count()).toBe(1);
-  });
-
-  test('keeps a single painted image after returning to fit', async ({ page }) => {
-    await installMocks(page, SOURCE_MOCKS);
-    await gotoAsset(page);
-    await expect(page.getByTestId('view-render')).toBeVisible();
-
-    await setZoom(page, 4);
-    await expect(page.getByTestId('view-render')).toBeVisible();
 
     await page.getByRole('button', { name: ZOOM_NAME }).click();
     await page.getByRole('button', { name: /Fit to screen/ }).click();

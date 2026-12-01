@@ -30,6 +30,7 @@ function fixture(name: string): [string, string] | undefined {
 }
 
 test.use(webgpu);
+test.describe.configure({ timeout: 90_000 });
 
 declare global {
   interface Window {
@@ -44,37 +45,41 @@ declare global {
       mse: number;
       max: number;
       initMs: number;
-      firstRenderMs: number;
       renderMs: number;
     }>;
   }
 }
 
-for (const name of cases) {
-  test(`the wasm renderer draws the ${name} view like the server`, async ({ page }) => {
-    const complaints: string[] = [];
-    page.on('console', (msg) => {
-      if (msg.type() === 'warning' || msg.type() === 'error') complaints.push(msg.text());
-    });
-    await page.route('**/__render/**', (route) => {
-      const file = fixture(new URL(route.request().url()).pathname.split('/__render/')[1] ?? '');
-      if (!file) return route.fulfill({ status: 404 });
-      return route.fulfill({ path: file[0], contentType: file[1] });
-    });
-    await page.goto('/__render/index.html');
-    await page.waitForFunction(() => typeof window.runParity === 'function');
-    const result = await page
-      .evaluate((name) => window.runParity(name), name)
-      .catch((err: Error) => {
-        throw new Error(`${err.message}\nconsole:\n${complaints.join('\n')}`);
-      });
-    const psnr = result.mse === 0 ? Infinity : 10 * Math.log10((255 * 255) / result.mse);
-    console.log(`render parity ${name}: psnr ${psnr.toFixed(2)} dB ${JSON.stringify(result)}`);
-
-    expect(complaints).toEqual([]);
-    expect(result.frame).toEqual(result.expected);
-    expect([result.width, result.height]).toEqual(result.expected);
-    expect(result.histogramCount).toBeGreaterThan(0);
-    expect(psnr).toBeGreaterThanOrEqual(MIN_PSNR);
+test('the wasm renderer draws the fit, tile and lens_blur views like the server', async ({
+  page
+}) => {
+  const complaints: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'warning' || msg.type() === 'error') complaints.push(msg.text());
   });
-}
+  await page.route('**/__render/**', (route) => {
+    const file = fixture(new URL(route.request().url()).pathname.split('/__render/')[1] ?? '');
+    if (!file) return route.fulfill({ status: 404 });
+    return route.fulfill({ path: file[0], contentType: file[1] });
+  });
+  await page.goto('/__render/index.html');
+  await page.waitForFunction(() => typeof window.runParity === 'function');
+
+  for (const name of cases) {
+    await test.step(name, async () => {
+      const result = await page
+        .evaluate((name) => window.runParity(name), name)
+        .catch((err: Error) => {
+          throw new Error(`${err.message}\nconsole:\n${complaints.join('\n')}`);
+        });
+      const psnr = result.mse === 0 ? Infinity : 10 * Math.log10((255 * 255) / result.mse);
+      console.log(`render parity ${name}: psnr ${psnr.toFixed(2)} dB ${JSON.stringify(result)}`);
+
+      expect(complaints).toEqual([]);
+      expect(result.frame).toEqual(result.expected);
+      expect([result.width, result.height]).toEqual(result.expected);
+      expect(result.histogramCount).toBeGreaterThan(0);
+      expect(psnr).toBeGreaterThanOrEqual(MIN_PSNR);
+    });
+  }
+});

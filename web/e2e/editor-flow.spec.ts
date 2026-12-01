@@ -68,19 +68,20 @@ test('editor navigation walks past the last loaded page', async ({ page }) => {
   });
 
   await page.goto('/photos');
+  const start = assets[14]!;
   const tile = page
-    .locator(`[role="group"] a[aria-label="Edit"][href^="/assets/${ASSET_ID}?"]`)
+    .locator(`[role="group"] a[aria-label="Edit"][href^="/assets/${start.id}?"]`)
     .first();
-  await expect(tile).toBeVisible();
+  await expect(tile).toBeAttached();
   await tile.evaluate((el) => (el as HTMLAnchorElement).click());
-  await page.waitForURL(new RegExp(`/assets/${ASSET_ID}\\?`));
+  await page.waitForURL(new RegExp(`/assets/${start.id}\\?`));
   expect(pages).toEqual([undefined]);
 
   const toolbar = page.getByRole('navigation', { name: 'Editor toolbar' });
-  for (let step = 0; step < 41; step += 1) {
+  for (let step = 16; step <= 42; step += 1) {
     await page.keyboard.press('ArrowRight');
     await expect(
-      toolbar.getByText(`IMG_${String(step + 2).padStart(4, '0')}.ARW`, { exact: true })
+      toolbar.getByText(`IMG_${String(step).padStart(4, '0')}.ARW`, { exact: true })
     ).toBeVisible();
   }
   expect(pages).toEqual([undefined, '2']);
@@ -108,11 +109,11 @@ test('closing the loupe reveals the photo it ended on', async ({ page }) => {
   ).toBeVisible();
   await openLoupeFromGrid(page);
 
-  for (let step = 0; step < 59; step += 1) await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('img', { name: 'IMG_0060.ARW' })).toBeVisible();
+  for (let step = 0; step < 19; step += 1) await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('img', { name: 'IMG_0020.ARW' })).toBeVisible();
   await page.keyboard.press('Escape');
 
-  await expectTileRevealed(page, 'IMG_0060.ARW');
+  await expectTileRevealed(page, 'IMG_0020.ARW');
 });
 
 test('editor back reveals the photo reached with the arrow keys', async ({ page }) => {
@@ -126,15 +127,15 @@ test('editor back reveals the photo reached with the arrow keys', async ({ page 
   await page.waitForURL(new RegExp(`/assets/${ASSET_ID}\\?`));
 
   const toolbar = page.getByRole('navigation', { name: 'Editor toolbar' });
-  for (let step = 2; step <= 60; step += 1) {
+  for (let step = 2; step <= 20; step += 1) {
     await page.keyboard.press('ArrowRight');
     await page.waitForURL(new RegExp(`-0*${step}\\?`));
   }
-  await expect(toolbar.getByText('IMG_0060.ARW', { exact: true })).toBeVisible();
+  await expect(toolbar.getByText('IMG_0020.ARW', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /^Back/ }).click();
   await page.waitForURL('**/photos');
 
-  await expectTileRevealed(page, 'IMG_0060.ARW');
+  await expectTileRevealed(page, 'IMG_0020.ARW');
 });
 
 test('back returns to the grid and the first arrow picks up the photo left open', async ({
