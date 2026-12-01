@@ -7,7 +7,7 @@
   import type { AlbumSummary } from '#lib/types/album.ts';
   import type { TagSummary } from '#lib/api/tags.ts';
   import { isManagedTag, toTagRef } from '#lib/browse/managedTags.ts';
-  import { NOT_OWNER_STACK } from '#lib/browse/ownership.ts';
+  import { reasonFor } from '#lib/browse/capabilities.ts';
   import Notice from '#lib/components/Notice.svelte';
   import { immichCapabilities } from '#lib/stores/immichCapabilities.svelte.ts';
   import { REPLACE_STACKS, replaceWarning } from './replace';
@@ -20,7 +20,7 @@
     form = $bindable<ExportFormValues>(),
     replaceOriginal = $bindable(false),
     stackable = true,
-    stackReason = NOT_OWNER_STACK,
+    stackReason = reasonFor('stack'),
     replaceReason = null,
     externalNote = null
   }: {

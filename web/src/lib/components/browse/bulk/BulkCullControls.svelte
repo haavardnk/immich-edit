@@ -31,19 +31,19 @@
   const target = $derived(touch ? 'size-11' : '');
   const rated = $derived(scope.rating === null ? '–' : scope.rating > 0 ? `${scope.rating}` : '');
 
-  function owned(run: () => void): () => void {
+  function writable(run: () => void): () => void {
     return () => {
-      if (actions.ownedOrExplain()) run();
+      if (actions.explain('metadata')) run();
     };
   }
 
   function rate(value: number | null): void {
     rateOpen = false;
-    if (actions.ownedOrExplain()) void actions.setRating(value);
+    if (actions.explain('metadata')) void actions.setRating(value);
   }
 
   function pickLabel(color: LabelColor): void {
-    if (actions.ownedOrExplain()) void actions.setLabel(scope.label === color ? null : color);
+    if (actions.explain('metadata')) void actions.setLabel(scope.label === color ? null : color);
   }
 </script>
 
@@ -53,7 +53,7 @@
   isFavorite={scope.favorite === 'all'}
   mixed={scope.favorite === 'some'}
   disabled={locked}
-  ontoggle={owned(() => void actions.setFavorite(scope.favorite !== 'all'))}
+  ontoggle={writable(() => void actions.setFavorite(scope.favorite !== 'all'))}
 />
 <BulkDivider />
 <div class="{stars.inline} shrink-0 items-center">
@@ -69,7 +69,7 @@
 <div class="{stars.folded} shrink-0">
   <Popover
     open={rateOpen}
-    onOpenChange={(open) => (rateOpen = open && actions.ownedOrExplain())}
+    onOpenChange={(open) => (rateOpen = open && actions.explain('metadata'))}
     appearance="control"
     anchor="top"
     title="Rate"
@@ -102,7 +102,7 @@
   isRejected={scope.rejected === 'all'}
   mixed={scope.rejected === 'some'}
   disabled={locked}
-  ontoggle={owned(() => void actions.setRejected(scope.rejected !== 'all'))}
+  ontoggle={writable(() => void actions.setRejected(scope.rejected !== 'all'))}
 />
 <BulkDivider />
 <div class="{labels.inline} shrink-0 items-center">
@@ -120,7 +120,7 @@
     class={target}
     label={scope.label}
     disabled={locked}
-    canOpen={actions.ownedOrExplain}
+    canOpen={() => actions.explain('metadata')}
     onchange={(color) => void actions.setLabel(color)}
   />
 </div>

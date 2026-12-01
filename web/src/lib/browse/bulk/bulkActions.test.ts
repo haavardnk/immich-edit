@@ -90,12 +90,12 @@ describe('bulkActions', () => {
   it('explains instead of acting on photos shared by another user', () => {
     const shared = vi.spyOn(toasts, 'push');
     selection.replace(['f']);
-    expect(bulkActions.ownedOrExplain()).toBe(false);
+    expect(bulkActions.explain('metadata')).toBe(false);
     bulkActions.trash();
     expect(bin.request).not.toHaveBeenCalled();
     expect(shared).toHaveBeenCalledTimes(2);
     selection.replace(['a']);
-    expect(bulkActions.ownedOrExplain()).toBe(true);
+    expect(bulkActions.explain('metadata')).toBe(true);
     shared.mockRestore();
   });
 
@@ -103,20 +103,20 @@ describe('bulkActions', () => {
     const push = vi.spyOn(toasts, 'push');
     selection.replace(['a', 'f', 'unloaded']);
 
-    expect(bulkActions.ownedOrExplain()).toBe(false);
+    expect(bulkActions.explain('metadata')).toBe(false);
     const action = push.mock.calls[0]?.[2]?.action;
     expect(action?.label).toBe('Deselect shared');
     action?.run();
 
     expect([...selection.selected]).toEqual(['a', 'unloaded']);
-    expect(bulkActions.ownedOrExplain()).toBe(true);
+    expect(bulkActions.explain('metadata')).toBe(true);
     push.mockRestore();
   });
 
   it('deselects copies of shared photos too and keeps the range anchor', () => {
     selection.replace(['a', 'f', SHARED_COPY, 'b'], 'a');
 
-    bulkActions.deselectShared();
+    bulkActions.deselect('shared');
 
     expect([...selection.selected]).toEqual(['a', 'b']);
     expect(selection.anchorId).toBe('a');
@@ -126,12 +126,12 @@ describe('bulkActions', () => {
     toasts.items = [];
     selection.replace(['a', 'f']);
 
-    bulkActions.ownedOrExplain();
-    bulkActions.ownedOrExplain();
+    bulkActions.explain('metadata');
+    bulkActions.explain('metadata');
 
-    expect(toasts.items.filter((toast) => toast.message === bulkScope.notOwnedReason)).toHaveLength(
-      1
-    );
+    expect(
+      toasts.items.filter((toast) => toast.message === bulkScope.reason('metadata'))
+    ).toHaveLength(1);
     toasts.items = [];
   });
 
@@ -139,7 +139,7 @@ describe('bulkActions', () => {
     const push = vi.spyOn(toasts, 'push');
     selection.replace(['f']);
 
-    bulkActions.ownedOrExplain();
+    bulkActions.explain('metadata');
 
     expect(push.mock.calls[0]?.[2]?.action).toBeUndefined();
     push.mockRestore();

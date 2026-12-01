@@ -1,14 +1,14 @@
 import type { ImmichExportOptions, OnConflict } from '#lib/api/export.ts';
 import { sourceId } from '#lib/browse/assetKey.ts';
 import { externalLibraryNote, inExternalLibrary } from '#lib/browse/externalLibrary.ts';
-import { NONE_OWNED_STACK, NOT_OWNER_STACK, ownsAsset } from '#lib/browse/ownership.ts';
+import { blockedFor, reasonFor, type CapabilityAsset } from '#lib/browse/capabilities.ts';
 import { captureDate, type NameContext } from '#lib/editor/filenameTemplate.ts';
 import { REPLACE_EXPORT_TRASH_OFF, replaceBlocked } from '#lib/panels/export/replace.ts';
 import { immichOptions, type ExportFormValues } from '#lib/panels/export/settings.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
 
 export type ExportAsset = Parameters<typeof captureDate>[0] &
-  Parameters<typeof ownsAsset>[0] &
+  CapabilityAsset &
   Pick<AssetSummary, 'id' | 'originalFileName' | 'libraryId'>;
 
 export interface ExportScope {
@@ -31,10 +31,10 @@ export function exportScope({
 }): ExportScope {
   const first = assets[0];
   const single = count === 1;
-  const stackable = assets.length < count || assets.some(ownsAsset);
+  const stackable = !blockedFor(assets, 'stack', count);
   return {
     stackable,
-    stackReason: single ? NOT_OWNER_STACK : NONE_OWNED_STACK,
+    stackReason: reasonFor('stack', single),
     replaceReason: replaceBlocked({
       owned: stackable,
       trashOn,

@@ -5,7 +5,7 @@ import {
   type PlaceName
 } from '#lib/api/map.ts';
 import { withExif } from '#lib/browse/assetMeta.ts';
-import { ownsAsset } from '#lib/browse/ownership.ts';
+import { allows } from '#lib/browse/capabilities.ts';
 import { resolveAssets } from '#lib/browse/assetLookup.ts';
 import { sourceId } from '#lib/browse/assetKey.ts';
 import { browsing } from '#lib/stores/browsing.svelte.ts';
@@ -35,7 +35,7 @@ export interface LocationPlan {
 }
 
 export function planLocation(assets: readonly AssetSummary[]): LocationPlan {
-  const owned = assets.filter((asset) => ownsAsset(asset));
+  const owned = assets.filter((asset) => allows(asset, 'metadata'));
   return { owned, refused: assets.length - owned.length };
 }
 

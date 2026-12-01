@@ -7,7 +7,7 @@ const CLEAR: CullState = {
   isFavorite: false,
   rejected: false,
   label: null,
-  owned: true
+  locked: false
 };
 
 describe('markText', () => {

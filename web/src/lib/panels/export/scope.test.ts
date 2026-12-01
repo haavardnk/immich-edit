@@ -1,4 +1,4 @@
-import { NONE_OWNED_STACK, NOT_OWNER_STACK } from '#lib/browse/ownership.ts';
+import { reasonFor } from '#lib/browse/capabilities.ts';
 import { session } from '#lib/stores/session.svelte.ts';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -32,7 +32,7 @@ describe('exportScope', () => {
   it('describes one owned photo', () => {
     expect(exportScope({ assets: [asset('a')], count: 1, trashOn: true })).toEqual({
       stackable: true,
-      stackReason: NOT_OWNER_STACK,
+      stackReason: reasonFor('stack'),
       replaceReason: null,
       externalNote: null,
       conflictReason: null,
@@ -74,7 +74,7 @@ describe('exportScope', () => {
       count: 2,
       trashOn: true
     });
-    expect(scope.stackReason).toBe(NONE_OWNED_STACK);
+    expect(scope.stackReason).toBe(reasonFor('stack', false));
     expect(scope.replaceReason).toBe(REPLACE_NONE_OWNED);
   });
 

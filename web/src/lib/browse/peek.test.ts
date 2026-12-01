@@ -7,7 +7,7 @@ const PLAIN: CullState = {
   isFavorite: false,
   rejected: false,
   label: null,
-  owned: true
+  locked: false
 };
 
 describe('peek', () => {

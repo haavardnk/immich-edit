@@ -11,12 +11,12 @@
   <div
     role="toolbar"
     aria-label="Culling"
-    aria-disabled={!bulkScope.allOwned || undefined}
+    aria-disabled={bulkScope.blocked('metadata') || undefined}
     class="flex shrink-0 items-start justify-center border-t border-hairline bg-light-50 px-2 pt-0.5 pb-(--tab-bar-pad) {CULL_BAR}"
     style:height={TAB_BAR_BOTTOM}
     in:shift={{ y: 16 }}
   >
-    <div class="flex items-center {bulkScope.allOwned ? '' : 'opacity-50'}">
+    <div class="flex items-center {bulkScope.blocked('metadata') ? 'opacity-50' : ''}">
       <BulkCullControls
         size="touch"
         stars={CULL_STARS}

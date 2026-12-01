@@ -5,7 +5,7 @@
   import { hint } from '#lib/shortcuts/labels.ts';
   import { editor } from '#lib/stores/editor.svelte.ts';
   import { browsing } from '#lib/stores/browsing.svelte.ts';
-  import { NOT_OWNER } from '#lib/browse/ownership.ts';
+  import { reasonFor } from '#lib/browse/capabilities.ts';
   import { cullState } from '#lib/browse/cullState.ts';
   import { editorCullActions } from '#lib/commands/editor/culling.ts';
   import DisabledReason from '#lib/components/DisabledReason.svelte';
@@ -36,8 +36,8 @@
         <TargetStatus />
       {:else if cull}
         <DisabledReason
-          locked={!cull.owned}
-          reason={NOT_OWNER}
+          locked={cull.locked}
+          reason={reasonFor('metadata')}
           class="-my-1 -ms-1 flex min-w-0 flex-1 items-center gap-2 overflow-hidden py-1 ps-1"
         >
           <div
@@ -46,7 +46,7 @@
             <CullControls {...cull} starSize={14} actions={editorCullActions} />
           </div>
           <div class="flex min-w-0 flex-1 overflow-hidden">
-            <TagsStrip disabled={!cull.owned} />
+            <TagsStrip disabled={cull.locked} />
           </div>
         </DisabledReason>
       {/if}

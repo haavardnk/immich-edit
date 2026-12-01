@@ -9,7 +9,7 @@ const STATE: CullState = {
   isFavorite: false,
   rejected: false,
   label: null,
-  owned: true
+  locked: false
 };
 
 let target: HTMLDivElement;

@@ -18,9 +18,6 @@ export type Mark = {
 
 export type Look = { icon: string; tone: string };
 
-export const NOT_OWNER_TRASH =
-  'Shared by another Immich user. Only the owner can move a photo to the trash.';
-
 export function coverageOf(on: boolean, mixed = false): Coverage {
   return mixed ? 'some' : on ? 'all' : 'none';
 }
@@ -61,8 +58,4 @@ export function labelLook(label: LabelColor | null): Look {
   return label
     ? { icon: mdiCircle, tone: LABEL_TEXT[label] }
     : { icon: mdiCircleOutline, tone: '' };
-}
-
-export function trashReason(trashable: boolean): string | null {
-  return trashable ? null : NOT_OWNER_TRASH;
 }

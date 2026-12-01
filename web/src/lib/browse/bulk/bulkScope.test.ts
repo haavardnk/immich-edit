@@ -55,10 +55,10 @@ describe('bulkScope', () => {
   it('explains why only shared photos cannot be trashed', () => {
     detach = bulkScope.attach(source());
     selection.replace(['c']);
-    expect(bulkScope.trashable).toBe(false);
-    expect(bulkScope.trashReason).toMatch(/Only the owner/);
+    expect(bulkScope.blocked('trash')).toBe(true);
+    expect(bulkScope.reason('trash')).toMatch(/Only the owner/);
     selection.toggle('a');
-    expect(bulkScope.trashReason).toBeNull();
+    expect(bulkScope.blocked('trash')).toBe(false);
   });
 
   it('reads shared values over the picked photos', () => {
@@ -67,13 +67,15 @@ describe('bulkScope', () => {
     expect(bulkScope.picked.map((item) => item.id)).toEqual(['a', 'b']);
     expect(bulkScope.favorite).toBe('all');
     expect(bulkScope.rating).toBe(3);
-    expect(bulkScope.allOwned).toBe(true);
+    expect(bulkScope.blocked('metadata')).toBe(false);
     expect(bulkScope.single).toBeNull();
     selection.toggle('c');
     expect(bulkScope.favorite).toBe('some');
     expect(bulkScope.rating).toBeNull();
-    expect(bulkScope.allOwned).toBe(false);
-    expect(bulkScope.trashable).toBe(true);
+    expect(bulkScope.blocked('metadata')).toBe(true);
+    expect(bulkScope.partly('metadata')).toBe(true);
+    expect(bulkScope.offenders('metadata').map((item) => item.id)).toEqual(['c']);
+    expect(bulkScope.blocked('trash')).toBe(false);
   });
 
   it('names the one picked photo', () => {

@@ -5,6 +5,7 @@ import { resolveAssets } from '#lib/browse/assetLookup.ts';
 import { applyLocation, locationOf, type GeoLocation } from '#lib/browse/locationOps.ts';
 import { isManagedTag } from '#lib/browse/managedTags.ts';
 import { ownsAsset } from '#lib/browse/ownership.ts';
+import { allows } from '#lib/browse/capabilities.ts';
 import { setDescriptions } from '#lib/metadata/descriptionOps.ts';
 import { descriptionChanges, descriptionOf } from '#lib/metadata/descriptions.ts';
 import { metadataConsent } from '#lib/stores/metadataConsent.svelte.ts';
@@ -113,7 +114,7 @@ class MetadataClipboard {
       const sources = new Set<string>();
       const owned = assets.filter((asset) => {
         const source = sourceId(asset.id);
-        if (!ownsAsset(asset) || sources.has(source)) return false;
+        if (!allows(asset, 'metadata') || sources.has(source)) return false;
         sources.add(source);
         return true;
       });
@@ -122,7 +123,7 @@ class MetadataClipboard {
         return;
       }
       const others = new Set(
-        assets.filter((asset) => !ownsAsset(asset)).map((a) => sourceId(a.id))
+        assets.filter((asset) => !allows(asset, 'metadata')).map((a) => sourceId(a.id))
       );
       if (others.size > 0) {
         toasts.push('info', `${countOf(others.size, 'photo')} owned by someone else left out`);

@@ -5,6 +5,7 @@
   import TileBand from '#lib/components/browse/tile/TileBand.svelte';
   import TileMarks from '#lib/components/browse/tile/TileMarks.svelte';
   import { ownsAsset } from '#lib/browse/ownership.ts';
+  import { allows } from '#lib/browse/capabilities.ts';
   import type { AssetSummary } from '#lib/types/album.ts';
   import { hint } from '#lib/shortcuts/labels.ts';
   import { assetPlaceholder, assetThumbUrl } from '#lib/api/assets.ts';
@@ -65,6 +66,7 @@
 
   const rating = $derived(asset.exifInfo?.rating ?? 0);
   const owned = $derived(ownsAsset(asset));
+  const locked = $derived(!allows(asset, 'metadata'));
   const rejected = $derived(isRejected(asset));
   const label = $derived(labelOf(asset));
   const src = $derived(assetThumbUrl(asset));
@@ -217,5 +219,5 @@
       {/if}
     </div>
   {/if}
-  <TileBand {info} {shape} {details} {cluster} {rating} {owned} {onRate} />
+  <TileBand {info} {shape} {details} {cluster} {rating} {locked} {onRate} />
 </div>

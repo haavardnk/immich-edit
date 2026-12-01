@@ -119,7 +119,7 @@ describe('Loupe', () => {
       ratingHud.show(
         'b',
         'rating',
-        { rating: 2, isFavorite: false, rejected: false, label: null, owned: true },
+        { rating: 2, isFavorite: false, rejected: false, label: null, locked: false },
         step
       );
       flushSync();

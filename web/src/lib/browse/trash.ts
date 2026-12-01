@@ -1,8 +1,7 @@
-import { NOT_OWNER_TRASH } from '#lib/browse/bulk/bulkMarks.ts';
+import { allows, reasonFor } from '#lib/browse/capabilities.ts';
 import { countOf } from '#lib/utils/plural.ts';
 import { isCopy, sourceId } from './assetKey';
 import { externalLibraryNote, inExternalLibrary } from './externalLibrary';
-import { ownsAsset } from './ownership';
 
 export interface TrashTarget {
   id: string;
@@ -39,7 +38,7 @@ export function planTrash(
   let external = 0;
   for (const target of picked) {
     if (isCopy(target.id)) pickedCopies.add(target.id);
-    else if (!ownsAsset(target)) skipped += 1;
+    else if (!allows(target, 'trash')) skipped += 1;
     else if (!masters.has(target.id)) {
       masters.add(target.id);
       if (inExternalLibrary(target)) external += 1;
@@ -53,7 +52,7 @@ export function planTrash(
 }
 
 export function trashBlocked(plan: TrashPlan, trashOn: boolean): string | null {
-  if (plan.masters.length === 0 && plan.copies.length === 0) return NOT_OWNER_TRASH;
+  if (plan.masters.length === 0 && plan.copies.length === 0) return reasonFor('trash');
   if (plan.masters.length > 0 && !trashOn) return TRASH_OFF;
   return null;
 }

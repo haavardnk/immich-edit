@@ -15,7 +15,7 @@
   import { countOf } from '#lib/utils/plural.ts';
   import { mdiFileDocumentEditOutline } from '@mdi/js';
 
-  const shared = $derived(!bulkScope.allOwned);
+  const blocked = $derived(bulkScope.blocked('metadata'));
   const row = $derived(bulkMetadata.location);
   const status = $derived(bulkLocation.status ?? countOf(bulkScope.targetCount, 'photo'));
 
@@ -34,8 +34,8 @@
     label="Metadata"
     icon={mdiFileDocumentEditOutline}
     disabled={bulkActions.metaBusy}
-    blocked={shared}
-    canOpen={bulkActions.ownedOrExplain}
+    {blocked}
+    canOpen={() => bulkActions.explain('metadata')}
   >
     <BulkMetadataRows onPick={pick}>
       {#snippet location()}
@@ -60,7 +60,7 @@
 {#if layout.mode === 'touch'}
   {@render menu()}
 {:else}
-  <DisabledReason locked={shared} reason={bulkScope.notOwnedReason} class="flex shrink-0">
+  <DisabledReason locked={blocked} reason={bulkScope.reason('metadata')} class="flex shrink-0">
     {@render menu()}
   </DisabledReason>
 {/if}

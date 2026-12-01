@@ -1,6 +1,6 @@
 import { sourceId } from '#lib/browse/assetKey.ts';
 import { resolveAssets } from '#lib/browse/assetLookup.ts';
-import { ownsAsset } from '#lib/browse/ownership.ts';
+import { allows } from '#lib/browse/capabilities.ts';
 import { CameraClocks } from '#lib/metadata/cameraClocks.svelte.ts';
 import { CameraZones, type CameraZone } from '#lib/metadata/cameraZones.svelte.ts';
 import { cameraLabel, countCameras, type Camera } from '#lib/metadata/cameras.ts';
@@ -277,7 +277,7 @@ class CaptureEditor {
   }
 
   open = (assets: readonly AssetSummary[]): void => {
-    const owned = assets.filter((asset) => ownsAsset(asset));
+    const owned = assets.filter((asset) => allows(asset, 'metadata'));
     if (owned.length === 0) {
       toasts.push('warn', 'Another Immich user owns these photos');
       return;
