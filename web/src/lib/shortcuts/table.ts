@@ -282,7 +282,7 @@ export const KEYBINDS = [
     keys: ['Shift+ArrowLeft', 'Shift+ArrowRight', 'Shift+ArrowUp', 'Shift+ArrowDown'],
     contexts: ['loupe', 'compare', 'survey', 'editor'],
     group: 'Loupe',
-    label: 'Nudge a zoomed photo'
+    label: 'Nudge a zoomed photo, or seek a video'
   },
   {
     id: 'loupeEdge',
@@ -297,7 +297,21 @@ export const KEYBINDS = [
     keys: ['z', 'Space'],
     contexts: ['loupe', 'compare', 'survey', 'editor'],
     group: 'Loupe',
-    label: 'Toggle zoom'
+    label: 'Toggle zoom, or play and pause a video'
+  },
+  {
+    id: 'videoPlay',
+    keys: ['k'],
+    contexts: ['loupe'],
+    group: 'Loupe',
+    label: 'Play or pause a video'
+  },
+  {
+    id: 'videoMute',
+    keys: ['m'],
+    contexts: ['loupe'],
+    group: 'Loupe',
+    label: 'Mute or unmute a video'
   },
   {
     id: 'toggleInfo',

@@ -51,6 +51,9 @@
   import LoupeStepButtons from '#lib/components/browse/LoupeStepButtons.svelte';
   import LoupeViewTools from '#lib/components/browse/LoupeViewTools.svelte';
   import WideLoupeBar from '#lib/components/browse/WideLoupeBar.svelte';
+  import LoupeImmersive from '#lib/components/browse/LoupeImmersive.svelte';
+  import { isVideo } from '#lib/video/media.ts';
+  import { playerHost } from '#lib/video/playerHost.svelte.ts';
   import { hint } from '#lib/shortcuts/labels.ts';
   import { paneDrop, panePromote } from '#lib/commands/loupe/panes.ts';
   import { IconButton } from '@immich/ui';
@@ -73,16 +76,21 @@
   );
   const paneView = $derived(focusedId ? compare.viewOf(focusedId) : FIT_VIEW);
   const touch = $derived(layout.mode === 'touch');
+  const video = $derived(isVideo(asset));
+  const immersive = $derived(!multi && video && layout.phone && layout.landscape);
   const stacked = $derived(layout.compact && !layout.landscape);
-  const underBar = $derived(layout.compact && !ui.fullscreen);
+  const underBar = $derived(layout.compact && !ui.fullscreen && !immersive);
   const paneArea = $derived(
     `${multi ? 'grid gap-1.5 bg-neutral-950 p-1.5' : 'flex'} ${underBar ? 'pt-[calc(3.5rem+var(--safe-top))]' : ''}`
   );
   const infoInset = $derived(browseView.loupeInfoSheet && !ui.fullscreen);
+  let immersiveFoot = $state(0);
   const gridStyle = $derived(
-    paneGridStyle(multi, panes.length, stacked) + infoSheetInset(infoInset)
+    paneGridStyle(multi, panes.length, stacked) +
+      infoSheetInset(infoInset) +
+      (immersive ? `--video-foot:${immersiveFoot}px;` : '')
   );
-  const moreActive = $derived(ui.clipWarn || (touch && browseView.loupeAutoAdvance));
+  const moreActive = $derived((ui.clipWarn && !video) || (touch && browseView.loupeAutoAdvance));
 
   let paneMetrics = $state.raw<Record<string, ViewportMetrics>>({});
   let paneImages = $state<Record<string, HTMLImageElement>>({});
@@ -126,7 +134,7 @@
   $effect(() => {
     const id = focusedId;
     zoomCycle.reset();
-    if (id) void loadFaceData(id);
+    if (id && !isVideo(browsing.find(id))) void loadFaceData(id);
   });
 
   $effect(() => {
@@ -141,7 +149,10 @@
 
   $effect(() => {
     const id = multi ? null : currentId;
-    const render = (neighbour: string) => persistedPreviewUrl(neighbour, paneMaxEdge, ui.clipWarn);
+    const render = (neighbour: string) =>
+      isVideo(browsing.find(neighbour))
+        ? null
+        : persistedPreviewUrl(neighbour, paneMaxEdge, ui.clipWarn);
     preloader.keep(id ? preloadUrls(browsing.find(id) ?? { id }, stepShown, render) : []);
   });
 
@@ -201,7 +212,7 @@
   <LoupeEditPill />
 {/snippet}
 
-{#snippet cullBar(density: 'stacked' | 'row', trailing: Snippet)}
+{#snippet cullBar(density: 'stacked' | 'row', trailing: Snippet, overlay = false)}
   {#if asset}
     <LoupeCullBar
       cull={cullState(asset)}
@@ -211,6 +222,7 @@
       fileName={asset.originalFileName}
       {density}
       {trailing}
+      {overlay}
     />
   {/if}
 {/snippet}
@@ -265,10 +277,22 @@
           <RatingHud />
 
           {#if !ui.fullscreen}
-            {#if layout.compact}
+            {#if immersive}
+              <LoupeImmersive
+                filename={asset.originalFileName}
+                {copyBadge}
+                {moreActive}
+                concealed={infoInset}
+                onfoot={(height) => (immersiveFoot = height)}
+              >
+                {#snippet foot()}
+                  {@render cullBar('row', editPill, true)}
+                {/snippet}
+              </LoupeImmersive>
+            {:else if layout.compact}
               <CompactLoupeBar filename={asset.originalFileName} {copyBadge} {moreActive} {multi} />
             {/if}
-            <LoupeStepButtons {currentId} {multi} />
+            <LoupeStepButtons {currentId} {multi} concealed={playerHost.chromeHidden} />
           {:else}
             <IconButton
               size="small"
@@ -284,7 +308,7 @@
           {/if}
         </div>
 
-        {#if !ui.fullscreen}
+        {#if !ui.fullscreen && !immersive}
           <div
             class="grid shrink-0 motion-safe:transition-[grid-template-rows] {infoSheetMotion(
               infoInset

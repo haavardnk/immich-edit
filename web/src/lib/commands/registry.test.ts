@@ -25,7 +25,9 @@ const SHARED_BINDS = [
   'compareExit@compare',
   'surveyExit@survey',
   'gridClearSelection@grid',
-  'settingsSearch@global'
+  'settingsSearch@global',
+  'zoomToggle@loupe',
+  'zoomPan@loupe'
 ];
 
 const BINDS = KEYBINDS as readonly Keybind[];
@@ -152,14 +154,14 @@ describe('command registry', () => {
     expect(ids).toEqual({
       LOUPE_VIEW_MODE_MENU: [['loupe.single', 'loupe.compare', 'loupe.survey']],
       LOUPE_MORE_MENU: [
-        ['loupe.fullscreen', 'loupe.clipWarn', 'app.greyCanvas'],
+        ['loupe.fullscreen', 'loupe.clipWarn', 'loupe.greyCanvas'],
         ['loupe.setAlbumCover'],
         ['loupe.trash'],
         ['app.help']
       ],
       LOUPE_PHONE_MORE_MENU: [
         ['loupe.autoAdvance'],
-        ['loupe.zoom', 'loupe.filmstrip', 'loupe.fullscreen', 'loupe.clipWarn', 'app.greyCanvas'],
+        ['loupe.zoom', 'loupe.filmstrip', 'loupe.fullscreen', 'loupe.clipWarn', 'loupe.greyCanvas'],
         ['loupe.compare', 'loupe.survey'],
         ['loupe.setAlbumCover'],
         ['loupe.trash']
@@ -172,14 +174,14 @@ describe('command registry', () => {
           'loupe.filmstrip',
           'loupe.fullscreen',
           'loupe.clipWarn',
-          'app.greyCanvas'
+          'loupe.greyCanvas'
         ],
         ['loupe.setAlbumCover'],
         ['loupe.trash']
       ],
       LOUPE_WIDE_MORE_MENU: [
         ['loupe.autoAdvance'],
-        ['loupe.fullscreen', 'loupe.clipWarn', 'app.greyCanvas'],
+        ['loupe.fullscreen', 'loupe.clipWarn', 'loupe.greyCanvas'],
         ['loupe.setAlbumCover'],
         ['loupe.trash']
       ],

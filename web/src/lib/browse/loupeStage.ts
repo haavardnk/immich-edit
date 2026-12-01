@@ -29,6 +29,8 @@ export type LoupeStageSpec = {
   reducedMotion: () => boolean;
 };
 
+export type StageOutcome = 'step' | 'dismiss' | 'stay';
+
 type Settle = { timer: ReturnType<typeof setTimeout>; done: () => void };
 
 function settleMs(): number {
@@ -66,22 +68,20 @@ export class LoupeStage {
     this.#paint(`translate3d(0, ${frame.offset}px, 0) scale(${frame.scale})`, String(frame.fade));
   }
 
-  release(end: SwipeEnd): void {
+  release(end: SwipeEnd): StageOutcome {
     const axis = this.#axis;
     this.#axis = null;
     const track = this.spec.track();
-    if (!track || !axis) return;
-    if (axis === 'x') {
-      this.#settleSwipe(end, track.clientWidth);
-      return;
-    }
+    if (!track || !axis) return 'stay';
+    if (axis === 'x') return this.#settleSwipe(end, track.clientWidth);
     if (dismisses(end.dy, end.velocity, track.clientHeight)) {
       this.spec.dismiss();
       this.#rest();
-      return;
+      return 'dismiss';
     }
     if (end.direction === 'up') this.spec.openInfo();
     this.#springBack();
+    return 'stay';
   }
 
   cancel(): void {
@@ -96,22 +96,23 @@ export class LoupeStage {
     this.#axis = null;
   }
 
-  #settleSwipe(end: SwipeEnd, width: number): void {
+  #settleSwipe(end: SwipeEnd, width: number): StageOutcome {
     const delta = swipeStep(end.dx, end.velocity, width, this.spec.canStep);
     if (delta === null) {
       this.#springBack();
-      return;
+      return 'stay';
     }
     if (!this.spec.hasNeighbour(delta)) {
       this.#springBack();
       this.spec.step(delta);
-      return;
+      return 'step';
     }
     const from = this.#from;
     this.#animate(`translate3d(${exitOffset(delta, width)}px, 0, 0)`, () => {
       if (this.spec.current() === from) this.spec.step(delta);
       this.#rest();
     });
+    return 'step';
   }
 
   #springBack(): void {

@@ -1,6 +1,7 @@
 import type { AssetType } from '#lib/types/asset.ts';
 import type { MediaFilter } from '#lib/types/search.ts';
 import { countOf } from '#lib/utils/plural.ts';
+import { isVideo } from '#lib/video/media.ts';
 
 export type MediaNoun = 'photo' | 'video' | 'item';
 
@@ -15,7 +16,7 @@ export function filterNoun(media: MediaFilter): MediaNoun {
 }
 
 export function nounOf(assets: readonly { type?: AssetType }[]): MediaNoun {
-  const videos = assets.filter((asset) => asset.type === 'VIDEO').length;
+  const videos = assets.filter((asset) => isVideo(asset)).length;
   if (videos === 0) return 'photo';
   return videos === assets.length ? 'video' : 'item';
 }

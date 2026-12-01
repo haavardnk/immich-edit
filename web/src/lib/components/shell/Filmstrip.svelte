@@ -18,9 +18,10 @@
   import type { Snippet } from 'svelte';
   import { Icon } from '@immich/ui';
   import { mergeProps } from 'bits-ui';
-  import { mdiCircle, mdiCloseCircle, mdiHeart } from '@mdi/js';
+  import { mdiCircle, mdiCloseCircle, mdiHeart, mdiPlay } from '@mdi/js';
   import { held } from '#lib/input/modifiers.svelte.ts';
   import { scrollSideways } from '#lib/input/sidewaysWheel.ts';
+  import { isVideo } from '#lib/video/media.ts';
 
   let {
     currentId: currentIdProp = null,
@@ -120,6 +121,16 @@
   {/if}
 {/snippet}
 
+{#snippet videoMark()}
+  <div
+    role="img"
+    aria-label="Video"
+    class="pointer-events-none absolute right-1 bottom-1 grid size-4 place-items-center rounded-full bg-black/55 text-white"
+  >
+    <Icon icon={mdiPlay} size="12px" aria-hidden="true" />
+  </div>
+{/snippet}
+
 {#snippet stars(rating: number)}
   {#if rating > 0}
     <div
@@ -203,6 +214,9 @@
                               labelOf(asset)
                             )}
                             {@render stars(showBadges ? rating : 0)}
+                            {#if isVideo(asset)}
+                              {@render videoMark()}
+                            {/if}
                           </button>
                         {/snippet}
                       </ElementTooltip>

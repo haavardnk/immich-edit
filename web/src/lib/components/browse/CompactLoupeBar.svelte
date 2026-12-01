@@ -12,15 +12,24 @@
     filename,
     copyBadge,
     moreActive,
-    multi
-  }: { filename: string; copyBadge: string | null; moreActive: boolean; multi: boolean } = $props();
+    multi,
+    overlay = false
+  }: {
+    filename: string;
+    copyBadge: string | null;
+    moreActive: boolean;
+    multi: boolean;
+    overlay?: boolean;
+  } = $props();
 
   const button = 'size-11 shrink-0';
 </script>
 
 <nav
   aria-label="Loupe toolbar"
-  class="absolute inset-x-0 top-0 z-10 grid h-[calc(3.5rem+var(--safe-top))] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1 border-b border-hairline bg-editor-chrome px-1 pt-(--safe-top)"
+  class="grid h-[calc(3.5rem+var(--safe-top))] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1 px-1 pt-(--safe-top) {overlay
+    ? 'relative'
+    : 'absolute inset-x-0 top-0 z-10 border-b border-hairline bg-editor-chrome'}"
 >
   <CommandIconButton
     command={loupeClose}

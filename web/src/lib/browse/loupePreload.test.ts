@@ -61,6 +61,15 @@ describe('preloadUrls', () => {
     ]);
   });
 
+  it('preloads only the Immich preview of a neighbour that has no render', () => {
+    const skipF = (id: string): string | null => (id === 'f' ? null : render(id));
+    expect(preloadUrls({ id: 'e' }, strip(IDS), skipF).slice(0, 3)).toEqual([
+      '/api/assets/f/thumb?size=preview',
+      '/api/assets/d/thumb?size=preview',
+      'render:d'
+    ]);
+  });
+
   it('shares one Immich preview between a master and its copies', () => {
     const master = '0b7c3c1e-5f2a-4c8e-9d1b-2a3f4e5d6c7b';
     expect(preloadUrls({ id: master }, strip([master, `${master}_1`, 'b']), render)).toEqual([

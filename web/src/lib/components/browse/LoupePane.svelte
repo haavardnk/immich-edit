@@ -25,12 +25,10 @@
   import PreviewStatusChip from '#lib/components/browse/PreviewStatusChip.svelte';
   import { loupeGestures } from '#lib/browse/loupeGestures.ts';
   import type { LoupeStage } from '#lib/browse/loupeStage.ts';
-  import { coverageOf, rejectMark } from '#lib/browse/bulk/bulkMarks.ts';
-  import { Icon } from '@immich/ui';
+  import LoupePaneBadges from '#lib/components/browse/LoupePaneBadges.svelte';
 
   const MAX_SIZE = 2560;
   const SIZES = [768, 1024, 1536, 2048, MAX_SIZE];
-  const rejectedMark = rejectMark(coverageOf(true));
 
   let {
     assetId,
@@ -174,35 +172,7 @@
   {...gestures.handlers}
   {@attach touchGestures}
 >
-  {#if badge !== undefined || rejected}
-    <div class="pointer-events-none absolute top-2 left-2 z-10 flex items-center gap-1">
-      {#if badge !== undefined}
-        <span
-          class="min-w-6 rounded-full border px-1.5 text-center text-caption leading-5 font-semibold shadow-md backdrop-blur-sm {focused
-            ? 'border-primary bg-primary text-neutral-950'
-            : 'border-white/20 bg-neutral-950/85 text-white/90'}"
-        >
-          {badge}
-        </span>
-      {/if}
-      {#if caption}
-        <span
-          class="rounded-md border border-white/20 bg-neutral-950/85 px-1.5 text-caption leading-5 font-semibold text-white/90 shadow-md backdrop-blur-sm"
-        >
-          {caption}
-        </span>
-      {/if}
-      {#if rejected}
-        <span
-          role="img"
-          aria-label="Rejected"
-          class="grid size-[22px] place-items-center rounded-full border border-white/20 bg-neutral-950/85 shadow-md {rejectedMark.tone}"
-        >
-          <Icon icon={rejectedMark.icon} size="16px" aria-hidden="true" />
-        </span>
-      {/if}
-    </div>
-  {/if}
+  <LoupePaneBadges {badge} {caption} {rejected} {focused} />
   {#if box.w > 0}
     {#key assetId}
       {#if sources.underlay}

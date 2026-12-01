@@ -22,7 +22,8 @@
     tagActions,
     fileName,
     density,
-    trailing
+    trailing,
+    overlay = false
   }: {
     cull: CullState;
     actions: CullActions;
@@ -31,6 +32,7 @@
     fileName?: string;
     density: 'stacked' | 'row';
     trailing?: Snippet;
+    overlay?: boolean;
   } = $props();
 
   const stacked = $derived(density === 'stacked');
@@ -45,7 +47,7 @@
 <nav
   aria-label="Photo actions"
   data-density={density}
-  class="shrink-0 border-t border-hairline bg-editor-chrome {stacked
+  class="shrink-0 {overlay ? '' : 'border-t border-hairline bg-editor-chrome'} {stacked
     ? 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 px-2 pt-1 pb-(--safe-bottom)'
     : 'flex h-16 items-center gap-3 px-3'}"
 >

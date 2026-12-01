@@ -21,6 +21,7 @@ import { LOUPE_EDIT_COMMANDS } from '#lib/commands/loupe/edits.ts';
 import { LOUPE_LOCATION_COMMANDS } from '#lib/commands/loupe/location.ts';
 import { LOUPE_NAVIGATION_COMMANDS } from '#lib/commands/loupe/navigation.ts';
 import { LOUPE_PANE_COMMANDS } from '#lib/commands/loupe/panes.ts';
+import { LOUPE_VIDEO_COMMANDS } from '#lib/commands/loupe/video.ts';
 import { LOUPE_VIEW_COMMANDS } from '#lib/commands/loupe/view.ts';
 import { MAP_COMMANDS } from '#lib/commands/map.ts';
 import { SETTINGS_COMMANDS } from '#lib/commands/settings.ts';
@@ -36,6 +37,7 @@ export const COMMANDS: readonly Command[] = [
   ...CULLING_COMMANDS,
   ...TOOL_COMMANDS,
   ...LOUPE_DISMISS_COMMANDS,
+  ...LOUPE_VIDEO_COMMANDS,
   ...LOUPE_VIEW_COMMANDS,
   ...LOUPE_NAVIGATION_COMMANDS,
   ...LOUPE_PANE_COMMANDS,
