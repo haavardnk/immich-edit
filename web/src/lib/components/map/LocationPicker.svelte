@@ -8,9 +8,9 @@
   import PlaceSearch from '#lib/components/map/PlaceSearch.svelte';
   import SavePlace from '#lib/components/map/SavePlace.svelte';
   import { layout } from '#lib/device/layout.svelte.ts';
+  import { fly } from '#lib/map/flight.ts';
   import { WORLD_VIEW } from '#lib/map/mapArea.ts';
   import { mapConfig } from '#lib/map/mapConfig.svelte.ts';
-  import { FLY_MAX_MS } from '#lib/map/motion.ts';
   import { placePin } from '#lib/map/pin.ts';
   import { PlaceStars } from '#lib/map/placeStars.ts';
   import { locationPicker, type LocationRequest } from '#lib/stores/locationPicker.svelte.ts';
@@ -112,7 +112,7 @@
   }
 
   function pickPlace(place: Place): void {
-    map?.flyTo({ center: [place.lon, place.lat], zoom: PLACE_ZOOM, maxDuration: FLY_MAX_MS });
+    if (map) fly(map, place, PLACE_ZOOM);
     moveTo(place.lat, place.lon);
     pickedName = place.name === coordinateLabel(place.lat, place.lon) ? null : place.name;
   }
