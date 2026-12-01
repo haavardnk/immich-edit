@@ -23,6 +23,7 @@ pub async fn write_manifest(
     precondition: Option<Precondition<'_>>,
 ) -> Result<Response, AppError> {
     let asset = ctx.immich.asset(id.source()).await?;
+    asset.ensure_developable()?;
     let write = EditWrite {
         manifest,
         immich_updated_at: asset.updated_at,

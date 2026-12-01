@@ -68,6 +68,7 @@ pub async fn run_paste_edits_item(
     let mut merged = selection.merge(current, params.manifest.to_edits());
     let immich = crate::services::export::job_immich(state, job).await?;
     let asset = immich.asset(asset_id.source()).await?;
+    asset.ensure_developable()?;
     if selection.pastes_lens() {
         merged.lens = crate::lens_profile::reproject_lens(merged.lens, asset.exif_info.as_ref());
     }

@@ -230,9 +230,13 @@ pub async fn mock_ping_status(server: &MockServer, status: u16) {
 }
 
 pub async fn mock_asset_detail(server: &MockServer) {
+    mock_asset_detail_as(server, TEST_API_KEY).await;
+}
+
+pub async fn mock_asset_detail_as(server: &MockServer, api_key: &str) {
     Mock::given(method("GET"))
         .and(path(format!("/api/assets/{}", asset_id())))
-        .and(header("x-api-key", "test-key"))
+        .and(header("x-api-key", api_key))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
             "id": asset_id(),
             "originalFileName": "DSC0001.ARW",
@@ -266,6 +270,24 @@ pub async fn mock_asset_detail(server: &MockServer) {
             "tags": [
                 { "id": "11111111-aaaa-bbbb-cccc-000000000001", "name": "Landscape", "value": "Landscape" }
             ]
+        })))
+        .mount(server)
+        .await;
+}
+
+pub async fn mock_video_detail(server: &MockServer) {
+    Mock::given(method("GET"))
+        .and(path(format!("/api/assets/{}", asset_id())))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "id": asset_id(),
+            "originalFileName": "CLIP0001.MP4",
+            "type": "VIDEO",
+            "ownerId": super::test_user_id(),
+            "originalMimeType": "video/mp4",
+            "duration": 4000,
+            "visibility": "timeline",
+            "updatedAt": "2026-01-02T00:00:00Z",
+            "checksum": "clip",
         })))
         .mount(server)
         .await;

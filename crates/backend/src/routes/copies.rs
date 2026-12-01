@@ -50,6 +50,7 @@ pub async fn create(
     let body = body.map(|Json(b)| b).unwrap_or_default();
     let name = normalize_name(body.name)?;
     let asset = ctx.immich.asset(id.source()).await?;
+    asset.ensure_developable()?;
     let copy = state
         .edits
         .create_copy(ctx.owner, id.source(), name.as_deref())

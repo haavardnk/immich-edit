@@ -79,6 +79,7 @@ async fn deleting_a_snapshot_keeps_rasters_the_history_still_uses() {
 #[tokio::test]
 async fn updating_a_snapshot_with_current_edits_moves_its_raster_pins() {
     let server = MockServer::start().await;
+    mock_asset_detail(&server).await;
     let state = test_state(&server).await;
     let app = seed_and_wrap(&server, state.clone()).await;
     let key = asset_id().to_string();
@@ -144,6 +145,8 @@ async fn snapshot_count(state: &AppState, owner: Uuid) -> usize {
 #[tokio::test]
 async fn purging_an_owner_removes_only_their_snapshots() {
     let server = MockServer::start().await;
+    mock_asset_detail(&server).await;
+    mock_asset_detail_as(&server, MEMBER_API_KEY).await;
     let (state, admin, member) = two_owner_state(&server).await;
     let key = asset_id().to_string();
     create(&admin, &key, "Admin look", depth_manifest("admin-r")).await;
@@ -164,6 +167,8 @@ async fn purging_an_owner_removes_only_their_snapshots() {
 #[tokio::test]
 async fn a_rebind_removes_all_snapshots() {
     let server = MockServer::start().await;
+    mock_asset_detail(&server).await;
+    mock_asset_detail_as(&server, MEMBER_API_KEY).await;
     let (state, admin, member) = two_owner_state(&server).await;
     let key = asset_id().to_string();
     create(&admin, &key, "Admin look", exposure_manifest(0.5)).await;
