@@ -66,7 +66,9 @@ test('painting a retouch stroke saves it and lists it in the panel', async ({ pa
   await expect(page.getByRole('tabpanel').getByText('Strokes (1/64)')).toBeVisible();
 });
 
-test('painting without a sampled source asks for one', async ({ page }) => {
+test('without a sampled source painting asks for one and Alt with the wheel resizes the brush', async ({
+  page
+}) => {
   await installMocks(page, { previewBody: PNG_64 });
   await gotoAsset(page);
 
@@ -85,21 +87,11 @@ test('painting without a sampled source asks for one', async ({ page }) => {
 
   await expect(page.getByRole('button', { name: 'Stroke 1 · Heal', exact: true })).toHaveCount(0);
   await expect(panel.getByRole('status')).toHaveText('Set a source before painting');
-});
 
-test('Alt and the wheel resize the retouch brush without setting a source', async ({ page }) => {
-  await installMocks(page, { previewBody: PNG_64 });
-  await gotoAsset(page);
-
-  await page.getByRole('tab', { name: 'Retouch' }).click();
-  const panel = page.getByRole('tabpanel');
   const size = panel.getByRole('button', { name: 'Edit Size value' });
   const px = async (): Promise<number> => Number.parseInt((await size.textContent()) ?? '', 10);
   const before = await px();
 
-  const canvas = page.getByLabel('retouch canvas');
-  const box = await canvas.boundingBox();
-  if (!box) throw new Error('retouch canvas has no bounding box');
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.keyboard.down('Alt');
   await page.mouse.wheel(0, -300);
@@ -177,46 +169,46 @@ test('painting while zoomed in paints instead of panning', async ({ page }) => {
   expect(Math.abs(after.y - before.y)).toBeLessThan(1);
 });
 
-test('saved retouch strokes reappear after a reload', async ({ page }) => {
-  await installMocks(page, { previewBody: PNG_64, editRecord: RETOUCH_RECORD });
+test('a saved stroke drags with its source, stops the source at the photo edge and deletes', async ({
+  page
+}) => {
+  const saves: Array<Record<string, unknown>> = [];
+  await installMocks(page, {
+    previewBody: PNG_64,
+    editRecord: RETOUCH_RECORD,
+    onSave: (body) => saves.push(body)
+  });
   await gotoAsset(page);
-
   await page.getByRole('tab', { name: 'Retouch' }).click();
   await expect(page.getByRole('button', { name: 'Stroke 1 · Clone', exact: true })).toBeVisible();
+  const box = await page.getByLabel('retouch canvas').boundingBox();
+  if (!box) throw new Error('retouch canvas has no bounding box');
+  const at = (u: number, v: number) => [box.x + box.width * u, box.y + box.height * v] as const;
 
-  await page.getByRole('button', { name: 'Delete retouch stroke', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Stroke 1 · Clone', exact: true })).toHaveCount(0);
-});
+  type Stroke = { points: Array<{ x: number; y: number }>; source: { x: number; y: number } };
+  const moved = async (): Promise<Stroke | undefined> => {
+    const ops = saves.at(-1)?.manifest as { ops?: { retouch?: { strokes?: Stroke[] } } };
+    return ops?.ops?.retouch?.strokes?.[0];
+  };
 
-for (const [name, to, want] of [
-  ['moves it with its source', [0.5, 0.55], [0.5, 0.55]],
-  ['stops the source at the photo edge', [0.95, 0.4], [0.7, 0.4]]
-] as const) {
-  test(`dragging a selected stroke ${name}`, async ({ page }) => {
-    const saves: Array<Record<string, unknown>> = [];
-    await installMocks(page, {
-      previewBody: PNG_64,
-      editRecord: RETOUCH_RECORD,
-      onSave: (body) => saves.push(body)
-    });
-    await gotoAsset(page);
-    await page.getByRole('tab', { name: 'Retouch' }).click();
-    await expect(page.getByRole('button', { name: 'Stroke 1 · Clone', exact: true })).toBeVisible();
-    const box = await page.getByLabel('retouch canvas').boundingBox();
-    if (!box) throw new Error('retouch canvas has no bounding box');
-    const at = (u: number, v: number) => [box.x + box.width * u, box.y + box.height * v] as const;
-
-    await page.mouse.click(...at(0.4, 0.4));
-    await page.mouse.move(...at(0.4, 0.4));
+  for (const [from, to, want] of [
+    [
+      [0.4, 0.4],
+      [0.5, 0.55],
+      [0.5, 0.55]
+    ],
+    [
+      [0.5, 0.55],
+      [0.95, 0.4],
+      [0.7, 0.4]
+    ]
+  ] as const) {
+    await page.mouse.click(...at(from[0], from[1]));
+    await page.mouse.move(...at(from[0], from[1]));
     await page.mouse.down();
     await page.mouse.move(...at(to[0], to[1]), { steps: 5 });
     await page.mouse.up();
 
-    type Stroke = { points: Array<{ x: number; y: number }>; source: { x: number; y: number } };
-    const moved = async (): Promise<Stroke | undefined> => {
-      const ops = saves.at(-1)?.manifest as { ops?: { retouch?: { strokes?: Stroke[] } } };
-      return ops?.ops?.retouch?.strokes?.[0];
-    };
     await expect.poll(async () => (await moved())?.points[0]?.x ?? 0).toBeCloseTo(want[0], 1);
     const stroke = await moved();
     const first = stroke?.points[0];
@@ -224,8 +216,11 @@ for (const [name, to, want] of [
     expect(first.y).toBeCloseTo(want[1], 1);
     expect(stroke.source.x - first.x).toBeCloseTo(0.3, 5);
     expect(stroke.source.y - first.y).toBeCloseTo(0, 5);
-  });
-}
+  }
+
+  await page.getByRole('button', { name: 'Delete retouch stroke', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Stroke 1 · Clone', exact: true })).toHaveCount(0);
+});
 
 test('a click on the photo at the stroke limit says so', async ({ page }) => {
   await installMocks(page, { previewBody: PNG_64, editRecord: FULL_RETOUCH_RECORD });

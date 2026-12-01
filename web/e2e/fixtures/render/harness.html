@@ -10,13 +10,21 @@
 
       const bytes = async (name) => new Uint8Array(await (await fetch(name)).arrayBuffer());
 
+      let shared;
+      const rendererOnce = () => {
+        shared ??= (async () => {
+          await init();
+          const started = performance.now();
+          const renderer = await WebRenderer.create();
+          renderer.set_dcp(await bytes('dcp'));
+          return { renderer, initMs: performance.now() - started };
+        })();
+        return shared;
+      };
+
       window.runParity = async (name) => {
-        await init();
         const spec = await (await fetch(`${name}/case.json`)).json();
-        const started = performance.now();
-        const renderer = await WebRenderer.create();
-        const initMs = performance.now() - started;
-        renderer.set_dcp(await bytes('dcp'));
+        const { renderer, initMs } = await rendererOnce();
         renderer.set_lut(spec.lut_id, await bytes('lut.cube'));
         for (const raster of spec.rasters ?? []) {
           renderer.set_raster(
@@ -31,12 +39,9 @@
         else await renderer.set_source(source);
         const edits = JSON.stringify(spec.edits);
         const view = JSON.stringify(spec.view);
-        const first = performance.now();
-        await renderer.render(edits, view);
-        const firstRenderMs = performance.now() - first;
-        const again = performance.now();
+        const started = performance.now();
         const frame = await renderer.render(edits, view);
-        const renderMs = performance.now() - again;
+        const renderMs = performance.now() - started;
 
         const rgba = frame.pixels;
         const expected = await bytes(`${name}/expected.rgb`);
@@ -63,7 +68,6 @@
           mse: squares / (pixels * 3),
           max,
           initMs,
-          firstRenderMs,
           renderMs
         };
       };

@@ -59,28 +59,9 @@ test('adjusting a slider requests a live preview with the new edit', async ({ pa
     .toBe(true);
 });
 
-test('exact slider value entry commits through the shared control', async ({ page }) => {
-  const requests: PreviewRequest[] = [];
-  await installMocks(page, { onPreview: (req) => requests.push(req) });
-  await gotoAsset(page);
-
-  await page.getByRole('button', { name: 'Edit Exposure value' }).click();
-  const value = page.getByRole('textbox', { name: 'Exposure value' });
-  await value.fill('1.25');
-  await value.press('Enter');
-
-  await expect
-    .poll(() =>
-      requests.some(
-        (request) =>
-          (request.edits as { basic: { exposure_ev: number } }).basic.exposure_ev === 1.25
-      )
-    )
-    .toBe(true);
-  await expect(page.getByRole('button', { name: 'Edit Exposure value' })).toHaveText('1.25');
-});
-
-test('shift with an arrow key moves a slider by ten steps', async ({ page }) => {
+test('shift with an arrow key moves a slider by ten steps and exact entry commits a value', async ({
+  page
+}) => {
   const requests: PreviewRequest[] = [];
   await installMocks(page, { onPreview: (req) => requests.push(req) });
   await gotoAsset(page);
@@ -101,6 +82,21 @@ test('shift with an arrow key moves a slider by ten steps', async ({ page }) => 
       )
     )
     .toBe(true);
+
+  await page.getByRole('button', { name: 'Edit Exposure value' }).click();
+  const value = page.getByRole('textbox', { name: 'Exposure value' });
+  await value.fill('1.25');
+  await value.press('Enter');
+
+  await expect
+    .poll(() =>
+      requests.some(
+        (request) =>
+          (request.edits as { basic: { exposure_ev: number } }).basic.exposure_ev === 1.25
+      )
+    )
+    .toBe(true);
+  await expect(page.getByRole('button', { name: 'Edit Exposure value' })).toHaveText('1.25');
 });
 
 test('holding a section header renders that section bypassed', async ({ page }) => {
@@ -511,33 +507,35 @@ test('color range eyedropper samples maskless preview', async ({ page }) => {
   await expect(picker).toHaveAttribute('aria-pressed', 'false');
 });
 
-for (const [tool, pressed] of [
-  ['Luminance range', 'true'],
-  ['Color range', 'true'],
-  ['Linear gradient', 'false']
-] as const) {
-  test(`a new ${tool} mask after a hidden overlay sets mask preview pressed=${pressed}`, async ({
-    page
-  }) => {
-    await installMocks(page);
-    await gotoAsset(page);
+test('a new range mask after a hidden overlay shows mask preview and a gradient keeps it hidden', async ({
+  page
+}) => {
+  await installMocks(page);
+  await gotoAsset(page);
 
-    await page.getByRole('tab', { name: 'Masks' }).click();
-    await page.getByRole('button', { name: 'New mask' }).click();
-    await page.getByRole('button', { name: 'Radial gradient', exact: true }).click();
-    const shown = page.locator('button[aria-label="Toggle mask preview"][aria-pressed="true"]');
-    await expect(shown).toHaveCount(1);
+  await page.getByRole('tab', { name: 'Masks' }).click();
+  await page.getByRole('button', { name: 'New mask' }).click();
+  await page.getByRole('button', { name: 'Radial gradient', exact: true }).click();
+  const shown = page.locator('button[aria-label="Toggle mask preview"][aria-pressed="true"]');
+  const toggles = page.getByRole('button', { name: 'Toggle mask preview', exact: true });
+  await expect(shown).toHaveCount(1);
+
+  for (const [index, [tool, pressed]] of (
+    [
+      ['Luminance range', true],
+      ['Color range', true],
+      ['Linear gradient', false]
+    ] as const
+  ).entries()) {
     await shown.click();
     await expect(shown).toHaveCount(0);
 
     await page.getByRole('button', { name: 'New mask' }).click();
     await page.getByRole('button', { name: tool, exact: true }).click();
-    await expect(
-      page.getByRole('button', { name: 'Toggle mask preview', exact: true })
-    ).toHaveCount(2);
-    await expect(shown).toHaveCount(pressed === 'true' ? 1 : 0);
-  });
-}
+    await expect(toggles).toHaveCount(index + 2);
+    await expect(shown).toHaveCount(pressed ? 1 : 0);
+  }
+});
 
 test('the mask weight hides for a held original without a new render', async ({ page }) => {
   const previews: PreviewRequest[] = [];
@@ -862,50 +860,35 @@ test('the radial rotation grip saves the angle', async ({ page }) => {
     .toBeCloseTo(90, 0);
 });
 
-test('keyboard help modal toggles with the ? key', async ({ page }) => {
+test('keyboard help toggles with ? and opens from the editor menu, filtering and splitting binds by context', async ({
+  page
+}) => {
   await installMocks(page);
   await gotoAsset(page);
+  const help = page.getByRole('heading', { name: 'Keyboard shortcuts' });
 
   await page.keyboard.press('Shift+/');
-  await expect(page.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeVisible();
+  await expect(help).toBeVisible();
   await expect(page.getByText('Open Crop', { exact: true })).toBeVisible();
-
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('heading', { name: 'Keyboard shortcuts' })).toHaveCount(0);
-});
-
-test('keyboard help opens from the editor menu', async ({ page }) => {
-  await installMocks(page);
-  await gotoAsset(page);
-
-  await page.getByRole('button', { name: 'More editor actions' }).click();
-  await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
-  await expect(page.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeVisible();
-  await expect(page.getByText('Open Crop', { exact: true })).toBeVisible();
-});
-
-test('keyboard help filters shortcuts and labels keys for the platform', async ({ page }) => {
-  await installMocks(page);
-  await gotoAsset(page);
-
-  await page.keyboard.press('Shift+/');
+  await expect(page.getByRole('heading', { name: 'Available in the editor' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Elsewhere in the app' })).toBeVisible();
   await expect(page.getByText('Undo', { exact: true })).toBeVisible();
   await expect(page.locator('kbd', { hasText: 'Ctrl+Z' }).first()).toBeVisible();
 
   await page.getByLabel('Filter shortcuts').fill('retouch');
   await expect(page.getByText('Open Retouch', { exact: true })).toBeVisible();
   await expect(page.getByText('Undo', { exact: true })).toHaveCount(0);
-});
-
-test('keyboard help splits binds by the current context', async ({ page }) => {
-  await installMocks(page);
-  await gotoAsset(page);
-
-  await page.keyboard.press('Shift+/');
-  await expect(page.getByRole('heading', { name: 'Available in the editor' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Elsewhere in the app' })).toBeVisible();
 
   await page.keyboard.press('Escape');
+  await expect(help).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'More editor actions' }).click();
+  await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
+  await expect(help).toBeVisible();
+  await expect(page.getByText('Open Crop', { exact: true })).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(help).toHaveCount(0);
   await page.keyboard.press('Shift+M');
   await page.keyboard.press('Shift+/');
   await expect(page.getByRole('heading', { name: 'Available in the Masks panel' })).toBeVisible();
@@ -1281,22 +1264,25 @@ test('the ratio chips and the ratio row fit the narrowest inspector', async ({ p
   expect(flip?.height).toBeCloseTo(field?.height ?? 0, 0);
 });
 
-for (const how of ['tool', 'shift', 'right'] as const) {
-  test(`a line drawn with the straighten ${how} levels the photo`, async ({ page }) => {
-    await installMocks(page);
-    await gotoAsset(page);
-    await page.keyboard.press('Shift+R');
-    await expect(page.getByRole('button', { name: 'resize nw' })).toBeVisible();
+test('a line drawn with the straighten tool, shift or right button levels the photo', async ({
+  page
+}) => {
+  await installMocks(page);
+  await gotoAsset(page);
+  await page.keyboard.press('Shift+R');
+  await expect(page.getByRole('button', { name: 'resize nw' })).toBeVisible();
 
-    const straighten = page.getByRole('button', { name: 'Straighten', exact: true });
+  const straighten = page.getByRole('button', { name: 'Straighten', exact: true });
+  const angle = async () => Number(await geometrySlider(page, 'Angle').inputValue());
+  for (const how of ['tool', 'shift', 'right'] as const) {
+    const before = await angle();
     if (how === 'tool') {
       await page.keyboard.press('a');
       await expect(straighten).toHaveAttribute('aria-pressed', 'true');
     }
     const surface =
       how === 'tool' ? page.getByTestId('straighten-surface') : page.locator('.cursor-move');
-    const box = await surface.boundingBox();
-    if (!box) throw new Error('no straighten surface');
+    const box = await restingBox(surface);
     const x = box.x + box.width * 0.25;
     const y = box.y + box.height * 0.5;
     if (how === 'shift') await page.keyboard.down('Shift');
@@ -1307,12 +1293,10 @@ for (const how of ['tool', 'shift', 'right'] as const) {
     await page.mouse.up({ button });
     if (how === 'shift') await page.keyboard.up('Shift');
 
-    await expect
-      .poll(async () => Number(await geometrySlider(page, 'Angle').inputValue()))
-      .toBeCloseTo(-10, 0);
+    await expect.poll(async () => (await angle()) - before).toBeCloseTo(-10, 0);
     await expect(straighten).toHaveAttribute('aria-pressed', 'false');
-  });
-}
+  }
+});
 
 test('dragging a crop corner shows its size and ratio on the photo', async ({ page }) => {
   await installMocks(page, { previewBody: makePng(60, 40) });

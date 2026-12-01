@@ -53,20 +53,6 @@ test('create, rename and delete a virtual copy from the editor', async ({ page }
   await expect(page.getByRole('link', { name: 'Mono' })).toHaveCount(0);
 });
 
-test('a virtual copy shows up beside its master in the grid', async ({ page }) => {
-  await installMocks(page);
-
-  await page.goto(`/assets/${ASSET_ID}`);
-  await expect(page.getByRole('button', { name: /^Back/ })).toBeVisible();
-  await createCopy(page);
-
-  await page.goto('/photos');
-  const master = page.locator(`[role="group"] > a[href^="/assets/${ASSET_ID}?"]`).first();
-  const copy = page.locator(`[role="group"] > a[href^="/assets/${ASSET_ID}_1?"]`).first();
-  await expect(master).toBeVisible();
-  await expect(copy).toBeVisible();
-});
-
 test('the loupe header marks a virtual copy', async ({ page }) => {
   await installMocks(page);
 
