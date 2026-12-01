@@ -378,6 +378,7 @@ pub async fn restore(
         return Err(AppError::NotFound);
     }
     let asset = ctx.immich.asset(id.source()).await?;
+    asset.ensure_developable()?;
     let outcome = state
         .edits
         .restore_to_entry(

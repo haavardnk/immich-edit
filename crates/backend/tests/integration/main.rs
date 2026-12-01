@@ -78,4 +78,5 @@ mod tag_membership;
 mod tags;
 mod trash;
 mod users;
+mod video_develop;
 mod watermarks;

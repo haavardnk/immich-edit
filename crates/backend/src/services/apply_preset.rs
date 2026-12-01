@@ -64,6 +64,7 @@ pub async fn run_apply_preset_item(
     let manifest = EditManifest::from_edits(&merged);
     let immich = crate::services::export::job_immich(state, job).await?;
     let asset = immich.asset(asset_id.source()).await?;
+    asset.ensure_developable()?;
     let action = preset_action(&preset.name, params.amount);
     let saved = state
         .edits
