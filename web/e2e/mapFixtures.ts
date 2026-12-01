@@ -62,6 +62,13 @@ export async function confirmDrop(page: Page, verb: 'Move' | 'Place'): Promise<v
   await expect(card).toHaveCount(0);
 }
 
+export async function onTop(page: Page, x: number, y: number, selector: string): Promise<boolean> {
+  return page.evaluate(
+    ({ x, y, selector }) => document.elementFromPoint(x, y)?.closest(selector) !== null,
+    { x, y, selector }
+  );
+}
+
 export function markers(page: Page) {
   return page.locator('[data-map-cluster], [data-map-photo]');
 }

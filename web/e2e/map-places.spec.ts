@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { type LocationWrite, PLACED, openPlacing } from './mapFixtures';
+import { type LocationWrite, PLACED, PLACED_MARKERS, onTop, openPlacing } from './mapFixtures';
 import { PlacesMock, savedPlace } from './placesMocks';
 import { drag, longPress } from './touch';
 
@@ -44,6 +44,46 @@ test('saved places show as stars that a dropped photo snaps to', async ({ page }
   await card.getByRole('button', { name: 'Place', exact: true }).click();
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toEqual({ ids: [PLACED[1]!.id], latitude: 60.6289, longitude: 6.4153 });
+});
+
+test('a star and its name stay above photos at the same spot', async ({ page }) => {
+  const home = savedPlace('place-home', 'Heima', {
+    lat: PLACED_MARKERS[0]!.lat,
+    lon: PLACED_MARKERS[0]!.lon,
+    city: 'Bergen',
+    state: 'Vestland',
+    country: 'Norway'
+  });
+  await openPlacing(page, [], new PlacesMock({ saved: [home] }));
+  await page.goto(`/map?at=${home.lat},${home.lon},12.00`);
+  const homeStar = page.locator(`[data-map-place="${home.id}"]`);
+  const photo = page.locator(`[data-map-photo="${PLACED[0]!.id}"]`);
+  await expect(homeStar.locator('[data-place-name]')).toBeVisible();
+  await expect(photo).toBeVisible();
+  const dot = (await homeStar.locator('span').first().boundingBox())!;
+  const name = (await homeStar.locator('[data-place-name]').boundingBox())!;
+  const thumb = (await photo.boundingBox())!;
+  expect(dot.y).toBeLessThan(thumb.y + thumb.height);
+  expect(name.x).toBeLessThan(thumb.x + thumb.width);
+  const star = `[data-map-place="${home.id}"]`;
+  expect(await onTop(page, dot.x + dot.width / 2, dot.y + 4, star)).toBe(true);
+  expect(await onTop(page, name.x + 4, name.y + name.height / 2, star)).toBe(true);
+
+  await page.mouse.move(thumb.x + thumb.width / 2, thumb.y + 8);
+  await page.mouse.down();
+  await expect(photo).toHaveAttribute('data-dragging', '');
+  await page.mouse.move(dot.x + dot.width / 2, dot.y + dot.height / 2 + 50, { steps: 6 });
+  const lifted = (await photo.boundingBox())!;
+  const top = Math.max(lifted.y, dot.y);
+  const bottom = Math.min(lifted.y + lifted.height, dot.y + dot.height);
+  expect(bottom - top).toBeGreaterThan(8);
+  const x = dot.x + dot.width / 2;
+  expect(await onTop(page, x, (top + bottom) / 2, `[data-map-photo="${PLACED[0]!.id}"]`)).toBe(
+    true
+  );
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(photo).not.toHaveAttribute('data-dragging', '');
 });
 
 test('a star opens a card that copies its location or places the selection', async ({ page }) => {
