@@ -21,13 +21,13 @@ describe('awayFrom', () => {
 });
 
 describe('idsNear', () => {
-  it('lists the photos within 200 m of a spot', () => {
+  it('lists the photos within the given metres of a spot', () => {
     const located = [
       { id: 'at', lat: 18.5205, lon: 73.8568 },
       { id: 'close', lat: 18.5219, lon: 73.8568 },
       { id: 'far', lat: 18.5304, lon: 73.8567 }
     ];
-    expect(idsNear(located, PUNE)).toEqual(['at', 'close']);
+    expect(idsNear(located, PUNE, 200)).toEqual(['at', 'close']);
     expect(idsNear(located, PUNE, 1500)).toEqual(['at', 'close', 'far']);
   });
 });

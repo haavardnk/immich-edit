@@ -780,6 +780,10 @@ body:has([data-combobox-content][data-side='top']) .editor-compact-combobox-open
     --slider-thumb: 18px;
     height: 24px;
   }
+  [data-layout='touch'] .slider-range.slider-range-large {
+    --slider-thumb: 28px;
+    height: 44px;
+  }
   .slider-range:focus-visible {
     outline: none;
   }

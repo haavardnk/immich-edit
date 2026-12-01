@@ -1,40 +1,40 @@
 <script lang="ts">
   import type { MapMarker } from '#lib/api/map.ts';
   import type { SavedPlace } from '#lib/api/places.ts';
-  import { coordinateLabel } from '#lib/browse/info/photoInfo.ts';
   import { placeAt } from '#lib/browse/locationOps.ts';
   import { locationName } from '#lib/browse/locationCopy.ts';
   import MenuRow from '#lib/components/MenuRow.svelte';
   import NameField from '#lib/components/NameField.svelte';
   import ActionSheet from '#lib/components/sheet/ActionSheet.svelte';
+  import { placeCaption } from '#lib/geotag/placeCaption.ts';
   import { PLACE_ACTIONS } from '#lib/geotag/placeMenu.ts';
-  import { spotLine } from '#lib/geotag/placeSuggestions.ts';
-  import { awayFrom, locationOfSpot } from '#lib/geotag/spots.ts';
+  import { radiusText } from '#lib/geotag/placeRadius.ts';
+  import { awayFrom, idsNear, locationOfSpot } from '#lib/geotag/spots.ts';
   import { locationClipboard } from '#lib/stores/locationClipboard.svelte.ts';
   import { places } from '#lib/stores/places.svelte.ts';
   import { selection } from '#lib/stores/selection.svelte.ts';
   import { toasts } from '#lib/stores/toasts.svelte.ts';
   import { countOf } from '#lib/utils/plural.ts';
-  import { mdiMapMarkerOutline } from '@mdi/js';
+  import { mdiMapMarkerOutline, mdiRadiusOutline } from '@mdi/js';
 
   let {
     place,
     markers,
     onMove,
+    onResize,
     onClose
   }: {
     place: SavedPlace;
     markers: readonly MapMarker[];
     onMove: (place: SavedPlace) => void;
+    onResize: (place: SavedPlace) => void;
     onClose: () => void;
   } = $props();
 
   let renaming = $state(false);
 
-  const line = $derived(
-    [spotLine(place), coordinateLabel(place.lat, place.lon)].filter(Boolean).join(' · ')
-  );
   const movable = $derived(awayFrom(selection.selected, markers, place));
+  const line = $derived(placeCaption(idsNear(markers, place, place.radius_m).length, place));
 
   function placeHere(): void {
     const ids = movable;
@@ -88,6 +88,11 @@
       label={PLACE_ACTIONS.rename.label}
       onclick={() => (renaming = true)}
     />
+    <MenuRow icon={mdiRadiusOutline} label="Radius" onclick={() => onResize(place)}>
+      <span class="shrink-0 text-label text-dark/65 tabular-nums">
+        {radiusText(place.radius_m)}
+      </span>
+    </MenuRow>
     <MenuRow
       icon={PLACE_ACTIONS.move.icon}
       label="Move"

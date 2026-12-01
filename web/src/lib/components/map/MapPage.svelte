@@ -18,6 +18,7 @@
   import MapPlaceCard from '#lib/components/map/MapPlaceCard.svelte';
   import MapPlaceEdit from '#lib/components/map/MapPlaceEdit.svelte';
   import MapPlaceMenu from '#lib/components/map/MapPlaceMenu.svelte';
+  import MapPlaceRadius from '#lib/components/map/MapPlaceRadius.svelte';
   import MapPlaceSheet from '#lib/components/map/MapPlaceSheet.svelte';
   import MapSidePanel from '#lib/components/map/MapSidePanel.svelte';
   import MapTray from '#lib/components/map/MapTray.svelte';
@@ -39,6 +40,7 @@
   import { MapTrayState } from '#lib/map/mapTray.svelte.ts';
   import { writeMapUrl } from '#lib/map/mapUrl.ts';
   import { PhotoMarkers } from '#lib/map/photoMarkers.ts';
+  import { PlaceCircle } from '#lib/map/placeCircle.ts';
   import { PLACE_ZOOM, PlaceEditor, type MapPlacesHost } from '#lib/map/placeEditor.svelte.ts';
   import { watchPlaceMenu } from '#lib/map/placeMenuTriggers.ts';
   import { PlaceStars } from '#lib/map/placeStars.ts';
@@ -65,7 +67,6 @@
   const tray = new MapTrayState();
   const lift = new SheetLift();
   let cardHeight = $state(0);
-  const full = $derived(mapFullscreen.on);
   const camera = new MapCamera(() => {
     if (full || !layout.compact) {
       const card = side.card ? cardHeight : 0;
@@ -77,9 +78,13 @@
     return { top: FIT_PAD, left: FIT_PAD, right: FIT_PAD, bottom };
   });
   let stars = $state.raw<PlaceStars | null>(null);
+  let circle = $state.raw<PlaceCircle | null>(null);
   let starsShown = $state(mapMemory.stars);
   let photosShown = $state(mapMemory.photos);
   const editor = new PlaceEditor();
+  const full = $derived(
+    mapFullscreen.on || (editor.resizing !== null && layout.phone && layout.landscape)
+  );
   const fileDrop = new TrackFileDrop((files) => void trackSession.addFiles(files));
   const tracking = $derived(trackSession.active);
   const drops = new MapDrops({
@@ -149,7 +154,7 @@
     },
     photos: (place) => {
       map.tab = 'view';
-      pick(idsNear(map.markers, place));
+      pick(idsNear(map.markers, place, place.radius_m));
       flyTo(place);
     }
   };
@@ -165,9 +170,10 @@
       map.showAll();
       if (tray.state === 'open') tray.close();
     });
+    const ring = new PlaceCircle(target, lib);
     const starLayer = new PlaceStars(target, lib, (place) => editor.open(place));
     const stopMenu = watchPlaceMenu(target, (menu) => {
-      if (!editor.edit && !tracking) editor.menu = menu;
+      if (!editor.edit && !editor.resizing && !tracking) editor.menu = menu;
     });
     const stopTrack = track.attach(target);
     const closeCard = (): void => {
@@ -177,6 +183,7 @@
     camera.map = target;
     markers = manager;
     stars = starLayer;
+    circle = ring;
     map.box = boxOf(target);
     return () => {
       stopMoves();
@@ -184,6 +191,8 @@
       target.off('click', closeCard);
       starLayer.destroy();
       stars = null;
+      ring.destroy();
+      circle = null;
       stopTrack();
       manager.destroy();
       camera.map = null;
@@ -270,6 +279,13 @@
   });
 
   $effect(() => {
+    const layer = circle;
+    const shown = editor.circle;
+    const centred = layout.mode === 'touch' && editor.edit !== null;
+    if (layer) untrack(() => layer.show(shown, centred));
+  });
+
+  $effect(() => {
     const client = drops.drag.over ? drops.drag.client : null;
     untrack(() => drops.hover(client));
   });
@@ -347,6 +363,7 @@
         place={editor.card}
         markers={map.markers}
         onMove={host.move}
+        onResize={editor.startResize}
         onClose={editor.close}
       />
     {:else if editor.card}
@@ -354,9 +371,13 @@
         place={editor.card}
         map={camera.map}
         markers={map.markers}
+        bind:draft={editor.draft}
         onMove={host.move}
         onClose={editor.close}
       />
+    {/if}
+    {#if layout.mode === 'touch'}
+      <MapPlaceRadius {editor} map={camera.map} markers={map.markers} lift={lift.value} />
     {/if}
     {#if editor.menu}
       <MapPlaceMenu
@@ -365,7 +386,13 @@
         onClose={() => (editor.menu = null)}
       />
     {/if}
-    <MapPlaceEdit {editor} map={camera.map} {stars} touch={layout.mode === 'touch'} />
+    <MapPlaceEdit
+      {editor}
+      map={camera.map}
+      markers={map.markers}
+      {stars}
+      touch={layout.mode === 'touch'}
+    />
     <MapViewBar
       bind:stars={starsShown}
       bind:photos={photosShown}
@@ -433,7 +460,10 @@
           {host}
           {tray}
           lift={lift.value}
-          hidden={full || browseView.loupeId !== null || editor.edit !== null}
+          hidden={full ||
+            browseView.loupeId !== null ||
+            editor.edit !== null ||
+            editor.resizing !== null}
         />
       {/if}
     </div>

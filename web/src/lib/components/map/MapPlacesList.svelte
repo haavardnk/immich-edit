@@ -22,7 +22,7 @@
   let renaming = $state<string | null>(null);
 
   const counts = $derived(
-    new Map(places.saved.map((place) => [place.id, idsNear(markers, place).length]))
+    new Map(places.saved.map((place) => [place.id, idsNear(markers, place, place.radius_m).length]))
   );
 
   function where(spot: RecentPlace | SavedPlace): string {

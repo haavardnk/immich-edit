@@ -211,6 +211,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn saved_places_get_a_hundred_metre_radius_on_upgrade() {
+        let opts = SqliteConnectOptions::from_str("sqlite::memory:").unwrap();
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect_with(opts)
+            .await
+            .unwrap();
+        let migrator = sqlx::migrate!("./migrations");
+        migrator.run_to(35, &pool).await.unwrap();
+        sqlx::query(
+            "INSERT INTO saved_places (id, user_id, name, lat, lon, created_at, used_at) \
+             VALUES (?1, ?2, 'Hytta', 60.6, 6.4, 't', 't')",
+        )
+        .bind(Uuid::new_v4().to_string())
+        .bind(O.to_string())
+        .execute(&pool)
+        .await
+        .unwrap();
+        migrator.run(&pool).await.unwrap();
+        let s = EditsStore { pool };
+        let saved = s.list_saved_places(O).await.unwrap();
+        let radii: Vec<u32> = saved.iter().map(|place| place.radius_m).collect();
+        if radii != [100] {
+            panic!("radii: {radii:?}");
+        }
+    }
+
+    #[tokio::test]
     async fn legacy_colored_masks_keep_an_array_through_every_migration() {
         const LEGACY_COLORED: &str = r##"{"basic":{"wb_temp":12.0,"wb_tint":7},"masks":[{"id":"l1","color":"#ff9500","edits":{"wb_tint":4.0}},{"id":"l2","color":"#ff3b30","edits":{}}]}"##;
         let opts = SqliteConnectOptions::from_str("sqlite::memory:").unwrap();

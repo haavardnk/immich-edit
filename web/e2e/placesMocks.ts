@@ -11,6 +11,7 @@ export interface MockSpot {
 export interface MockSavedPlace extends MockSpot {
   id: string;
   name: string;
+  radius_m: number;
   created_at: string;
   used_at: string;
 }
@@ -25,9 +26,15 @@ export interface MockPlaces {
   recent?: MockRecentPlace[];
 }
 
-export function savedPlace(id: string, name: string, spot: MockSpot, minute = 0): MockSavedPlace {
+export function savedPlace(
+  id: string,
+  name: string,
+  spot: MockSpot,
+  minute = 0,
+  radius = 100
+): MockSavedPlace {
   const at = new Date(Date.UTC(2026, 10, 1, 12, minute)).toISOString();
-  return { id, name, ...spot, created_at: at, used_at: at };
+  return { id, name, radius_m: radius, ...spot, created_at: at, used_at: at };
 }
 
 type Fulfil = Parameters<Route['fulfill']>[0];
@@ -85,6 +92,7 @@ export class PlacesMock {
       const created = {
         id: `place-${this.#seq}`,
         name,
+        radius_m: Number(input.radius_m),
         ...spotOf(input),
         created_at: at,
         used_at: at
@@ -123,7 +131,12 @@ export class PlacesMock {
       return true;
     }
     const input = req.postDataJSON() as Record<string, unknown>;
-    const updated = { ...found, name: String(input.name).trim(), ...spotOf(input) };
+    const updated = {
+      ...found,
+      name: String(input.name).trim(),
+      radius_m: Number(input.radius_m),
+      ...spotOf(input)
+    };
     this.saved[idx] = updated;
     await route.fulfill(body(updated));
     return true;

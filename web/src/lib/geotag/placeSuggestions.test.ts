@@ -13,6 +13,7 @@ function saved(id: string, name: string, lat: number, lon: number, city: string)
   return {
     id,
     name,
+    radius_m: 100,
     lat,
     lon,
     city,

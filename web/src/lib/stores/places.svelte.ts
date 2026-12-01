@@ -11,6 +11,7 @@ import {
   type SavedPlaceInput
 } from '#lib/api/places.ts';
 import type { GeoLocation } from '#lib/browse/locationOps.ts';
+import { DEFAULT_RADIUS_METRES, radiusText } from '#lib/geotag/placeRadius.ts';
 import { sameSpot, spotOf } from '#lib/geotag/spots.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 
@@ -21,9 +22,14 @@ function byUse(a: SavedPlace, b: SavedPlace): number {
   );
 }
 
-export function placeInput(place: SavedPlace, name: string = place.name): SavedPlaceInput {
+export function placeInput(
+  place: SavedPlace,
+  name: string = place.name,
+  radius: number = place.radius_m
+): SavedPlaceInput {
   return {
     name,
+    radius_m: radius,
     lat: place.lat,
     lon: place.lon,
     city: place.city,
@@ -37,6 +43,7 @@ export class PlacesStore {
   recent = $state.raw<RecentPlace[]>([]);
   loaded = $state(false);
   #loading: Promise<void> | null = null;
+  #resizes: Promise<unknown> = Promise.resolve();
 
   readonly freshRecent = $derived(
     this.recent.filter((spot) => !this.saved.some((place) => sameSpot(place, spot)))
@@ -71,10 +78,14 @@ export class PlacesStore {
   savedAt = (location: Pick<GeoLocation, 'lat' | 'lon'>): SavedPlace | null =>
     this.saved.find((place) => sameSpot(place, location)) ?? null;
 
-  create = async (name: string, location: GeoLocation): Promise<SavedPlace | null> => {
+  create = async (
+    name: string,
+    location: GeoLocation,
+    radius: number = DEFAULT_RADIUS_METRES
+  ): Promise<SavedPlace | null> => {
     await this.ensure();
     try {
-      const place = await createPlace({ name, ...spotOf(location) });
+      const place = await createPlace({ name, radius_m: radius, ...spotOf(location) });
       this.#put(place);
       toasts.push('success', `Saved ${place.name}`);
       return place;
@@ -99,13 +110,36 @@ export class PlacesStore {
     this.update(place, placeInput(place, name));
 
   move = async (place: SavedPlace, location: GeoLocation): Promise<boolean> => {
-    const moved = await this.update(place, { name: place.name, ...spotOf(location) });
+    const moved = await this.update(place, {
+      name: place.name,
+      radius_m: place.radius_m,
+      ...spotOf(location)
+    });
     if (moved) {
       toasts.push('success', `Moved ${place.name}`, {
         action: { label: 'Undo', run: () => void this.#putBack(place) }
       });
     }
     return moved;
+  };
+
+  resize = (place: SavedPlace, radius: number): Promise<boolean> => {
+    const run = this.#resizes.then(() => this.#resize(place.id, radius));
+    this.#resizes = run;
+    return run;
+  };
+
+  #resize = async (id: string, radius: number): Promise<boolean> => {
+    const place = this.saved.find((p) => p.id === id);
+    if (!place) return false;
+    if (radius === place.radius_m) return true;
+    const resized = await this.update(place, placeInput(place, place.name, radius));
+    if (resized) {
+      toasts.push('success', `Resized ${place.name} to ${radiusText(radius)}`, {
+        action: { label: 'Undo', run: () => void this.#putBack(place) }
+      });
+    }
+    return resized;
   };
 
   #putBack = async (place: SavedPlace): Promise<void> => {
