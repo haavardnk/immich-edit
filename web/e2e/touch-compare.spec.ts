@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { loupeToolbar, tile } from './browse';
 import { numberedAssets } from './helpers';
-import { longPress } from './touch';
+import { longPressUntil } from './touch';
 import { appBar, open, tapTile } from './touchShell';
 
 const ASSETS = numberedAssets(6);
@@ -37,11 +37,8 @@ async function openMenu(page: Page): Promise<void> {
 
 async function longPressThumb(page: Page, name: string): Promise<void> {
   const thumb = page.getByTestId('filmstrip-scroll').getByRole('button', { name, exact: true });
-  await expect(thumb).toBeVisible();
   await thumb.tap({ trial: true });
-  const box = await thumb.boundingBox();
-  if (!box) throw new Error('no filmstrip thumbnail');
-  await longPress(page, box.x + box.width / 2, box.y + box.height / 2);
+  await longPressUntil(page, thumb, page.getByRole('dialog', { name: 'Actions' }));
 }
 
 async function boxes(locator: Locator): Promise<{ x: number; y: number; height: number }[]> {

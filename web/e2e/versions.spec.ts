@@ -11,6 +11,7 @@ import { exposureManifest } from './snapshotMocks';
 import { longPressUntil } from './touch';
 import { mockLibrary } from './touchShell';
 
+const HOLD_MS = 250;
 const COPY_1 = `${ASSET_ID}_1`;
 const COPY_2 = `${ASSET_ID}_2`;
 
@@ -122,7 +123,7 @@ test.describe('versions on desktop', () => {
     if (!own) throw new Error('no thumbnail');
     await page.mouse.move(own.x + own.width / 2, own.y + own.height / 2);
     await page.mouse.down();
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(2 * HOLD_MS);
     await expect(pill(page)).toHaveCount(0);
     await expect(held(page)).toHaveCount(0);
     await page.mouse.up();

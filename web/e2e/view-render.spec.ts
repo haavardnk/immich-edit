@@ -2,6 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { gotoAsset, installMocks, type PreviewRequest, ZOOM_NAME } from './helpers';
 import { SOURCE_MOCKS } from './previewSource';
 
+const PAST_VIEW_DEBOUNCE_MS = 250;
+const PAST_VIEW_RENDER_MS = 1000;
+
 async function setZoom(page: Page, clicks: number): Promise<void> {
   const zoom = page.getByRole('button', { name: ZOOM_NAME });
   await zoom.click();
@@ -262,7 +265,7 @@ test.describe('view rendering', () => {
     await expect
       .poll(() => requests.slice(held).some((r) => r.lane === 'base' && exposure(r) === 0))
       .toBe(true);
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(PAST_VIEW_RENDER_MS);
 
     expect(requests.slice(held).filter((r) => exposure(r) !== 0)).toEqual([]);
     await expect(page.getByTestId('view-render')).toHaveCount(0);
@@ -298,7 +301,7 @@ test.describe('view rendering', () => {
     await expect
       .poll(() => requests.slice(held).some((r) => r.preview_mode === 'sharpen_mask'))
       .toBe(true);
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(PAST_VIEW_RENDER_MS);
 
     expect(requests.slice(held).filter((r) => r.preview_mode !== 'sharpen_mask')).toEqual([]);
     await expect(page.getByTestId('view-render')).toHaveCount(0);
@@ -361,7 +364,7 @@ test.describe('view rendering', () => {
     const dragStart = requests.length;
     for (let step = 1; step <= 6; step++) {
       await page.mouse.move(box.x + box.width / 2 + step * 6, y, { steps: 2 });
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(PAST_VIEW_DEBOUNCE_MS);
     }
     const peakDuringDrag = (await renderCount()).peak;
     const dragEnd = requests.length;

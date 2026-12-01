@@ -61,17 +61,20 @@ export async function openTileLoupe(page: Page, tile: Locator): Promise<void> {
   await tile.locator('> a').click({ position: { x: 8, y: 8 } });
 }
 
-export async function longPress(page: Page, x: number, y: number, ms = 700): Promise<void> {
-  await dispatch(page, 'touchStart', [{ x, y }]);
-  await page.waitForTimeout(ms);
-  await dispatch(page, 'touchEnd', []);
-}
-
-export async function longPressUntil(page: Page, target: Locator, shown: Locator): Promise<void> {
+async function pressPoint(target: Locator | TouchPoint): Promise<TouchPoint> {
+  if (!('boundingBox' in target)) return target;
   await target.scrollIntoViewIfNeeded();
   const box = await target.boundingBox();
   if (!box) throw new Error('nothing to press');
-  await dispatch(page, 'touchStart', [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }]);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+export async function longPressUntil(
+  page: Page,
+  target: Locator | TouchPoint,
+  shown: Locator
+): Promise<void> {
+  await dispatch(page, 'touchStart', [await pressPoint(target)]);
   try {
     await expect(shown).toBeVisible();
   } finally {
@@ -81,11 +84,13 @@ export async function longPressUntil(page: Page, target: Locator, shown: Locator
 
 type Glide = { steps?: number; stepMs?: number };
 
-async function glide(
+const REST_MS = 150;
+
+export async function touchGlide(
   page: Page,
   from: TouchPoint,
   to: TouchPoint,
-  { steps = 12, stepMs = 16 }: Glide
+  { steps = 12, stepMs = 16 }: Glide = {}
 ): Promise<void> {
   await dispatch(page, 'touchStart', [from]);
   for (let step = 1; step <= steps; step += 1) {
@@ -94,15 +99,19 @@ async function glide(
   }
 }
 
+export async function liftAtRest(page: Page): Promise<void> {
+  await page.waitForTimeout(REST_MS);
+  await dispatch(page, 'touchEnd', []);
+}
+
 export async function drag(
   page: Page,
   from: TouchPoint,
   to: TouchPoint,
-  { settleMs = 150, ...pace }: Glide & { settleMs?: number } = {}
+  pace: Glide = {}
 ): Promise<void> {
-  await glide(page, from, to, pace);
-  await page.waitForTimeout(settleMs);
-  await dispatch(page, 'touchEnd', []);
+  await touchGlide(page, from, to, pace);
+  await liftAtRest(page);
 }
 
 export async function swipe(
@@ -111,7 +120,7 @@ export async function swipe(
   to: TouchPoint,
   pace: Glide = {}
 ): Promise<void> {
-  await glide(page, from, to, pace);
+  await touchGlide(page, from, to, pace);
   await dispatch(page, 'touchEnd', []);
 }
 

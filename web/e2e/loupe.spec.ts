@@ -12,6 +12,7 @@ import {
 } from './helpers';
 import { watchGhosts } from './ghosts';
 
+const PAST_SMOOTH_SCROLL_MS = 600;
 const SECOND_ID = '00000000-0000-0000-0000-000000000002';
 const ASSETS = [
   { ...ASSET_SUMMARY, exifInfo: ASSET_EXIF },
@@ -128,10 +129,23 @@ test('a filmstrip scrolled away stays put when the next page loads', async ({ pa
   await strip.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
   await expect.poll(() => pages).toEqual([undefined, '2']);
   await expect.poll(width).toBeGreaterThan(loadedWidth);
-  await page.waitForTimeout(600);
 
-  const left = await strip.evaluate((el) => el.scrollLeft);
-  expect(left).toBeGreaterThan(loadedWidth / 2);
+  const lowest = await page.evaluate(
+    (ms) =>
+      new Promise<number>((done) => {
+        const started = performance.now();
+        let low = Number.POSITIVE_INFINITY;
+        const sample = (): void => {
+          const left = document.querySelector('[data-testid="filmstrip-scroll"]')?.scrollLeft ?? 0;
+          low = Math.min(low, left);
+          if (performance.now() - started < ms) requestAnimationFrame(sample);
+          else done(low);
+        };
+        sample();
+      }),
+    PAST_SMOOTH_SCROLL_MS
+  );
+  expect(lowest).toBeGreaterThan(loadedWidth / 2);
 });
 
 test('z toggles loupe zoom', async ({ page }) => {

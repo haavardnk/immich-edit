@@ -13,18 +13,59 @@ export async function settleAnimations(page: Page): Promise<void> {
   );
 }
 
-export async function restingBox(target: Locator): Promise<Box> {
+type Settle<T> = { intervals?: number[]; timeout?: number; accept?: (value: T) => boolean };
+
+export async function settledValue<T>(
+  read: () => Promise<T> | T,
+  { intervals = [100], timeout, accept = () => true }: Settle<T> = {}
+): Promise<T> {
   let seen = '';
+  let value: T | undefined;
   await expect
     .poll(
       async () => {
-        const box = JSON.stringify(await target.boundingBox());
-        const settled = box !== 'null' && box === seen;
-        seen = box;
+        const now = await read();
+        const key = JSON.stringify(now);
+        const settled = accept(now) && key === seen;
+        seen = key;
+        value = now;
         return settled;
       },
-      { intervals: [100] }
+      timeout === undefined ? { intervals } : { intervals, timeout }
     )
     .toBe(true);
-  return JSON.parse(seen) as Box;
+  return value as T;
+}
+
+export async function restingBox(target: Locator): Promise<Box> {
+  const box = await settledValue(() => target.boundingBox(), { accept: (now) => now !== null });
+  return box!;
+}
+
+export async function stillBox(page: Page, selector: string, ms: number): Promise<number> {
+  return page.evaluate(
+    ([target, span]) =>
+      new Promise<number>((done) => {
+        const started = performance.now();
+        let first: DOMRect | null = null;
+        let drift = 0;
+        const sample = (): void => {
+          const box = document.querySelector(target)?.getBoundingClientRect() ?? null;
+          if (box && first) {
+            drift = Math.max(
+              drift,
+              Math.abs(box.x - first.x),
+              Math.abs(box.y - first.y),
+              Math.abs(box.width - first.width),
+              Math.abs(box.height - first.height)
+            );
+          }
+          first ??= box;
+          if (performance.now() - started < span) requestAnimationFrame(sample);
+          else done(first ? drift : Number.POSITIVE_INFINITY);
+        };
+        requestAnimationFrame(sample);
+      }),
+    [selector, ms] as const
+  );
 }

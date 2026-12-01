@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { cullBar, loupeToolbar, tile } from './browse';
 import { numberedAssets } from './helpers';
-import { longPress } from './touch';
+import { longPressUntil } from './touch';
 import { open, tapTile } from './touchShell';
 
 const ASSETS = numberedAssets(6);
@@ -159,10 +159,8 @@ test.describe('the touch loupe on a tablet', { tag: ['@touch', '@tablet'] }, () 
     expect(new Set(actionTops).size).toBe(1);
 
     const thumb = strip.getByRole('button', { name: 'IMG_0004.ARW', exact: true });
-    const box = await thumb.boundingBox();
-    if (!box) throw new Error('no filmstrip thumbnail');
-    await longPress(page, box.x + box.width / 2, box.y + box.height / 2);
     const menu = page.getByRole('dialog', { name: 'Actions' });
+    await longPressUntil(page, thumb, menu);
     await expect(menu.getByRole('button', { name: 'Open in editor' })).toBeVisible();
     await menu.getByRole('button', { name: 'Cancel', exact: true }).tap();
     await expect(menu).toBeHidden();

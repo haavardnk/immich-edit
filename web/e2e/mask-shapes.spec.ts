@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { gotoAsset, installMocks, makeStripesPng, ZOOM_NAME } from './helpers';
 
+const PAST_SHAPE_SETTLE_MS = 600;
+
 type SavedKind = {
   kind?: string;
   radius_xy?: { x: number; y: number };
@@ -76,7 +78,7 @@ test('a plain wheel over a selected shape leaves it alone', async ({ page }) => 
 
   await overPhoto(page);
   await page.mouse.wheel(0, -200);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(PAST_SHAPE_SETTLE_MS);
   expect(saves.length).toBe(saved);
 });
 

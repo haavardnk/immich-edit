@@ -34,7 +34,9 @@ async function centreOf(target: Locator): Promise<TouchPoint> {
 async function sampleWidths(page: Page, target: 'crop' | 'preview'): Promise<void> {
   await page.evaluate((target) => {
     const widths: number[] = [];
-    (window as unknown as { widths: number[] }).widths = widths;
+    const sampling = window as unknown as { widths: number[]; widthsDone: boolean };
+    sampling.widths = widths;
+    sampling.widthsDone = false;
     const started = performance.now();
     const width = (): number | null => {
       if (target === 'preview') {
@@ -49,13 +51,14 @@ async function sampleWidths(page: Page, target: 'crop' | 'preview'): Promise<voi
       const w = width();
       if (w !== null) widths.push(w);
       if (performance.now() - started < 1000) requestAnimationFrame(sample);
+      else sampling.widthsDone = true;
     };
     requestAnimationFrame(sample);
   }, target);
 }
 
 async function sampledWidths(page: Page): Promise<number[]> {
-  await page.waitForTimeout(1100);
+  await page.waitForFunction(() => (window as unknown as { widthsDone: boolean }).widthsDone);
   return page.evaluate(() => (window as unknown as { widths: number[] }).widths);
 }
 
