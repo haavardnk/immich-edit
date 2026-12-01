@@ -9,7 +9,7 @@ vi.mock('#lib/stores/browsing.svelte.ts', () => ({
 describe('unplaced feed', () => {
   it('asks for photos without a country inside the map filters, on each photo clock', () => {
     expect(unplacedFilter({ favorite: true, after: '2024-01-01' })).toEqual({
-      imagesOnly: true,
+      media: 'photos',
       visibility: 'timeline',
       country: [null],
       favorite: true,

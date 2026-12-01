@@ -14,7 +14,7 @@ use crate::routes::auth::AuthCtx;
 use crate::routes::search::searcher;
 use crate::services::map::{Place, StyleSource, resolve_styles};
 use crate::services::search::TakenWindow;
-use crate::services::search::filter::BrowseFilter;
+use crate::services::search::filter::{BrowseFilter, MediaKind};
 use crate::services::search::local_taken::LocalSpan;
 use crate::state::AppState;
 
@@ -96,7 +96,7 @@ async fn taken_window(
     };
     let filter = BrowseFilter {
         favorite: query.favorite,
-        images_only: true,
+        media: Some(MediaKind::Photos),
         taken_local: Some(span),
         ..BrowseFilter::default()
     };

@@ -10,7 +10,7 @@ const SEARCH_FILTER_KEYS = new Set([
   'people',
   'tags',
   'visibility',
-  'imagesOnly',
+  'media',
   'rating',
   'filename',
   'description',
