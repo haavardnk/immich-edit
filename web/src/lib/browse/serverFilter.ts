@@ -11,7 +11,7 @@ export function serverFilter(
   base: BrowseFilter,
   structured: boolean
 ): BrowseFilter {
-  const filter: BrowseFilter = { ...base, visibility: filters.visibility, imagesOnly: true };
+  const filter: BrowseFilter = { ...base, visibility: filters.visibility, media: 'photos' };
   const rating = ratingMatch(isRange(filters.rating) && !structured ? 'any' : filters.rating);
   if (filters.favoriteOnly) filter.favorite = true;
   if (filters.notInAlbum) filter.notInAlbum = true;

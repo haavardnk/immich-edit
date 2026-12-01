@@ -17,7 +17,7 @@ pub struct BrowseFilter {
     pub people: IdSet,
     pub tags: IdSet,
     pub visibility: Option<Visibility>,
-    pub images_only: bool,
+    pub media: Option<MediaKind>,
     pub rating: Option<RatingMatch>,
     pub filename: Option<String>,
     pub description: Option<String>,
@@ -158,6 +158,22 @@ pub enum Scope {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub enum MediaKind {
+    Photos,
+    Videos,
+}
+
+impl MediaKind {
+    pub fn immich_type(self) -> &'static str {
+        match self {
+            Self::Photos => "IMAGE",
+            Self::Videos => "VIDEO",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Visibility {
     Timeline,
     Archive,
@@ -245,6 +261,25 @@ mod tests {
                 .map(|filter| filter.make);
             if read != expected {
                 panic!("make {raw} read as {read:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn media_reads_as_an_immich_asset_type() {
+        let cases = [
+            (json!({}), Some(None)),
+            (json!({ "media": "photos" }), Some(Some("IMAGE"))),
+            (json!({ "media": "videos" }), Some(Some("VIDEO"))),
+            (json!({ "media": "audio" }), None),
+            (json!({ "imagesOnly": true }), None),
+        ];
+        for (raw, expected) in cases {
+            let read = serde_json::from_value::<BrowseFilter>(raw.clone())
+                .ok()
+                .map(|filter| filter.media.map(MediaKind::immich_type));
+            if read != expected {
+                panic!("{raw} read as {read:?}");
             }
         }
     }

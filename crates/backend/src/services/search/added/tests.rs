@@ -4,7 +4,7 @@ use chrono::{DateTime, TimeZone, Utc};
 use uuid::Uuid;
 
 use super::*;
-use crate::services::search::filter::Visibility;
+use crate::services::search::filter::{MediaKind, Visibility};
 use crate::services::search::query::{Sort, SortField};
 use crate::services::search::window;
 use fake::{Asset, Pick, library, requests, serve};
@@ -12,7 +12,7 @@ use timeline::SCAN_CHUNKS;
 
 fn images() -> BrowseFilter {
     BrowseFilter {
-        images_only: true,
+        media: Some(MediaKind::Photos),
         ..BrowseFilter::default()
     }
 }
@@ -21,7 +21,7 @@ fn favorites() -> BrowseFilter {
     BrowseFilter {
         favorite: true,
         visibility: Some(Visibility::Timeline),
-        images_only: true,
+        media: Some(MediaKind::Photos),
         ..BrowseFilter::default()
     }
 }

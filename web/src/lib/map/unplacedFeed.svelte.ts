@@ -14,7 +14,7 @@ type Search = (query: PageQuery) => ReturnType<typeof searchMetadata>;
 
 export function unplacedFilter(filter: MarkerFilter): BrowseFilter {
   return {
-    imagesOnly: true,
+    media: 'photos',
     visibility: 'timeline',
     country: [null],
     favorite: filter.favorite || undefined,

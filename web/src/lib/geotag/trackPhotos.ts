@@ -27,7 +27,7 @@ export async function photosAround(range: TimeRange): Promise<AssetSummary[]> {
   const filter = {
     takenAfter: new Date(range.start).toISOString(),
     takenBefore: new Date(range.end).toISOString(),
-    imagesOnly: true
+    media: 'photos' as const
   };
   const found: AssetSummary[] = [];
   let cursor: string | undefined;

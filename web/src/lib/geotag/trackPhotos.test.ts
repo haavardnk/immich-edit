@@ -21,7 +21,7 @@ describe('track photos', () => {
     );
     expect(found.map((item) => item.id)).toEqual(['a']);
     expect(search.mock.calls[0]![0].filter).toMatchObject({
-      imagesOnly: true,
+      media: 'photos',
       takenAfter: '2026-10-30T19:00:00.000Z',
       takenBefore: '2026-11-01T00:00:00.000Z'
     });
