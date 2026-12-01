@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { openBulkLocation, pick } from './browse';
+import { expect, test, type Page } from '@playwright/test';
+import { openBulkLocation, openTouchLocation, pick } from './browse';
 import { installMocks } from './helpers';
 import {
   ASSETS,
@@ -16,6 +16,7 @@ import {
   openStack,
   stack
 } from './mapFixtures';
+import { selectTwo } from './touchShell';
 
 test('the location picker searches a place and saves it', async ({ page }) => {
   const writes: LocationWrite[] = [];
@@ -53,6 +54,74 @@ test('the location picker searches a place and saves it', async ({ page }) => {
     )
   );
   await expect(page.getByText('Location set for 2 photos')).toBeVisible();
+});
+
+const ADDRESSES = [
+  {
+    name: 'Bryggen 15',
+    detail: 'Skuteviken, Bergen, Vestland, Norway',
+    lat: 60.39667,
+    lon: 5.32433
+  },
+  {
+    name: 'Bryggens Museum',
+    detail: 'Dreggsallmenningen 3, Bergen, Vestland, Norway',
+    lat: 60.39782,
+    lon: 5.32224
+  }
+];
+
+async function searchAddress(page: Page, writes: LocationWrite[], touch: boolean): Promise<void> {
+  const dialog = page.getByRole('dialog', { name: /Set location/ });
+  await dialog.getByRole('textbox', { name: 'Search for a place' }).fill('bryggen');
+  const found = dialog.getByRole('list', { name: 'Places' });
+  const museum = found.getByRole('button', { name: /Bryggens Museum/ });
+  await expect(museum.locator('span > span').last()).toHaveText(
+    'Dreggsallmenningen 3, Bergen, Vestland, Norway'
+  );
+  const address = found.getByRole('button', { name: /Bryggen 15/ });
+  await (touch ? address.tap() : address.click());
+  const save = dialog.getByRole('button', { name: 'Save', exact: true });
+  await (touch ? save.tap() : save.click());
+  await expect(dialog).toHaveCount(0);
+  expect(writes).toMatchObject([{ latitude: 60.39667, longitude: 5.32433 }]);
+}
+
+function addressMocks(writes: LocationWrite[]) {
+  return {
+    assets: ASSETS,
+    mapSearch: true,
+    mapPlaces: ADDRESSES,
+    placeName: BERGEN,
+    metadataPushConsented: true,
+    onLocation: (body: LocationWrite) => writes.push(body)
+  };
+}
+
+test('the location picker finds a street address', async ({ page }) => {
+  const writes: LocationWrite[] = [];
+  await installMocks(page, addressMocks(writes));
+  await page.goto('/photos');
+  await pick(page, 'IMG_0001.ARW');
+  await pick(page, 'IMG_0002.ARW');
+  await openBulkLocation(page);
+  await chooseOnMap(page);
+  await searchAddress(page, writes, false);
+});
+
+test.describe('location picker on touch', { tag: '@touch' }, () => {
+  test('finds a street address', async ({ page }) => {
+    const writes: LocationWrite[] = [];
+    await installMocks(page, addressMocks(writes));
+    await page.goto('/photos');
+    await selectTwo(page);
+    await openTouchLocation(page);
+    await page
+      .getByRole('dialog', { name: 'Location' })
+      .getByRole('button', { name: 'Choose on map' })
+      .tap();
+    await searchAddress(page, writes, true);
+  });
 });
 
 test('a selection on the map moves to its new location', async ({ page }) => {

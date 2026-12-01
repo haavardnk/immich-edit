@@ -108,6 +108,34 @@ fn photon_features_become_named_places() {
     );
 }
 
+#[test]
+fn photon_places_show_their_street_and_read_differently() {
+    let body = br#"{"type":"FeatureCollection","features":[
+      {"geometry":{"coordinates":[5.3265,60.3897]},"properties":{"name":"Bergen Kunsthall","street":"Rasmus Meyers alle","housenumber":"5","district":"Nygard","city":"Bergen","country":"Norway"}},
+      {"geometry":{"coordinates":[5.3239,60.3928]},"properties":{"name":"Torgallmenningen","street":"Torgallmenningen","city":"Bergen","country":"Norway"}},
+      {"geometry":{"coordinates":[5.3251,60.3938]},"properties":{"name":"Torgallmenningen","city":"Bergen","country":"Norway"}},
+      {"geometry":{"coordinates":[5.3232,60.3922]},"properties":{"name":"Torgallmenningen","city":"Bergen","country":"Norway"}},
+      {"geometry":{"coordinates":[10.7404,59.9139]},"properties":{"name":"Torgallmenningen","city":"Oslo","country":"Norway"}}
+    ]}"#;
+    let places = photon::parse(body).unwrap();
+    let rows: Vec<(&str, &str)> = places
+        .iter()
+        .map(|place| (place.name.as_str(), place.detail.as_str()))
+        .collect();
+    assert_eq!(
+        rows,
+        vec![
+            (
+                "Bergen Kunsthall",
+                "Rasmus Meyers alle 5, Nygard, Bergen, Norway"
+            ),
+            ("Torgallmenningen", "Bergen, Norway"),
+            ("Torgallmenningen", "Oslo, Norway")
+        ]
+    );
+    assert_eq!((places[1].lat, places[1].lon), (60.3928, 5.3239));
+}
+
 #[tokio::test]
 async fn search_refuses_when_off_or_the_query_is_unusable() {
     let geocoder = Geocoder::new();
