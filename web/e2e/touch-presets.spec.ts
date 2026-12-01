@@ -101,62 +101,74 @@ test.describe('touch presets', { tag: '@touch' }, () => {
     await expect(strip.getByRole('button', { name: /^Apply / })).toHaveText(['Warm', 'Kodak 400']);
   });
 
-  test('an applied preset shows its card and None removes it', async ({ page }) => {
-    const { strip, saves } = await openPresets(page);
-    await tile(strip, 'Warm').tap();
-    const card = strip.getByRole('region', { name: 'Applied preset' });
-    await expect(card).toContainText('Warm');
-    await expect(card.getByRole('slider', { name: 'Amount' })).toHaveValue('100');
-    await expect(card.getByText('Crop', { exact: true })).toHaveCount(0);
-    await expect(tile(strip, 'Warm')).toHaveAttribute('aria-current', 'true');
+  test(
+    'an applied preset shows its card and None removes it',
+    { tag: '@phone' },
+    async ({ page }) => {
+      const { strip, saves } = await openPresets(page);
+      await tile(strip, 'Warm').tap();
+      const card = strip.getByRole('region', { name: 'Applied preset' });
+      await expect(card).toContainText('Warm');
+      await expect(card.getByRole('slider', { name: 'Amount' })).toHaveValue('100');
+      await expect(card.getByText('Crop', { exact: true })).toHaveCount(0);
+      await expect(tile(strip, 'Warm')).toHaveAttribute('aria-current', 'true');
 
-    const saved = saves.length;
-    await strip.getByRole('button', { name: 'No preset' }).tap();
-    await expect(card).toHaveCount(0);
-    await expect(strip.getByRole('button', { name: 'No preset' })).toHaveAttribute(
-      'aria-current',
-      'true'
-    );
-    await expect.poll(() => saves.length).toBeGreaterThan(saved);
-  });
+      const saved = saves.length;
+      await strip.getByRole('button', { name: 'No preset' }).tap();
+      await expect(card).toHaveCount(0);
+      await expect(strip.getByRole('button', { name: 'No preset' })).toHaveAttribute(
+        'aria-current',
+        'true'
+      );
+      await expect.poll(() => saves.length).toBeGreaterThan(saved);
+    }
+  );
 
-  test('a tap applies the preset as one history step', async ({ page }) => {
+  test('a tap applies the preset as one history step', { tag: '@phone' }, async ({ page }) => {
     const { strip, saves } = await openPresets(page);
     await tapCentre(page, tile(strip, 'Warm'));
     await expect.poll(() => saves.map((body) => body.action)).toEqual(['Preset: Warm']);
   });
 
-  test('holding previews, release cancels and sliding off cancels', async ({ page }) => {
-    const { strip, saves, previews } = await openPresets(page);
-    const warm = tile(strip, 'Warm');
-    const point = await centre(warm);
+  test(
+    'holding previews, release cancels and sliding off cancels',
+    { tag: '@phone' },
+    async ({ page }) => {
+      const { strip, saves, previews } = await openPresets(page);
+      const warm = tile(strip, 'Warm');
+      const point = await centre(warm);
 
-    await touchDown(page, point);
-    await expect(pill(page)).toHaveText('Previewing Warm · release to cancel');
-    await expect.poll(() => previewExposure(previews)).toBe(1);
-    await touchUp(page);
-    await expect(pill(page)).toHaveCount(0);
-    await expect.poll(() => previewExposure(previews)).toBe(0);
+      await touchDown(page, point);
+      await expect(pill(page)).toHaveText('Previewing Warm · release to cancel');
+      await expect.poll(() => previewExposure(previews)).toBe(1);
+      await touchUp(page);
+      await expect(pill(page)).toHaveCount(0);
+      await expect.poll(() => previewExposure(previews)).toBe(0);
 
-    await touchDown(page, point);
-    await expect(pill(page)).toBeVisible();
-    await touchMoveTo(page, { x: point.x, y: point.y - 120 });
-    await expect(pill(page)).toHaveCount(0);
-    await touchUp(page);
-    await page.waitForTimeout(SAVE_ROUNDTRIP_MS);
-    expect(saves).toEqual([]);
-  });
+      await touchDown(page, point);
+      await expect(pill(page)).toBeVisible();
+      await touchMoveTo(page, { x: point.x, y: point.y - 120 });
+      await expect(pill(page)).toHaveCount(0);
+      await touchUp(page);
+      await page.waitForTimeout(SAVE_ROUNDTRIP_MS);
+      expect(saves).toEqual([]);
+    }
+  );
 
-  test('the tile menu opens as an action sheet and deletes after confirming', async ({ page }) => {
-    const { strip, deleted } = await openPresets(page);
-    await strip.getByRole('button', { name: 'Actions for Mono' }).tap();
-    const sheet = page.getByRole('dialog', { name: 'Mono' });
-    await expect(sheet.getByRole('button')).toContainText(['Edit…', 'Export', 'Delete']);
-    await sheet.getByRole('button', { name: 'Delete', exact: true }).tap();
-    await sheet.getByRole('button', { name: 'Confirm delete' }).tap();
-    await expect.poll(() => deleted).toEqual(['preset-mono']);
-    await expect(tile(strip, 'Mono')).toHaveCount(0);
-  });
+  test(
+    'the tile menu opens as an action sheet and deletes after confirming',
+    { tag: '@phone' },
+    async ({ page }) => {
+      const { strip, deleted } = await openPresets(page);
+      await strip.getByRole('button', { name: 'Actions for Mono' }).tap();
+      const sheet = page.getByRole('dialog', { name: 'Mono' });
+      await expect(sheet.getByRole('button')).toContainText(['Edit…', 'Export', 'Delete']);
+      await sheet.getByRole('button', { name: 'Delete', exact: true }).tap();
+      await sheet.getByRole('button', { name: 'Confirm delete' }).tap();
+      await expect.poll(() => deleted).toEqual(['preset-mono']);
+      await expect(tile(strip, 'Mono')).toHaveCount(0);
+    }
+  );
 });
 
 test.describe('touch presets in phone landscape', { tag: ['@touch', '@phone'] }, () => {

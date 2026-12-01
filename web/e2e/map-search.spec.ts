@@ -239,7 +239,7 @@ test.describe('searching the touch map', { tag: '@touch' }, () => {
     await expect(pill).toBeVisible();
   });
 
-  test('the close button brings the view buttons back', async ({ page }) => {
+  test('the close button brings the view buttons back', { tag: '@phone' }, async ({ page }) => {
     await openSearchMap(page);
     await bar(page).getByRole('button', { name: 'Search places' }).tap();
     await field(page).fill('fin');
