@@ -1,7 +1,7 @@
 <script lang="ts">
   import { loadMapLibre } from '#lib/map/maplibre.ts';
   import type { MapView } from '#lib/map/mapArea.ts';
-  import { centreShift } from '#lib/map/resizeHold.ts';
+  import { centreShift, layoutBox } from '#lib/map/resizeHold.ts';
   import MapZoom from '#lib/components/map/MapZoom.svelte';
   import { errorMessage } from '#lib/utils/errors.ts';
   import type { Map as MapLibreMap, StyleSpecification } from 'maplibre-gl';
@@ -58,14 +58,14 @@
     return { lat: center.lat, lon: center.lng, zoom: target.getZoom() };
   }
 
-  function holdInPlace(element: HTMLElement, target: MapLibreMap): () => void {
-    let last = element.getBoundingClientRect();
+  function followSize(element: HTMLElement, target: MapLibreMap, hold: boolean): () => void {
+    let last = layoutBox(element);
     const observer = new ResizeObserver(() => {
-      const next = element.getBoundingClientRect();
+      const next = layoutBox(element);
       const shift = centreShift(last, next);
       last = next;
       target.resize();
-      if ((shift.x !== 0 || shift.y !== 0) && !target.isMoving()) {
+      if (hold && (shift.x !== 0 || shift.y !== 0) && !target.isMoving()) {
         target.panBy([shift.x, shift.y], { duration: 0 });
       }
     });
@@ -100,7 +100,7 @@
         created.on('moveend', () => {
           if (created) onMoved?.(currentView(created));
         });
-        unwatch = holdInPlace(element, created);
+        unwatch = followSize(element, created, initial.interactive);
         release = onReady?.(created, lib);
         map = created;
       })
