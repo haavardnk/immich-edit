@@ -6,9 +6,10 @@ const TOUCH = /@touch(?![-\w])/;
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
+  forbidOnly: !!process.env.CI,
   workers: 4,
   retries: process.env.CI ? 1 : 0,
-  reporter: 'list',
+  reporter: process.env.CI ? [['blob'], ['list']] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     serviceWorkers: 'block',

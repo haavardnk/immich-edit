@@ -93,7 +93,7 @@ jobs:
         with:
           name: web-render-wasm
           path: web/src/lib/wasm
-          retention-days: 1
+          retention-days: 7
 
   web:
     runs-on: ubuntu-latest
@@ -132,9 +132,14 @@ jobs:
       - run: npm run test:unit
         working-directory: web
 
-  web-e2e:
+  web-e2e-shard:
+    name: web-e2e-shard (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    needs: web
+    needs: wasm
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -150,14 +155,62 @@ jobs:
         working-directory: web
       - run: npx playwright install --with-deps chromium webkit
         working-directory: web
-      - run: xvfb-run -a npm run test:e2e
+      - run: xvfb-run -a npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         working-directory: web
-      - if: failure()
+      - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-results
+          name: blob-report-${{ matrix.shard }}
+          path: web/blob-report
+          retention-days: 7
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-results-${{ matrix.shard }}
           path: web/test-results
           retention-days: 7
+          if-no-files-found: ignore
+
+  web-e2e:
+    runs-on: ubuntu-latest
+    needs: web-e2e-shard
+    if: always()
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: blob-report-*
+          path: ${{ runner.temp }}/blob-reports
+          merge-multiple: true
+      - name: Merge the shard reports
+        continue-on-error: true
+        working-directory: web
+        run: npx playwright merge-reports --reporter json "$RUNNER_TEMP/blob-reports" > "$RUNNER_TEMP/report.json"
+      - name: Summarize flaky and failed tests
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}
+        run: |
+          {
+            jq -r '.stats | "\(.expected) passed, \(.flaky) flaky, \(.unexpected) failed, \(.skipped) skipped"' report.json
+            echo
+            jq -r '[.. | objects | select(has("results")) | .results[].duration] | add / 60000 | "Test time \(. * 10 | round / 10) min"' report.json
+            echo
+            jq -r '.. | objects | select(has("specs")) | .specs[] | . as $spec | .tests[]
+              | select(.status == "flaky" or .status == "unexpected")
+              | "- \(.status) [\(.projectName)] \($spec.file):\($spec.line) \($spec.title)"' report.json
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: always() && needs.web-e2e-shard.result != 'success'
+        run: |
+          echo "web-e2e-shard result: ${{ needs.web-e2e-shard.result }}"
+          exit 1
 
   docs:
     runs-on: ubuntu-latest
