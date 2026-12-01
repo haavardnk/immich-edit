@@ -3,6 +3,7 @@
   import { placeAt } from '#lib/browse/locationOps.ts';
   import MenuRow from '#lib/components/MenuRow.svelte';
   import Popover from '#lib/components/Popover.svelte';
+  import { layout } from '#lib/device/layout.svelte.ts';
   import type { PlaceMenuAt } from '#lib/map/placeEditor.svelte.ts';
   import { locationClipboard } from '#lib/stores/locationClipboard.svelte.ts';
   import { selection } from '#lib/stores/selection.svelte.ts';
@@ -23,6 +24,8 @@
   let anchor = $state<HTMLElement | null>(null);
 
   const spot = $derived(coordinateLabel(menu.at.lat, menu.at.lon));
+  const title = $derived(menu.name ?? 'This spot');
+  const subtitle = $derived(menu.detail || spot);
   const chosen = $derived([...selection.selected]);
 
   function copy(): void {
@@ -49,14 +52,20 @@
   <Popover
     open
     customAnchor={anchor}
-    title="This spot"
-    subtitle={spot}
+    {title}
+    {subtitle}
     contentClass="w-56 py-1"
     onOpenChange={(open) => {
       if (!open) onClose();
     }}
   >
-    <div role="group" aria-label="This spot" data-place-menu>
+    {#if menu.name && layout.mode !== 'touch'}
+      <div class="mb-1 border-b border-hairline px-3 pt-1 pb-2">
+        <p class="truncate text-xs font-medium text-dark">{title}</p>
+        <p class="truncate text-caption text-dark/65">{subtitle}</p>
+      </div>
+    {/if}
+    <div role="group" aria-label={title} data-place-menu>
       <MenuRow icon={mdiStarPlusOutline} label="Save place here" onclick={() => onSave(menu)} />
       {#if chosen.length > 0}
         <MenuRow

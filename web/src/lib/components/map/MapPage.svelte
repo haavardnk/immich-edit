@@ -36,13 +36,19 @@
   import { mapFullscreen } from '#lib/map/mapFullscreen.svelte.ts';
   import { forgetMap, MAP_EXITS, mapMemory, mapStart } from '#lib/map/mapMemory.ts';
   import { mapPageState } from '#lib/map/mapPage.svelte.ts';
+  import { MapSearch } from '#lib/map/mapSearch.svelte.ts';
   import { MapSide } from '#lib/map/mapSide.svelte.ts';
   import { MapTrackLayer } from '#lib/map/mapTrackLayer.svelte.ts';
   import { MapTrayState } from '#lib/map/mapTray.svelte.ts';
   import { writeMapUrl } from '#lib/map/mapUrl.ts';
   import { PhotoMarkers } from '#lib/map/photoMarkers.ts';
   import { PlaceCircle } from '#lib/map/placeCircle.ts';
-  import { PLACE_ZOOM, PlaceEditor, type MapPlacesHost } from '#lib/map/placeEditor.svelte.ts';
+  import {
+    PLACE_ZOOM,
+    PlaceEditor,
+    type MapPlacesHost,
+    type PlaceMenuAt
+  } from '#lib/map/placeEditor.svelte.ts';
   import { watchPlaceMenu } from '#lib/map/placeMenuTriggers.ts';
   import { PlaceStars } from '#lib/map/placeStars.ts';
   import { SheetLift } from '#lib/map/sheetLift.svelte.ts';
@@ -160,6 +166,23 @@
     }
   };
 
+  const search = new MapSearch(() => mapConfig.search, {
+    show: (place) => {
+      host.show(place);
+      editor.open(place);
+    },
+    menu: (menu) => {
+      if (menu) {
+        if (!editor.edit && !tracking) editor.menu = menu;
+      } else if (editor.menu?.name !== undefined) editor.menu = null;
+    }
+  });
+
+  function saveSpot(menu: PlaceMenuAt): void {
+    host.create(menu.at, menu.name);
+    if (menu.name !== undefined) search.close();
+  }
+
   function ready(target: MapLibreMap, lib: typeof import('maplibre-gl')): () => void {
     const manager = new PhotoMarkers(target, lib, {
       pick,
@@ -177,6 +200,7 @@
       if (!editor.edit && !editor.resizing && !tracking) editor.menu = menu;
     });
     const stopTrack = track.attach(target);
+    const stopSearch = search.attach(target, lib);
     const closeCard = (): void => {
       editor.close();
     };
@@ -195,6 +219,7 @@
       ring.destroy();
       circle = null;
       stopTrack();
+      stopSearch();
       manager.destroy();
       camera.map = null;
       markers = null;
@@ -318,6 +343,8 @@
     void map.load();
     return onLocationsMoved((moves) => map.move(moves));
   });
+
+  $effect(() => search.dispose);
 </script>
 
 {#snippet filters()}
@@ -381,11 +408,7 @@
       <MapPlaceRadius {editor} map={camera.map} markers={map.markers} lift={lift.value} />
     {/if}
     {#if editor.menu}
-      <MapPlaceMenu
-        menu={editor.menu}
-        onSave={(menu) => host.create(menu.at)}
-        onClose={() => (editor.menu = null)}
-      />
+      <MapPlaceMenu menu={editor.menu} onSave={saveSpot} onClose={() => (editor.menu = null)} />
     {/if}
     <MapPlaceEdit
       {editor}
@@ -399,6 +422,7 @@
       bind:photos={photosShown}
       canFit={!!map.extent}
       onFit={() => fitAll()}
+      {search}
       hidden={editor.edit !== null}
     />
     {#if side.card}
@@ -464,7 +488,8 @@
           hidden={full ||
             browseView.loupeId !== null ||
             editor.edit !== null ||
-            editor.resizing !== null}
+            editor.resizing !== null ||
+            (search.open && search.focused)}
         />
       {/if}
     </div>

@@ -48,7 +48,7 @@
       {/if}
       {#each section.items as suggestion (suggestion.key)}
         <MenuRow
-          icon={suggestion.icon ?? undefined}
+          icon={suggestion.icon}
           class="h-auto min-h-9 py-1.5 touch:min-h-13"
           onclick={() => {
             open = false;
