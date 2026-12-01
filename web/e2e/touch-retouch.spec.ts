@@ -178,7 +178,7 @@ test.describe('touch retouch on a phone', { tag: ['@touch', '@phone'] }, () => {
     await banner(page).getByRole('button', { name: 'Stop picking the source' }).tap();
     await expect(banner(page)).toHaveCount(0);
     const box = await canvasBox(page);
-    await drag(page, at(box, 0.3, 0.5), at(box, 0.5, 0.5), { settleMs: 150 });
+    await drag(page, at(box, 0.3, 0.5), at(box, 0.5, 0.5));
 
     await expect(banner(page)).toContainText('Set a source before painting');
     await banner(page).getByRole('button', { name: 'Set source' }).tap();
@@ -243,7 +243,7 @@ test.describe('touch retouch on a phone', { tag: ['@touch', '@phone'] }, () => {
     const row = await strip.boundingBox();
     if (!row) throw new Error('stroke strip has no box');
     const y = row.y + row.height / 2;
-    await drag(page, { x: row.x + row.width - 40, y }, { x: row.x + 40, y }, { settleMs: 150 });
+    await drag(page, { x: row.x + row.width - 40, y }, { x: row.x + 40, y });
     await expect(chip(1)).not.toBeInViewport();
 
     await page.mouse.move(row.x + row.width / 2, y);
@@ -261,7 +261,7 @@ test.describe('touch retouch on a phone', { tag: ['@touch', '@phone'] }, () => {
     const thumb = await rail.getByRole('slider', { name: 'Brush size' }).boundingBox();
     if (!thumb) throw new Error('size thumb has no box');
     const centre = { x: thumb.x + thumb.width / 2, y: thumb.y + thumb.height / 2 };
-    await drag(page, centre, { x: centre.x, y: centre.y - 40 }, { settleMs: 150 });
+    await drag(page, centre, { x: centre.x, y: centre.y - 40 });
     await expect(rail).not.toHaveText(before ?? '');
 
     await tray(page).getByRole('button', { name: 'Retouch actions' }).tap();
@@ -281,7 +281,7 @@ test.describe('touch retouch on a tablet', { tag: ['@touch', '@tablet'] }, () =>
     await expect(page.getByTestId('brush-size-rail')).toHaveCount(0);
     const box = await canvasBox(page);
     await setSource(page, box);
-    await drag(page, at(box, 0.3, 0.5), at(box, 0.45, 0.55), { settleMs: 150 });
+    await drag(page, at(box, 0.3, 0.5), at(box, 0.45, 0.55));
     await expect.poll(() => strokesOf(saves).length).toBe(1);
   });
 });

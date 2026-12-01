@@ -4,6 +4,7 @@ import { ASSET_EXIF, asVideo, numberedAssets } from './helpers';
 import {
   drag,
   pinch,
+  swipe,
   tapAt,
   touchDown,
   touchMoveTo,
@@ -76,7 +77,7 @@ test.describe('loupe touch gestures', { tag: '@touch' }, () => {
     await expect(heading(page)).toHaveText('IMG_0003.ARW');
     await expectSettled(page);
 
-    await drag(page, middle, shifted(middle, reach, 0));
+    await swipe(page, middle, shifted(middle, reach, 0));
     await expect(heading(page)).toHaveText('IMG_0002.ARW');
   });
 
@@ -136,7 +137,7 @@ test.describe('loupe touch gestures', { tag: '@touch' }, () => {
     await expect(page.locator('body')).not.toHaveCSS('pointer-events', 'none');
 
     const settled = await centre(page);
-    await drag(page, settled, shifted(settled, 0, 300));
+    await swipe(page, settled, shifted(settled, 0, 300));
     await expect(loupeToolbar(page)).toHaveCount(0);
     await expect(tile(page, 'IMG_0002.ARW')).toBeInViewport();
   });

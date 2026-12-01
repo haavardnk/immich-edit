@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { settleAnimations } from './animations';
 import { cullBar, loupeToolbar, tile } from './browse';
 import { asVideo, installMocks, numberedAssets, type MockAssetSummary } from './helpers';
-import { drag, longPress, openTileLoupe, tapAt, type TouchPoint } from './touch';
+import { longPress, openTileLoupe, swipe, tapAt, type TouchPoint } from './touch';
 import { mockVideoStream, type VideoStream } from './videoMocks';
 
 const [FIRST, CLIP, LAST] = numberedAssets(3) as [
@@ -256,7 +256,7 @@ test.describe('videos on a phone', { tag: ['@touch', '@phone'] }, () => {
     const top = await media(page).boundingBox();
     if (!top) throw new Error('no video');
     const from = { x: top.x + top.width * 0.8, y: top.y + top.height * 0.3 };
-    await drag(page, from, { x: top.x + top.width * 0.2, y: from.y });
+    await swipe(page, from, { x: top.x + top.width * 0.2, y: from.y });
     await expect(heading(page)).toHaveText(LAST.originalFileName);
     await expect(media(page)).toHaveCount(0);
   });

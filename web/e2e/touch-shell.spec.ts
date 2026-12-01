@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { seriousViolations } from './axeHelpers';
 import { ACCOUNT_NAME, ASSET_SUMMARY, filterSection, json, numberedAssets } from './helpers';
-import { drag, tapAt } from './touch';
+import { swipe, tapAt } from './touch';
 import {
   avatar,
   backButton,
@@ -143,7 +143,7 @@ test.describe('touch browse shell on a phone', { tag: ['@touch', '@phone'] }, ()
     await openDrawer(page);
     const box = await drawer(page).boundingBox();
     const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
-    await drag(page, { x: 260, y }, { x: 20, y });
+    await swipe(page, { x: 260, y }, { x: 20, y });
     await expect(drawer(page)).toBeHidden();
     await expect(page.getByRole('button', { name: ACCOUNT_NAME })).toBeVisible();
   });
