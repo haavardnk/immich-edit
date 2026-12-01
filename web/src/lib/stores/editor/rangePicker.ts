@@ -19,6 +19,16 @@ export type RangePicker = {
 
 export type RangeSampleMode = { add: boolean; keep: boolean };
 
+export type RangeTarget = Pick<RangePicker, 'layerId' | 'componentId'>;
+
+export function pickerTargets(picker: RangePicker | null, target: RangeTarget): boolean {
+  return (
+    !!picker?.ready &&
+    picker.layerId === target.layerId &&
+    picker.componentId === target.componentId
+  );
+}
+
 export function rangePickerHidesOverlay(picker: RangePicker | null): boolean {
   return picker !== null && picker.samples.length === 0;
 }
