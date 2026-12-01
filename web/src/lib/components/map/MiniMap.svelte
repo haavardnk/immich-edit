@@ -11,7 +11,7 @@
 
   let { point, label, photo }: { point: GeoPoint; label: string; photo?: string } = $props();
 
-  const ZOOM = 11;
+  const ZOOM = 15;
 
   function ready(map: MapLibreMap, lib: typeof import('maplibre-gl')): () => void {
     const pin = placePin(lib, map, point, { size: 'small' });
@@ -27,7 +27,7 @@
   {#snippet child({ props })}
     <a
       {...props}
-      href={mapHref({ ...point, zoom: 14 }, photo)}
+      href={mapHref({ ...point, zoom: ZOOM }, photo)}
       aria-label="Open {label} on the map"
       class="group relative block h-38 overflow-hidden rounded-lg border border-hairline outline-none focus-visible:ring-2 focus-visible:ring-primary touch:h-44"
     >
