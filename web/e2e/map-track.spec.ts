@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { restingBox } from './animations';
 import { openBulkLocation, openTouchLocation } from './browse';
 import { CaptureTimeMock } from './captureTimeMocks';
 import { asVideo, installMocks, numberedAssets } from './helpers';
@@ -665,7 +666,7 @@ test.describe('track matching on touch', { tag: '@touch' }, () => {
     const sheet = page.locator('[data-track-sheet]');
     const resize = page.getByRole('button', { name: 'Resize sheet' });
     const height = async (): Promise<number> => (await sheet.boundingBox())!.height;
-    const peek = await height();
+    const peek = (await restingBox(sheet)).height;
     await resize.tap();
     await expect.poll(height).toBeGreaterThan(peek + 100);
     await expect(
@@ -687,7 +688,7 @@ test.describe('track matching on touch', { tag: '@touch' }, () => {
     await loadTrack(page);
     const sheet = page.locator('[data-track-sheet]');
     const height = async (): Promise<number> => (await sheet.boundingBox())!.height;
-    const peek = await height();
+    const peek = (await restingBox(sheet)).height;
     await page.getByRole('button', { name: 'Resize sheet' }).tap();
     await expect.poll(height).toBeGreaterThan(peek + 100);
     await page.getByRole('heading', { name: 'Map', level: 1 }).tap();

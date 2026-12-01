@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ASSET_ID } from './helpers';
-import { drag, tapAt } from './touch';
+import { doubleTapAt, drag, tapAt } from './touch';
 import { open } from './touchShell';
 
 async function openView(page: Page, group: string, view: string): Promise<Locator> {
@@ -91,8 +91,7 @@ test.describe('touch composite controls', { tag: '@touch' }, () => {
     await expect(shadows.locator('[data-modified-indicator]')).toHaveCount(1);
     await expect(reset).toBeEnabled();
 
-    await tapAt(page, centre.x, centre.y);
-    await tapAt(page, centre.x, centre.y);
+    await doubleTapAt(page, centre.x, centre.y);
     await expect(view.getByText(/Saturation \d+/)).toHaveText('Saturation 0');
     await expect(shadows.locator('[data-modified-indicator]')).toHaveCount(0);
     await expect(view.getByRole('slider', { name: 'Luminance', exact: true })).toBeVisible();

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { restingBox } from './animations';
 import { ASSET_ID, gotoAsset, installMocks, type PreviewRequest } from './helpers';
 import { tapCentre, touchDown, touchUp } from './touch';
 import { mockLibrary } from './touchShell';
@@ -162,8 +163,7 @@ test.describe('LUT hold preview on touch', { tag: ['@touch'] }, () => {
     const teal = sheet.getByRole('option', { name: /Teal Orange/ });
 
     await teal.scrollIntoViewIfNeeded();
-    const box = await teal.boundingBox();
-    if (!box) throw new Error('no row');
+    const box = await restingBox(teal);
     await touchDown(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
     try {
       await expect(pill(page)).toContainText('Previewing LUT · Teal Orange');
