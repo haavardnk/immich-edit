@@ -2,7 +2,8 @@ import { untrack } from 'svelte';
 import { browseControls, type BrowseFilters } from '#lib/stores/browseControls.svelte.ts';
 import { labelOf } from '#lib/stores/labels.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
-import type { BrowseFilter } from '#lib/types/search.ts';
+import type { AssetType } from '#lib/types/asset.ts';
+import type { BrowseFilter, MediaKind } from '#lib/types/search.ts';
 import { foldText } from '#lib/utils/textMatch.ts';
 import { holdsWallClock } from './dateBounds';
 import { wallClock } from './dayGroups';
@@ -31,6 +32,8 @@ export const LOADED_FILTERS: (keyof BrowseFilters)[] = [
   'city'
 ];
 
+const MEDIA_TYPES: Record<MediaKind, AssetType> = { photos: 'IMAGE', videos: 'VIDEO' };
+
 function within(value: number | null | undefined, min?: number, max?: number): boolean {
   if (min === undefined && max === undefined) return true;
   if (value == null) return false;
@@ -38,7 +41,7 @@ function within(value: number | null | undefined, min?: number, max?: number): b
 }
 
 export function keepsLoaded(filter: BrowseFilter, asset: AssetSummary): boolean {
-  if (filter.imagesOnly && asset.type !== 'IMAGE') return false;
+  if (filter.media && asset.type !== MEDIA_TYPES[filter.media]) return false;
   if (filter.favorite && !asset.isFavorite) return false;
   const name = filter.filename?.trim();
   if (name && !foldText(asset.originalFileName).includes(foldText(name))) return false;

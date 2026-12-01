@@ -35,8 +35,8 @@ pub fn filter(filter: &BrowseFilter, ids: &Ids) -> Map<String, Value> {
     if let Some(visibility) = filter.visibility {
         body.insert("visibility".into(), json!({ "eq": visibility }));
     }
-    if filter.images_only {
-        body.insert("type".into(), json!({ "eq": "IMAGE" }));
+    if let Some(media) = filter.media {
+        body.insert("type".into(), json!({ "eq": media.immich_type() }));
     }
     match filter.rating {
         Some(RatingMatch::Eq(stars)) => body.insert("rating".into(), json!({ "eq": stars })),
@@ -152,7 +152,7 @@ mod tests {
     use chrono::{TimeZone, Utc};
 
     use super::*;
-    use crate::services::search::filter::Visibility;
+    use crate::services::search::filter::{MediaKind, Visibility};
     use crate::services::search::ids::IdSet;
     use crate::services::search::query::{Direction, Sort, SortField};
 
@@ -183,7 +183,7 @@ mod tests {
                 untagged: true,
                 no_people: true,
                 visibility: Some(Visibility::Timeline),
-                images_only: true,
+                media: Some(MediaKind::Photos),
                 rating: Some(RatingMatch::Eq(3)),
                 filename: Some(" DSC ".into()),
                 taken_before: Some(Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap()),

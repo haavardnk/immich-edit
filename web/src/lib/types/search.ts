@@ -4,6 +4,7 @@ import type { LabelColor } from '#lib/stores/labels.ts';
 export type SortDir = 'asc' | 'desc';
 export type SortField = 'taken' | 'added' | 'rating' | 'size';
 export type Visibility = 'timeline' | 'archive' | 'hidden';
+export type MediaKind = 'photos' | 'videos';
 
 export type SearchScope = { album: string } | { person: string } | { tag: string };
 export type RatingMatch = { eq: number } | { gte: number } | { lte: number } | 'unrated';
@@ -24,7 +25,7 @@ export interface BrowseFilter {
   people?: IdSet;
   tags?: IdSet;
   visibility?: Visibility;
-  imagesOnly?: boolean;
+  media?: MediaKind;
   rating?: RatingMatch;
   filename?: string;
   description?: string;

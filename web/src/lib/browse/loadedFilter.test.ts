@@ -23,8 +23,10 @@ const eastOfUtc: AssetSummary = { ...photo, localDateTime: '2024-06-16T01:00:00.
 describe('keepsLoaded', () => {
   it.each([
     [{}, photo, true],
-    [{ imagesOnly: true, visibility: 'archive' }, photo, true],
-    [{ imagesOnly: true }, { ...photo, type: 'VIDEO' }, false],
+    [{ media: 'photos', visibility: 'archive' }, photo, true],
+    [{ media: 'photos' }, { ...photo, type: 'VIDEO' }, false],
+    [{ media: 'videos' }, photo, false],
+    [{ media: 'videos' }, { ...photo, type: 'VIDEO' }, true],
     [{ favorite: true }, photo, false],
     [{ favorite: true }, { ...photo, isFavorite: true }, true],
     [{ filename: ' cafe_00 ' }, photo, true],
