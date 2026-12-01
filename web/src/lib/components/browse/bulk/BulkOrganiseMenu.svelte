@@ -8,6 +8,7 @@
   } from '#lib/browse/bulk/bulkOrganise.svelte.ts';
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
   import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
+  import type { Capability } from '#lib/browse/capabilities.ts';
   import MenuFlyout from '#lib/components/MenuFlyout.svelte';
   import BulkAlbumPicker from '#lib/components/browse/bulk/BulkAlbumPicker.svelte';
   import BulkFlyoutSheet from '#lib/components/browse/bulk/BulkFlyoutSheet.svelte';
@@ -25,9 +26,11 @@
     return (next) => bulkMenubar.setFlyout(picker, next);
   }
 
-  function locked(): void {
-    bulkActions.ownedOrExplain();
-    bulkMenubar.close();
+  function explain(capability: Capability): () => void {
+    return () => {
+      bulkActions.explain(capability);
+      bulkMenubar.close();
+    };
   }
 
   function pick(action: BulkMenuAction): void {
@@ -55,8 +58,8 @@
           icon={row.icon}
           label={row.label}
           disabled={row.disabled}
-          locked={row.ownerOnly && !bulkScope.allOwned}
-          onLocked={locked}
+          locked={row.needs !== null && bulkScope.blocked(row.needs)}
+          onLocked={row.needs === null ? undefined : explain(row.needs)}
           title={row.title}
           subtitle={countOf(bulkScope.sources.length, 'photo')}
           appearance="panel"

@@ -52,7 +52,7 @@ const RATED: CullState = {
   isFavorite: false,
   rejected: false,
   label: null,
-  owned: true
+  locked: false
 };
 
 beforeEach(() => vi.useFakeTimers());

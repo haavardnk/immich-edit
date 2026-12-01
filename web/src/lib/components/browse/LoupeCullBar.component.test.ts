@@ -32,7 +32,7 @@ const OWNED: CullState = {
   isFavorite: true,
   rejected: false,
   label: 'green',
-  owned: true
+  locked: false
 };
 
 const TAGS: TagRef[] = [
@@ -148,7 +148,7 @@ describe('LoupeCullBar', () => {
   });
 
   it('locks every cull action on a photo the user does not own', () => {
-    const props = render({ density: 'stacked', cull: { ...OWNED, owned: false } });
+    const props = render({ density: 'stacked', cull: { ...OWNED, locked: true } });
     for (const name of ['Unfavorite', 'Reject', 'Green label', '2 Tags (2)']) {
       expect(button(name).disabled).toBe(true);
     }

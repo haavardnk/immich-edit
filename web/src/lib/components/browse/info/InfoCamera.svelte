@@ -2,18 +2,18 @@
   import InfoSection from '#lib/components/browse/info/InfoSection.svelte';
   import TruncationTooltip from '#lib/components/TruncationTooltip.svelte';
   import CaptureTimeQuick from '#lib/components/metadata/CaptureTimeQuick.svelte';
-  import { ownsAsset } from '#lib/browse/ownership.ts';
+  import { allows } from '#lib/browse/capabilities.ts';
   import { detailRows, exposureCells } from '#lib/browse/info/photoInfo.ts';
   import type { AssetSummary } from '#lib/types/album.ts';
 
   let { asset }: { asset: AssetSummary } = $props();
 
   const cells = $derived(exposureCells(asset));
-  const owned = $derived(ownsAsset(asset));
+  const writable = $derived(allows(asset, 'metadata'));
   const rows = $derived.by(() => {
     const details = detailRows(asset);
     const dated = details.some((row) => row.key === 'Taken');
-    return owned && !dated ? [...details, { key: 'Taken', value: 'Not set' }] : details;
+    return writable && !dated ? [...details, { key: 'Taken', value: 'Not set' }] : details;
   });
 </script>
 
@@ -41,7 +41,7 @@
       {#each rows as row (row.key)}
         <div class="flex min-w-0 items-center justify-between gap-4 touch:min-h-9">
           <dt class="shrink-0 text-xs text-light-950/65 touch:text-body">{row.key}</dt>
-          {#if row.key === 'Taken' && owned}
+          {#if row.key === 'Taken' && writable}
             <dd class="min-w-0">
               <CaptureTimeQuick {asset} value={row.value} />
             </dd>

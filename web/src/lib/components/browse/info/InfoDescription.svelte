@@ -2,7 +2,7 @@
   import { setDescription } from '#lib/browse/assetMeta.ts';
   import { infoSource } from '#lib/browse/info/infoSource.ts';
   import { keyHeld } from '#lib/input/modifiers.svelte.ts';
-  import { ownsAsset } from '#lib/browse/ownership.ts';
+  import { allows } from '#lib/browse/capabilities.ts';
   import InfoSection from '#lib/components/browse/info/InfoSection.svelte';
   import type { AssetSummary } from '#lib/types/album.ts';
   import TextArea from '#lib/components/TextArea.svelte';
@@ -14,7 +14,7 @@
   let { asset }: { asset: AssetSummary } = $props();
 
   const saved = $derived(asset.exifInfo?.description ?? '');
-  const owned = $derived(ownsAsset(asset));
+  const writable = $derived(allows(asset, 'metadata'));
 
   let edit = $state<Draft | null>(null);
   let sent: Draft | null = null;
@@ -56,9 +56,9 @@
   }
 </script>
 
-{#if owned || saved !== ''}
+{#if writable || saved !== ''}
   <InfoSection title="Description">
-    {#if owned}
+    {#if writable}
       <TextArea
         bind:ref={field}
         value={draft}

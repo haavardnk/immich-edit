@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { NOT_OWNER, ownsAsset } from '#lib/browse/ownership.ts';
+  import { allows, reasonFor } from '#lib/browse/capabilities.ts';
   import InfoSection from '#lib/components/browse/info/InfoSection.svelte';
   import DisabledReason from '#lib/components/DisabledReason.svelte';
   import TagPicker from '#lib/components/TagPicker.svelte';
@@ -10,16 +10,16 @@
 
   let picking = $state(false);
 
-  const owned = $derived(ownsAsset(asset));
+  const locked = $derived(!allows(asset, 'metadata'));
   const source = infoSource();
   const tags = $derived(source.tagsOf(asset.id));
 </script>
 
 <InfoSection title="Tags">
-  <DisabledReason locked={!owned} reason={NOT_OWNER} class="flex min-w-0">
+  <DisabledReason {locked} reason={reasonFor('metadata')} class="flex min-w-0">
     <TagPicker
       {tags}
-      disabled={!owned}
+      disabled={locked}
       open={picking}
       onToggle={() => (picking = !picking)}
       onClose={() => (picking = false)}

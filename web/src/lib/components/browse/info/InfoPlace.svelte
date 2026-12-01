@@ -4,7 +4,7 @@
   import TruncationTooltip from '#lib/components/TruncationTooltip.svelte';
   import MiniMap from '#lib/components/map/MiniMap.svelte';
   import { placeOf } from '#lib/geotag/placeLabel.ts';
-  import { ownsAsset } from '#lib/browse/ownership.ts';
+  import { allows } from '#lib/browse/capabilities.ts';
   import { places } from '#lib/stores/places.svelte.ts';
   import type { AssetSummary } from '#lib/types/album.ts';
   import { Icon } from '@immich/ui';
@@ -24,7 +24,7 @@
   });
 </script>
 
-{#if place || ownsAsset(asset)}
+{#if place || allows(asset, 'metadata')}
   <InfoSection title="Place">
     {#if place?.point}
       <div class="mb-2">

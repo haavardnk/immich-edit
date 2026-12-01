@@ -8,6 +8,7 @@ import {
 import { changeAlbums, removeFromViewedAlbum } from '#lib/browse/bulk/bulkAlbums.ts';
 import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
 import * as bulkMeta from '#lib/browse/bulkMeta.ts';
+import { causeOf, deselectLabel, type Capability, type Cause } from '#lib/browse/capabilities.ts';
 import type { MultiMode } from '#lib/browse/compareEntry.ts';
 import { pasteEditsTo, pasteOnlyTo } from '#lib/browse/copyPaste.ts';
 import { openMulti } from '#lib/browse/gridActions.ts';
@@ -109,28 +110,31 @@ class BulkActions {
   };
 
   trash = (): void => {
-    const reason = bulkScope.trashReason;
-    if (reason) {
-      toasts.push('info', reason);
+    if (bulkScope.blocked('trash')) {
+      toasts.push('info', bulkScope.reason('trash'));
       return;
     }
     void trash.request(bulkScope.picked);
   };
 
-  ownedOrExplain = (): boolean => {
-    if (bulkScope.allOwned) return true;
+  explain = (capability: Capability): boolean => {
+    if (!bulkScope.blocked(capability)) return true;
+    const cause = causeOf(capability);
     toasts.push(
       'info',
-      bulkScope.notOwnedReason,
-      bulkScope.partlyShared
-        ? { action: { label: 'Deselect shared', run: this.deselectShared }, replaces: 'not-owned' }
+      bulkScope.reason(capability),
+      bulkScope.partly(capability)
+        ? {
+            action: { label: deselectLabel(cause), run: () => this.deselect(cause) },
+            replaces: 'blocked'
+          }
         : {}
     );
     return false;
   };
 
-  deselectShared = (): void => {
-    selection.forget(new Set(bulkScope.shared.map((asset) => asset.id)));
+  deselect = (cause: Cause): void => {
+    selection.forget(new Set(bulkScope.causedBy(cause).map((asset) => asset.id)));
   };
 
   multi = (mode: MultiMode): void => {
