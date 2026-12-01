@@ -13,6 +13,21 @@ export async function settleAnimations(page: Page): Promise<void> {
   );
 }
 
+export async function resizeSettled(
+  page: Page,
+  size: { width: number; height: number }
+): Promise<void> {
+  await page.setViewportSize(size);
+  await page.waitForFunction(
+    ({ width, height }) => window.innerWidth === width && window.innerHeight === height,
+    size
+  );
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  );
+  await settleAnimations(page);
+}
+
 type Settle<T> = { intervals?: number[]; timeout?: number; accept?: (value: T) => boolean };
 
 export async function settledValue<T>(

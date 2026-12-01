@@ -57,13 +57,18 @@ test('I shows the focused pane in the info panel', async ({ page }) => {
   await expect(info).toBeHidden();
 });
 
-test('alt+arrow swaps only the focused compare pane', async ({ page }) => {
+test('alt+arrow swaps only the focused compare pane and keeps the zoom it replaced', async ({
+  page
+}) => {
   await openCompare(page);
 
+  await page.keyboard.press('z');
   await page.keyboard.press('Alt+ArrowRight');
   await expect(page.getByRole('img', { name: 'IMG_0003.ARW' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'IMG_0001.ARW' })).toBeHidden();
   await expect(page.getByRole('img', { name: 'IMG_0002.ARW' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'IMG_0003.ARW' })).toHaveAttribute('style', /scale\(/);
+  await expect(page.getByRole('img', { name: 'IMG_0002.ARW' })).toHaveAttribute('style', /scale\(/);
 });
 
 test('escape returns to a single pane before closing', async ({ page }) => {
@@ -92,7 +97,9 @@ test('the filmstrip ring follows the focused pane', async ({ page }) => {
   await expect(first).toHaveClass(/ring-primary\/40/);
 });
 
-test('pane borders stay outside the images', async ({ page }) => {
+test('pane borders stay outside the images and keyboard focus paints no ring inside', async ({
+  page
+}) => {
   await openCompare(page);
   const pane = page.getByRole('button', { name: 'Zoom in' }).first();
   const image = page.getByRole('img', { name: 'IMG_0001.ARW' });
@@ -116,13 +123,8 @@ test('pane borders stay outside the images', async ({ page }) => {
   expect(imageBox.y + imageBox.height).toBeLessThanOrEqual(
     paneBox.y + paneBox.height - border.bottom
   );
-});
 
-test('keyboard focus never paints a ring inside a pane', async ({ page }) => {
-  await openCompare(page);
-  const pane = page.getByRole('button', { name: 'Zoom in' }).first();
   await expect(pane).toBeVisible();
-
   await page.keyboard.press('Tab');
   await pane.focus();
 
@@ -163,15 +165,6 @@ test('zoom syncs across panes until sync is turned off', async ({ page }) => {
   await page.keyboard.press('z');
   await expect(first).not.toHaveAttribute('style', /scale\(/);
   await expect(second).toHaveAttribute('style', /scale\(/);
-});
-
-test('a swapped pane keeps the zoom of the photo it replaced', async ({ page }) => {
-  await openCompare(page);
-
-  await page.keyboard.press('z');
-  await page.keyboard.press('Alt+ArrowRight');
-  await expect(page.getByRole('img', { name: 'IMG_0003.ARW' })).toHaveAttribute('style', /scale\(/);
-  await expect(page.getByRole('img', { name: 'IMG_0002.ARW' })).toHaveAttribute('style', /scale\(/);
 });
 
 test('shift+arrow pans the zoomed compare panes without swapping', async ({ page }) => {
