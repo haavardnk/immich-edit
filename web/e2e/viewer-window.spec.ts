@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { ASSET_SUMMARY, gotoAsset, installMocks, type PreviewRequest, ZOOM_NAME } from './helpers';
+import { SOURCE_MOCKS } from './previewSource';
 
 const SECOND = {
   ...ASSET_SUMMARY,
@@ -30,6 +31,7 @@ function exposure(page: Page): Locator {
 async function mock(context: BrowserContext, viewerRenders: PreviewRequest[]): Promise<void> {
   await installMocks(context, {
     assets: [ASSET_SUMMARY, SECOND],
+    ...SOURCE_MOCKS,
     onPreview: (body) => {
       if (body.lane === 'viewer') viewerRenders.push(body);
     }
@@ -46,7 +48,7 @@ test('the viewer window mirrors the editor and follows it', async ({ page, conte
   await expect(badge(viewer)).toHaveText('Synced');
   await expect(viewer.getByTestId('viewer-image')).toBeVisible();
   await expect(viewer).toHaveTitle(`${ASSET_SUMMARY.originalFileName} · Viewer`);
-  await expect(viewer.getByTestId('viewer-zoom')).toHaveText(/^\d+%$/);
+  await expect(viewer.getByTestId('viewer-zoom')).toHaveText(/^\d{1,2}%$/);
   await expect.poll(() => renders.length).toBeGreaterThan(0);
 
   await exposure(page).fill('1');

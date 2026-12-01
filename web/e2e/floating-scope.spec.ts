@@ -1,16 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { ASSET_ID, gotoAsset, installMocks, makePng, type PreviewRequest } from './helpers';
+import { ASSET_ID, gotoAsset, installMocks } from './helpers';
+import { SOURCE_MOCKS } from './previewSource';
 import { open } from './touchShell';
-
-const SOURCE = { w: 12000, h: 8000 };
-
-function renderFor(req: PreviewRequest): Buffer {
-  const roi = req.roi ?? [0, 0, 1, 1];
-  const w = SOURCE.w * roi[2];
-  const h = SOURCE.h * roi[3];
-  const scale = Math.min(1, req.max_edge / Math.max(w, h));
-  return makePng(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)));
-}
 
 async function boxOf(target: Locator): Promise<{ x: number; y: number; w: number; h: number }> {
   const box = await target.boundingBox();
@@ -28,7 +19,7 @@ test.describe('floating scope', () => {
   test('S shows it, a click switches the plot and a drag snaps it to a corner', async ({
     page
   }) => {
-    await installMocks(page, { previewRender: renderFor, sourceSize: SOURCE });
+    await installMocks(page, SOURCE_MOCKS);
     await gotoAsset(page);
     await expect(page.getByTestId('view-render')).toBeVisible();
     await expect(overlay(page)).toHaveCount(0);

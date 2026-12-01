@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { restingBox, type Box } from './animations';
 import { bulkBar, loupePhoto, loupeToolbar, pick, tile } from './browse';
-import { expectStartsAt, rectOf, watchGhosts, type Ghosts, type Rect } from './ghosts';
+import { expectStartsAt, watchGhosts, type Ghosts } from './ghosts';
 import { installMocks, makePng, numberedAssets, openLoupeFromGrid } from './helpers';
 import { appBar, open, tapTile } from './touchShell';
 
@@ -12,20 +13,22 @@ function tileImage(page: Page, index: number): Locator {
   return page.locator(`[data-asset-id="${ASSETS[index]!.id}"] img`).first();
 }
 
-function tileRects(page: Page, count: number): Promise<Rect[]> {
-  return Promise.all(Array.from({ length: count }, (_, index) => rectOf(tileImage(page, index))));
+function tileRects(page: Page, count: number): Promise<Box[]> {
+  return Promise.all(
+    Array.from({ length: count }, (_, index) => restingBox(tileImage(page, index)))
+  );
 }
 
-async function paneRects(page: Page, count: number): Promise<Rect[]> {
+async function paneRects(page: Page, count: number): Promise<Box[]> {
   const images = NAMES.slice(0, count).map((name) => loupePhoto(page, name));
   for (const image of images)
     await expect
       .poll(() => image.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
       .toBe(true);
-  return Promise.all(images.map(rectOf));
+  return Promise.all(images.map(restingBox));
 }
 
-async function expectEntry(page: Page, ghosts: Ghosts, tiles: Rect[]): Promise<Rect[]> {
+async function expectEntry(page: Page, ghosts: Ghosts, tiles: Box[]): Promise<Box[]> {
   for (const name of NAMES.slice(0, tiles.length))
     await expect(loupePhoto(page, name)).toBeVisible();
   await expect.poll(ghosts.count).toBe(tiles.length);
@@ -34,7 +37,7 @@ async function expectEntry(page: Page, ghosts: Ghosts, tiles: Rect[]): Promise<R
   return paneRects(page, tiles.length);
 }
 
-async function expectExit(page: Page, ghosts: Ghosts, panes: Rect[]): Promise<void> {
+async function expectExit(page: Page, ghosts: Ghosts, panes: Box[]): Promise<void> {
   await expect(page.locator('[data-loupe-root]')).toHaveCount(0);
   await expect.poll(ghosts.count).toBe(panes.length * 2);
   expectStartsAt((await ghosts.starts()).slice(panes.length), panes);
@@ -42,7 +45,7 @@ async function expectExit(page: Page, ghosts: Ghosts, panes: Rect[]): Promise<vo
   for (const index of panes.keys()) await expect(tileImage(page, index)).toBeVisible();
 }
 
-async function expectSingle(page: Page, ghosts: Ghosts, panes: Rect[]): Promise<void> {
+async function expectSingle(page: Page, ghosts: Ghosts, panes: Box[]): Promise<void> {
   const before = panes.length;
   await expect(page.getByTestId('loupe-track')).toBeVisible();
   await expect(page.locator('[data-pane-id]')).toHaveCount(0);
@@ -128,10 +131,7 @@ test('C from the single loupe flies the photo into its pane', async ({ page }) =
   await expect(page.locator('body > canvas')).toHaveCount(0);
 });
 
-async function openTouchGrid(
-  page: Page,
-  count: number
-): Promise<{ ghosts: Ghosts; tiles: Rect[] }> {
+async function openTouchGrid(page: Page, count: number): Promise<{ ghosts: Ghosts; tiles: Box[] }> {
   await open(page, '/photos', MOCKS);
   await expect(tile(page, NAMES[2]!)).toBeVisible();
   const ghosts = await watchGhosts(page);
@@ -145,7 +145,7 @@ async function closeTouch(page: Page): Promise<void> {
   await loupeToolbar(page).getByRole('button', { name: /^Back/ }).tap();
 }
 
-async function singleTouch(page: Page, ghosts: Ghosts, panes: Rect[]): Promise<void> {
+async function singleTouch(page: Page, ghosts: Ghosts, panes: Box[]): Promise<void> {
   await loupeToolbar(page)
     .getByRole('radiogroup', { name: 'View mode' })
     .getByRole('radio', { name: 'Single' })

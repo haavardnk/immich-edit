@@ -1,4 +1,5 @@
 import { expect, type CDPSession, type Locator, type Page } from '@playwright/test';
+import { restingBox } from './animations';
 
 export type TouchPoint = { x: number; y: number };
 
@@ -36,9 +37,18 @@ export async function tapAt(page: Page, x: number, y: number): Promise<void> {
 }
 
 export async function tapCentre(page: Page, target: Locator): Promise<void> {
-  const box = await target.boundingBox();
-  if (!box) throw new Error('nothing to tap');
+  const box = await restingBox(target);
   await tapAt(page, box.x + box.width / 2, box.y + box.height / 2);
+}
+
+export async function doubleTapAt(page: Page, x: number, y: number): Promise<void> {
+  await tapAt(page, x, y);
+  await tapAt(page, x, y);
+}
+
+export async function doubleTapCentre(page: Page, target: Locator): Promise<void> {
+  const box = await restingBox(target);
+  await doubleTapAt(page, box.x + box.width / 2, box.y + box.height / 2);
 }
 
 export async function openTileLoupe(page: Page, tile: Locator): Promise<void> {

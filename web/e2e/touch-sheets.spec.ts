@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { restingBox } from './animations';
 import { openBrowse } from './browse';
 import { ASSET_EXIF, ASSET_SUMMARY, installMocks, numberedAssets, ACCOUNT_NAME } from './helpers';
 import { drag, longPress, openTileLoupe, swipe, tapCentre } from './touch';
@@ -62,19 +63,14 @@ async function expectAtBottom(page: Page, sheet: Locator): Promise<void> {
 async function settledHandle(sheet: Locator): Promise<{ x: number; y: number }> {
   const handle = sheet.locator('[data-sheet-handle]');
   const height = sheet.page().viewportSize()?.height ?? Number.POSITIVE_INFINITY;
-  let previous = Number.NaN;
   await expect
     .poll(async () => {
       const box = await handle.boundingBox();
-      const y = box?.y ?? Number.NaN;
-      const still = Math.abs(y - previous) < 0.5 && y + (box?.height ?? 0) <= height;
-      previous = y;
-      return still;
+      return box !== null && box.y + box.height <= height;
     })
     .toBe(true);
-  const box = await handle.boundingBox();
-  expect(box).not.toBeNull();
-  return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : { x: 0, y: 0 };
+  const box = await restingBox(handle);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
 async function dragHandle(page: Page, sheet: Locator, distance: number): Promise<void> {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { restingBox } from './animations';
 import {
   gotoAsset,
   installMocks,
@@ -159,7 +160,9 @@ test('AI denoise is disabled for non-raw assets', async ({ page }) => {
 
   await expect(page.getByRole('checkbox', { name: 'AI Denoise' })).toBeDisabled();
   await expect(page.getByRole('slider', { name: 'Strength' })).toBeDisabled();
-  await page.getByText('AI Denoise', { exact: true }).hover();
+  const label = page.getByText('AI Denoise', { exact: true });
+  await restingBox(label);
+  await label.hover();
   await expect(
     page.locator('[data-tooltip-content]', { hasText: 'Only available for raw files' })
   ).toBeVisible();
