@@ -39,7 +39,7 @@
 
 {#if !hidden}
   <div
-    class="absolute top-3 right-3 z-10 flex divide-x divide-hairline overflow-hidden rounded-xl border border-hairline bg-light-100 shadow-popover"
+    class="absolute top-3 right-3 z-10 flex overflow-hidden rounded-xl border border-hairline bg-light-100 shadow-popover"
     role="group"
     aria-label="Map view"
     data-map-view-bar
