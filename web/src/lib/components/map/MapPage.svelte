@@ -371,6 +371,7 @@
       bind:photos={photosShown}
       canFit={!!map.extent}
       onFit={() => fitAll()}
+      hidden={editor.edit !== null}
     />
     {#if side.card}
       <TrackCard bind:height={cardHeight} />
