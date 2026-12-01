@@ -7,7 +7,7 @@ use std::time::Duration;
 use uuid::Uuid;
 
 use crate::error::AppError;
-use crate::immich::client::ImmichClient;
+use crate::immich::client::{ClientTimeout, ImmichClient};
 use crate::immich::url::resolve_immich_base;
 use crate::services::auth_store::{AuthContext, AuthKind};
 use crate::services::crypto::SecretBytes;
@@ -88,19 +88,14 @@ pub async fn build_auth_ctx(
     else {
         return Ok(None);
     };
-    let base = resolve_immich_base(&state.instance).await?;
-    let Some(cred) = actx.immich_cred.to_utf8() else {
-        tracing::error!(session = %actx.session_id, "stored immich credential is not valid utf-8");
-        return Err(AppError::Internal);
-    };
-    let auth = actx.auth_kind.immich_auth(cred);
-    let immich = ImmichClient::with_auth(
-        base,
-        auth,
-        Duration::from_secs(state.config.original_timeout_secs),
-        state.config.cf_access.as_ref(),
+    let immich = session_client(
+        state,
+        actx.session_id,
+        actx.auth_kind,
+        &actx.immich_cred,
+        ClientTimeout::Total(Duration::from_secs(state.config.original_timeout_secs)),
     )
-    .map_err(|e| AppError::internal("build immich client", &e))?;
+    .await?;
     Ok(Some(AuthCtx {
         owner: actx.user.id,
         session_id: actx.session_id,
@@ -110,6 +105,27 @@ pub async fn build_auth_ctx(
         cred: Arc::new(actx.immich_cred),
         auth_kind: actx.auth_kind,
     }))
+}
+
+pub async fn session_client(
+    state: &AppState,
+    session: Uuid,
+    auth_kind: AuthKind,
+    cred: &SecretBytes,
+    timeout: ClientTimeout,
+) -> Result<ImmichClient, AppError> {
+    let base = resolve_immich_base(&state.instance).await?;
+    let Some(cred) = cred.to_utf8() else {
+        tracing::error!(%session, "stored immich credential is not valid utf-8");
+        return Err(AppError::Internal);
+    };
+    ImmichClient::with_auth(
+        base,
+        auth_kind.immich_auth(cred),
+        timeout,
+        state.config.cf_access.as_ref(),
+    )
+    .map_err(|e| AppError::internal("build immich client", &e))
 }
 
 pub fn extract_token(headers: &HeaderMap) -> Option<String> {

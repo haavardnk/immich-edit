@@ -183,7 +183,7 @@ mod tests {
 
     use super::*;
     use crate::immich::ImmichClient;
-    use crate::immich::client::ImmichAuth;
+    use crate::immich::client::{ClientTimeout, ImmichAuth};
     use crate::services::search::SearchShape;
     use crate::services::search::window;
 
@@ -257,7 +257,7 @@ mod tests {
         let immich = ImmichClient::with_auth(
             Url::parse(&server.uri()).unwrap(),
             ImmichAuth::ApiKey("key".into()),
-            Duration::from_secs(5),
+            ClientTimeout::Total(Duration::from_secs(5)),
             None,
         )
         .unwrap();

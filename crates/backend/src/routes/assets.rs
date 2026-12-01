@@ -15,9 +15,11 @@ use crate::services::blob_store::content_hash;
 
 mod batch;
 mod capture_time;
+mod playback;
 
 pub use batch::{location, locations, summaries};
 pub use capture_time::capture_time;
+pub use playback::playback;
 
 const THUMB_ETAG_LEN: usize = 32;
 
