@@ -41,7 +41,7 @@ export function clusterElement(count: number): HTMLButtonElement {
   element.type = 'button';
   element.dataset['mapCluster'] = String(count);
   element.setAttribute('aria-label', countOf(count, 'photo'));
-  element.className = `relative grid place-items-center rounded-full bg-primary font-semibold tabular-nums text-light shadow-lg ring-3 ring-white/60 outline-none focus-visible:ring-primary data-[marked=all]:ring-white data-[marked=some]:ring-white/90 ${clusterSize(count)}`;
+  element.className = `relative grid place-items-center rounded-full bg-primary font-semibold tabular-nums text-light shadow-lg ring-3 ring-white/60 outline-none data-dragging:z-2 focus-visible:ring-primary data-[marked=all]:ring-white data-[marked=some]:ring-white/90 ${clusterSize(count)}`;
   element.textContent = String(count);
   return element;
 }
@@ -52,7 +52,7 @@ export function photoElement(marker: MapMarker | undefined, count: number): HTML
   element.dataset['mapPhoto'] = marker?.id ?? '';
   element.setAttribute('aria-label', count > 1 ? countOf(count, 'photo') : 'Photo');
   element.className =
-    'relative size-12 rounded-lg bg-subtle shadow-lg ring-2 ring-white outline-none focus-visible:ring-primary data-[marked=all]:ring-3 data-[marked=all]:ring-primary data-[marked=some]:ring-primary/60';
+    'relative size-12 rounded-lg bg-subtle shadow-lg ring-2 ring-white outline-none data-dragging:z-2 focus-visible:ring-primary data-[marked=all]:ring-3 data-[marked=all]:ring-primary data-[marked=some]:ring-primary/60';
   if (marker) {
     const image = document.createElement('img');
     image.src = thumbUrl(marker.id, 'thumbnail');

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openBulkLocation, openTouchLocation, pick } from './browse';
 import { installMocks } from './helpers';
-import { ASSETS, BERGEN, chooseOnMap, type LocationWrite } from './mapFixtures';
+import { ASSETS, BERGEN, chooseOnMap, type LocationWrite, onTop } from './mapFixtures';
 import { PlacesMock, savedPlace } from './placesMocks';
 import { selectTwo } from './touchShell';
 
@@ -110,6 +110,28 @@ test('the star in the picker saves the spot as a named place', async ({ page }) 
   expect(places.saved).toMatchObject([
     { name: 'Bryggen', lat: 60.3975, lon: 5.324, city: 'Bergen' }
   ]);
+});
+
+test('the picker pin stays above the star saved under it', async ({ page }) => {
+  const places = new PlacesMock();
+  await open(page, places, []);
+  await page.goto('/photos');
+  await pick(page, 'IMG_0005.ARW');
+  await openBulkLocation(page);
+  await chooseOnMap(page);
+  const dialog = page.getByRole('dialog', { name: 'Set location' });
+  const map = (await dialog.locator('.maplibregl-canvas').boundingBox())!;
+  await page.mouse.click(map.x + map.width / 2, map.y + map.height / 2);
+  await expect(dialog.getByRole('status').filter({ hasText: 'Bergen' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save place' }).click();
+  await page.getByRole('textbox', { name: 'Name' }).press('Enter');
+  await expect(dialog.getByRole('button', { name: 'Saved place Bergen' })).toBeVisible();
+
+  const pin = (await dialog.locator('[data-map-pin]').boundingBox())!;
+  const tip = { x: pin.x + pin.width / 2, y: pin.y + pin.height - 10 };
+  expect(await onTop(page, tip.x, tip.y, '[data-map-pin]')).toBe(true);
+  const star = (await dialog.getByRole('button', { name: 'Saved place Bergen' }).boundingBox())!;
+  expect(tip.y).toBeGreaterThan(star.y);
 });
 
 test('the Location menu places a selection at a saved place in one click', async ({ page }) => {

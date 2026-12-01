@@ -7,6 +7,7 @@ type MapLibre = typeof import('maplibre-gl');
 export function pinElement(size: 'small' | 'large' = 'large'): HTMLDivElement {
   const element = document.createElement('div');
   element.dataset['mapPin'] = '';
+  element.className = 'z-2';
   mount(MapPin, { target: element, props: { class: size === 'small' ? 'size-7' : 'size-10' } });
   return element;
 }

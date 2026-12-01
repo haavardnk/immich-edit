@@ -37,7 +37,7 @@ export function starElement(place: SavedPlace | null): HTMLButtonElement {
   if (place) element.dataset['mapPlace'] = place.id;
   else element.dataset['mapPlaceNew'] = '';
   element.className =
-    'group flex items-center gap-1.5 outline-none data-[dim=true]:pointer-events-none data-[dim=true]:opacity-40 data-[hit=true]:z-10 data-[moving=true]:z-20 data-[moving=true]:cursor-grab [&[data-names=false]_[data-place-name]]:hidden';
+    'group z-1 flex items-center gap-1.5 outline-none data-[dim=true]:pointer-events-none data-[dim=true]:opacity-40 data-[hit=true]:z-10 data-[moving=true]:z-20 data-[moving=true]:cursor-grab [&[data-names=false]_[data-place-name]]:hidden';
   const dot = document.createElement('span');
   dot.className =
     'grid size-7 place-items-center rounded-full bg-light-100 shadow-lg ring-2 ring-primary group-focus-visible:ring-light-950 group-data-[hit=true]:scale-125 group-data-[hit=true]:ring-3 group-data-[hit=true]:ring-light-950 group-data-[moving=true]:scale-125 group-data-[moving=true]:ring-3 group-data-[moving=true]:ring-light-950 group-data-[map-place-new]:ring-3 group-data-[map-place-new]:ring-light-950 motion-safe:transition-transform motion-safe:duration-fast';
