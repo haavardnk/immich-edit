@@ -52,6 +52,14 @@ RAW decoding uses `rawler`. Rows marked **Tested** have committed end-to-end fix
 - Exports support **sRGB** and **Display P3** (with embedded ICC profiles) and up to 65,535 px on
   the long edge.
 
+## Video playback
+
+Videos play in the loupe from the stream Immich serves, so what plays depends on Immich's
+**Video transcoding** settings. Under Immich's default policy, a video in a codec browsers cannot
+decode, such as an iPhone HEVC clip, plays as Immich's H.264 transcode once that job finishes.
+Until then, or when the policy is set to keep originals, the browser receives the original and may
+refuse it. Videos cannot be edited or exported.
+
 ## Platforms and browsers
 
 | Host | Image rendering | AI models |

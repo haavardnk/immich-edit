@@ -26,6 +26,7 @@ roadmap promise.
 | Set, move, drag-drop, bulk, and copy/paste photo locations | ✓ Yes | Owned photos; Immich cannot clear GPS in bulk |
 | Saved and recent places (with radius-based photo labels), street addresses, coordinates, and map links in place search | ✓ Yes | [Map and geotagging](../editing/map.md#saved-and-recent-places) |
 | Geotagging from GPX, KML, and TCX tracks with per-camera and per-track time zones and shifts, reference pins, and capture-time correction | ✓ Yes | [Map and geotagging](../editing/map.md#geotag-photos-from-a-track) |
+| Video playback in the loupe, with culling, tags, albums, and fullscreen | ✓ Yes | [Browse and cull](../editing/browse-and-cull.md#play-videos); no video editing or export |
 | Two-photo compare, 9-photo survey, face-aware zoom, peek (`W`) | ✓ Yes | Survey needs 3 photos and is desktop/tablet; phones use compare |
 | Virtual copies | ✓ Yes | Independent local edits sharing Immich metadata |
 | Move owned photos to Immich trash (with Undo) | ✓ Yes | Refused when Immich trash is disabled |

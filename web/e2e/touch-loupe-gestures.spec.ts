@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { loupeToolbar, tile } from './browse';
-import { ASSET_EXIF, numberedAssets } from './helpers';
+import { ASSET_EXIF, asVideo, numberedAssets } from './helpers';
 import {
   drag,
   pinch,
@@ -11,9 +11,11 @@ import {
   twoFingerTap,
   type TouchPoint
 } from './touch';
-import { open, tapTile } from './touchShell';
+import { mockLibrary, open, tapTile } from './touchShell';
+import { mockVideoStream } from './videoMocks';
 
 const ASSETS = numberedAssets(6, { exifInfo: ASSET_EXIF });
+const CLIPS = ASSETS.map((asset, index) => (index === 2 ? asVideo(asset, 3_000) : asset));
 
 function heading(page: Page): Locator {
   return loupeToolbar(page).getByRole('heading');
@@ -150,5 +152,29 @@ test.describe('loupe touch gestures', { tag: '@touch' }, () => {
     await twoFingerTap(page, await centre(page));
     await expect(loupeToolbar(page)).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Photo actions' })).toBeVisible();
+  });
+
+  test('a scrub along the video timeline seeks without stepping', async ({ page }) => {
+    await mockLibrary(page, { assets: CLIPS });
+    await mockVideoStream(page);
+    await page.goto('/photos');
+    await tapTile(page, 'CLIP_0003.MP4');
+    await expect(heading(page)).toHaveText('CLIP_0003.MP4');
+    const video = page.getByTestId('video-media');
+    await expect.poll(() => video.evaluate((media: HTMLVideoElement) => media.paused)).toBe(false);
+    await video.evaluate((media: HTMLVideoElement) => {
+      media.pause();
+      media.currentTime = 0;
+    });
+
+    const scrub = await page.locator('[data-video-scrub]').boundingBox();
+    if (!scrub) throw new Error('no scrub bar');
+    const y = scrub.y + scrub.height / 2;
+    await drag(page, { x: scrub.x + scrub.width * 0.1, y }, { x: scrub.x + scrub.width * 0.85, y });
+    await expect
+      .poll(() => video.evaluate((media: HTMLVideoElement) => media.currentTime))
+      .toBeGreaterThan(1.5);
+    await expect(heading(page)).toHaveText('CLIP_0003.MP4');
+    await expectSettled(page);
   });
 });

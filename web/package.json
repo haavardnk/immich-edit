@@ -58,6 +58,7 @@
     "justified-layout": "^4.1.0",
     "luxon": "^3.7.2",
     "maplibre-gl": "6.19.0",
+    "media-chrome": "4.19.5",
     "tailwind-merge": "3.7.1",
     "thumbhash": "^0.1.1",
     "uuid": "^14.0.3"

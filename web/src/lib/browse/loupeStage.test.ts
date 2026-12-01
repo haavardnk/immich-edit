@@ -68,7 +68,7 @@ describe('LoupeStage', () => {
     stage.follow({ dx: -150, dy: 4, axis: 'x' });
     expect(track.style.transform).toBe('translate3d(-150px, 0, 0)');
 
-    stage.release({ direction: 'left', dx: -150, dy: 4, velocity: -0.2 });
+    expect(stage.release({ direction: 'left', dx: -150, dy: 4, velocity: -0.2 })).toBe('step');
     expect(track.style.transform).toBe('translate3d(-416px, 0, 0)');
     expect(track.style.transition).toContain('transform');
     expect(spec.step).not.toHaveBeenCalled();
@@ -82,7 +82,7 @@ describe('LoupeStage', () => {
   it('springs back from a short swipe without stepping', () => {
     const { track, spec, stage } = setup();
     stage.begin({ dx: 40, dy: 0, axis: 'x' });
-    stage.release({ direction: null, dx: 40, dy: 0, velocity: 0.1 });
+    expect(stage.release({ direction: null, dx: 40, dy: 0, velocity: 0.1 })).toBe('stay');
     vi.runAllTimers();
     expect(spec.step).not.toHaveBeenCalled();
     expect(track.style.transform).toBe('');
@@ -102,7 +102,7 @@ describe('LoupeStage', () => {
   it('springs back and asks for more when the neighbour is not loaded yet', () => {
     const { spec, stage } = setup({ hasNeighbour: () => false });
     stage.begin({ dx: -200, dy: 0, axis: 'x' });
-    stage.release({ direction: 'left', dx: -200, dy: 0, velocity: -1 });
+    expect(stage.release({ direction: 'left', dx: -200, dy: 0, velocity: -1 })).toBe('step');
     expect(spec.step).toHaveBeenCalledExactlyOnceWith(1);
   });
 
@@ -111,7 +111,7 @@ describe('LoupeStage', () => {
     stage.begin({ dx: 0, dy: 200, axis: 'y' });
     expect(track.style.transform).toBe('translate3d(0, 200px, 0) scale(0.925)');
     expect(scrim.style.opacity).toBe('0.5');
-    stage.release({ direction: 'down', dx: 0, dy: 200, velocity: 0.1 });
+    expect(stage.release({ direction: 'down', dx: 0, dy: 200, velocity: 0.1 })).toBe('dismiss');
     expect(spec.dismiss).toHaveBeenCalledOnce();
     expect(track.style.transform).toBe('');
     expect(scrim.style.opacity).toBe('');
@@ -120,7 +120,7 @@ describe('LoupeStage', () => {
   it('opens the info on a swipe up and settles the photo', () => {
     const { track, spec, stage } = setup();
     stage.begin({ dx: 0, dy: -80, axis: 'y' });
-    stage.release({ direction: 'up', dx: 0, dy: -80, velocity: -0.6 });
+    expect(stage.release({ direction: 'up', dx: 0, dy: -80, velocity: -0.6 })).toBe('stay');
     expect(spec.openInfo).toHaveBeenCalledOnce();
     expect(spec.dismiss).not.toHaveBeenCalled();
     vi.runAllTimers();
@@ -152,6 +152,12 @@ describe('LoupeStage', () => {
     stage.release({ direction: 'left', dx: -200, dy: 0, velocity: -1 });
     stage.dispose();
     vi.runAllTimers();
+    expect(spec.step).not.toHaveBeenCalled();
+  });
+
+  it('stays when released without a swipe in progress', () => {
+    const { spec, stage } = setup();
+    expect(stage.release({ direction: 'left', dx: -200, dy: 0, velocity: -1 })).toBe('stay');
     expect(spec.step).not.toHaveBeenCalled();
   });
 

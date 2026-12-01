@@ -21,6 +21,7 @@
   import { Icon } from '@immich/ui';
   import { mdiCheck, mdiPencilOutline } from '@mdi/js';
   import { held } from '#lib/input/modifiers.svelte.ts';
+  import { isVideo } from '#lib/video/media.ts';
 
   let {
     asset,
@@ -94,7 +95,7 @@
   );
   const developable = $derived(allows(asset, 'develop'));
   const href = $derived(developable ? editorHref(asset.id, currentPath()) : currentPath());
-  const video = $derived(asset.type === 'VIDEO' ? { duration: asset.duration ?? null } : null);
+  const video = $derived(isVideo(asset) ? { duration: asset.duration ?? null } : null);
 
   function onClick(e: MouseEvent): void {
     if (held('extend', e)) {
