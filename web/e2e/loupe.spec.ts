@@ -148,7 +148,7 @@ test('a filmstrip scrolled away stays put when the next page loads', async ({ pa
   expect(lowest).toBeGreaterThan(loadedWidth / 2);
 });
 
-test('z toggles loupe zoom', async ({ page }) => {
+test('z toggles loupe zoom and j the clipping overlay', async ({ page }) => {
   await openLoupe(page);
   const image = page.getByRole('img', { name: LOUPE_IMAGE });
 
@@ -157,9 +157,17 @@ test('z toggles loupe zoom', async ({ page }) => {
 
   await page.keyboard.press('z');
   await expect(image).not.toHaveAttribute('style', /scale\(/);
+
+  await expect(image).toHaveAttribute('src', /clip=false/);
+
+  await page.keyboard.press('j');
+  await expect(image).toHaveAttribute('src', /clip=true/);
+
+  await page.keyboard.press('j');
+  await expect(image).toHaveAttribute('src', /clip=false/);
 });
 
-test('F toggles loupe fullscreen', async ({ page }) => {
+test('F and the toolbar menu enter loupe fullscreen and Escape leaves it', async ({ page }) => {
   await openLoupe(page);
 
   await page.keyboard.press('f');
@@ -170,6 +178,12 @@ test('F toggles loupe fullscreen', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('navigation', { name: 'Loupe toolbar' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Photo actions' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'More loupe actions' }).click();
+  await page.getByRole('button', { name: 'Fullscreen', exact: true }).click();
+
+  await expect(page.getByRole('button', { name: /^Exit fullscreen/ })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Loupe toolbar' })).toHaveCount(0);
 });
 
 test('a mouse drag at fit never swipes to another photo', async ({ page }) => {
@@ -228,16 +242,6 @@ test('Shift+S hides the loupe filmstrip', async ({ page }) => {
   await expect(page.getByTestId('filmstrip-scroll')).toHaveCount(0);
 });
 
-test('the loupe toolbar enters fullscreen', async ({ page }) => {
-  await openLoupe(page);
-
-  await page.getByRole('button', { name: 'More loupe actions' }).click();
-  await page.getByRole('button', { name: 'Fullscreen', exact: true }).click();
-
-  await expect(page.getByRole('button', { name: /^Exit fullscreen/ })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Loupe toolbar' })).toHaveCount(0);
-});
-
 test('zoom cycles through detected faces before returning to fit', async ({ page }) => {
   await openLoupe(page, {
     faces: [
@@ -259,16 +263,9 @@ test('zoom cycles through detected faces before returning to fit', async ({ page
   await expect(image).not.toHaveAttribute('style', /scale\(/);
 });
 
-test('number keys rate the loupe asset', async ({ page }) => {
-  await openLoupe(page);
-
-  await page.keyboard.press('3');
-  await expect(
-    page.getByRole('navigation', { name: 'Photo actions' }).getByRole('radio', { name: '3 stars' })
-  ).toBeChecked();
-});
-
-test('Shift+digit rates and advances with auto-advance off', async ({ page }) => {
+test('Shift+digit rates and advances with auto-advance off and a digit rates in place', async ({
+  page
+}) => {
   await openLoupe(page);
   const update = page.waitForRequest(
     (r) => r.method() === 'PUT' && r.url().endsWith(`/api/assets/${ASSET_ID}`)
@@ -276,6 +273,12 @@ test('Shift+digit rates and advances with auto-advance off', async ({ page }) =>
 
   await page.keyboard.press('Shift+Digit3');
   expect((await update).postDataJSON()).toMatchObject({ rating: 3 });
+  await expect(page.getByRole('img', { name: NEXT_IMAGE })).toBeVisible();
+
+  const actions = page.getByRole('navigation', { name: 'Photo actions' });
+  await expect(actions.getByRole('radio', { name: '3 stars' })).not.toBeChecked();
+  await page.keyboard.press('4');
+  await expect(actions.getByRole('radio', { name: '4 stars' })).toBeChecked();
   await expect(page.getByRole('img', { name: NEXT_IMAGE })).toBeVisible();
 });
 
@@ -328,7 +331,9 @@ test('Shift+arrows pan a zoomed loupe and Home/End jump to the ends', async ({ p
   await expect(page.getByRole('img', { name: LOUPE_IMAGE })).toBeVisible();
 });
 
-test('filmstrip thumbs with a context menu stay in the tab order', async ({ page }) => {
+test('filmstrip thumbs stay in the tab order and their context menu opens the editor', async ({
+  page
+}) => {
   await openLoupe(page);
   const strip = page.getByTestId('filmstrip-scroll');
   const first = strip.getByRole('button', { name: LOUPE_IMAGE, exact: true });
@@ -337,6 +342,10 @@ test('filmstrip thumbs with a context menu stay in the tab order', async ({ page
   await first.focus();
   await page.keyboard.press('Tab');
   await expect(next).toBeFocused();
+
+  await next.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Open in editor' }).click();
+  await expect(page).toHaveURL(new RegExp(`/assets/${SECOND_ID}`));
 });
 
 test('a loupe click keeps the clicked point under the pointer', async ({ page }) => {
@@ -358,16 +367,6 @@ test('a loupe click keeps the clicked point under the pointer', async ({ page })
 
   await expect(image).toHaveAttribute('style', /scale\([\d.]+\) translate\(/);
   await expect.poll(fraction).toBe('0.30 0.50 zoomed true');
-});
-
-test('the filmstrip context menu opens a photo in the editor', async ({ page }) => {
-  await openLoupe(page);
-  const strip = page.getByTestId('filmstrip-scroll');
-  const thumb = strip.getByRole('button', { name: NEXT_IMAGE, exact: true });
-
-  await thumb.click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Open in editor' }).click();
-  await expect(page).toHaveURL(new RegExp(`/assets/${SECOND_ID}`));
 });
 
 test('the grid never shows between the loupe and the editor', async ({ page }) => {
@@ -413,19 +412,6 @@ test('the loupe shows the saved edits after the editor', async ({ page }) => {
   await expect(
     page.locator('[data-loupe-root]').getByRole('img', { name: LOUPE_IMAGE })
   ).toHaveAttribute('src', /v=hash-saved/);
-});
-
-test('j toggles the clipping overlay', async ({ page }) => {
-  await openLoupe(page);
-  const image = page.getByRole('img', { name: LOUPE_IMAGE });
-
-  await expect(image).toHaveAttribute('src', /clip=false/);
-
-  await page.keyboard.press('j');
-  await expect(image).toHaveAttribute('src', /clip=true/);
-
-  await page.keyboard.press('j');
-  await expect(image).toHaveAttribute('src', /clip=false/);
 });
 
 test('the loupe actions menu shows every label in full beside its shortcut', async ({ page }) => {

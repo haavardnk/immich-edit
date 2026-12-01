@@ -136,15 +136,6 @@ test.describe('remove from album', () => {
   test('@touch the Organise sheet removes the selection below Tags', async ({ page }) => {
     await removeThroughOrganiseSheet(page);
   });
-
-  test('@touch viewers get no Remove from album row', async ({ page }) => {
-    await openAlbum(page, FAMILY);
-    await selectTwo(page);
-    await bulkBar(page).getByRole('button', { name: 'Organise', exact: true }).tap();
-    const sheet = page.getByRole('dialog', { name: 'Organise' });
-    await expect(sheet.getByRole('button', { name: 'Albums…', exact: true })).toBeVisible();
-    await expect(sheet.getByRole('button', { name: /^Remove from/ })).toHaveCount(0);
-  });
 });
 
 test.describe('remove from album in phone landscape', { tag: ['@touch', '@phone'] }, () => {

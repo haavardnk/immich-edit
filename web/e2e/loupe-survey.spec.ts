@@ -57,13 +57,20 @@ test('keep only in the survey rail leaves the focused pane', async ({ page }) =>
   await expect(page.getByRole('img', { name: 'IMG_0003.ARW' })).toBeHidden();
 });
 
-test('backspace drops the focused survey pane', async ({ page }) => {
+test('backspace drops the focused survey pane and leaving selects the survivors', async ({
+  page
+}) => {
   await openSurvey(page);
 
   await page.keyboard.press('Backspace');
   await expect(page.getByRole('img', { name: 'IMG_0001.ARW' })).toBeHidden();
   await expect(page.getByRole('img', { name: 'IMG_0002.ARW' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'IMG_0003.ARW' })).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+
+  await expect(page.getByText('2 selected')).toBeVisible();
 });
 
 test('enter keeps only the focused survey pane', async ({ page }) => {
@@ -90,16 +97,6 @@ test('enter keeps the focused pane after opening the loupe from the keyboard', a
   await expect(page.getByRole('img', { name: 'IMG_0002.ARW' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'IMG_0001.ARW' })).toBeHidden();
   await expect(page.getByRole('img', { name: 'IMG_0003.ARW' })).toBeHidden();
-});
-
-test('leaving survey selects the survivors', async ({ page }) => {
-  await openSurvey(page);
-
-  await page.keyboard.press('Backspace');
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-
-  await expect(page.getByText('2 selected')).toBeVisible();
 });
 
 test('g leaves survey straight for the grid with the survivors selected', async ({ page }) => {

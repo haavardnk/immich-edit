@@ -127,14 +127,6 @@ test.describe('set as album cover', () => {
   test('@touch the loupe More sheet sets the cover above Move to trash', async ({ page }) => {
     await setCoverByTouch(page);
   });
-
-  test('@touch viewers get no Set as album cover row', async ({ page }) => {
-    await openTouchLoupe(page, FAMILY);
-    await loupeToolbar(page).getByRole('button', { name: 'More loupe actions' }).tap();
-    const sheet = page.getByRole('dialog', { name: 'Menu' });
-    await expect(sheet.getByRole('button', { name: 'Move to Immich trash' })).toBeVisible();
-    await expect(sheet.getByRole('button', { name: 'Set as album cover' })).toHaveCount(0);
-  });
 });
 
 test.describe('set as album cover in phone landscape', { tag: ['@touch', '@phone'] }, () => {

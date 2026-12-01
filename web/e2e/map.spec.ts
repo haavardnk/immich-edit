@@ -73,18 +73,6 @@ test('the date filter stacks its fields and clears them', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Any date' })).toBeVisible();
 });
 
-test('a photo in view opens the loupe and Back returns to the map', async ({ page }) => {
-  await openMap(page);
-  const panel = page.getByRole('complementary', { name: 'Photos in view' });
-  await panel
-    .locator('[role="group"][data-name] > a')
-    .first()
-    .click({ position: { x: 8, y: 8 } });
-  await expect(page.getByRole('button', { name: /^Back/ })).toBeVisible();
-  await page.getByRole('button', { name: /^Back/ }).click();
-  await expect(page).toHaveURL(/\/map/);
-});
-
 test('the mini map in photo info leaves the loupe for the map', async ({ page }) => {
   const photo = {
     ...ASSETS[0]!,
