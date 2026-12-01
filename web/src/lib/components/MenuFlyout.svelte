@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lockedAria } from '#lib/actions/lockedAria.ts';
   import MenuRow from '#lib/components/MenuRow.svelte';
   import Popover from '#lib/components/Popover.svelte';
   import { layout } from '#lib/device/layout.svelte.ts';
@@ -103,7 +104,7 @@
     {label}
     aria-label={label}
     class="opacity-50"
-    aria-disabled="true"
+    {@attach lockedAria(true)}
     {disabled}
     onclick={() => onLocked?.()}
   >
