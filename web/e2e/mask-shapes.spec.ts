@@ -35,16 +35,25 @@ async function overPhoto(page: Page): Promise<void> {
   await page.mouse.move(image.x + image.width / 4, image.y + image.height / 4);
 }
 
-test('Alt and the wheel resize the selected shape, with Shift its feather', async ({ page }) => {
+test('the selected shape lists its wheel keys, ignores a plain wheel and resizes with Alt, with Shift its feather', async ({
+  page
+}) => {
   const saves: Array<Record<string, unknown>> = [];
   await installMocks(page, { onSave: (body) => saves.push(body) });
   await gotoAsset(page);
   await addRadial(page);
+  const hints = page.getByTestId('mask-wheel-hints');
+  await expect(hints).toContainText('Size');
+  await expect(hints).toContainText('Feather');
   await expect.poll(() => lastKind(saves)?.radius_xy?.x).toBeGreaterThan(0);
   const start = lastKind(saves);
   const saved = saves.length;
 
   await overPhoto(page);
+  await page.mouse.wheel(0, -200);
+  await page.waitForTimeout(PAST_SHAPE_SETTLE_MS);
+  expect(saves.length).toBe(saved);
+
   await page.keyboard.down('Alt');
   await page.mouse.wheel(0, -200);
   await page.keyboard.up('Alt');
@@ -66,29 +75,6 @@ test('Alt and the wheel resize the selected shape, with Shift its feather', asyn
   await expect(pill).toContainText('Feather');
   await expect.poll(() => lastKind(saves)?.feather ?? 0).toBeGreaterThan(start?.feather ?? 1);
   await expect(page.getByRole('button', { name: ZOOM_NAME })).toHaveText('Fit');
-});
-
-test('a plain wheel over a selected shape leaves it alone', async ({ page }) => {
-  const saves: Array<Record<string, unknown>> = [];
-  await installMocks(page, { onSave: (body) => saves.push(body) });
-  await gotoAsset(page);
-  await addRadial(page);
-  await expect.poll(() => lastKind(saves)?.radius_xy?.x).toBeGreaterThan(0);
-  const saved = saves.length;
-
-  await overPhoto(page);
-  await page.mouse.wheel(0, -200);
-  await page.waitForTimeout(PAST_SHAPE_SETTLE_MS);
-  expect(saves.length).toBe(saved);
-});
-
-test('the selected shape lists its wheel keys', async ({ page }) => {
-  await installMocks(page);
-  await gotoAsset(page);
-  await addRadial(page);
-  const hints = page.getByTestId('mask-wheel-hints');
-  await expect(hints).toContainText('Size');
-  await expect(hints).toContainText('Feather');
 });
 
 async function strokeAlpha(page: Page, alt: boolean): Promise<number> {
