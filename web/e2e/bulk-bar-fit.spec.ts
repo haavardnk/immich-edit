@@ -287,8 +287,8 @@ test('Tags in Organise explains a shared selection and closes the menu', async (
 
   const menu = await openBulkOrganise(page);
   const tags = menu.getByRole('button', { name: 'Tags…', exact: true });
-  await expect(tags).toHaveClass(/opacity-50/);
-  await tags.click();
+  await expect(tags).toHaveAttribute('aria-disabled', 'true');
+  await tags.click({ force: true });
   await expect(menu).toHaveCount(0);
   await expect(page.getByText(/^Some selected photos are shared/)).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Search tags' })).toHaveCount(0);

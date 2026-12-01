@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lockedAria } from '#lib/actions/lockedAria.ts';
   import DisabledReason from '#lib/components/DisabledReason.svelte';
   import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
   import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
@@ -23,7 +24,7 @@
     icon={mdiTrashCanOutline}
     {title}
     aria-label="Move to Immich trash"
-    aria-disabled={blocked || undefined}
+    {@attach lockedAria(blocked)}
     disabled={bulkActions.metaBusy}
     onclick={bulkActions.trash}
   />
