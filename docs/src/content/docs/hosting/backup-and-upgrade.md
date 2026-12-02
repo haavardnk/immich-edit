@@ -57,6 +57,7 @@ read the log and restore your backup if rolling back.
 
 ## Notable version notes
 
+- **v0.8.5**: adds a saved place radius (not downgradeable to v0.8.4 without backup restore).
 - **v0.8.3**: adds a grid tile overlay preference (not downgradeable to v0.8.2 without backup
   restore).
 - **v0.8.2**: adds saved and recent place tables (not downgradeable to v0.8.1 without backup
