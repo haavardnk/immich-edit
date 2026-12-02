@@ -122,6 +122,21 @@ describe('VideoSession', () => {
     expect(requests).toEqual(['mediaenterfullscreenrequest']);
   });
 
+  it('toggles from the document before its fullscreenchange arrives', async () => {
+    const doc = document as unknown as FakeDocument;
+    const requests: string[] = [];
+    for (const type of ['mediaenterfullscreenrequest', 'mediaexitfullscreenrequest']) {
+      controller.addEventListener(type, (e) => requests.push(e.type));
+    }
+    await bind();
+    doc.fullscreenElement = controller;
+    session.toggleFullscreen();
+    doc.enter(controller);
+    doc.fullscreenElement = null;
+    session.toggleFullscreen();
+    expect(requests).toEqual(['mediaexitfullscreenrequest', 'mediaenterfullscreenrequest']);
+  });
+
   it('stops and unloads the video on unbind and then ignores commands', async () => {
     await bind();
     unbind?.();

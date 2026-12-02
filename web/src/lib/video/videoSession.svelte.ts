@@ -98,7 +98,7 @@ export class VideoSession {
   toggleFullscreen(): void {
     const controller = this.#elements?.controller;
     if (!controller) return;
-    const type = this.fullscreen.active
+    const type = this.fullscreen.engaged
       ? 'mediaexitfullscreenrequest'
       : 'mediaenterfullscreenrequest';
     controller.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true }));
