@@ -11,6 +11,8 @@ import {
   largestInscribedRect,
   refitCropAtAspect,
   constrainCropRect,
+  cropAtAspect,
+  cropPixelAspect,
   moveCropWithin,
   croppedOutputSize
 } from './geom';
@@ -197,6 +199,37 @@ describe('refitCropAtAspect', () => {
     const rect = refitCropAtAspect(prev, 100, 60, 12, 1);
     expect(cropRectInsideWarpedSource(rect, 100, 60, 12)).toBe(true);
   });
+
+  it('stays inside the previous box when it may not grow', () => {
+    const prev: CropRect = { x: 0.4, y: 0.4, w: 0.1, h: 0.1 };
+    const rect = refitCropAtAspect(prev, 100, 60, 0, 1, undefined, false);
+    expect(cropPixelAspect(rect, 100, 60, 0)).toBeCloseTo(1, 6);
+    expect(rect.w).toBeLessThanOrEqual(prev.w + 1e-9);
+    expect(rect.h).toBeLessThanOrEqual(prev.h + 1e-9);
+    expect(Math.max(rect.w * 100, rect.h * 60)).toBeCloseTo(6, 6);
+    expect(rect.x + rect.w / 2).toBeCloseTo(0.45, 6);
+    expect(rect.y + rect.h / 2).toBeCloseTo(0.45, 6);
+  });
+
+  it('falls back to a fitting box when the previous centre is off the photo', () => {
+    const prev: CropRect = { x: 0, y: 0, w: 0.1, h: 0.1 };
+    const rect = refitCropAtAspect(prev, 100, 60, 20, 1, undefined, false);
+    expect(rect.w).toBeGreaterThan(0);
+    expect(cropRectInsideWarpedSource(rect, 100, 60, 20)).toBe(true);
+    expect(cropPixelAspect(rect, 100, 60, 20)).toBeCloseTo(1, 6);
+    expect(rect.w).toBeLessThanOrEqual(prev.w + 1e-9);
+    expect(rect.h).toBeLessThanOrEqual(prev.h + 1e-9);
+  });
+});
+
+describe('cropAtAspect', () => {
+  it('trims the long side about the centre to the pixel aspect', () => {
+    const rect = cropAtAspect({ x: 0.2, y: 0.2, w: 0.5, h: 0.5 }, 100, 60, 0, 1);
+    expect(rect.w).toBeCloseTo(0.3, 9);
+    expect(rect.h).toBeCloseTo(0.5, 9);
+    expect(rect.x + rect.w / 2).toBeCloseTo(0.45, 9);
+    expect(rect.y + rect.h / 2).toBeCloseTo(0.45, 9);
+  });
 });
 
 describe('constrainCropRect', () => {
@@ -217,6 +250,16 @@ describe('constrainCropRect', () => {
     const candidate: CropRect = { x: 0, y: 0, w: 1, h: 1 };
     const out = constrainCropRect(candidate, null, 100, 60, 20);
     expect(cropRectInsideWarpedSource(out, 100, 60, 20)).toBe(true);
+  });
+
+  it('keeps the pixel shape when neither the candidate nor the previous crop fits', () => {
+    const candidate: CropRect = { x: 0, y: 0, w: 0.5, h: 0.5 };
+    const out = constrainCropRect(candidate, FULL_CROP, 100, 60, 20);
+    expect(cropRectInsideWarpedSource(out, 100, 60, 20)).toBe(true);
+    expect(cropPixelAspect(out, 100, 60, 20)).toBeCloseTo(
+      cropPixelAspect(candidate, 100, 60, 20),
+      6
+    );
   });
 
   it.each<[string, CropRect, number]>([
