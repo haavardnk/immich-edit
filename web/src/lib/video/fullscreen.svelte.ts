@@ -10,14 +10,22 @@ function screenOrientation(): OrientationLock | null {
 
 export class PlayerFullscreen {
   active = $state(false);
+  #controller: HTMLElement | null = null;
+  #native = false;
   #locked = false;
   #attempt = 0;
 
   constructor(private readonly lockable: () => boolean) {}
 
+  get engaged(): boolean {
+    if (this.#native) return true;
+    return this.#controller !== null && document.fullscreenElement === this.#controller;
+  }
+
   watch(controller: HTMLElement, video: HTMLVideoElement): () => void {
     const abort = new AbortController();
     const { signal } = abort;
+    this.#controller = controller;
     const sync = (active: boolean): void => {
       if (active === this.active) return;
       this.active = active;
@@ -29,10 +37,16 @@ export class PlayerFullscreen {
       () => sync(document.fullscreenElement === controller),
       { signal }
     );
-    video.addEventListener('webkitbeginfullscreen', () => sync(true), { signal });
-    video.addEventListener('webkitendfullscreen', () => sync(false), { signal });
+    const native = (active: boolean): void => {
+      this.#native = active;
+      sync(active);
+    };
+    video.addEventListener('webkitbeginfullscreen', () => native(true), { signal });
+    video.addEventListener('webkitendfullscreen', () => native(false), { signal });
     return () => {
       abort.abort();
+      this.#controller = null;
+      this.#native = false;
       sync(false);
     };
   }

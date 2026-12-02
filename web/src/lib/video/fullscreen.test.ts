@@ -44,10 +44,24 @@ describe('PlayerFullscreen', () => {
     unwatch();
   });
 
+  it('is engaged as soon as the document shows the controller fullscreen', () => {
+    const { fullscreen, unwatch } = watch();
+    doc.fullscreenElement = controller;
+    expect(fullscreen.engaged).toBe(true);
+    expect(fullscreen.active).toBe(false);
+    doc.exit();
+    expect(fullscreen.engaged).toBe(false);
+    video.fire('webkitbeginfullscreen');
+    expect(fullscreen.engaged).toBe(true);
+    unwatch();
+    expect(fullscreen.engaged).toBe(false);
+  });
+
   it('ignores fullscreen on another element', () => {
     const { fullscreen, unwatch } = watch();
     doc.enter(fakeController());
     expect(fullscreen.active).toBe(false);
+    expect(fullscreen.engaged).toBe(false);
     unwatch();
   });
 
