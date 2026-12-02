@@ -16,6 +16,9 @@ import {
   aspectRatioFor,
   clampStraighten,
   constrainCropRect,
+  cropAtAspect,
+  cropFits,
+  cropPixelAspect,
   largestInscribedRect,
   quarterTurnCrop,
   refitCropAtAspect
@@ -63,6 +66,7 @@ export interface GeometryCtx {
 
 const WHEEL_COMMIT_MS = 300;
 const CROP_EPS = 1e-3;
+const ASPECT_EPS = 1e-6;
 
 let frameKey: string | null = null;
 let frameAbort: AbortController | null = null;
@@ -96,11 +100,47 @@ export function cropIsDefault(sess: GeometrySession): boolean {
   );
 }
 
+function lockedRatio(sess: GeometrySession): number | null {
+  const { sw, sh } = sourceDims(sess);
+  return aspectRatioFor(sess.draftAspect, sw, sh);
+}
+
+function fitAtRatio(
+  sess: GeometrySession,
+  candidate: CropRect,
+  previous: CropRect | null,
+  ratio: number
+): CropRect {
+  const { sw, sh } = sourceDims(sess);
+  const angle = sess.draftAngle;
+  const persp = perspInv(sess);
+  const atRatio = (rect: CropRect): boolean =>
+    Math.abs(cropPixelAspect(rect, sw, sh, angle) / ratio - 1) < ASPECT_EPS;
+  const shaped = atRatio(candidate) ? candidate : cropAtAspect(candidate, sw, sh, angle, ratio);
+  if (cropFits(shaped, sw, sh, angle, persp)) return shaped;
+  if (previous && atRatio(previous) && cropFits(previous, sw, sh, angle, persp)) {
+    return constrainCropRect(shaped, previous, sw, sh, angle, persp, true);
+  }
+  return refitCropAtAspect(shaped, sw, sh, angle, ratio, persp, false);
+}
+
+function fitDraftCrop(
+  sess: GeometrySession,
+  candidate: CropRect,
+  previous: CropRect | null,
+  keepRatio = false
+): CropRect {
+  const ratio = lockedRatio(sess);
+  if (ratio !== null) return fitAtRatio(sess, candidate, previous, ratio);
+  const { sw, sh } = sourceDims(sess);
+  return constrainCropRect(candidate, previous, sw, sh, sess.draftAngle, perspInv(sess), keepRatio);
+}
+
 export function refitDraftCrop(sess: GeometrySession): void {
   const { sw, sh } = sourceDims(sess);
   const angle = sess.draftAngle;
   const persp = perspInv(sess);
-  const ratio = aspectRatioFor(sess.draftAspect, sw, sh);
+  const ratio = lockedRatio(sess);
   if (ratio !== null) {
     sess.draftCrop = refitCropAtAspect(sess.draftCrop, sw, sh, angle, ratio, persp);
     return;
@@ -109,7 +149,7 @@ export function refitDraftCrop(sess: GeometrySession): void {
     sess.draftCrop = largestInscribedRect(sw, sh, angle, sw / sh, persp);
     return;
   }
-  sess.draftCrop = constrainCropRect(sess.draftCrop, sess.draftCrop, sw, sh, angle, persp);
+  sess.draftCrop = fitDraftCrop(sess, sess.draftCrop, sess.draftCrop);
 }
 
 async function loadFrame(
@@ -305,7 +345,8 @@ export function rotateStep(ctx: GeometryCtx, delta: 90 | 270): void {
   sess.draftAspect = turnedAspect(sess.draftAspect);
   const { sw, sh } = sourceDims(sess);
   const turned = quarterTurnCrop(sess.draftCrop, clockwise);
-  sess.draftCrop = constrainCropRect(turned, turned, sw, sh, sess.draftAngle, perspInv(sess));
+  const ratio = lockedRatio(sess) ?? cropPixelAspect(turned, sw, sh, sess.draftAngle);
+  sess.draftCrop = fitAtRatio(sess, turned, null, ratio);
   void commit(ctx, 'Rotate');
 }
 
@@ -342,17 +383,7 @@ export function updateDraftPerspective(ctx: GeometryCtx, patch: Partial<Perspect
 export function updateDraftCrop(ctx: GeometryCtx, crop: CropRect, keepRatio?: boolean): void {
   const sess = ready(ctx);
   if (!sess) return;
-  const { sw, sh } = sourceDims(sess);
-  const locked = keepRatio ?? aspectRatioFor(sess.draftAspect, sw, sh) !== null;
-  sess.draftCrop = constrainCropRect(
-    crop,
-    sess.draftCrop,
-    sw,
-    sh,
-    sess.draftAngle,
-    perspInv(sess),
-    locked
-  );
+  sess.draftCrop = fitDraftCrop(sess, crop, sess.draftCrop, keepRatio);
   sess.userEditedCrop = !cropIsDefault(sess);
 }
 
@@ -394,7 +425,7 @@ export async function setAspect(
   if (!sess) return;
   const { sw, sh } = sourceDims(sess);
   sess.draftAspect = aspect;
-  const ratio = aspectRatioFor(aspect, sw, sh);
+  const ratio = lockedRatio(sess);
   if (ratio !== null) {
     sess.draftCrop = largestInscribedRect(sw, sh, sess.draftAngle, ratio, perspInv(sess));
     sess.userEditedCrop = false;

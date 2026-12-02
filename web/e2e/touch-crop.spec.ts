@@ -313,6 +313,22 @@ test.describe('touch crop on a phone', { tag: ['@touch', '@phone'] }, () => {
     await expect(readout).toHaveText(/^21:9 \d+ × \d+ px$/);
   });
 
+  test('rotating turns a locked crop with the photo under perspective', async ({ page }) => {
+    await openCrop(page);
+    await pickRatio(page, '3:2');
+    const readout = page.locator('[data-photo-pill]');
+    await expect(readout).toHaveText(/^3:2 \d+ × \d+ px$/);
+    await dial(page).getByRole('tab', { name: 'Aspect' }).tap();
+    const ruler = await centreOf(page.getByTestId('crop-dial'));
+    await drag(page, ruler, { x: ruler.x - 120, y: ruler.y });
+    await expect(page.getByTestId('crop-dial-value')).not.toHaveText('0');
+
+    await tools(page).getByRole('button', { name: 'Rotate right 90°' }).tap();
+    await expect(readout).toHaveText(/^2:3 \d+ × \d+ px$/);
+    const size = /(\d+) × (\d+) px$/.exec((await readout.textContent()) ?? '');
+    expect(Number(size?.[1]) / Number(size?.[2])).toBeCloseTo(2 / 3, 2);
+  });
+
   test('the tool row flips, cycles the guide, resets, and swaps the dial for upright', async ({
     page
   }) => {

@@ -153,6 +153,36 @@ export function cropRectInsideWarpedSource(
   return corners.every((p) => pointInWarpedSource(p, sw, sh, angleDeg, perspInv));
 }
 
+export function cropPixelAspect(rect: CropRect, sw: number, sh: number, angleDeg: number): number {
+  const bbox = rotatedBbox(sw, sh, angleDeg);
+  return (rect.w * bbox.w) / Math.max(rect.h * bbox.h, 1e-9);
+}
+
+export function cropAtAspect(
+  rect: CropRect,
+  sw: number,
+  sh: number,
+  angleDeg: number,
+  aspect: number
+): CropRect {
+  const bbox = rotatedBbox(sw, sh, angleDeg);
+  const wPx = rect.w * bbox.w;
+  const hPx = rect.h * bbox.h;
+  const w = Math.min(wPx, hPx * aspect) / bbox.w;
+  const h = Math.min(hPx, wPx / aspect) / bbox.h;
+  return { x: rect.x + (rect.w - w) / 2, y: rect.y + (rect.h - h) / 2, w, h };
+}
+
+export function cropFits(
+  rect: CropRect,
+  sw: number,
+  sh: number,
+  angleDeg: number,
+  perspInv: Mat3 = IDENTITY_MAT3
+): boolean {
+  return withinUnit(rect) && cropRectInsideWarpedSource(rect, sw, sh, angleDeg, perspInv);
+}
+
 export function largestInscribedRect(
   sw: number,
   sh: number,
@@ -198,7 +228,8 @@ export function refitCropAtAspect(
   sh: number,
   angleDeg: number,
   aspect: number,
-  perspInv: Mat3 = IDENTITY_MAT3
+  perspInv: Mat3 = IDENTITY_MAT3,
+  grow = true
 ): CropRect {
   const bbox = rotatedBbox(sw, sh, angleDeg);
   const target = Math.max(aspect, 1e-6);
@@ -208,8 +239,8 @@ export function refitCropAtAspect(
   const cxPx = (prev.x + prev.w / 2) * bbox.w;
   const cyPx = (prev.y + prev.h / 2) * bbox.h;
   let lo = 0;
-  let hi = 1;
-  let best: CropRect = { x: 0.5, y: 0.5, w: 0, h: 0 };
+  let hi = grow ? 1 : Math.min(1, (prev.w * bbox.w) / baseW, (prev.h * bbox.h) / baseH);
+  let best: CropRect | null = null;
   for (let i = 0; i < 40; i++) {
     const t = (lo + hi) / 2;
     const wPx = baseW * t;
@@ -233,7 +264,20 @@ export function refitCropAtAspect(
       hi = t;
     }
   }
-  return best;
+  if (best && Math.min(best.w, best.h) >= Math.min(MIN_CROP, prev.w, prev.h)) return best;
+  const anchor = largestInscribedRect(sw, sh, angleDeg, target, perspInv);
+  if (anchor.w <= 0 || anchor.h <= 0) return anchor;
+  const scale = Math.min(1, prev.w / anchor.w, prev.h / anchor.h);
+  const w = anchor.w * scale;
+  const h = anchor.h * scale;
+  const sized: CropRect = {
+    x: anchor.x + (anchor.w - w) / 2,
+    y: anchor.y + (anchor.h - h) / 2,
+    w,
+    h
+  };
+  const toward = moveCropWithin({ x: cxPx / bbox.w - w / 2, y: cyPx / bbox.h - h / 2, w, h }, 0, 0);
+  return constrainCropRect(toward, sized, sw, sh, angleDeg, perspInv, true);
 }
 
 export function quarterTurnCrop(crop: CropRect, clockwise: boolean): CropRect {
@@ -282,13 +326,13 @@ export function constrainCropRect(
   perspInv: Mat3 = IDENTITY_MAT3,
   keepRatio = false
 ): CropRect {
-  const fits = (rect: CropRect): boolean =>
-    withinUnit(rect) && cropRectInsideWarpedSource(rect, sw, sh, angleDeg, perspInv);
+  const fits = (rect: CropRect): boolean => cropFits(rect, sw, sh, angleDeg, perspInv);
   const clipped = keepRatio ? candidate : clipToUnit(candidate);
   if (fits(clipped)) return clipped;
   const base = previous ?? FULL_CROP;
   if (!fits(base)) {
-    return largestInscribedRect(sw, sh, angleDeg, clipped.w / Math.max(clipped.h, 1e-6), perspInv);
+    const aspect = cropPixelAspect(clipped, sw, sh, angleDeg);
+    return largestInscribedRect(sw, sh, angleDeg, aspect, perspInv);
   }
   let lo = 0;
   let hi = 1;
