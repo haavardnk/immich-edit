@@ -1,5 +1,6 @@
 export interface LensEdits {
   profile_enabled: boolean | null;
+  profile_lens: string | null;
   ca_enabled: boolean;
   constrain_crop: boolean;
   distortion_amount: number;
@@ -16,6 +17,7 @@ export interface LensEdits {
 
 export const NEUTRAL_LENS: LensEdits = {
   profile_enabled: null,
+  profile_lens: null,
   ca_enabled: false,
   constrain_crop: false,
   distortion_amount: 100,
@@ -50,6 +52,7 @@ export function lensCaActive(l: LensEdits): boolean {
 export function lensIsZero(l: LensEdits): boolean {
   return (
     l.profile_enabled === null &&
+    l.profile_lens === null &&
     !lensDistortionActive(l) &&
     !lensVignetteActive(l) &&
     !lensCaActive(l)

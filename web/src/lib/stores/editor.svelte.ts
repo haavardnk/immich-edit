@@ -1,7 +1,6 @@
 import { getAsset } from '#lib/api/assets.ts';
 import { getEdits, type WhiteBalanceSample } from '#lib/api/edits.ts';
 import type { ApplyPresetOptions } from '#lib/api/jobs.ts';
-import type { LensProfileMatch } from '#lib/api/lensProfile.ts';
 import type { ClickPoint, MaskBox, MaskKind, MaskRange } from '#lib/api/masks.ts';
 import { type PreviewMode } from '#lib/api/preview.ts';
 import type { AutoScope } from '#lib/editor/autoScope.ts';
@@ -17,7 +16,7 @@ import type { GeometrySession } from '#lib/stores/editor/geometry.svelte.ts';
 import * as geometry from '#lib/stores/editor/geometry.svelte.ts';
 import { EditHistory, type EntryRestore } from '#lib/stores/editor/history.svelte.ts';
 import { HistorySteps } from '#lib/stores/editor/historySteps.svelte.ts';
-import { fetchLensProfile } from '#lib/stores/editor/lensProfile.ts';
+import { LensProfiles } from '#lib/stores/editor/lensProfiles.svelte.ts';
 import * as maskGen from '#lib/stores/editor/maskGen.ts';
 import * as maskRequest from '#lib/stores/editor/maskRequest.ts';
 import * as maskLayers from '#lib/stores/editor/maskLayers.svelte.ts';
@@ -109,8 +108,7 @@ class EditorStore {
     return this.previewMeta?.is_raw === true;
   }
 
-  lensProfile = $state<LensProfileMatch | null>(null);
-  lensProfileError = $state<string | null>(null);
+  readonly lensProfiles: LensProfiles = new LensProfiles(this);
   pending = $state(false);
   saving = $state(false);
   savedHash = $state<string>('');
@@ -120,7 +118,7 @@ class EditorStore {
   lensView: LensEdits = $derived(
     effectiveLens(
       this.edits.lens,
-      this.isRaw && this.lensProfile?.auto ? this.lensProfile.edits : null
+      this.isRaw && this.lensProfiles.auto?.auto ? this.lensProfiles.auto.edits : null
     )
   );
   autoRunning = $state<AutoScope | null>(null);
@@ -305,17 +303,13 @@ class EditorStore {
       this.initialised = true;
       this.history.push($state.snapshot(this.edits) as Edits);
       void this.snapshots.load(id);
-      fetchLensProfile(this, id);
+      this.lensProfiles.load(id);
       void loadFaceData(id);
       this.onLive();
     } catch (e) {
       this.error = errorMessage(e);
     }
   }
-
-  retryLensProfile = (): void => {
-    if (this.assetId) fetchLensProfile(this, this.assetId);
-  };
 
   retryPreview = (): void => {
     if (!this.assetId) return;
@@ -333,8 +327,7 @@ class EditorStore {
     this.meta = null;
     this.aiDenoise.reset();
     scopes.reset();
-    this.lensProfile = null;
-    this.lensProfileError = null;
+    this.lensProfiles.reset();
     this.asShot = null;
     this.asShotError = null;
     this.asShotKey = null;

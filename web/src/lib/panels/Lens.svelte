@@ -8,47 +8,50 @@
   import { sectionLabel } from '#lib/editor/params/define.ts';
   import { LENS, lensDistortion, lensVignetting } from '#lib/editor/params/lens.ts';
   import { editor } from '#lib/stores/editor.svelte.ts';
-  import { NEUTRAL_LENS } from '#lib/types/edits.ts';
+  import { enableProfile } from '#lib/stores/editor/lensProfiles.svelte.ts';
+  import LensPicker from '#lib/panels/lens/LensPicker.svelte';
+  import { reveal } from '#lib/motion/reveal.ts';
   import { Button } from '@immich/ui';
 
-  const profile = $derived(editor.lensProfile);
-  const profileError = $derived(editor.lensProfileError);
-  const profileLoading = $derived(profile === null && profileError === null);
+  const profiles = editor.lensProfiles;
+  const auto = $derived(profiles.auto);
+  const profile = $derived(profiles.active);
+  const profileError = $derived(profiles.error);
+  const profileLoading = $derived(auto === null && profileError === null);
+  const shot = $derived(profile?.focal_length ? profile : auto);
+  const shotText = $derived(
+    shot?.focal_length
+      ? [
+          `${shot.focal_length.toFixed(0)}mm`,
+          shot.aperture ? `f/${shot.aperture.toFixed(1)}` : null
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : null
+  );
 
+  const pickUnfit = $derived(
+    editor.edits.lens.profile_lens !== null && profile !== null && !profile.picked
+  );
   const hasProfile = $derived(!!profile?.edits);
   const hasCa = $derived(
     !!profile?.edits &&
       (profile.edits.ca_red_scale_x10000 !== 0 || profile.edits.ca_blue_scale_x10000 !== 0)
   );
-  const autoOn = $derived(editor.isRaw && hasProfile && !!profile?.auto);
+  const autoOn = $derived(editor.isRaw && !!auto?.edits && !!auto.auto);
   const profileEnabled = $derived(editor.edits.lens.profile_enabled ?? autoOn);
+  const correctionsOff = $derived(hasProfile && !profileEnabled);
   const isAuto = $derived(editor.edits.lens.profile_enabled === null && autoOn);
   const modified = $derived('lens_profile' in editsToManifest(editor.edits).ops);
 
-  function loadProfileCoefficients(): void {
-    const e = profile?.edits;
-    if (!e) return;
-    const l = editor.edits.lens;
-    l.k1 = e.k1;
-    l.k2 = e.k2;
-    l.k3 = e.k3;
-    l.vk1 = e.vk1;
-    l.vk2 = e.vk2;
-    l.vk3 = e.vk3;
-    l.ca_red_scale_x10000 = e.ca_red_scale_x10000;
-    l.ca_blue_scale_x10000 = e.ca_blue_scale_x10000;
-  }
+  $effect(() => profiles.syncPick());
 
   function onToggleProfile(enabled: boolean): void {
-    editor.edits.lens.profile_enabled = enabled;
+    const lens = editor.edits.lens;
+    lens.profile_enabled = enabled;
     if (enabled) {
-      if (editor.edits.lens.k1 === 0 && editor.edits.lens.k2 === 0 && editor.edits.lens.k3 === 0) {
-        loadProfileCoefficients();
-      }
-      if (editor.edits.lens.distortion_amount === 0)
-        editor.edits.lens.distortion_amount = NEUTRAL_LENS.distortion_amount;
-      if (editor.edits.lens.vignette_amount === 0)
-        editor.edits.lens.vignette_amount = NEUTRAL_LENS.vignette_amount;
+      if (lens.k1 === 0 && lens.k2 === 0 && lens.k3 === 0) profiles.loadActiveCoefficients();
+      enableProfile(lens);
     }
     void editor.onCommit('Lens Profile');
   }
@@ -60,7 +63,7 @@
       editor.edits.lens.ca_red_scale_x10000 === 0 &&
       editor.edits.lens.ca_blue_scale_x10000 === 0
     ) {
-      loadProfileCoefficients();
+      profiles.loadActiveCoefficients();
     }
     void editor.onCommit('Chromatic Aberration');
   }
@@ -68,7 +71,7 @@
   function onToggleConstrain(checked: boolean): void {
     if (editor.edits.lens.profile_enabled === null) {
       editor.edits.lens.profile_enabled = autoOn;
-      loadProfileCoefficients();
+      profiles.loadActiveCoefficients();
     }
     editor.edits.lens.constrain_crop = checked;
     void editor.onCommit('Constrain Crop');
@@ -88,22 +91,36 @@
       <div class="text-caption text-dark/65">Loading…</div>
     {:else if profileError}
       <Notice message={profileError}>
-        <Button size="tiny" variant="ghost" color="secondary" onclick={editor.retryLensProfile}>
+        <Button size="tiny" variant="ghost" color="secondary" onclick={profiles.retry}>
           Try again
         </Button>
       </Notice>
-    {:else if profile?.matched && profile.lens}
-      <div class="text-caption leading-tight text-dark/65">
-        {profile.lens}
-        {#if profile.focal_length}
-          <span class="text-dark/65">
-            · {profile.focal_length.toFixed(0)}mm{#if profile.aperture}
-              · f/{profile.aperture.toFixed(1)}{/if}
-          </span>
-        {/if}
-      </div>
     {:else}
-      <div class="text-xs text-dark/65">No matching lens profile</div>
+      <LensPicker
+        choices={profiles.choices}
+        selected={editor.edits.lens.profile_lens}
+        autoMatch={auto}
+        reportedLens={editor.asset?.exifInfo?.lensModel ?? null}
+        off={correctionsOff}
+        onOpen={() => profiles.loadChoices()}
+        onSelect={(name) => void profiles.pick(name)}
+      />
+      {#if pickUnfit}
+        <div transition:reveal class="text-caption leading-tight text-dark/65" data-lens-unfit>
+          Not available for this camera · using Auto match
+        </div>
+      {/if}
+      {#if shotText || correctionsOff}
+        <div transition:reveal class="text-caption leading-tight text-dark/65">
+          {#if shotText}<span data-lens-shot>{shotText}</span>{/if}{#if correctionsOff}<span
+              transition:reveal={{ axis: 'x' }}
+              class="inline-block align-bottom whitespace-nowrap"
+              data-lens-off
+            >
+              {shotText ? '\u00a0· ' : ''}Corrections off
+            </span>{/if}
+        </div>
+      {/if}
     {/if}
   </div>
 

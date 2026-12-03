@@ -13,6 +13,7 @@ export interface ProfileLensEdits {
 
 export interface LensProfileMatch {
   matched: boolean;
+  picked: boolean;
   lens: string | null;
   focal_length: number | null;
   aperture: number | null;
@@ -20,6 +21,17 @@ export interface LensProfileMatch {
   auto: boolean;
 }
 
-export function getLensProfile(assetId: string): Promise<LensProfileMatch> {
-  return getJson(url`/api/assets/${assetId}/lens-profile`);
+export interface LensChoice {
+  name: string;
+  maker: string;
+  adapted: boolean;
+}
+
+export function getLensProfile(assetId: string, lens?: string): Promise<LensProfileMatch> {
+  const path = url`/api/assets/${assetId}/lens-profile`;
+  return getJson(lens ? `${path}?${new URLSearchParams({ lens })}` : path);
+}
+
+export function getLensProfiles(assetId: string): Promise<LensChoice[]> {
+  return getJson(url`/api/assets/${assetId}/lens-profiles`);
 }

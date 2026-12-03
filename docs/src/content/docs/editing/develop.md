@@ -47,8 +47,12 @@ Judge detail tools at 100% zoom (`Z`):
   (with **Masking** to protect smooth areas) and luma/color **Noise Reduction**. For noisy RAWs,
   **AI Denoise** runs once on the server and blends with **Strength** and **Detail** (requires an
   admin-installed model).
-- **Lens Corrections**: applies distortion and vignetting automatically for matched lenses;
-  chromatic aberration is opt-in. Phone and drone DNGs always apply their embedded corrections.
+- **Lens Corrections**: applies distortion and vignetting automatically to RAW files with a matched
+  lens; chromatic aberration is opt-in. When the camera reports no lens, or the match is wrong,
+  choose a profile from the **Lens Profile** list; **Auto match** goes back to automatic matching.
+  Untick **Enable Profile Corrections** to use no profile; JPEGs start that way, and the line under
+  the list reads **Corrections off** until you tick it. Phone and drone DNGs always apply their
+  embedded corrections.
 - **Lens Blur**: click **Generate depth** (requires the depth model) to blur outside a chosen
   **Focal Range** with circle, hexagon, or octagon **Bokeh** and highlight **Boost**.
 - **Effects**: add post-crop **Vignette** and film **Grain**.

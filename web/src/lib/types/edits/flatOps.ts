@@ -30,6 +30,12 @@ interface TriField {
   set: (e: Edits, v: boolean | null) => void;
 }
 
+interface StrField {
+  key: string;
+  get: (e: Edits) => string | null;
+  set: (e: Edits, v: string | null) => void;
+}
+
 interface FlatOp {
   id: string;
   legacyId?: string;
@@ -37,6 +43,7 @@ interface FlatOp {
   bools?: BoolField[];
   nulls?: NullField[];
   tris?: TriField[];
+  strs?: StrField[];
   active: (e: Edits) => boolean;
   identity?: (e: Edits) => boolean;
   present?: (e: Edits) => void;
@@ -233,6 +240,15 @@ const FLAT_OPS: FlatOp[] = [
         }
       }
     ],
+    strs: [
+      {
+        key: 'profile_lens',
+        get: (e) => e.lens.profile_lens,
+        set: (e, v) => {
+          e.lens.profile_lens = v;
+        }
+      }
+    ],
     bools: [
       bf(
         'ca_enabled',
@@ -251,6 +267,7 @@ const FLAT_OPS: FlatOp[] = [
     ],
     active: (e) =>
       e.lens.profile_enabled !== null ||
+      e.lens.profile_lens !== null ||
       e.lens.ca_enabled ||
       e.lens.constrain_crop ||
       e.lens.k1 !== 0 ||
@@ -272,11 +289,15 @@ export function flatOpsAreIdentity(e: Edits): boolean {
 export function encodeFlatOps(e: Edits, ops: Record<string, unknown>): void {
   for (const op of FLAT_OPS) {
     if (!op.active(e)) continue;
-    const obj: Record<string, number | boolean | null> = {};
+    const obj: Record<string, number | boolean | string | null> = {};
     for (const f of op.nums) obj[f.key] = f.get(e);
     for (const f of op.bools ?? []) obj[f.key] = f.get(e);
     for (const f of op.nulls ?? []) obj[f.key] = f.get(e);
     for (const f of op.tris ?? []) obj[f.key] = f.get(e);
+    for (const f of op.strs ?? []) {
+      const v = f.get(e);
+      if (v !== null) obj[f.key] = v;
+    }
     ops[op.id] = obj;
   }
 }
@@ -302,6 +323,10 @@ export function decodeFlatOps(ops: Record<string, unknown>, e: Edits): void {
     for (const f of op.tris ?? []) {
       const v = raw[f.key];
       f.set(e, typeof v === 'boolean' ? v : null);
+    }
+    for (const f of op.strs ?? []) {
+      const v = raw[f.key];
+      f.set(e, typeof v === 'string' ? v : null);
     }
   }
 }
