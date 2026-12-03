@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { restingBox } from './animations';
 import { ASSET_ID, clippedBy, makePng } from './helpers';
-import { drag, touchDown, touchMoveTo, touchUp, type TouchPoint } from './touch';
+import { drag, swipe, tapCentre, touchDown, touchMoveTo, touchUp, type TouchPoint } from './touch';
 import { open } from './touchShell';
 
 type SaveBody = { action?: string | null };
@@ -116,6 +116,88 @@ async function expectRatioCaption(page: Page, list: 'fits' | 'scrolls'): Promise
   else expect(scrolled).toBe(0);
   await expectUnclipped(caption);
   await expectUnclipped(custom);
+}
+
+function ratioEntry(page: Page): Locator {
+  return page.getByRole('region', { name: 'Custom ratio' });
+}
+
+function ratioKeys(page: Page): Locator {
+  return page.getByRole('region', { name: 'Ratio keypad' });
+}
+
+async function openCustom(page: Page): Promise<void> {
+  await tools(page)
+    .getByRole('button', { name: /^Aspect ratio:/ })
+    .tap();
+  const sheet = page.getByRole('dialog', { name: 'Aspect ratio' });
+  await sheet.getByRole('button', { name: 'Custom…' }).tap();
+  await expect(sheet).toHaveCount(0);
+  await expect(ratioKeys(page)).toBeVisible();
+}
+
+async function typeKeys(page: Page, keys: readonly string[]): Promise<void> {
+  for (const key of keys) {
+    const name = key === ':' ? 'Type height' : key;
+    await ratioKeys(page).getByRole('button', { name, exact: true }).tap();
+  }
+}
+
+async function countAnimations(page: Page, selector: string): Promise<() => Promise<number>> {
+  const key = `__animations:${selector}`;
+  await page.evaluate(
+    ({ key, selector }) => {
+      const seen: number[] = [];
+      Reflect.set(window, key, seen);
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args: Parameters<Element['animate']>) {
+        if (this.matches(selector) || this.querySelector(selector)) seen.push(1);
+        return animate.apply(this, args);
+      };
+    },
+    { key, selector }
+  );
+  return () => page.evaluate((key) => (Reflect.get(window, key) as number[]).length, key);
+}
+
+async function sampleTrayEdge(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const edges: string[] = [];
+    const heights: number[] = [];
+    const sampling = window as unknown as {
+      edges: string[];
+      trayHeights: number[];
+      edgesDone: boolean;
+    };
+    sampling.edges = edges;
+    sampling.trayHeights = heights;
+    sampling.edgesDone = false;
+    const started = performance.now();
+    const sample = () => {
+      const tray = document.querySelector('section[aria-label="Adjustments"]');
+      const photo = tray?.previousElementSibling;
+      if (tray && photo) {
+        const box = tray.getBoundingClientRect();
+        edges.push(`${Math.round(box.top)}/${Math.round(photo.getBoundingClientRect().height)}`);
+        heights.push(box.height);
+      }
+      if (performance.now() - started < 1000) requestAnimationFrame(sample);
+      else sampling.edgesDone = true;
+    };
+    requestAnimationFrame(sample);
+  });
+}
+
+async function sampledTrayEdges(page: Page): Promise<{ edges: string[]; heights: number[] }> {
+  await page.waitForFunction(() => (window as unknown as { edgesDone: boolean }).edgesDone);
+  return page.evaluate(() => {
+    const sampling = window as unknown as { edges: string[]; trayHeights: number[] };
+    return { edges: sampling.edges, heights: sampling.trayHeights };
+  });
+}
+
+function distinct(values: readonly number[]): number {
+  return new Set(values.map((value) => Math.round(value))).size;
 }
 
 async function expectToolsFit(page: Page): Promise<void> {
@@ -330,17 +412,195 @@ test.describe('touch crop on a phone', { tag: ['@touch', '@phone'] }, () => {
       .getByRole('button', { name: 'Custom…' })
       .tap();
 
-    const keypad = page.getByRole('region', { name: 'Custom ratio' });
-    await expect(keypad).toBeVisible();
-    await expect(keypad.getByRole('textbox', { name: 'Ratio width' })).toHaveValue('3');
-    await keypad.getByRole('button', { name: 'Clear' }).tap();
-    for (const key of ['2', '1', ':', '9']) {
-      await keypad.getByRole('button', { name: key, exact: true }).tap();
-    }
-    await expect(keypad.getByRole('textbox', { name: 'Ratio height' })).toHaveValue('9');
-    await keypad.getByRole('button', { name: 'Done' }).tap();
-    await expect(keypad).toHaveCount(0);
+    const entry = ratioEntry(page);
+    await expect(ratioKeys(page)).toBeVisible();
+    await expect(entry.getByRole('textbox', { name: 'Ratio width' })).toHaveValue('3');
+    await ratioKeys(page).getByRole('button', { name: 'Clear' }).tap();
+    await typeKeys(page, ['2', '1', ':', '9']);
+    await expect(entry.getByRole('textbox', { name: 'Ratio height' })).toHaveValue('9');
+    await expect(readout).toHaveText(/^3:4 /);
+    await ratioKeys(page).getByRole('button', { name: 'Done' }).tap();
+    await expect(ratioKeys(page)).toHaveCount(0);
+    await expect(entry).toHaveCount(0);
     await expect(readout).toHaveText(/^21:9 \d+ × \d+ px$/);
+  });
+
+  for (const detent of ['compact', 'expanded']) {
+    test(`the custom ratio keeps the photo and tray edge still at ${detent} and Done closes it`, async ({
+      page
+    }) => {
+      await openCrop(page);
+      const tray = page.getByRole('region', { name: 'Adjustments' });
+      const modes = page.getByRole('tablist', { name: 'Editor modes' });
+      const readout = page.locator('[data-photo-pill]');
+      if ((await tray.getAttribute('data-detent')) !== detent) {
+        await page.getByRole('button', { name: 'Resize adjustments' }).tap();
+      }
+      await expect(tray).toHaveAttribute('data-detent', detent);
+      await expect(tray).not.toHaveAttribute('data-snapping');
+      const start = (await tray.boundingBox())?.height ?? 0;
+      const fades = await countAnimations(page, 'section[aria-label="Ratio keypad"]');
+
+      await sampleTrayEdge(page);
+      await openCustom(page);
+      await expect.poll(fades).toBeGreaterThan(0);
+      const opening = await sampledTrayEdges(page);
+      expect(new Set(opening.edges).size).toBe(1);
+      expect(distinct(opening.heights)).toBe(2);
+      await expect(modes).toHaveCount(0);
+      await expect(tray).toHaveAttribute('data-detent', detent);
+
+      const entry = ratioEntry(page);
+      const fits = await entry.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const frame = node.closest('section[aria-label="Adjustments"]')?.getBoundingClientRect();
+        return frame !== undefined && box.bottom <= frame.bottom + 1;
+      });
+      expect(fits).toBe(true);
+      const row = entry.getByLabel('Presets');
+      const chips = row.getByRole('button');
+      await expect(chips).toHaveCount(6);
+      const rowBox = await row.boundingBox();
+      const save = await entry.getByRole('button', { name: 'Save ratio' }).boundingBox();
+      const boxes = await chips.evaluateAll((all) =>
+        all.map((chip) => {
+          const box = chip.getBoundingClientRect();
+          return { x: box.x, y: box.y, right: box.right, width: box.width, height: box.height };
+        })
+      );
+      if (!rowBox || !save) throw new Error('preset row has no box');
+      expect(boxes[0]?.x).toBeCloseTo(rowBox.x, 0);
+      expect(boxes.at(-1)?.right).toBeCloseTo(rowBox.x + rowBox.width, 0);
+      expect(distinct(boxes.map((box) => box.width))).toBe(1);
+      const last = boxes.at(-1);
+      if (!last) throw new Error('no preset chips');
+      expect(save.x).toBeGreaterThan(last.right);
+      expect(save.y + save.height / 2).toBeCloseTo(last.y + last.height / 2, 0);
+
+      const opened = await fades();
+      await sampleTrayEdge(page);
+      const done = ratioKeys(page).getByRole('button', { name: 'Done' });
+      await expect(done).toBeEnabled();
+      await done.tap();
+      await expect(ratioKeys(page)).toHaveCount(0);
+      const closing = await sampledTrayEdges(page);
+      expect(new Set(closing.edges)).toEqual(new Set(opening.edges));
+      expect(distinct(closing.heights)).toBe(2);
+      expect(await fades()).toBeGreaterThan(opened);
+      await expect(modes).toBeVisible();
+      await expect(readout).toHaveText(/^Original /);
+      await expect(tray).toHaveAttribute('data-detent', detent);
+      expect((await tray.boundingBox())?.height).toBeCloseTo(start, 0);
+    });
+  }
+
+  test('the tray handle resizes the custom ratio tray and only Done closes it', async ({
+    page
+  }) => {
+    await openCrop(page);
+    const tray = page.getByRole('region', { name: 'Adjustments' });
+    const handle = page.getByRole('button', { name: 'Resize adjustments' });
+    const photo = () =>
+      tray.evaluate((node) => node.previousElementSibling?.getBoundingClientRect().height ?? 0);
+    await expect(tray).toHaveAttribute('data-detent', 'compact');
+    await handle.tap();
+    await expect(tray).toHaveAttribute('data-detent', 'expanded');
+    await expect(tray).not.toHaveAttribute('data-snapping');
+    const expandedPhoto = await photo();
+    await handle.tap();
+    await expect(tray).toHaveAttribute('data-detent', 'compact');
+    await expect(tray).not.toHaveAttribute('data-snapping');
+    const compactPhoto = await photo();
+
+    await openCustom(page);
+    await typeKeys(page, ['2', '1', ':', '9']);
+    expect(await photo()).toBeCloseTo(compactPhoto, 0);
+    await sampleTrayEdge(page);
+    await handle.tap();
+    await expect(tray).toHaveAttribute('data-detent', 'expanded');
+    await expect(ratioKeys(page)).toBeVisible();
+    await expect(tray).not.toHaveAttribute('data-snapping');
+    expect(new Set((await sampledTrayEdges(page)).edges).size).toBeGreaterThan(3);
+    expect(await photo()).toBeCloseTo(expandedPhoto, 0);
+    await expect(ratioEntry(page).getByRole('textbox', { name: 'Ratio height' })).toHaveValue('9');
+
+    const grip = await handle.boundingBox();
+    if (!grip) throw new Error('handle has no box');
+    const from = { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 };
+    await drag(page, from, { x: from.x, y: from.y + 600 });
+    await expect(tray).toHaveAttribute('data-detent', 'compact');
+    await expect(ratioKeys(page)).toBeVisible();
+    await expect(tray).not.toHaveAttribute('data-snapping');
+    expect(await photo()).toBeCloseTo(compactPhoto, 0);
+
+    await sampleTrayEdge(page);
+    await ratioKeys(page).getByRole('button', { name: 'Done' }).tap();
+    await expect(ratioKeys(page)).toHaveCount(0);
+    expect(new Set((await sampledTrayEdges(page)).edges).size).toBe(1);
+    await expect(page.locator('[data-photo-pill]')).toHaveText(/^21:9 /);
+  });
+
+  test('a tap on the photo applies the typed ratio and a swipe down drops it', async ({ page }) => {
+    const saves: SaveBody[] = [];
+    await openCrop(page, saves);
+    const readout = page.locator('[data-photo-pill]');
+    const aspectSaves = () => saves.filter((save) => save.action === 'Aspect ratio').length;
+    await openCustom(page);
+    await typeKeys(page, ['2', '1', ':', '9']);
+    await expect(readout).toHaveText(/^Original /);
+
+    await tapCentre(page, page.locator('.editor-stage'));
+    await expect(ratioKeys(page)).toHaveCount(0);
+    await expect(readout).toHaveText(/^21:9 /);
+    await expect(page.getByRole('tablist', { name: 'Editor modes' })).toBeVisible();
+    await expect.poll(aspectSaves).toBe(1);
+
+    await openCustom(page);
+    await expect(ratioEntry(page).getByRole('textbox', { name: 'Ratio width' })).toHaveValue('21');
+    await ratioKeys(page).getByRole('button', { name: 'Clear' }).tap();
+    await typeKeys(page, ['3', ':', '1']);
+    const keys = await centreOf(ratioKeys(page));
+    await swipe(page, keys, { x: keys.x, y: keys.y + 120 });
+    await expect(ratioKeys(page)).toHaveCount(0);
+    await expect(readout).toHaveText(/^21:9 /);
+    expect(aspectSaves()).toBe(1);
+  });
+
+  test('swapping the sides of the locked ratio turns the crop on Done', async ({ page }) => {
+    await openCrop(page);
+    await pickRatio(page, '3:2');
+    const readout = page.locator('[data-photo-pill]');
+    await expect(readout).toHaveText(/^3:2 /);
+    await openCustom(page);
+    await ratioEntry(page).getByRole('button', { name: 'Swap width and height' }).tap();
+    await ratioKeys(page).getByRole('button', { name: 'Done' }).tap();
+    await expect(ratioKeys(page)).toHaveCount(0);
+    await expect(readout).toHaveText(/^2:3 /);
+  });
+
+  test('the custom ratio keeps its typed sides through a rotation', async ({ page }) => {
+    await openCrop(page);
+    await openCustom(page);
+    await ratioKeys(page).getByRole('button', { name: 'Clear' }).tap();
+    await typeKeys(page, ['2', '1']);
+    const size = page.viewportSize();
+    if (!size) throw new Error('no viewport');
+    await page.setViewportSize({ width: size.height, height: size.width });
+    await expect(page.locator('[data-arrangement="side"]')).toBeVisible();
+
+    const entry = ratioEntry(page);
+    await expect(entry.getByRole('textbox', { name: 'Ratio width' })).toHaveValue('21');
+    const aside = page.getByRole('complementary', { name: 'Adjustments' });
+    await expect(aside.getByRole('region', { name: 'Ratio keypad' })).toBeVisible();
+    await expect(aside.getByRole('region', { name: 'Custom ratio' })).toBeVisible();
+    await expect(entry.getByRole('button', { name: 'Save ratio' })).toHaveText('');
+    await expect(dial(page)).toHaveCount(0);
+
+    await typeKeys(page, [':', '9']);
+    await ratioKeys(page).getByRole('button', { name: 'Done' }).tap();
+    await expect(ratioKeys(page)).toHaveCount(0);
+    await expect(page.locator('[data-photo-pill]')).toHaveText(/^21:9 /);
+    await expect(dial(page)).toBeVisible();
   });
 
   test('rotating turns a locked crop with the photo under perspective', async ({ page }) => {
@@ -497,5 +757,32 @@ test.describe('touch crop on a tablet', { tag: ['@touch', '@tablet'] }, () => {
       'true'
     );
     await expect(page.getByTestId('straighten-surface')).toBeVisible();
+  });
+
+  test('the custom ratio takes the place of the dial and tools in the inspector', async ({
+    page
+  }) => {
+    await openCrop(page);
+    const entryFades = await countAnimations(page, 'section[aria-label="Custom ratio"]');
+    const toolFades = await countAnimations(page, '[aria-label="Crop tools"]');
+    await openCustom(page);
+    await expect.poll(entryFades).toBeGreaterThan(0);
+    await expect(dial(page)).toHaveCount(0);
+    await expect(tools(page)).toHaveCount(0);
+    const aside = await page.getByRole('complementary', { name: 'Adjustments' }).boundingBox();
+    const entry = await ratioEntry(page).boundingBox();
+    const keys = await ratioKeys(page).boundingBox();
+    if (!aside || !entry || !keys) throw new Error('inspector has no box');
+    expect(entry.y - aside.y).toBeLessThan(24);
+    expect(keys.y + keys.height).toBeCloseTo(aside.y + aside.height, 0);
+    expect(keys.x).toBeGreaterThanOrEqual(aside.x);
+
+    const closing = await toolFades();
+    await ratioKeys(page).getByRole('button', { name: 'Done' }).tap();
+    await expect(ratioKeys(page)).toHaveCount(0);
+    await expect(dial(page)).toBeVisible();
+    await expect.poll(toolFades).toBeGreaterThan(closing);
+    await expect(tools(page).getByRole('button', { name: /^Aspect ratio:/ })).toBeFocused();
+    await expectToolsFit(page);
   });
 });

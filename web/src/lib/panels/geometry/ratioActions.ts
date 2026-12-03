@@ -1,8 +1,4 @@
 import type { CropRatio } from '#lib/api/preferences.ts';
-import { editor } from '#lib/stores/editor.svelte.ts';
-import { preferences } from '#lib/stores/preferences.svelte.ts';
-import type { AspectLock } from '#lib/types/edits.ts';
-import { croppedOutputSize } from '#lib/utils/geom.ts';
 import {
   aspectKey,
   isPortraitAspect,
@@ -12,6 +8,10 @@ import {
   parseRatio,
   ratioKey
 } from '#lib/panels/geometry/aspects.ts';
+import { editor } from '#lib/stores/editor.svelte.ts';
+import { preferences } from '#lib/stores/preferences.svelte.ts';
+import type { AspectLock } from '#lib/types/edits.ts';
+import { croppedOutputSize } from '#lib/utils/geom.ts';
 
 export function draftAspect(): AspectLock {
   return editor.geometrySession?.draftAspect ?? editor.edits.geometry.aspect;
@@ -39,10 +39,16 @@ export function pickRatio(ratio: CropRatio, portrait = draftPortrait()): void {
   void editor.setGeometryAspect(orientedAspect(ratio, portrait));
 }
 
+export function applyRatio(ratio: CropRatio): void {
+  const aspect = draftAspect();
+  if (aspect.kind === 'ratio' && aspect.num * ratio.den === aspect.den * ratio.num) return;
+  void editor.setGeometryAspect({ kind: 'ratio', num: ratio.num, den: ratio.den });
+}
+
 export function applyTyped(text: string): boolean {
   const ratio = parseRatio(text);
   if (!ratio) return false;
-  void editor.setGeometryAspect({ kind: 'ratio', ...ratio });
+  applyRatio(ratio);
   return true;
 }
 

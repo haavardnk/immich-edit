@@ -22,7 +22,7 @@ export const PRESET_RATIOS: readonly CropRatio[] = [
   { num: 16, den: 9 }
 ];
 
-const MAX_RATIO_SIDE = 9999;
+export const MAX_RATIO_SIDE = 9999;
 const MAX_DECIMALS = 3;
 const MAX_REDUCED_SIDE = 9;
 const MAX_SOURCE_SIDE = 32;

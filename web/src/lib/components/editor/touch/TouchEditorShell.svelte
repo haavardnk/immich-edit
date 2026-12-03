@@ -6,7 +6,7 @@
   import Filmstrip from '#lib/components/shell/Filmstrip.svelte';
   import { provideSliderFocus } from '#lib/components/editor/controls/sliderFocus.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
-  import { reveal } from '#lib/motion/reveal.ts';
+  import { appear, reveal } from '#lib/motion/reveal.ts';
   import { PARAMS } from '#lib/editor/params/catalog.ts';
   import type { ViewerAdjust } from '#lib/editor/viewerGestures.ts';
   import { editor } from '#lib/stores/editor.svelte.ts';
@@ -19,6 +19,9 @@
   import TouchPanel from './TouchPanel.svelte';
   import Tray from './Tray.svelte';
   import ValueKeypad from './ValueKeypad.svelte';
+  import RatioKeys from './crop/RatioKeys.svelte';
+  import { touchMode } from './modes';
+  import { ratioEntry } from '#lib/panels/geometry/ratioEntry.svelte.ts';
   import { focusAdjust } from './focusAdjust';
   import { viewportInset, windowViewport } from '#lib/components/sheet/visualViewport.svelte.ts';
   import CompareBar from '#lib/components/editor/compare/CompareBar.svelte';
@@ -57,9 +60,14 @@
   const infoInset = $derived(ui.editorInfoOpen && !ui.fullscreen && infoAsset !== null);
   const docked = $derived(touchUi.searching ? available + keyboard.bottom - bar : available);
 
-  const bottom = $derived(
-    focused ? 'focus' : valueEntry.target ? 'entry' : chrome && !touchUi.searching ? 'modes' : null
-  );
+  const ratioKeys = $derived(ratioEntry.open && touchMode() === 'geometry');
+  let ratioKeysMounted = $state(0);
+  const bottom = $derived.by(() => {
+    if (focused) return 'focus';
+    if (valueEntry.target) return 'entry';
+    if (ratioKeys) return 'ratio';
+    return chrome && !touchUi.searching ? 'modes' : null;
+  });
 
   $effect(() => {
     if (touchUi.searching) return keyboard.watch(windowViewport());
@@ -67,6 +75,7 @@
 
   $effect(() => {
     void bottom;
+    void ratioKeysMounted;
     if (region) available = region.clientHeight;
   });
 
@@ -176,7 +185,7 @@
     {#if stack}
       {#if chrome}
         {#if !ui.rightCollapsed}
-          <Tray {available} {docked} {lift} />
+          <Tray {available} {docked} {lift} hold={ratioKeys || ratioKeysMounted > 0} />
         {:else if stripTool}
           <ToolStrip />
         {/if}
@@ -192,6 +201,8 @@
             <TouchPanel stacked={arrangement === 'inspector'} />
             {#if valueEntry.target}
               {@render keypad(valueEntry.target)}
+            {:else if ratioKeys}
+              <RatioKeys />
             {/if}
           </div>
         </aside>
@@ -204,8 +215,10 @@
       <FocusBar param={focused} />
     {:else if valueEntry.target}
       {@render keypad(valueEntry.target)}
-    {:else if chrome && !touchUi.searching}
-      <div class="shrink-0" bind:clientHeight={bar}><ModeBar /></div>
+    {:else if ratioKeys}
+      <RatioKeys mounted={(delta) => (ratioKeysMounted += delta)} />
+    {:else if chrome && !touchUi.searching && ratioKeysMounted === 0}
+      <div class="shrink-0" bind:clientHeight={bar} in:appear><ModeBar /></div>
     {/if}
   {/if}
   {#if touchUi.searching}
