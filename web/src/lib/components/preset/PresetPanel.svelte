@@ -36,7 +36,7 @@
 </script>
 
 <section aria-label="Presets" class="flex flex-col gap-2 pb-3">
-  <div class="flex min-h-11 flex-none items-center gap-1 pe-2 pt-1">
+  <div class="flex min-h-11 flex-none items-center gap-1 pe-2">
     {#if searching}
       <div class="min-w-0 flex-1 ps-3">
         <SearchField bind:value={presetStrip.query} bind:ref={field} label="Search presets" />

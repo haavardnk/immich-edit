@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { CropRatio } from '#lib/api/preferences.ts';
   import Chip from '#lib/components/chips/Chip.svelte';
+  import { CHIP_SCROLL } from '#lib/components/editor/touch/chips.ts';
   import TextInput from '#lib/components/TextInput.svelte';
   import { editor } from '#lib/stores/editor.svelte.ts';
   import { preferences } from '#lib/stores/preferences.svelte.ts';
@@ -191,13 +192,13 @@
       {saved ? 'Remove ratio' : 'Save ratio'}
     </Button>
   </div>
-  <div class="-mx-3 flex gap-1.5 overflow-x-auto px-3 scrollbar-hidden" aria-label="Presets">
+  <div class="-mx-3 -my-1 flex gap-1.5 px-3 {CHIP_SCROLL}" aria-label="Presets">
     {#each PRESET_RATIOS as ratio (ratioKey(ratio))}
       {@render chip(ratio)}
     {/each}
   </div>
   {#if savedRatios.length}
-    <div class="-mx-3 flex gap-1.5 overflow-x-auto px-3 scrollbar-hidden" aria-label="Saved">
+    <div class="-mx-3 -my-1 flex gap-1.5 px-3 {CHIP_SCROLL}" aria-label="Saved">
       {#each savedRatios as ratio (ratioKey(ratio))}
         {@render chip(ratio)}
       {/each}

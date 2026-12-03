@@ -71,7 +71,7 @@
     value={active}
     onValueChange={(next) => (active = next as DialId)}
     activationMode="manual"
-    class="py-1.5"
+    class="py-0.5"
   >
     <Tabs.List aria-label="Dial" class={CHIP_ROW}>
       {#each ORDER as id (id)}

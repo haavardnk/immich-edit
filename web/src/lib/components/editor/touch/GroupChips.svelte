@@ -35,7 +35,7 @@
   ]);
 </script>
 
-<div class="flex shrink-0 items-center {grid ? 'px-2 py-2' : 'py-1.5'}">
+<div class="flex shrink-0 items-center {grid ? 'px-2 py-2' : 'py-0.5'}">
   <Tabs.Root
     value={touchUi.group}
     onValueChange={(value) => touchUi.setGroup(value as TrayGroupId)}
