@@ -270,6 +270,13 @@ export function beginPolygon(
   ctx.polygonDraft = { layerId, mode, points: [] };
 }
 
+export function leaveMasks(ctx: MaskLayersCtx): void {
+  setActiveLayer(ctx, null);
+  setActiveMaskComponent(ctx, null);
+  stopClickTool(ctx);
+  cancelPolygon(ctx);
+}
+
 export function stopClickTool(ctx: MaskLayersCtx): void {
   ctx.clickTool = { active: false, negative: false, box: false, layerId: null, mode: 'add' };
 }

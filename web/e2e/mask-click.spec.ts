@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { gotoAsset, installMocks, json } from './helpers';
+import { gotoAsset, installMocks, json, numberedAssets, type MockAssetSummary } from './helpers';
 
 type ClickBody = { points: { x: number; y: number; positive: boolean }[] };
 
@@ -124,4 +124,35 @@ test('Done ends click to select and keeps the shape', async ({ page }) => {
     'aria-pressed',
     'false'
   );
+});
+
+test('leaving Masks or the photo ends click to select', async ({ page }) => {
+  const [first, second] = numberedAssets(2) as [MockAssetSummary, MockAssetSummary];
+  await installMocks(page, { assets: [first, second] });
+  await mockClickModel(page, []);
+  await page.goto(`/assets/${first.id}`);
+  const pill = page.locator('[data-photo-pill]');
+  const include = page.getByRole('button', { name: 'Add object', exact: true });
+  const arm = async () => {
+    await page.getByRole('button', { name: 'New mask' }).click();
+    await page.getByRole('button', { name: 'Click to select', exact: true }).click();
+    await expect(pill).toContainText('Click to select');
+  };
+
+  await page.getByRole('tab', { name: 'Masks' }).click();
+  await arm();
+  await page.getByRole('tab', { name: 'Develop' }).click();
+  await expect(pill).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Masks' }).click();
+  await expect(page.getByRole('button', { name: 'New mask' })).toBeVisible();
+  await expect(include).toHaveCount(0);
+  await expect(pill).toHaveCount(0);
+
+  await arm();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(new RegExp(second.id));
+  await expect(page.getByRole('button', { name: 'New mask' })).toBeVisible();
+  await expect(include).toHaveCount(0);
+  await expect(pill).toHaveCount(0);
 });

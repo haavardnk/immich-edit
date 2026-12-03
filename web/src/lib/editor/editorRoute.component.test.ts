@@ -1,4 +1,5 @@
 import { restoreBrowse } from '#lib/browse/restore.ts';
+import { ui } from '#lib/stores/ui.svelte.ts';
 import EditorRouteHarness from '#lib/testing/EditorRouteHarness.svelte';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,8 +11,7 @@ const stores = vi.hoisted(() => ({
     previewFrame: null,
     saving: false,
     activeRetouchId: null as string | null,
-    setActiveLayer: vi.fn(),
-    setActiveMaskComponent: vi.fn(),
+    leaveMasks: vi.fn(),
     load: vi.fn((_id: string) => Promise.resolve()),
     endGeometrySession: vi.fn(() => Promise.resolve()),
     unload: vi.fn()
@@ -51,6 +51,7 @@ function beforeUnload(): Event {
 beforeEach(() => {
   stores.editor.saving = false;
   stores.browsing.assets = [];
+  ui.editorTab = 'develop';
   target = document.createElement('div');
   document.body.appendChild(target);
 });
@@ -106,6 +107,22 @@ describe('runEditorRoute', () => {
 
     finish();
     await vi.waitFor(() => expect(stores.editor.unload).toHaveBeenCalledOnce());
+  });
+
+  it('ends the mask tools whenever Masks closes', () => {
+    ui.editorTab = 'masks';
+    render();
+    expect(stores.editor.leaveMasks).not.toHaveBeenCalled();
+
+    ui.editorTab = 'develop';
+    flushSync();
+    expect(stores.editor.leaveMasks).toHaveBeenCalledOnce();
+
+    ui.editorTab = 'masks';
+    flushSync();
+    ui.editorTab = 'geometry';
+    flushSync();
+    expect(stores.editor.leaveMasks).toHaveBeenCalledTimes(2);
   });
 
   it('guards unload while saving with one listener for the route lifetime', () => {
