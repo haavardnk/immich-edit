@@ -38,7 +38,7 @@
     bind:value={() => region, (v) => (region = v as GradeRegion)}
     orientation="horizontal"
     aria-label="Colour grading region"
-    class="-mx-3 flex gap-1.5 overflow-x-auto px-3 py-1 scrollbar-hidden"
+    class="-mx-3 -my-0.5 flex gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain px-3 py-1.5 scrollbar-hidden"
   >
     {#each REGIONS as key (key)}
       <RadioGroup.Item
