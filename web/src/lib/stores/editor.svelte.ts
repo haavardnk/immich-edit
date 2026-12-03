@@ -363,6 +363,8 @@ class EditorStore {
     this.retouchSampling = false;
     this.retouchSourceMissed = false;
     this.rangePicker = null;
+    maskLayers.stopClickTool(this);
+    this.polygonDraft = null;
     this.brushBuffers = {};
     this.brushBufferSource = {};
     this.exports.reset();
@@ -598,6 +600,8 @@ class EditorStore {
   cancelPolygon = (): void => maskLayers.cancelPolygon(this);
 
   stopClickTool = (): void => maskLayers.stopClickTool(this);
+
+  leaveMasks = (): void => maskLayers.leaveMasks(this);
 
   finishPolygon = (): Promise<void> => maskLayers.finishPolygon(this);
 

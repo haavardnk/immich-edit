@@ -47,10 +47,7 @@ export function runEditorRoute(id: () => string): void {
   });
 
   $effect(() => {
-    if (!toolOpen('masks')) {
-      editor.setActiveLayer(null);
-      editor.setActiveMaskComponent(null);
-    }
+    if (!toolOpen('masks')) editor.leaveMasks();
     if (!toolOpen('retouch')) editor.activeRetouchId = null;
   });
 

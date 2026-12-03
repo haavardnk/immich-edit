@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { restingBox } from './animations';
-import { json, makePng } from './helpers';
+import { json, makePng, numberedAssets } from './helpers';
+import { tapCentre } from './touch';
 import { addFromSheet, cards, modes, openMasks, savedLayers, shapes, sheet } from './touchMasks';
 
 test.describe('touch mask layers on a phone', { tag: ['@touch', '@phone'] }, () => {
@@ -110,6 +111,35 @@ test.describe('touch mask layers on a phone', { tag: ['@touch', '@phone'] }, () 
     await expect(tool).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'New mask' })).toBeVisible();
     expect(errors).toEqual([]);
+  });
+
+  test('leaving Masks or the photo ends click to select', async ({ page }) => {
+    const assets = numberedAssets(3);
+    await openMasks(page, { assets });
+    const tool = page.getByRole('region', { name: 'Click to select tool' });
+    const pill = page.locator('[data-photo-pill]');
+    const arm = async () => {
+      await addFromSheet(page, page.getByRole('button', { name: 'All tools' }), 'Click to select');
+      await expect(tool).toBeVisible();
+      await expect(pill).toContainText('Click to select');
+    };
+
+    await arm();
+    await modes(page).getByRole('tab', { name: 'Develop' }).tap();
+    await expect(pill).toHaveCount(0);
+    await modes(page).getByRole('tab', { name: 'Masks' }).tap();
+    await expect(page.getByRole('region', { name: 'New mask' })).toBeVisible();
+    await expect(tool).toHaveCount(0);
+
+    await arm();
+    await page.getByRole('button', { name: /^Back/ }).tap();
+    await tapCentre(page, page.locator(`[data-name="${assets[1]?.originalFileName}"]`));
+    await page.getByRole('button', { name: 'Edit', exact: true }).tap();
+    await expect(page).toHaveURL(new RegExp(`/assets/${assets[1]?.id}`));
+    await modes(page).getByRole('tab', { name: 'Masks' }).tap();
+    await expect(page.getByRole('region', { name: 'New mask' })).toBeVisible();
+    await expect(tool).toHaveCount(0);
+    await expect(pill).toHaveCount(0);
   });
 
   test('layers, shapes and adjustments are edited from the tray', async ({ page }) => {
