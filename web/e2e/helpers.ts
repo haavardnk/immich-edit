@@ -1348,29 +1348,39 @@ export function filterSection(scope: Page | Locator, title: string): Locator {
   return scope.getByRole('button', { name: new RegExp(`^${escaped}( |$)`) });
 }
 
+export async function clippedBy(target: Locator, reach = 0): Promise<number> {
+  return target.evaluate((element, reach) => {
+    const box = element.getBoundingClientRect();
+    const past = (clip: { top: number; right: number; bottom: number; left: number }) =>
+      Math.max(
+        clip.top - box.top + reach,
+        box.bottom + reach - clip.bottom,
+        clip.left - box.left + reach,
+        box.right + reach - clip.right
+      );
+    let cut = past({ top: 0, left: 0, right: innerWidth, bottom: innerHeight });
+    for (let up = element.parentElement; up && up !== document.body; up = up.parentElement) {
+      const style = getComputedStyle(up);
+      if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+      cut = Math.max(cut, past(up.getBoundingClientRect()));
+    }
+    return cut;
+  }, reach);
+}
+
 export async function focusRingClipped(target: Locator): Promise<string> {
   await target.focus();
-  return target.evaluate((el) => {
+  const reach = await target.evaluate((el) => {
     const style = getComputedStyle(el);
     const spreads = [...style.boxShadow.matchAll(/0px 0px 0px (\d+(?:\.\d+)?)px/g)].map((m) =>
       Number(m[1])
     );
-    const reach =
-      style.outlineStyle !== 'none'
-        ? parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
-        : Math.max(0, ...spreads);
-    let clip = el.parentElement;
-    while (clip && getComputedStyle(clip).overflowX === 'visible') clip = clip.parentElement;
-    if (!clip || reach <= 0) return `no ring or clip (${reach})`;
-    const ring = el.getBoundingClientRect();
-    const box = clip.getBoundingClientRect();
-    return ring.left - reach < box.left ||
-      ring.right + reach > box.right ||
-      ring.top - reach < box.top ||
-      ring.bottom + reach > box.bottom
-      ? 'clipped'
-      : '';
+    return style.outlineStyle !== 'none'
+      ? parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
+      : Math.max(0, ...spreads);
   });
+  if (reach <= 0) return `no ring (${reach})`;
+  return (await clippedBy(target, reach)) > 0 ? 'clipped' : '';
 }
 
 export function gridTileLink(page: Page, index = 0): Locator {
