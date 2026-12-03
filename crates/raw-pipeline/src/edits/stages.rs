@@ -24,7 +24,7 @@ impl Edits {
         };
         let mut out = Self {
             detail,
-            lens: self.lens,
+            lens: self.lens.clone(),
             geometry,
             retouch: self.retouch.clone(),
             lens_blur: LensBlurEdits {

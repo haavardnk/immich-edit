@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/backend",
+    "crates/lens-profiles",
     "crates/ml",
     "crates/raw-pipeline",
     "crates/raw-pipeline-testkit",
@@ -57,8 +58,14 @@ opt-level = 3
 [profile.dev.package.ml]
 opt-level = 3
 
+[profile.dev.package.lens-profiles]
+opt-level = 3
+
 [profile.test.package.raw-pipeline]
 opt-level = 3
 
 [profile.test.package.ml]
+opt-level = 3
+
+[profile.test.package.lens-profiles]
 opt-level = 3

@@ -101,6 +101,7 @@ fn roundtrip_preserves_fields() {
         },
         lens: LensEdits {
             profile_enabled: Some(true),
+            profile_lens: Some("Tamron 70-180mm F/2.8 Di III VXD".into()),
             ca_enabled: true,
             constrain_crop: true,
             distortion_amount: 50.0,

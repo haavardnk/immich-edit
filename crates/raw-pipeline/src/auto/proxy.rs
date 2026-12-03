@@ -42,7 +42,7 @@ pub(super) fn metering_edits(context: &Edits) -> Edits {
             bw: context.color.bw,
             ..Default::default()
         },
-        lens: context.lens,
+        lens: context.lens.clone(),
         geometry: context.geometry.clone(),
         retouch: context.retouch.clone(),
         ..Default::default()

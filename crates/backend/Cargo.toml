@@ -14,6 +14,7 @@ ml = ["dep:ml"]
 
 [dependencies]
 raw-pipeline = { path = "../raw-pipeline" }
+lens-profiles = { path = "../lens-profiles" }
 ml = { path = "../ml", optional = true }
 anyhow = "1"
 axum = "0.8"
@@ -47,7 +48,6 @@ rand = "0.10"
 base64 = "0.23"
 zip = { version = "9", default-features = false }
 mimalloc = { version = "0.1", default-features = false }
-lensfun = "=0.7.0"
 little_exif = "0.6"
 tower_governor = { version = "0.8", default-features = false, features = ["axum"] }
 sysinfo = { version = "0.40.4", default-features = false, features = ["system"] }

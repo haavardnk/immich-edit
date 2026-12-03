@@ -72,17 +72,17 @@ impl FrameStore {
         self.cache.lock().await.clear();
     }
 
+    pub async fn cached(&self, identity: RenderIdentity, source: Uuid) -> Option<Arc<RawFrame>> {
+        self.cache.lock().await.get(&cache_key(identity, source))
+    }
+
     pub async fn get_or_load(
         &self,
         identity: RenderIdentity,
         immich: &ImmichClient,
         source: Uuid,
     ) -> FrameResult {
-        let key = FrameCacheKey {
-            server_epoch: identity.server_epoch,
-            owner: identity.owner,
-            asset_id: source,
-        };
+        let key = cache_key(identity, source);
         if let Some(frame) = self.cache.lock().await.get(&key) {
             self.telemetry.record_frame_hit();
             return Ok(frame);
@@ -115,6 +115,14 @@ impl FrameStore {
             self.telemetry.record_frame_hit();
         }
         result
+    }
+}
+
+fn cache_key(identity: RenderIdentity, source: Uuid) -> FrameCacheKey {
+    FrameCacheKey {
+        server_epoch: identity.server_epoch,
+        owner: identity.owner,
+        asset_id: source,
     }
 }
 
