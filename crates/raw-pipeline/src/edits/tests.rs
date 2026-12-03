@@ -462,6 +462,7 @@ fn populated_edits() -> Edits {
         },
         lens: LensEdits {
             profile_enabled: Some(true),
+            profile_lens: None,
             ca_enabled: true,
             constrain_crop: true,
             distortion_amount: 80.0,

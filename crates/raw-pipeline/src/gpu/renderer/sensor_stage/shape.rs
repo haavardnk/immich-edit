@@ -52,7 +52,12 @@ impl SensorShape {
             .cloned()
             .map(Warp::Dng)
             .into_iter()
-            .chain(edits.lens.any_active().then_some(Warp::Lens(edits.lens)))
+            .chain(
+                edits
+                    .lens
+                    .any_active()
+                    .then_some(Warp::Lens(edits.lens.clone())),
+            )
             .collect();
         let strokes = if presence {
             StrokeReach::all(edits, sensor, frame.meta.orientation)

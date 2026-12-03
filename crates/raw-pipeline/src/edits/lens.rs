@@ -8,10 +8,12 @@ fn lens_amount_default() -> f64 {
     100.0
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct LensEdits {
     #[serde(default)]
     pub profile_enabled: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile_lens: Option<String>,
     #[serde(default)]
     pub ca_enabled: bool,
     #[serde(default)]
@@ -42,6 +44,7 @@ impl Default for LensEdits {
     fn default() -> Self {
         Self {
             profile_enabled: None,
+            profile_lens: None,
             ca_enabled: false,
             constrain_crop: false,
             distortion_amount: 100.0,
@@ -111,6 +114,7 @@ impl LensEdits {
     pub fn clamped(&self) -> Self {
         Self {
             profile_enabled: self.profile_enabled,
+            profile_lens: self.profile_lens.clone(),
             ca_enabled: self.ca_enabled,
             constrain_crop: self.constrain_crop,
             distortion_amount: self.distortion_amount.clamp(0.0, 200.0),

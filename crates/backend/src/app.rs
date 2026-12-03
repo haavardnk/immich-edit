@@ -341,6 +341,10 @@ pub fn router_with_web_dir(state: AppState, web_dir: &Path) -> Router {
             get(routes::lens_profile::get_lens_profile),
         )
         .route(
+            "/assets/{id}/lens-profiles",
+            get(routes::lens_profile::get_lens_profiles),
+        )
+        .route(
             "/assets/{id}/preview",
             get(routes::preview::get_preview).post(routes::preview::post_preview),
         )

@@ -3,11 +3,13 @@ use raw_pipeline::edits::Edits;
 use serde::Deserialize;
 
 use crate::asset_key::AssetKey;
+use crate::lens_profile;
 use crate::services::edit_merge::legacy::{LegacySections, merge_legacy};
 use crate::services::edit_merge::{MergeSections, merge_edits};
 use crate::services::edits_store::EditWrite;
 use crate::services::job_runner::{ItemOutcome, JobItemError};
 use crate::services::job_store::JobRecord;
+use crate::services::render::RenderIdentity;
 use crate::state::AppState;
 
 pub const PASTE_EDITS_KIND: &str = "paste_edits";
@@ -70,7 +72,14 @@ pub async fn run_paste_edits_item(
     let asset = immich.asset(asset_id.source()).await?;
     asset.ensure_developable()?;
     if selection.pastes_lens() {
-        merged.lens = crate::lens_profile::reproject_lens(merged.lens, asset.exif_info.as_ref());
+        let identity = RenderIdentity {
+            owner: job.user_id,
+            server_epoch: job.server_epoch,
+        };
+        let frame = state.render.cached_frame(identity, asset_id.source()).await;
+        let raw = frame.as_deref().and_then(lens_profile::raw_metadata);
+        let capture = lens_profile::capture(asset.exif_info.as_ref(), raw);
+        merged.lens = lens_profile::reproject_lens(merged.lens, Some(&capture));
     }
     let manifest = EditManifest::from_edits(&merged);
     let saved = state

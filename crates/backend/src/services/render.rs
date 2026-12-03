@@ -31,7 +31,7 @@ pub use warm::WARM_NEIGHBOURS;
 use device::RenderDevice;
 use frames::{FrameDecoder, FrameStore};
 use inputs::RenderInputs;
-use lens::LensProfiles;
+use lens::{LensProfiles, LensSource};
 use warm::{FrameWarmer, WarmJob};
 
 const MB: u64 = 1024 * 1024;
@@ -217,6 +217,17 @@ impl RenderService {
         self.frames.get_or_load(identity, immich, source).await
     }
 
+    pub async fn cached_frame(
+        &self,
+        identity: RenderIdentity,
+        source: Uuid,
+    ) -> Option<Arc<RawFrame>> {
+        match self.frames.cached(identity, source).await {
+            Some(frame) => Some(frame),
+            None => self.quality_frames.cached(identity, source).await,
+        }
+    }
+
     pub async fn dcp_profile(
         &self,
         edits: &Edits,
@@ -268,7 +279,7 @@ impl RenderService {
             .map(|timed| timed.image)
     }
 
-    async fn auto_lens(
+    async fn resolve_lens(
         &self,
         identity: RenderIdentity,
         immich: &ImmichClient,
@@ -276,10 +287,14 @@ impl RenderService {
         frame: &RawFrame,
         lens: LensEdits,
     ) -> LensEdits {
-        if !frame.meta.is_raw || frame.embedded_lens.is_corrected() {
-            return lens;
-        }
-        self.lens.resolve(identity, immich, source, lens).await
+        let from = LensSource {
+            identity,
+            immich,
+            source,
+            raw: crate::lens_profile::raw_metadata(frame),
+            automatic: frame.meta.is_raw && !frame.embedded_lens.is_corrected(),
+        };
+        self.lens.resolve(from, lens).await
     }
 
     pub async fn render_timed(
@@ -298,7 +313,7 @@ impl RenderService {
         };
         let mut edits = edits;
         edits.lens = self
-            .auto_lens(identity, &immich, source, &frame, edits.lens)
+            .resolve_lens(identity, &immich, source, &frame, edits.lens)
             .await;
         if options.denoise.is_none() {
             options.denoise = self.denoise.plane(identity, source, &edits, &frame).await;
@@ -342,7 +357,7 @@ impl RenderService {
         } = request;
         let frame = self.frame(identity, &immich, source).await?;
         edits.lens = self
-            .auto_lens(identity, &immich, source, &frame, edits.lens)
+            .resolve_lens(identity, &immich, source, &frame, edits.lens)
             .await;
         options.denoise = self.denoise.plane(identity, source, &edits, &frame).await;
         if options.roi.is_some() {

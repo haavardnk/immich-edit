@@ -1859,7 +1859,7 @@ dependencies = [
  "hex",
  "http",
  "http-body-util",
- "lensfun",
+ "lens-profiles",
  "little_exif",
  "lru",
  "mimalloc",
@@ -2256,15 +2256,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
-name = "lensfun"
-version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fe52f943cdba39214e90c8ff14c10cebc0f597dcbbbcdab15a68902fc8392bd8"
+name = "lens-profiles"
+version = "0.0.0"
 dependencies = [
- "flate2",
- "regex",
  "roxmltree",
- "thiserror 2.0.21",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

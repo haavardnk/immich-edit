@@ -23,6 +23,7 @@ impl Op for LensProfileOp {
     fn is_active(&self, edits: &Edits) -> bool {
         let l = &edits.lens;
         l.profile_enabled.is_some()
+            || l.profile_lens.is_some()
             || l.ca_enabled
             || l.constrain_crop
             || l.k1 != 0.0
@@ -56,11 +57,18 @@ impl Op for LensProfileOp {
         if let Some(enabled) = l.profile_enabled {
             doc["profile_enabled"] = serde_json::Value::Bool(enabled);
         }
+        if let Some(lens) = &l.profile_lens {
+            doc["profile_lens"] = serde_json::Value::String(lens.clone());
+        }
         Some(doc)
     }
     fn apply_doc(&self, value: &serde_json::Value, edits: &mut Edits) {
         let l = &mut edits.lens;
         l.profile_enabled = value.get("profile_enabled").and_then(|v| v.as_bool());
+        l.profile_lens = value
+            .get("profile_lens")
+            .and_then(|v| v.as_str())
+            .map(str::to_string);
         if let Some(v) = value.get("ca_enabled").and_then(|v| v.as_bool()) {
             l.ca_enabled = v;
         }
