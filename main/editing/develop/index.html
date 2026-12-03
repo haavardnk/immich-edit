@@ -96,8 +96,12 @@ in the command palette).</li>
 (with <strong>Masking</strong> to protect smooth areas) and luma/color <strong>Noise Reduction</strong>. For noisy RAWs,
 <strong>AI Denoise</strong> runs once on the server and blends with <strong>Strength</strong> and <strong>Detail</strong> (requires an
 admin-installed model).</li>
-<li><strong>Lens Corrections</strong>: applies distortion and vignetting automatically for matched lenses;
-chromatic aberration is opt-in. Phone and drone DNGs always apply their embedded corrections.</li>
+<li><strong>Lens Corrections</strong>: applies distortion and vignetting automatically to RAW files with a matched
+lens; chromatic aberration is opt-in. When the camera reports no lens, or the match is wrong,
+choose a profile from the <strong>Lens Profile</strong> list; <strong>Auto match</strong> goes back to automatic matching.
+Untick <strong>Enable Profile Corrections</strong> to use no profile; JPEGs start that way, and the line under
+the list reads <strong>Corrections off</strong> until you tick it. Phone and drone DNGs always apply their
+embedded corrections.</li>
 <li><strong>Lens Blur</strong>: click <strong>Generate depth</strong> (requires the depth model) to blur outside a chosen
 <strong>Focal Range</strong> with circle, hexagon, or octagon <strong>Bokeh</strong> and highlight <strong>Boost</strong>.</li>
 <li><strong>Effects</strong>: add post-crop <strong>Vignette</strong> and film <strong>Grain</strong>.</li>
