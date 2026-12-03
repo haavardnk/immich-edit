@@ -61,13 +61,14 @@
   {/if}
 {/snippet}
 
-<ActionSheet {open} {onOpenChange} title="Aspect ratio" caption>
-  {#if readout}
-    <p class="-mt-1 pb-2 text-center text-xs text-dark/65 tabular-nums">
-      {readout.label} at {readout.lead}
-    </p>
-  {/if}
-  <div class="border-b border-hairline px-3 pb-3">
+<ActionSheet
+  {open}
+  {onOpenChange}
+  title="Aspect ratio"
+  caption
+  subtitle={readout ? `${readout.label} at ${readout.lead}` : undefined}
+>
+  <div class="border-b border-hairline px-3 py-2.5">
     <SegmentedChoice
       appearance="view"
       fill

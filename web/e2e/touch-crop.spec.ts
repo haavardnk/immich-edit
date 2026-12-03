@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { ASSET_ID, makePng } from './helpers';
+import { restingBox } from './animations';
+import { ASSET_ID, clippedBy, makePng } from './helpers';
 import { drag, touchDown, touchMoveTo, touchUp, type TouchPoint } from './touch';
 import { open } from './touchShell';
 
@@ -79,13 +80,42 @@ function expectEase(widths: number[], way: 'shrinks' | 'grows'): void {
 }
 
 async function pickRatio(page: Page, name: string): Promise<void> {
+  const sheet = await openRatioSheet(page);
+  await sheet.getByRole('button', { name, exact: true }).tap();
+  await expect(sheet).toHaveCount(0);
+}
+
+async function openRatioSheet(page: Page): Promise<Locator> {
   await tools(page)
     .getByRole('button', { name: /^Aspect ratio:/ })
     .tap();
   const sheet = page.getByRole('dialog', { name: 'Aspect ratio' });
   await expect(sheet).toBeVisible();
-  await sheet.getByRole('button', { name, exact: true }).tap();
-  await expect(sheet).toHaveCount(0);
+  return sheet;
+}
+
+async function expectUnclipped(target: Locator): Promise<void> {
+  expect(await clippedBy(target)).toBeLessThanOrEqual(0.5);
+}
+
+async function expectRatioCaption(page: Page, list: 'fits' | 'scrolls'): Promise<void> {
+  const sheet = await openRatioSheet(page);
+  await restingBox(sheet);
+  await expect(sheet).toHaveAccessibleDescription('6000 × 4000 px at Original');
+  const caption = sheet.getByText('6000 × 4000 px at Original', { exact: true });
+  await expectUnclipped(caption);
+  expect(await caption.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  const custom = sheet.getByRole('button', { name: 'Custom…' });
+  await custom.scrollIntoViewIfNeeded();
+  const scrolled = await custom.evaluate((element) => {
+    let up = element.parentElement;
+    while (up && getComputedStyle(up).overflowY !== 'auto') up = up.parentElement;
+    return up?.scrollTop ?? 0;
+  });
+  if (list === 'scrolls') expect(scrolled).toBeGreaterThan(0);
+  else expect(scrolled).toBe(0);
+  await expectUnclipped(caption);
+  await expectUnclipped(custom);
 }
 
 async function expectToolsFit(page: Page): Promise<void> {
@@ -329,6 +359,11 @@ test.describe('touch crop on a phone', { tag: ['@touch', '@phone'] }, () => {
     expect(Number(size?.[1]) / Number(size?.[2])).toBeCloseTo(2 / 3, 2);
   });
 
+  test('the ratio sheet keeps its size caption above the list', async ({ page }) => {
+    await openCrop(page);
+    await expectRatioCaption(page, 'fits');
+  });
+
   test('the tool row flips, cycles the guide, resets, and swaps the dial for upright', async ({
     page
   }) => {
@@ -439,6 +474,14 @@ test.describe('touch crop on a phone', { tag: ['@touch', '@phone'] }, () => {
     await expectToolsFit(page);
     await pickRatio(page, '1:1');
     await expect(tools(page).getByRole('button', { name: 'Aspect ratio: 1:1' })).toBeVisible();
+  });
+
+  test('the ratio sheet keeps its size caption in landscape', async ({ page }) => {
+    const size = page.viewportSize();
+    if (!size) throw new Error('no viewport');
+    await page.setViewportSize({ width: size.height, height: size.width });
+    await openCrop(page);
+    await expectRatioCaption(page, 'scrolls');
   });
 });
 
