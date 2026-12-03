@@ -19,6 +19,7 @@ import { EditHistory, type EntryRestore } from '#lib/stores/editor/history.svelt
 import { HistorySteps } from '#lib/stores/editor/historySteps.svelte.ts';
 import { fetchLensProfile } from '#lib/stores/editor/lensProfile.ts';
 import * as maskGen from '#lib/stores/editor/maskGen.ts';
+import * as maskRequest from '#lib/stores/editor/maskRequest.ts';
 import * as maskLayers from '#lib/stores/editor/maskLayers.svelte.ts';
 import type { MaskStroke, MaskWeightFrame } from '#lib/stores/editor/maskWeight.svelte.ts';
 import { maskHover, weightTarget } from '#lib/stores/editor/maskHover.svelte.ts';
@@ -365,6 +366,7 @@ class EditorStore {
     this.rangePicker = null;
     maskLayers.stopClickTool(this);
     this.polygonDraft = null;
+    maskRequest.endMaskSession(this);
     this.brushBuffers = {};
     this.brushBufferSource = {};
     this.exports.reset();
@@ -714,9 +716,9 @@ class EditorStore {
 
   removeClickPoint = (index: number): Promise<void> => maskGen.removeClickPoint(this, index);
 
-  retryMask = (): Promise<void> => maskGen.retryMask(this);
+  retryMask = (): Promise<void> => maskRequest.retryMask(this);
 
-  dismissMaskError = (): void => maskGen.dismissMaskError(this);
+  dismissMaskError = (): void => maskRequest.dismissMaskError(this);
 
   toggleFavorite = (): Promise<void> => metadata.toggleFavorite(this);
 
