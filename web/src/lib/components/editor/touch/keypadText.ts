@@ -1,5 +1,6 @@
-export type KeypadKey =
-  '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '.' | 'back' | 'sign';
+import type { Digit } from './keyGrid';
+
+export type KeypadKey = Digit | '.' | 'back' | 'sign';
 
 export type KeypadText = { text: string; fresh: boolean };
 

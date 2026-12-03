@@ -3,12 +3,10 @@
   import { entryValue } from '#lib/components/editor/controls/sliderExpression.ts';
   import { entryText, nudgeValue } from '#lib/components/editor/controls/sliderStep.ts';
   import { isPinnable } from '#lib/editor/quickSettings.ts';
-  import { gestures } from '#lib/gestures/gestures.ts';
-  import { panRecognizer } from '#lib/gestures/pan.ts';
   import { preferences } from '#lib/stores/preferences.svelte.ts';
   import { valueEntry, type ValueEntryTarget } from '#lib/stores/valueEntry.svelte.ts';
   import { revealWithin, scrollParent } from '#lib/utils/scrollReveal.ts';
-  import { Button, IconButton } from '@immich/ui';
+  import { IconButton } from '@immich/ui';
   import {
     mdiBackspaceOutline,
     mdiMinus,
@@ -18,15 +16,11 @@
     mdiPlusMinus
   } from '@mdi/js';
   import { tick, untrack } from 'svelte';
+  import KeyGrid from './KeyGrid.svelte';
+  import { KEYPAD_PANEL, keepFocus, keypadDismiss } from './keypadPanel';
   import { pressKey, type KeypadKey, type KeypadText } from './keypadText';
 
-  const SWIPE_CANCEL = 48;
   const REVEAL_MARGIN = 8;
-  const DIGIT_ROWS: readonly (readonly KeypadKey[])[] = [
-    ['1', '2', '3'],
-    ['4', '5', '6'],
-    ['7', '8', '9']
-  ];
 
   let { target }: { target: ValueEntryTarget } = $props();
 
@@ -35,7 +29,6 @@
   );
   let hardware = $state(false);
   let field = $state<HTMLInputElement | null>(null);
-  let pad = $state<HTMLElement | null>(null);
   let shown = untrack(() => target.start);
   const { label, range } = $derived(target);
   const setting = $derived(target.setting && isPinnable(target.setting) ? target.setting : null);
@@ -53,16 +46,6 @@
     const observer = new ResizeObserver(() => revealWithin(owner, scroller, REVEAL_MARGIN));
     observer.observe(scroller);
     return () => observer.disconnect();
-  });
-
-  $effect(() => {
-    const outside = (e: PointerEvent): void => {
-      if (!(e.target instanceof Node)) return;
-      if (pad?.contains(e.target) || target.owner.contains(e.target)) return;
-      valueEntry.close(true);
-    };
-    window.addEventListener('pointerdown', outside, { capture: true });
-    return () => window.removeEventListener('pointerdown', outside, { capture: true });
   });
 
   function place(): void {
@@ -89,13 +72,13 @@
     show(pressKey(entry, key));
   }
 
+  function reset(): void {
+    show({ text: entryText(target.resetValue, range), fresh: true });
+  }
+
   function nudge(steps: number): void {
     const next = nudgeValue(shown, range, steps, 'fine');
     show({ text: entryText(next, range), fresh: true });
-  }
-
-  function keep(e: PointerEvent): void {
-    e.preventDefault();
   }
 
   function onFieldInput(e: Event): void {
@@ -115,37 +98,12 @@
       hardware = true;
     }
   }
-
-  const swipe = gestures({
-    recognizers: [
-      panRecognizer({
-        lockAxis: true,
-        end: (pan) => {
-          if (pan.axis === 'y' && pan.dy > SWIPE_CANCEL) valueEntry.close(false);
-        }
-      })
-    ]
-  });
 </script>
 
-{#snippet key(name: KeypadKey)}
-  <Button
-    size="large"
-    variant="ghost"
-    color="secondary"
-    class="h-11 rounded-lg bg-light-200 text-xl font-normal text-light-950 hover:bg-light-300"
-    onpointerdown={keep}
-    onclick={() => press(name)}
-  >
-    {name}
-  </Button>
-{/snippet}
-
 <section
-  bind:this={pad}
   aria-label="{label} keypad"
-  class="shrink-0 border-t border-hairline bg-editor-chrome px-3 pt-2 pb-(--tab-bar-pad)"
-  {@attach swipe}
+  class={KEYPAD_PANEL}
+  {@attach keypadDismiss(valueEntry.close, (node) => target.owner.contains(node))}
 >
   <div class="flex items-center gap-2 pb-2">
     {#if setting}
@@ -158,7 +116,7 @@
         icon={pinned ? mdiPinOffOutline : mdiPinOutline}
         title={pinned ? `Unpin ${label}` : `Pin ${label} to Quick`}
         aria-label={pinned ? `Unpin ${label}` : `Pin ${label} to Quick`}
-        onpointerdown={keep}
+        onpointerdown={keepFocus}
         onclick={() => void preferences.togglePin(id)}
       />
     {/if}
@@ -170,7 +128,7 @@
       icon={mdiMinus}
       title="Decrease {label}"
       aria-label="Decrease {label}"
-      onpointerdown={keep}
+      onpointerdown={keepFocus}
       onclick={() => nudge(-1)}
     />
     <TextInput
@@ -192,79 +150,22 @@
       icon={mdiPlus}
       title="Increase {label}"
       aria-label="Increase {label}"
-      onpointerdown={keep}
+      onpointerdown={keepFocus}
       onclick={() => nudge(1)}
     />
   </div>
   {#if !hardware}
-    <div class="grid grid-cols-4 gap-1.5 pb-2">
-      {#each DIGIT_ROWS as digits, index (index)}
-        {#each digits as digit (digit)}
-          {@render key(digit)}
-        {/each}
-        {#if index === 0}
-          <IconButton
-            size="large"
-            variant="ghost"
-            color="secondary"
-            class="h-11 w-full rounded-lg"
-            icon={mdiBackspaceOutline}
-            title="Delete"
-            aria-label="Delete"
-            onpointerdown={keep}
-            onclick={() => press('back')}
-          />
-        {:else if index === 1}
-          <IconButton
-            size="large"
-            variant="ghost"
-            color="secondary"
-            class="h-11 w-full rounded-lg"
-            icon={mdiPlusMinus}
-            title="Toggle sign"
-            aria-label="Toggle sign"
-            onpointerdown={keep}
-            onclick={() => press('sign')}
-          />
-        {:else}
-          <Button
-            size="large"
-            variant="ghost"
-            color="secondary"
-            class="h-11 rounded-lg text-xl font-normal"
-            aria-label="Decimal point"
-            onpointerdown={keep}
-            onclick={() => press('.')}
-          >
-            .
-          </Button>
-        {/if}
-      {/each}
-      <Button
-        size="large"
-        variant="ghost"
-        color="secondary"
-        class="h-11 rounded-lg text-sm font-medium"
-        onpointerdown={keep}
-        onclick={() => show({ text: entryText(target.resetValue, range), fresh: true })}
-      >
-        Reset
-      </Button>
-      {@render key('0')}
-      <span
-        class="flex items-center justify-center text-center text-caption leading-tight text-dark/65 tabular-nums"
-      >
-        {hint}
-      </span>
-      <Button
-        size="large"
-        color="primary"
-        class="h-11 rounded-lg text-sm font-medium"
-        onpointerdown={keep}
-        onclick={() => valueEntry.close(true)}
-      >
-        Done
-      </Button>
-    </div>
+    <KeyGrid
+      class="pb-2"
+      side={[
+        { label: 'Delete', icon: mdiBackspaceOutline, press: () => press('back') },
+        { label: 'Toggle sign', icon: mdiPlusMinus, press: () => press('sign') },
+        { label: '.', name: 'Decimal point', press: () => press('.') }
+      ]}
+      first={{ label: 'Reset', small: true, press: reset }}
+      tail={{ hint }}
+      digit={press}
+      done={() => valueEntry.close(true)}
+    />
   {/if}
 </section>

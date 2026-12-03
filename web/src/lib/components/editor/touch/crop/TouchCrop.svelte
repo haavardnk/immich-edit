@@ -1,11 +1,13 @@
 <script lang="ts">
+  import { appear } from '#lib/motion/reveal.ts';
   import { useGeometrySession } from '#lib/panels/geometry/geometrySession.svelte.ts';
+  import { ratioEntry } from '#lib/panels/geometry/ratioEntry.svelte.ts';
   import { editor } from '#lib/stores/editor.svelte.ts';
-  import { touchUi, type TrayDetent } from '#lib/stores/touchUi.svelte.ts';
   import { ui } from '#lib/stores/ui.svelte.ts';
+  import { firstFocusable } from '#lib/utils/focusable.ts';
   import CropDial from './CropDial.svelte';
   import CropTools from './CropTools.svelte';
-  import RatioKeypad from './RatioKeypad.svelte';
+  import RatioEntry from './RatioEntry.svelte';
   import RatioSheet from './RatioSheet.svelte';
   import UprightTray from './UprightTray.svelte';
 
@@ -14,34 +16,40 @@
   useGeometrySession();
 
   let ratioOpen = $state(false);
-  let custom = $state(false);
-  let before: TrayDetent = 'compact';
+  let returning = false;
+
+  $effect.pre(() => {
+    if (ratioEntry.open) returning = true;
+  });
 
   function openCustom(): void {
-    before = touchUi.detent;
-    custom = true;
-    touchUi.setDetent('expanded');
+    ratioOpen = false;
+    ratioEntry.start();
   }
 
-  function closeCustom(): void {
-    custom = false;
-    touchUi.setDetent(before);
+  function returnFocus(element: HTMLElement): void {
+    if (!returning) return;
+    returning = false;
+    if (element.contains(document.activeElement)) return;
+    firstFocusable(element)?.focus({ preventScroll: true });
   }
 </script>
 
 {#if editor.geometrySession}
   {@const sess = editor.geometrySession}
   <div class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain scrollbar-hidden">
-    {#if custom}
-      <RatioKeypad onclose={closeCustom} />
+    {#if ratioEntry.open}
+      <RatioEntry />
     {:else}
-      {#if ui.geometryTool === 'upright'}
-        <UprightTray {sess} />
-      {:else}
-        <CropDial {sess} fill={!stacked} />
-      {/if}
-      <div class={['shrink-0', !stacked && 'mt-auto']}>
-        <CropTools onratio={() => (ratioOpen = true)} />
+      <div class="flex flex-1 flex-col" in:appear>
+        {#if ui.geometryTool === 'upright'}
+          <UprightTray {sess} />
+        {:else}
+          <CropDial {sess} fill={!stacked} />
+        {/if}
+        <div class={['shrink-0', !stacked && 'mt-auto']} {@attach returnFocus}>
+          <CropTools onratio={() => (ratioOpen = true)} />
+        </div>
       </div>
     {/if}
   </div>

@@ -19,21 +19,38 @@
   const ENTRY = 260;
   const LABELS = ['Compact', 'Expanded'] as const;
 
-  let { available, docked, lift }: { available: number; docked: number; lift: number } = $props();
+  let {
+    available,
+    docked,
+    lift,
+    hold = false
+  }: { available: number; docked: number; lift: number; hold?: boolean } = $props();
 
   const guard = clickGuard();
   const ceiling = $derived(Math.max(FLOOR, available - MIN_PHOTO));
+  let base = $state<number | null>(null);
   const heights = $derived.by(() => {
-    const expanded = Math.max(FLOOR, Math.min(docked * EXPANDED_SHARE, docked - MIN_PHOTO));
+    const room = base ?? docked;
+    const top = base === null ? ceiling : Math.max(FLOOR, base - MIN_PHOTO);
+    const shift = base === null ? 0 : base - available;
+    const expanded = Math.max(FLOOR, Math.min(room * EXPANDED_SHARE, room - MIN_PHOTO));
     return [Math.min(COMPACT, expanded), expanded].map((height) =>
-      Math.min(height + lift, ceiling)
+      Math.max(FLOOR, Math.min(height + lift, top) - shift)
     );
   });
   const current = $derived(TRAY_DETENTS.indexOf(touchUi.detent));
   const entry = $derived(valueEntry.target !== null);
   const rest = $derived.by(() => {
     if (available <= 0) return FLOOR;
-    return entry ? Math.min(ENTRY, ceiling) : (heights[current] ?? FLOOR);
+    if (entry) return Math.min(ENTRY, ceiling);
+    return heights[current] ?? FLOOR;
+  });
+
+  $effect.pre(() => {
+    const holding = hold;
+    untrack(() => {
+      base = holding ? (base ?? available) : null;
+    });
   });
 
   function snap(index: number): void {
@@ -45,7 +62,7 @@
     heights: () => heights,
     rest: () => rest,
     available: () => available,
-    dismissable: () => !entry,
+    dismissable: () => !entry && base === null,
     grab: guard.arm,
     snap,
     dismiss: ui.collapsePanels
@@ -88,7 +105,7 @@
   class="flex shrink-0 flex-col overflow-hidden rounded-t-2xl border-t border-hairline bg-editor-panel motion-safe:data-snapping:transition-[height] motion-safe:data-snapping:duration-base motion-safe:data-snapping:ease-standard"
   {@attach motion.panel}
 >
-  <div class="flex-none select-none" {@attach guard.attachment}>
+  <div class="flex-none select-none" data-tray-handle {@attach guard.attachment}>
     <SheetHandle
       label="Resize adjustments"
       steppable
