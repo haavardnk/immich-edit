@@ -34,6 +34,15 @@ See the
 and
 [profile manifest](https://github.com/haavardnk/immich-edit/blob/main/crates/backend/assets/dcp/manifest.json).
 
+## Bundled lens database
+
+Lens correction profiles come from the [lensfun](https://github.com/lensfun/lensfun) database,
+bundled unmodified from the revision recorded in the notice. The database is distributed under
+CC-BY-SA-3.0. A weekly workflow opens a pull request when lensfun publishes new calibrations.
+
+See the
+[full database notice](https://github.com/haavardnk/immich-edit/blob/main/crates/lens-profiles/data/NOTICE.md).
+
 ## Bundled fonts
 
 The interface uses [Google Sans](https://github.com/googlefonts/googlesans) v14.000 and

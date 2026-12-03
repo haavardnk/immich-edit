@@ -25,6 +25,7 @@ dist
 /config.toml
 cache/
 data/
+!/crates/lens-profiles/data/
 docker-compose.dev.yml
 Dockerfile.dev
 
