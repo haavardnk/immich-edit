@@ -27,6 +27,19 @@ describe('plot geometry', () => {
     expect(PLOT).toEqual({ width: 300, height: 200, pad: 10 });
   });
 
+  it.each([
+    [Infinity, 200],
+    [500, 200],
+    [150, 150],
+    [80, 120]
+  ])('fits a room of %d at height %d', (room, height) => {
+    expect(plotOf(300, room).height).toBe(height);
+  });
+
+  it('keeps 1.5:1 when the cap is under the floor', () => {
+    expect(plotOf(150, 40).height).toBe(100);
+  });
+
   it('round trips a point', () => {
     const at = toSvg(PLOT, { x: 0.3, y: 0.7 });
     const back = fromSvg(PLOT, at.x, at.y);

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { restingBox } from './animations';
 import { ASSET_ID } from './helpers';
 import { doubleTapAt, drag, tapAt } from './touch';
 import { open } from './touchShell';
@@ -27,6 +28,80 @@ async function boxOf(
   if (!box) throw new Error('no box');
   return box;
 }
+
+async function expectCurveFits(view: Locator): Promise<number> {
+  const body = view.locator('..');
+  const plot = view.getByRole('application', { name: 'Curves – RGB' });
+  const deletePoint = view.getByRole('button', { name: 'Delete point' });
+  const frame = await restingBox(body);
+  await expect
+    .poll(() => body.evaluate((el) => el.scrollHeight - el.clientHeight))
+    .toBeLessThanOrEqual(0);
+
+  const plotBox = await restingBox(plot);
+  const barBox = await restingBox(deletePoint);
+  const cap = Math.round(plotBox.width / 1.5);
+  const slack = frame.y + frame.height - (barBox.y + barBox.height) - 12;
+  expect(plotBox.y).toBeGreaterThanOrEqual(frame.y);
+  expect(slack).toBeGreaterThanOrEqual(-1);
+  expect(plotBox.height).toBeGreaterThanOrEqual(120);
+  expect(plotBox.height).toBeLessThanOrEqual(cap + 1);
+  expect(Math.min(cap - plotBox.height, slack)).toBeLessThanOrEqual(1);
+  return plotBox.height;
+}
+
+async function settleTray(page: Page, detent: string): Promise<void> {
+  const tray = page.getByRole('region', { name: 'Adjustments' });
+  const handle = page.getByRole('button', { name: 'Resize adjustments' });
+  for (let step = 0; step < 2; step++) {
+    const at = await tray.getAttribute('data-detent');
+    if (at === detent) break;
+    await handle.click();
+    await expect(tray).not.toHaveAttribute('data-detent', at ?? '');
+  }
+  await expect(tray).toHaveAttribute('data-detent', detent);
+  await expect(tray).not.toHaveAttribute('data-snapping');
+}
+
+test.describe('the touch curve fits its tray', { tag: '@touch' }, () => {
+  test(
+    'in both phone detents, with full height point targets',
+    { tag: '@phone' },
+    async ({ page }) => {
+      const view = await openView(page, 'Light', 'Curve');
+      await settleTray(page, 'compact');
+      const compact = await expectCurveFits(view);
+      await settleTray(page, 'expanded');
+      expect(await expectCurveFits(view)).toBeGreaterThan(compact);
+
+      const plot = view.getByRole('application', { name: 'Curves – RGB' });
+      const box = await restingBox(plot);
+      await tapAt(page, box.x + box.width * 0.5, box.y + box.height * 0.5);
+      const deletePoint = view.getByRole('button', { name: 'Delete point' });
+      await expect(deletePoint).toBeEnabled();
+      expect((await restingBox(deletePoint)).height).toBeCloseTo(32, 0);
+      const reach = await deletePoint.evaluate((el) => {
+        const { left, width, top, bottom } = el.getBoundingClientRect();
+        const hits = (y: number) => document.elementFromPoint(left + width / 2, y) === el;
+        return { above: hits(top - 3), below: hits(bottom + 3) };
+      });
+      expect(reach).toEqual({ above: true, below: true });
+    }
+  );
+
+  test('in phone landscape', { tag: '@phone' }, async ({ page }) => {
+    const size = page.viewportSize();
+    if (!size) throw new Error('no viewport');
+    await page.setViewportSize({ width: size.height, height: size.width });
+    const view = await openView(page, 'Light', 'Curve');
+    await expect(page.locator('[data-arrangement="side"]')).toBeVisible();
+    await expectCurveFits(view);
+  });
+
+  test('in the tablet inspector', { tag: '@tablet' }, async ({ page }) => {
+    await expectCurveFits(await openView(page, 'Light', 'Curve'));
+  });
+});
 
 test.describe('touch composite controls', { tag: ['@touch', '@phone'] }, () => {
   test('the curve adds, moves, types and deletes a point', async ({ page }) => {

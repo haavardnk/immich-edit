@@ -55,9 +55,16 @@
   </Tabs.Root>
   <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-hidden">
     {#each shown as view (view.id)}
-      <section aria-label={view.label} class="flex flex-col divide-y divide-hairline px-3 py-1.5">
-        {#each touchViewParts(group.id, view.id) as part, index (index)}
-          <div class="flex flex-col gap-1 py-1.5">
+      {@const parts = touchViewParts(group.id, view.id)}
+      <section
+        aria-label={view.label}
+        class={[
+          'flex flex-col divide-y divide-hairline px-3 py-1.5',
+          parts.some((part) => part.fill) && 'min-h-full'
+        ]}
+      >
+        {#each parts as part, index (index)}
+          <div class={['flex flex-col gap-1 py-1.5', part.fill && 'flex-1']}>
             <part.component {...part.props} />
           </div>
         {/each}
