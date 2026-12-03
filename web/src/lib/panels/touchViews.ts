@@ -23,7 +23,11 @@ import LensPanel from './Lens.svelte';
 import LensBlurPanel from './LensBlur.svelte';
 import LutPanel from './Lut.svelte';
 
-export type ViewPart = { component: Component<Record<string, unknown>>; props: object };
+export type ViewPart = {
+  component: Component<Record<string, unknown>>;
+  props: object;
+  fill?: boolean;
+};
 
 export type TouchViewKey = `${TouchGroupId}/${string}`;
 
@@ -35,9 +39,13 @@ function only(component: Component): ViewPart {
   return { component, props: {} };
 }
 
+function filling(component: Component<{ fill?: boolean }>): ViewPart {
+  return { ...part(component, { fill: true }), fill: true };
+}
+
 export const TOUCH_VIEW_PARTS: Readonly<Record<TouchViewKey, readonly ViewPart[]>> = {
   'light/tone': [part(ParamSection, { section: TONE })],
-  'light/curve': [only(CurvesPanel)],
+  'light/curve': [filling(CurvesPanel)],
   'color/basic': [
     only(WhiteBalanceSection),
     part(ParamSection, { section: PRESENCE, params: [vibrance, saturation] })

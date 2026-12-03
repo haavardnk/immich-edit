@@ -14,6 +14,8 @@
   import CurvesCanvas from './curves/CurvesCanvas.svelte';
   import { CHANNEL_LABELS } from './curves/curves';
 
+  let { fill = false }: { fill?: boolean } = $props();
+
   const channel = $derived(curveEditor.channel);
 
   const CHANNEL_SHORT: Record<CurveChannel, string> = {
@@ -42,7 +44,7 @@
   }
 </script>
 
-<div class="flex flex-col gap-1.5">
+<div class={['flex flex-col gap-1.5', fill && 'flex-1']}>
   <div class="flex items-center gap-1">
     <RadioGroup.Root
       bind:value={() => channel, (v) => (curveEditor.channel = v as CurveChannel)}
@@ -86,6 +88,7 @@
 
   <CurvesCanvas
     {channel}
+    {fill}
     bind:selected={() => curveEditor.selected, (index) => (curveEditor.selected = index)}
   />
   <CurvePointBar

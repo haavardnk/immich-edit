@@ -12,6 +12,7 @@
   import { untrack } from 'svelte';
   import {
     MOUSE_HIT,
+    PLOT_FLOOR,
     TOUCH_HIT,
     curvePath,
     fromSvg,
@@ -28,10 +29,14 @@
   const FINE = 0.25;
   const FALLBACK_WIDTH = 300;
 
-  let { channel, selected = $bindable(null) }: { channel: CurveChannel; selected?: number | null } =
-    $props();
+  let {
+    channel,
+    selected = $bindable(null),
+    fill = false
+  }: { channel: CurveChannel; selected?: number | null; fill?: boolean } = $props();
 
   let width = $state(0);
+  let room = $state(0);
   let dragging: number | null = $state(null);
   let keyboardDirty = $state(false);
   let grab: { point: SvgPoint; last: SvgPoint } | null = null;
@@ -45,7 +50,9 @@
     luma: 'var(--color-curve-luma)'
   };
 
-  const plot = $derived(plotOf(width > 0 ? width : FALLBACK_WIDTH));
+  const measured = $derived(width > 0 ? width : FALLBACK_WIDTH);
+  const cap = $derived(plotOf(measured).height);
+  const plot = $derived(plotOf(measured, fill ? room : Infinity));
   const label = $derived(CHANNEL_LABELS[channel]);
   const activeCurve = $derived(getCurve(channel));
   const activePath = $derived(curvePath(plot, activeCurve));
@@ -197,7 +204,13 @@
   }
 </script>
 
-<div class="relative w-full" bind:clientWidth={width}>
+<div
+  class={['relative w-full', fill && 'flex-1 basis-0']}
+  style:min-height={fill ? `${Math.min(PLOT_FLOOR, cap)}px` : undefined}
+  style:max-height={fill ? `${cap}px` : undefined}
+  bind:clientWidth={width}
+  bind:clientHeight={room}
+>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <svg
     viewBox="0 0 {plot.width} {plot.height}"

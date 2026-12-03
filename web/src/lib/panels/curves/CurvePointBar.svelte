@@ -38,7 +38,7 @@
   }
 </script>
 
-<div class="flex h-7 items-center gap-1 text-caption text-dark/65 touch:h-11 touch:text-label">
+<div class="flex h-7 items-center gap-1 text-caption text-dark/65 touch:h-8 touch:text-label">
   {#if point}
     <span>In</span>
     <div class="w-9 touch:w-11">
@@ -72,7 +72,7 @@
     variant="ghost"
     color="secondary"
     leadingIcon={mdiClose}
-    class="ml-auto h-6 rounded-full px-2 text-caption touch:h-11 touch:bg-ghost touch:px-3.5 touch:text-label"
+    class="relative ml-auto h-6 rounded-full px-2 text-caption touch:h-8 touch:bg-ghost touch:px-3.5 touch:text-label touch:before:absolute touch:before:inset-x-0 touch:before:-inset-y-1.5"
     disabled={!interior}
     onclick={remove}
   >

@@ -4,6 +4,7 @@ import { hermite } from './curves';
 
 export const PLOT_ASPECT = 1.5;
 export const PLOT_PAD = 10;
+export const PLOT_FLOOR = 120;
 export const MOUSE_HIT = 12;
 export const TOUCH_HIT = 22;
 
@@ -30,8 +31,9 @@ const COMPOSITE_HIST: HistSource[] = [
   { key: 'b', fill: 'color-mix(in srgb, var(--color-curve-blue) 22%, transparent)' }
 ];
 
-export function plotOf(width: number): Plot {
-  return { width, height: Math.round(width / PLOT_ASPECT), pad: PLOT_PAD };
+export function plotOf(width: number, room = Infinity): Plot {
+  const height = Math.min(width / PLOT_ASPECT, Math.max(PLOT_FLOOR, room));
+  return { width, height: Math.round(height), pad: PLOT_PAD };
 }
 
 function innerWidth(plot: Plot): number {
