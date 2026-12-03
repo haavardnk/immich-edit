@@ -12,6 +12,7 @@ const OWNED_ELSEWHERE = [
   'detail.capture_sharpen',
   'detail.ai_denoise',
   'lens.profile_enabled',
+  'lens.profile_lens',
   'lens.ca_enabled',
   'lens.constrain_crop',
   'lens.k1',

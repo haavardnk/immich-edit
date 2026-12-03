@@ -338,6 +338,20 @@ describe('manifest codec', () => {
     expect(manifestToEdits(manifest).lens.profile_enabled).toBeNull();
   });
 
+  it('keeps a picked lens profile and omits it when automatic', () => {
+    const edits = neutralEdits();
+    edits.lens.profile_enabled = true;
+    edits.lens.profile_lens = 'Sigma 24-70mm F2.8 DG DN | Art';
+    const manifest = editsToManifest(edits);
+    expect((manifest.ops.lens_profile as Record<string, unknown>).profile_lens).toBe(
+      'Sigma 24-70mm F2.8 DG DN | Art'
+    );
+    expect(roundTrip(edits).lens.profile_lens).toBe('Sigma 24-70mm F2.8 DG DN | Art');
+    edits.lens.profile_lens = null;
+    expect(editsToManifest(edits).ops.lens_profile).not.toHaveProperty('profile_lens');
+    expect(roundTrip(edits).lens.profile_lens).toBeNull();
+  });
+
   it('migrates pre-v4 manifests to explicitly disabled lens corrections', () => {
     const edits = manifestToEdits({ schema_version: 3, ops: { exposure: { ev: 1 } } });
     expect(edits.lens.profile_enabled).toBe(false);

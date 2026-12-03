@@ -302,7 +302,7 @@ test('lens profile failure can be retried', async ({ page }) => {
   await page.getByRole('button', { name: 'Lens Corrections', exact: true }).click();
   await page.getByRole('button', { name: 'Try again' }).click();
 
-  await expect(page.getByText('No matching lens profile')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Auto · No matching profile' })).toBeVisible();
   expect(attempts).toBe(2);
 });
 
