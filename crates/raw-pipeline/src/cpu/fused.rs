@@ -314,7 +314,11 @@ impl Planes {
     }
 }
 
-#[multiversion(targets("x86_64+avx2", "x86_64+sse4.2"))]
+#[multiversion(targets(
+    "x86_64+avx512f+avx512bw+avx512cd+avx512dq+avx512vl",
+    "x86_64+avx2",
+    "x86_64+sse4.2"
+))]
 fn apply_row(ops: &[CpuFusedOp], base: usize, row: &mut [f32], planes: &mut Planes) {
     let Planes { r, g, b } = planes;
     for (px, ((r, g), b)) in row
