@@ -359,34 +359,4 @@ pub fn apply_segment(image: &mut LinearImage, segment: &FusedSegment) {
 }
 
 #[cfg(test)]
-mod tests {
-    use crate::color::identity_3x3;
-    use crate::edits::Edits;
-    use crate::ops::Op;
-    use crate::ops::{OpContext, OpScratch, RenderContext, color_matrix};
-
-    #[test]
-    fn fused_skips_color_matrix_when_not_raw() {
-        let ctx = OpContext {
-            render: RenderContext {
-                wb_coeffs: [1.0, 1.0, 1.0, 1.0],
-                cam_to_srgb: identity_3x3(),
-                is_raw: false,
-                capture_sigma: None,
-                preview_mode: crate::frame::PreviewMode::None,
-                roi: None,
-                white: crate::color::SceneWhite::Display,
-                dcp: None,
-                output_scale: 1.0,
-            },
-            scratch: OpScratch::default(),
-        };
-        let edits = Edits::default();
-        if color_matrix::ColorMatrixOp
-            .cpu_fused(&edits, &ctx)
-            .is_some()
-        {
-            panic!("expected None when not raw");
-        }
-    }
-}
+mod tests;
