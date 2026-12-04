@@ -7,6 +7,10 @@ description: Deploy immich-edit with Docker Compose and connect it to Immich.
 
 - Running Immich server reachable from the container
 - Docker Engine with `docker compose`
+- An `amd64` CPU with AVX2 (`x86-64-v3`): Intel Core from 2013 (Haswell) on, Intel N100 and N150,
+  or any AMD Ryzen. Many Celeron and Pentium chips made before 2022 lack AVX2, including the J4125
+  and N5105 common in NAS boxes. `grep -m1 -o avx2 /proc/cpuinfo` prints `avx2` on a supported
+  host. On `arm64`, any 64-bit ARM CPU works.
 - 8 GB RAM recommended for RAW rendering and optional AI models
 - Browser on desktop, tablet, or phone (WebGPU enables local previews over HTTPS or `localhost`)
 

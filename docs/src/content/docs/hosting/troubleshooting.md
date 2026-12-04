@@ -10,6 +10,7 @@ Start with **Settings** > **Diagnostics** (**Copy support bundle** for bug repor
 
 | Symptom | Cause and fix |
 | --- | --- |
+| Container exits at once with code `132` (`Illegal instruction`) and no log output | The CPU has no AVX2; see [Requirements](../start/install.md#requirements). |
 | `data dir not writable` / SQLite open error | Container runs as UID/GID `10001`. Fix host bind-mount ownership or use a named Docker volume. |
 | Removed setting error on start | Replace legacy v0.3 env vars; see [Removed settings](configuration.md#removed-settings). |
 | `invalid value for ALLOWED_ORIGINS` | Use scheme + host (+ optional port) only, no trailing slash or path. |
