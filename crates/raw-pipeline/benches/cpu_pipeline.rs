@@ -1,10 +1,16 @@
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
-use raw_pipeline::cpu::run_pipeline_ops;
+use raw_pipeline::cpu::demosaic::malvar_he_cutler;
+use raw_pipeline::cpu::{render, run_pipeline_ops};
 use raw_pipeline::edits::{
     BasicEdits, CurvePoint, CurvePoints, CurvesEdits, DetailEdits, Edits, ToneEdits, WhiteBalance,
 };
 use raw_pipeline::ops::capture_sharpen::CaptureSigma;
 use raw_pipeline::ops::{LinearImage, OpContext, OpScratch, RenderContext};
+use raw_pipeline_testkit::frames::{as_raw, synthetic_bayer_frame};
+use raw_pipeline_testkit::render::rgb8_opts;
+
+const W: usize = 1024;
+const H: usize = 1024;
 
 fn make_image(w: usize, h: usize) -> LinearImage {
     let mut rgb = Vec::with_capacity(w * h * 3);
@@ -126,8 +132,6 @@ fn edits_detail_heavy() -> Edits {
 }
 
 fn bench_ops(c: &mut Criterion) {
-    const W: usize = 1024;
-    const H: usize = 1024;
     let base = make_image(W, H);
     let ctx = ctx();
     let mut group = c.benchmark_group("cpu_ops");
@@ -152,5 +156,28 @@ fn bench_ops(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, bench_ops);
+fn bench_demosaic(c: &mut Criterion) {
+    let frame = synthetic_bayer_frame(W, H, "RGGB");
+    let mut group = c.benchmark_group("cpu_demosaic");
+    group.throughput(Throughput::Elements((W * H) as u64));
+    group.bench_function("malvar_he_cutler", |b| {
+        b.iter(|| malvar_he_cutler(&frame.data, W, H, &frame.cfa_pattern));
+    });
+    group.finish();
+}
+
+fn bench_render(c: &mut Criterion) {
+    let frame = as_raw(synthetic_bayer_frame(W, H, "RGGB"));
+    let options = rgb8_opts(W as u32);
+    let mut group = c.benchmark_group("cpu_render");
+    group.throughput(Throughput::Elements((W * H) as u64));
+    for (label, edits) in [("typical", edits_typical()), ("full", edits_full())] {
+        group.bench_with_input(BenchmarkId::from_parameter(label), &edits, |b, edits| {
+            b.iter(|| render(&frame, edits, &options).unwrap());
+        });
+    }
+    group.finish();
+}
+
+criterion_group!(benches, bench_ops, bench_demosaic, bench_render);
 criterion_main!(benches);
