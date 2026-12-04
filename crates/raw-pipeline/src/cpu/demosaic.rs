@@ -547,7 +547,7 @@ mod tests {
 
     #[test]
     fn mhc_rows_match_the_per_pixel_formula_bit_for_bit() {
-        let w = 37;
+        let w = 133;
         let h = 29;
         let data: Vec<f32> = Vec::from_fn(w * h, |i| {
             ((i as u32).wrapping_mul(2_654_435_761) >> 12) as f32 / 1_048_576.0
