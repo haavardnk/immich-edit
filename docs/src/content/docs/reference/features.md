@@ -23,7 +23,7 @@ roadmap promise.
 | Bulk descriptions and copy/paste of description, location, tags, and rating | ✓ Yes | [Metadata](../editing/metadata.md) |
 | Title, creator, copyright, camera, lens, and exposure fields | ✗ No | Immich cannot store them |
 | Map view of geotagged photos, map place search, fullscreen map, and photo info mini map | ✓ Yes | [Map and geotagging](../editing/map.md) |
-| Set, move, drag-drop, bulk, and copy/paste photo and video locations | ✓ Yes | Owned items; Immich cannot clear GPS in bulk |
+| Set, move, remove, drag-drop, bulk, and copy/paste photo and video locations | ✓ Yes | Owned items; Undo for every change |
 | Saved and recent places (with radius-based photo labels), street addresses, coordinates, and map links in place search | ✓ Yes | [Map and geotagging](../editing/map.md#saved-and-recent-places) |
 | Geotagging from GPX, KML, and TCX tracks with per-camera and per-track time zones and shifts, reference pins, and capture-time correction | ✓ Yes | [Map and geotagging](../editing/map.md#geotag-photos-from-a-track) |
 | Video playback in the loupe, with culling, tags, albums, and fullscreen | ✓ Yes | [Browse and cull](../editing/browse-and-cull.md#play-videos); no video editing or export |

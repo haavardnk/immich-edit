@@ -122,6 +122,33 @@ async fn markers_forward_the_favorite_filter_and_keep_videos() {
     }
 }
 
+#[tokio::test]
+async fn markers_leave_out_photos_whose_location_was_removed() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/map/markers"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([
+            { "id": asset_id(), "lat": 60.3975, "lon": 5.324, "city": "Bergen" },
+            { "id": uuid::Uuid::from_u128(0xfeed), "lat": 0.0, "lon": 0.0, "city": "Bergen" },
+            { "id": uuid::Uuid::from_u128(0xbeef), "lat": 0.0, "lon": 9.7, "country": "Gabon" }
+        ])))
+        .mount(&server)
+        .await;
+    let app = test_app(&server).await;
+    let (status, markers) = send_json(&app, "GET", "/api/map/markers", None).await;
+    let ids: Vec<&str> = markers
+        .as_array()
+        .map(|items| items.iter().filter_map(|m| m["id"].as_str()).collect())
+        .unwrap_or_default();
+    let wanted = [
+        asset_id().to_string(),
+        uuid::Uuid::from_u128(0xbeef).to_string(),
+    ];
+    if status != StatusCode::OK || ids != wanted.iter().map(String::as_str).collect::<Vec<_>>() {
+        panic!("{status}: {markers}");
+    }
+}
+
 fn shot(taken: &str, zone_hours: i64) -> Photo {
     Photo {
         id: uuid::Uuid::new_v4(),
@@ -290,6 +317,38 @@ async fn a_location_goes_to_every_source_photo_in_one_update() {
     let (status, json) = send_json(&app, "PUT", "/api/assets/location", Some(body)).await;
     if status != StatusCode::NO_CONTENT {
         panic!("{status}: {json}");
+    }
+}
+
+#[tokio::test]
+async fn a_removed_location_writes_the_immich_no_gps_point() {
+    let server = MockServer::start().await;
+    let asset = asset_id();
+    Mock::given(method("PUT"))
+        .and(path("/api/assets"))
+        .and(body_is(
+            json!({ "ids": [asset], "latitude": 0.0, "longitude": 0.0 }),
+        ))
+        .respond_with(ResponseTemplate::new(204))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let app = test_app(&server).await;
+    let body = json!({ "ids": [asset, format!("{asset}_1")] });
+    let (status, json) = send_json(&app, "DELETE", "/api/assets/location", Some(body)).await;
+    if status != StatusCode::NO_CONTENT {
+        panic!("{status}: {json}");
+    }
+    for bad in [
+        json!({ "ids": [] }),
+        json!({ "ids": vec![asset; 1001] }),
+        json!({ "ids": [asset], "latitude": 1.0, "longitude": 1.0 }),
+    ] {
+        let (status, _) =
+            send_json(&app, "DELETE", "/api/assets/location", Some(bad.clone())).await;
+        if !status.is_client_error() {
+            panic!("{bad}: {status}");
+        }
     }
 }
 
