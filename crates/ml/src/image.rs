@@ -111,11 +111,12 @@ pub fn activate(values: &[f32], w: usize, h: usize, activation: Activation) -> V
             let span = (max - min).max(1e-6);
             values.iter().map(|v| (v - min) / span).collect()
         }
-        Activation::Softmax { channel } => {
+        Activation::Classes { ids } => {
             let plane = w * h;
             let classes = values.len() / plane.max(1);
             let mut out = vec![0.0f32; plane];
-            if plane == 0 || channel >= classes {
+            let ids: Vec<usize> = ids.iter().copied().filter(|&c| c < classes).collect();
+            if plane == 0 || ids.is_empty() {
                 return out;
             }
             for i in 0..plane {
@@ -127,7 +128,11 @@ pub fn activate(values: &[f32], w: usize, h: usize, activation: Activation) -> V
                 for c in 0..classes {
                     sum += (values[c * plane + i] - max).exp();
                 }
-                out[i] = (values[channel * plane + i] - max).exp() / sum.max(1e-12);
+                let picked: f32 = ids
+                    .iter()
+                    .map(|&c| (values[c * plane + i] - max).exp())
+                    .sum();
+                out[i] = picked / sum.max(1e-12);
             }
             out
         }
@@ -162,7 +167,7 @@ pub fn resize_mask(mask: &[f32], w: usize, h: usize, out_w: usize, out_h: usize)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{ModelKind, Normalization};
+    use crate::model::{Head, ModelKind, Normalization};
 
     fn spec(edge: u32, layout: Layout) -> ModelSpec {
         ModelSpec {
@@ -172,6 +177,8 @@ mod tests {
             fit: Fit::Stretch,
             normalization: Normalization::UNIT,
             activation: Activation::Sigmoid,
+            labels: None,
+            head: Head::Dense,
         }
     }
 
@@ -282,9 +289,9 @@ mod tests {
     }
 
     #[test]
-    fn softmax_selects_channel() {
+    fn classes_select_one_channel() {
         let values = vec![0.0, 0.0, 2.0, 2.0, 0.0, 0.0];
-        let out = activate(&values, 2, 1, Activation::Softmax { channel: 1 });
+        let out = activate(&values, 2, 1, Activation::Classes { ids: &[1] });
         let expect = 2.0f32.exp() / (2.0 + 2.0f32.exp());
         assert_eq!(out.len(), 2);
         assert!((out[0] - expect).abs() < 1e-5);
@@ -292,9 +299,17 @@ mod tests {
     }
 
     #[test]
-    fn softmax_out_of_range_channel_is_empty_not_a_panic() {
+    fn classes_sum_their_channels() {
         let values = vec![0.0, 0.0, 2.0, 2.0, 0.0, 0.0];
-        let out = activate(&values, 2, 1, Activation::Softmax { channel: 9 });
+        let out = activate(&values, 2, 1, Activation::Classes { ids: &[0, 2, 9] });
+        let expect = 2.0 / (2.0 + 2.0f32.exp());
+        assert!((out[0] - expect).abs() < 1e-5);
+    }
+
+    #[test]
+    fn classes_out_of_range_are_empty_not_a_panic() {
+        let values = vec![0.0, 0.0, 2.0, 2.0, 0.0, 0.0];
+        let out = activate(&values, 2, 1, Activation::Classes { ids: &[9] });
         assert_eq!(out.len(), 2);
         assert!(out.iter().all(|v| *v == 0.0));
     }

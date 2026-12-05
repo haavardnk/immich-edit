@@ -1,74 +1,99 @@
+use crate::model::LabelSet;
+
 pub struct SemanticClass {
     pub id: &'static str,
     pub name: &'static str,
-    pub channel: usize,
+    pub ade: &'static [usize],
+    pub coco: &'static [usize],
+}
+
+impl SemanticClass {
+    pub fn ids(&self, labels: LabelSet) -> &'static [usize] {
+        match labels {
+            LabelSet::Ade20k => self.ade,
+            LabelSet::CocoPanoptic => self.coco,
+        }
+    }
 }
 
 pub const SEMANTIC_CLASSES: &[SemanticClass] = &[
     SemanticClass {
         id: "sky",
         name: "Sky",
-        channel: 2,
+        ade: &[2],
+        coco: &[119],
     },
     SemanticClass {
         id: "water",
         name: "Water",
-        channel: 21,
+        ade: &[21],
+        coco: &[99, 113],
     },
     SemanticClass {
         id: "sea",
         name: "Sea",
-        channel: 26,
+        ade: &[26],
+        coco: &[103],
     },
     SemanticClass {
         id: "tree",
         name: "Trees",
-        channel: 4,
+        ade: &[4],
+        coco: &[116],
     },
     SemanticClass {
         id: "grass",
         name: "Grass",
-        channel: 9,
+        ade: &[9],
+        coco: &[125],
     },
     SemanticClass {
         id: "plant",
         name: "Plants",
-        channel: 17,
+        ade: &[17],
+        coco: &[58, 88],
     },
     SemanticClass {
         id: "mountain",
         name: "Mountain",
-        channel: 16,
+        ade: &[16],
+        coco: &[124],
     },
     SemanticClass {
         id: "rock",
         name: "Rock",
-        channel: 34,
+        ade: &[34],
+        coco: &[130],
     },
     SemanticClass {
         id: "sand",
         name: "Sand",
-        channel: 46,
+        ade: &[46],
+        coco: &[102],
     },
     SemanticClass {
         id: "earth",
         name: "Ground",
-        channel: 13,
+        ade: &[13],
+        coco: &[126, 90],
     },
     SemanticClass {
         id: "building",
         name: "Buildings",
-        channel: 1,
+        ade: &[1],
+        coco: &[129, 91, 101],
     },
     SemanticClass {
         id: "road",
         name: "Road",
-        channel: 6,
+        ade: &[6],
+        coco: &[100],
     },
     SemanticClass {
         id: "person",
         name: "People",
-        channel: 12,
+        ade: &[12],
+        coco: &[0],
     },
 ];
 
@@ -88,13 +113,27 @@ mod tests {
         ids.dedup();
         assert_eq!(ids.len(), count, "class ids must be unique");
         for class in SEMANTIC_CLASSES {
-            assert!(class.channel < 150, "{} is outside ADE20K", class.id);
-            assert_eq!(
-                semantic_class(class.id).map(|c| c.channel),
-                Some(class.channel)
+            let ade = class.ids(LabelSet::Ade20k);
+            assert!(!ade.is_empty(), "{} has no ADE20K ids", class.id);
+            assert!(
+                ade.iter().all(|&c| c < 150),
+                "{} is outside ADE20K",
+                class.id
             );
+            let coco = class.ids(LabelSet::CocoPanoptic);
+            assert!(!coco.is_empty(), "{} has no COCO ids", class.id);
+            assert!(
+                coco.iter().all(|&c| c < 133),
+                "{} is outside COCO panoptic",
+                class.id
+            );
+            assert_eq!(semantic_class(class.id).map(|c| c.id), Some(class.id));
         }
-        assert_eq!(semantic_class("sky").unwrap().channel, 2);
+        assert_eq!(semantic_class("sky").unwrap().ids(LabelSet::Ade20k), &[2]);
+        assert_eq!(
+            semantic_class("sky").unwrap().ids(LabelSet::CocoPanoptic),
+            &[119]
+        );
         assert!(semantic_class("nope").is_none());
     }
 }
