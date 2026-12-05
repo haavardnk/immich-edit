@@ -1,9 +1,11 @@
 use std::path::Path;
 
+use ort::session::SessionOutputs;
 use ort::value::TensorRef;
 
 use crate::image::{Placement, activate, mask_to_source, to_tensor};
-use crate::model::{Activation, Layout, ModelSpec};
+use crate::model::{Activation, Head, Layout, ModelSpec};
+use crate::panoptic::Queries;
 use crate::runtime::{
     Backend, ModelError, ModelRuntime, RuntimeMode, SessionConfig, extract_f32, ort_err,
 };
@@ -62,13 +64,16 @@ impl Segmenter {
         };
 
         let input_name = self.runtime.first_input()?.name().to_string();
-        let output = self.runtime.first_output()?;
-        let output_name = output.name().to_string();
-        let declared: Vec<i64> = output
-            .dtype()
-            .tensor_shape()
-            .map(|s| s.to_vec())
-            .unwrap_or_default();
+        let declared: Vec<(String, Vec<i64>)> = self
+            .runtime
+            .session
+            .outputs()
+            .iter()
+            .map(|o| {
+                let dims = o.dtype().tensor_shape().map(|s| s.to_vec());
+                (o.name().to_string(), dims.unwrap_or_default())
+            })
+            .collect();
 
         let outputs = self
             .runtime
@@ -79,40 +84,89 @@ impl Segmenter {
             ])
             .map_err(ort_err)?;
 
-        let (runtime_dims, values) = extract_f32(&outputs[output_name.as_str()])?;
-        let out_dims = if runtime_dims.iter().any(|d| *d > 0) {
-            runtime_dims
-        } else {
-            declared
+        let (activated, mw, mh) = match self.spec.head {
+            Head::Dense => dense(&outputs, &declared, activation)?,
+            Head::Panoptic => panoptic(&outputs, &declared, activation)?,
         };
-        let (mw, mh) = plane_dims(&out_dims, values.len());
-        let plane = mw * mh;
-        if plane == 0 {
-            return Err(ModelError::Input(format!(
-                "output plane is {mw}x{mh} for dims {out_dims:?}"
-            )));
-        }
-        if values.len() < plane {
-            return Err(ModelError::Input(format!(
-                "output has {} values, expected at least {plane}",
-                values.len()
-            )));
-        }
-        let activated = activate(&values, mw, mh, activation);
-        let full = mask_to_source(
-            &activated[..plane.min(activated.len())],
-            mw,
-            mh,
-            &place,
-            width as usize,
-            height as usize,
-        );
+        let full = mask_to_source(&activated, mw, mh, &place, width as usize, height as usize);
         Ok(Mask {
             values: full,
             width: width as usize,
             height: height as usize,
         })
     }
+}
+
+type Plane = (Vec<f32>, usize, usize);
+
+fn dense(
+    outputs: &SessionOutputs,
+    declared: &[(String, Vec<i64>)],
+    activation: Activation,
+) -> Result<Plane, ModelError> {
+    let (name, declared_dims) = declared
+        .first()
+        .ok_or_else(|| ModelError::Model("declares no outputs".into()))?;
+    let (runtime_dims, values) = extract_f32(&outputs[name.as_str()])?;
+    let out_dims = if runtime_dims.iter().any(|d| *d > 0) {
+        runtime_dims
+    } else {
+        declared_dims.clone()
+    };
+    let (mw, mh) = plane_dims(&out_dims, values.len());
+    let plane = mw * mh;
+    if plane == 0 {
+        return Err(ModelError::Input(format!(
+            "output plane is {mw}x{mh} for dims {out_dims:?}"
+        )));
+    }
+    if values.len() < plane {
+        return Err(ModelError::Input(format!(
+            "output has {} values, expected at least {plane}",
+            values.len()
+        )));
+    }
+    let mut activated = activate(&values, mw, mh, activation);
+    activated.truncate(plane);
+    Ok((activated, mw, mh))
+}
+
+fn panoptic(
+    outputs: &SessionOutputs,
+    declared: &[(String, Vec<i64>)],
+    activation: Activation,
+) -> Result<Plane, ModelError> {
+    let Activation::Classes { ids } = activation else {
+        return Err(ModelError::Input("a panoptic model needs classes".into()));
+    };
+    let by_rank = |rank: usize| {
+        declared
+            .iter()
+            .find(|(_, dims)| dims.len() == rank)
+            .ok_or_else(|| ModelError::Model(format!("no rank-{rank} output")))
+    };
+    let (class_dims, class_logits) = extract_f32(&outputs[by_rank(3)?.0.as_str()])?;
+    let (mask_dims, mask_logits) = extract_f32(&outputs[by_rank(4)?.0.as_str()])?;
+    let shapes = || {
+        ModelError::Model(format!(
+            "panoptic outputs are {class_dims:?} and {mask_dims:?}"
+        ))
+    };
+    let (&[_, queries, classes], &[_, mask_queries, h, w]) = (&class_dims[..], &mask_dims[..])
+    else {
+        return Err(shapes());
+    };
+    if classes < 2 || queries < 1 || queries != mask_queries || h < 1 || h != w {
+        return Err(shapes());
+    }
+    let (classes, side) = (classes as usize, w as usize);
+    let queries = Queries {
+        class_logits: &class_logits,
+        classes,
+        mask_logits: &mask_logits,
+        side,
+    };
+    Ok((queries.class_map(ids), side, side))
 }
 
 fn plane_dims(dims: &[i64], len: usize) -> (usize, usize) {

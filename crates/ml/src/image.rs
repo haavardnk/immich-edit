@@ -167,7 +167,7 @@ pub fn resize_mask(mask: &[f32], w: usize, h: usize, out_w: usize, out_h: usize)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{ModelKind, Normalization};
+    use crate::model::{Head, ModelKind, Normalization};
 
     fn spec(edge: u32, layout: Layout) -> ModelSpec {
         ModelSpec {
@@ -178,6 +178,7 @@ mod tests {
             normalization: Normalization::UNIT,
             activation: Activation::Sigmoid,
             labels: None,
+            head: Head::Dense,
         }
     }
 
