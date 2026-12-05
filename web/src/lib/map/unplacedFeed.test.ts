@@ -35,4 +35,15 @@ describe('unplaced feed', () => {
     feed.remove(['b']);
     expect(feed.assets.map((item) => item.id)).toEqual(['c']);
   });
+
+  it('fetches again after it is told to forget, and not before', async () => {
+    const search = vi.fn().mockResolvedValue({ items: [asset('b')], nextCursor: null });
+    const feed = new UnplacedFeed(search as never);
+    await feed.show({});
+    await feed.show({});
+    expect(search).toHaveBeenCalledOnce();
+    feed.forget();
+    await feed.show({});
+    expect(search).toHaveBeenCalledTimes(2);
+  });
 });

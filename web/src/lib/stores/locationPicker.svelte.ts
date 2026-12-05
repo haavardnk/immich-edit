@@ -1,5 +1,10 @@
 import { resolveAssets } from '#lib/browse/assetLookup.ts';
-import { applyLocation, locationOf, type GeoLocation } from '#lib/browse/locationOps.ts';
+import {
+  applyLocation,
+  locationOf,
+  removeLocation,
+  type GeoLocation
+} from '#lib/browse/locationOps.ts';
 import { locationClipboard } from '#lib/stores/locationClipboard.svelte.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
@@ -11,7 +16,11 @@ export interface LocationRequest {
 
 class LocationPickerStore {
   request = $state<LocationRequest | null>(null);
-  saving = $state(false);
+  pending = $state<'save' | 'remove' | null>(null);
+
+  get saving(): boolean {
+    return this.pending !== null;
+  }
 
   open = (assets: readonly AssetSummary[]): void => {
     if (assets.length === 0) return;
@@ -33,17 +42,25 @@ class LocationPickerStore {
     if (!this.saving) this.request = null;
   };
 
-  save = async (to: GeoLocation): Promise<void> => {
+  save = (to: GeoLocation): Promise<void> =>
+    this.#commit('save', (assets) => applyLocation(assets, to));
+
+  remove = (): Promise<void> => this.#commit('remove', removeLocation);
+
+  async #commit(
+    action: 'save' | 'remove',
+    write: (assets: readonly AssetSummary[]) => Promise<boolean>
+  ): Promise<void> {
     const request = this.request;
     if (!request || this.saving) return;
-    this.saving = true;
+    this.pending = action;
     try {
-      const done = await applyLocation(request.assets, to);
+      const done = await write(request.assets);
       if (done) this.request = null;
     } finally {
-      this.saving = false;
+      this.pending = null;
     }
-  };
+  }
 }
 
 export const locationPicker = new LocationPickerStore();

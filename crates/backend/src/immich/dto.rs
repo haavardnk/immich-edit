@@ -4,13 +4,15 @@ use uuid::Uuid;
 use crate::asset_key::AssetKey;
 
 mod album;
+mod exif;
 mod map;
 mod media;
 mod tag;
 mod user;
 
 pub use album::{AlbumMember, AlbumPatch, AlbumRole, AlbumSummary};
-pub use map::{MapMarker, PlaceName};
+pub use exif::ExifInfo;
+pub use map::{MapMarker, NO_LOCATION, PlaceName};
 pub use tag::{NewTag, TagPatch, TagSummary};
 pub use user::UserName;
 
@@ -59,7 +61,7 @@ pub struct AssetSummary {
     pub thumbhash: Option<String>,
     #[serde(rename = "isFavorite", default)]
     pub is_favorite: bool,
-    #[serde(rename = "exifInfo", default)]
+    #[serde(rename = "exifInfo", default, deserialize_with = "exif::located")]
     pub exif_info: Option<ExifInfo>,
     #[serde(default)]
     pub tags: Vec<TagSummary>,
@@ -114,7 +116,7 @@ pub struct AssetDetail {
     pub is_favorite: bool,
     #[serde(rename = "isTrashed", default)]
     pub is_trashed: bool,
-    #[serde(rename = "exifInfo", default)]
+    #[serde(rename = "exifInfo", default, deserialize_with = "exif::located")]
     pub exif_info: Option<ExifInfo>,
     #[serde(default)]
     pub tags: Vec<TagSummary>,
@@ -163,50 +165,6 @@ pub struct UploadResponse {
     pub status: String,
     #[serde(rename = "isTrashed", default)]
     pub is_trashed: bool,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ExifInfo {
-    #[serde(default)]
-    pub make: Option<String>,
-    #[serde(default)]
-    pub model: Option<String>,
-    #[serde(rename = "lensModel", default)]
-    pub lens_model: Option<String>,
-    #[serde(rename = "fNumber", default)]
-    pub f_number: Option<f64>,
-    #[serde(rename = "focalLength", default)]
-    pub focal_length: Option<f64>,
-    #[serde(default)]
-    pub iso: Option<i64>,
-    #[serde(rename = "exposureTime", default)]
-    pub exposure_time: Option<String>,
-    #[serde(rename = "exifImageWidth", default)]
-    pub exif_image_width: Option<u32>,
-    #[serde(rename = "exifImageHeight", default)]
-    pub exif_image_height: Option<u32>,
-    #[serde(default)]
-    pub orientation: Option<String>,
-    #[serde(rename = "dateTimeOriginal", default)]
-    pub date_time_original: Option<String>,
-    #[serde(rename = "timeZone", default)]
-    pub time_zone: Option<String>,
-    #[serde(default)]
-    pub latitude: Option<f64>,
-    #[serde(default)]
-    pub longitude: Option<f64>,
-    #[serde(default)]
-    pub city: Option<String>,
-    #[serde(default)]
-    pub state: Option<String>,
-    #[serde(default)]
-    pub country: Option<String>,
-    #[serde(default)]
-    pub description: Option<String>,
-    #[serde(default)]
-    pub rating: Option<i32>,
-    #[serde(rename = "fileSizeInByte", default)]
-    pub file_size_in_byte: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

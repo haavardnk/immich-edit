@@ -13,6 +13,7 @@ vi.mock('#lib/map/unplacedFeed.svelte.ts', () => ({
     assets: AssetSummary[] = [];
     hasMore = false;
     remove = vi.fn();
+    forget = vi.fn();
   }
 }));
 
@@ -40,6 +41,21 @@ describe('map page state', () => {
     await state.load();
     state.move([{ id: 'new', lat: 1, lon: 2, place: null }]);
     expect(h.getMapMarkers).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops the markers of removed locations from the map and the pick', async () => {
+    h.getMapMarkers.mockResolvedValue([OSLO, { ...OSLO, id: 'b' }]);
+    const state = new MapPageState({});
+    await state.load();
+    state.pick(['a', 'b']);
+    state.changed({ moved: [], removed: ['a'] });
+    expect(state.markers.map((marker) => marker.id)).toEqual(['b']);
+    expect(state.picked).toEqual(['b']);
+    expect(state.unplaced.forget).toHaveBeenCalledOnce();
+    state.changed({ moved: [], removed: ['b'] });
+    expect(state.markers).toEqual([]);
+    expect(state.picked).toBeNull();
+    expect(h.getMapMarkers).toHaveBeenCalledOnce();
   });
 
   it('names what is in view and what lacks a location', async () => {

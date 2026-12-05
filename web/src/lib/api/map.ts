@@ -85,6 +85,10 @@ export function setAssetLocation(
   return sendJson('PUT', '/api/assets/location', { ids, latitude, longitude });
 }
 
+export function removeAssetLocation(ids: readonly string[]): Promise<void> {
+  return sendJson('DELETE', '/api/assets/location', { ids });
+}
+
 export interface LocatedAsset {
   id: string;
   latitude: number;

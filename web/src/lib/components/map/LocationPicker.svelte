@@ -1,5 +1,6 @@
 <script lang="ts">
   import { reverseGeocode, type Place } from '#lib/api/map.ts';
+  import { allows } from '#lib/browse/capabilities.ts';
   import { coordinateLabel } from '#lib/browse/info/photoInfo.ts';
   import { locationOf, type GeoLocation } from '#lib/browse/locationOps.ts';
   import Dialog from '#lib/components/Dialog.svelte';
@@ -16,8 +17,8 @@
   import { locationPicker, type LocationRequest } from '#lib/stores/locationPicker.svelte.ts';
   import { places } from '#lib/stores/places.svelte.ts';
   import { mediaCount } from '#lib/browse/mediaNoun.ts';
-  import { Button, Icon } from '@immich/ui';
-  import { mdiMapMarkerOutline } from '@mdi/js';
+  import { Button, Icon, IconButton } from '@immich/ui';
+  import { mdiDeleteOutline, mdiMapMarkerOutline } from '@mdi/js';
   import type { Map as MapLibreMap, Marker } from 'maplibre-gl';
   import { onMount, untrack } from 'svelte';
 
@@ -29,6 +30,9 @@
   const initial = untrack(() => request);
   const touch = layout.mode === 'touch';
   const located = initial.assets.filter((asset) => locationOf(asset.exifInfo) !== null).length;
+  const removable = initial.assets.some(
+    (asset) => locationOf(asset.exifInfo) !== null && allows(asset, 'metadata')
+  );
   const single = initial.assets.length === 1 ? initial.assets[0] : undefined;
 
   let at = $state<GeoLocation | null>(initial.start);
@@ -132,12 +136,28 @@
   });
 </script>
 
+{#snippet removal()}
+  <IconButton
+    size="small"
+    variant="ghost"
+    color="secondary"
+    icon={mdiDeleteOutline}
+    class="touch:size-11"
+    title="Remove location"
+    aria-label="Remove location"
+    loading={locationPicker.pending === 'remove'}
+    disabled={locationPicker.saving}
+    onclick={() => void locationPicker.remove()}
+  />
+{/snippet}
+
 <Dialog
   {title}
   {subtitle}
   size="large"
   onClose={locationPicker.close}
   bodyClass="flex flex-col gap-3"
+  actions={removable ? removal : undefined}
 >
   {#snippet footer()}
     <div class="flex w-full items-center justify-end gap-2">
@@ -156,7 +176,7 @@
         type="button"
         size="small"
         class="touch:h-11"
-        loading={locationPicker.saving}
+        loading={locationPicker.pending === 'save'}
         disabled={!at || locationPicker.saving}
         onclick={save}
       >
