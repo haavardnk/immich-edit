@@ -7,16 +7,28 @@ export interface LocationMove {
   place: PlaceName | null;
 }
 
-type Listener = (moves: readonly LocationMove[]) => void;
+export interface LocationChanges {
+  moved: readonly LocationMove[];
+  removed: readonly string[];
+}
+
+type Listener = (changes: LocationChanges) => void;
 
 const listeners = new Set<Listener>();
 
-export function locationsMoved(moves: readonly LocationMove[]): void {
-  if (moves.length === 0) return;
-  for (const listener of listeners) listener(moves);
+function emit(changes: LocationChanges): void {
+  for (const listener of listeners) listener(changes);
 }
 
-export function onLocationsMoved(listener: Listener): () => void {
+export function locationsMoved(moved: readonly LocationMove[]): void {
+  if (moved.length > 0) emit({ moved, removed: [] });
+}
+
+export function locationsRemoved(removed: readonly string[]): void {
+  if (removed.length > 0) emit({ moved: [], removed });
+}
+
+export function onLocationsChanged(listener: Listener): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }

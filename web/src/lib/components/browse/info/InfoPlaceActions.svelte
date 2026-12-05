@@ -1,14 +1,14 @@
 <script lang="ts">
   import { allows, reasonFor } from '#lib/browse/capabilities.ts';
   import { copyLocationOf, pasteLocationOnto } from '#lib/browse/locationCopy.ts';
-  import { locationOf } from '#lib/browse/locationOps.ts';
+  import { locationOf, removeLocation } from '#lib/browse/locationOps.ts';
   import DisabledReason from '#lib/components/DisabledReason.svelte';
   import { hint } from '#lib/shortcuts/labels.ts';
   import { locationClipboard } from '#lib/stores/locationClipboard.svelte.ts';
   import { locationPicker } from '#lib/stores/locationPicker.svelte.ts';
   import type { AssetSummary } from '#lib/types/album.ts';
   import { Button, IconButton } from '@immich/ui';
-  import { mdiContentCopy, mdiContentPaste, mdiMapMarkerOutline } from '@mdi/js';
+  import { mdiContentCopy, mdiContentPaste, mdiDeleteOutline, mdiMapMarkerOutline } from '@mdi/js';
 
   let { asset }: { asset: AssetSummary } = $props();
 
@@ -54,6 +54,21 @@
         aria-label="Paste location"
         disabled={locked}
         onclick={() => void pasteLocationOnto([asset])}
+      />
+    </DisabledReason>
+  {/if}
+  {#if here}
+    <DisabledReason {locked} reason={reasonFor('metadata')} class="flex">
+      <IconButton
+        size="small"
+        variant="ghost"
+        color="secondary"
+        icon={mdiDeleteOutline}
+        class="touch:size-11"
+        title="Remove location"
+        aria-label="Remove location"
+        disabled={locked}
+        onclick={() => void removeLocation([asset])}
       />
     </DisabledReason>
   {/if}

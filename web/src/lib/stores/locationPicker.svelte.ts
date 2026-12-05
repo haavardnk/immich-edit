@@ -1,5 +1,10 @@
 import { resolveAssets } from '#lib/browse/assetLookup.ts';
-import { applyLocation, locationOf, type GeoLocation } from '#lib/browse/locationOps.ts';
+import {
+  applyLocation,
+  locationOf,
+  removeLocation,
+  type GeoLocation
+} from '#lib/browse/locationOps.ts';
 import { locationClipboard } from '#lib/stores/locationClipboard.svelte.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
@@ -33,17 +38,21 @@ class LocationPickerStore {
     if (!this.saving) this.request = null;
   };
 
-  save = async (to: GeoLocation): Promise<void> => {
+  save = (to: GeoLocation): Promise<void> => this.#commit((assets) => applyLocation(assets, to));
+
+  remove = (): Promise<void> => this.#commit(removeLocation);
+
+  async #commit(write: (assets: readonly AssetSummary[]) => Promise<boolean>): Promise<void> {
     const request = this.request;
     if (!request || this.saving) return;
     this.saving = true;
     try {
-      const done = await applyLocation(request.assets, to);
+      const done = await write(request.assets);
       if (done) this.request = null;
     } finally {
       this.saving = false;
     }
-  };
+  }
 }
 
 export const locationPicker = new LocationPickerStore();

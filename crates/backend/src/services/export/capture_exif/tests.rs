@@ -90,6 +90,22 @@ fn offsets_round_to_the_minute_and_need_a_shown_time() {
 }
 
 #[test]
+fn a_photo_immich_holds_no_location_for_drops_the_files_gps() {
+    let removed = corrections(&asset(json!({
+        "exifInfo": { "latitude": 0.0, "longitude": 0.0, "city": "Bergen" }
+    })));
+    assert!(removed.no_location && latitude(&removed).is_empty());
+    let never = corrections(&asset(json!({ "exifInfo": { "make": "SONY" } })));
+    assert!(never.no_location);
+    let unknown = corrections(&asset(json!({})));
+    assert!(!unknown.no_location);
+    let placed = corrections(&asset(
+        json!({ "exifInfo": { "latitude": 60.3975, "longitude": 5.324 } }),
+    ));
+    assert!(!placed.no_location);
+}
+
+#[test]
 fn coordinates_split_into_whole_minutes_and_seconds() {
     let found = corrections(&asset(
         json!({ "exifInfo": { "latitude": 9.1, "longitude": -70.5 } }),

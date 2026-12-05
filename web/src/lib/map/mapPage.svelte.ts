@@ -6,7 +6,7 @@ import {
   placeOfMarkers,
   type LngLatBox
 } from '#lib/map/mapArea.ts';
-import type { LocationMove } from '#lib/map/locationMoves.ts';
+import type { LocationChanges, LocationMove } from '#lib/map/locationMoves.ts';
 import { MapFeed } from '#lib/map/mapFeed.svelte.ts';
 import { UnplacedFeed } from '#lib/map/unplacedFeed.svelte.ts';
 import { errorMessage } from '#lib/utils/errors.ts';
@@ -84,6 +84,19 @@ export class MapPageState {
     });
     if (moves.some((move) => !known.has(move.id))) void this.load();
     this.unplaced.remove(moves.map((move) => move.id));
+  }
+
+  unplace(ids: readonly string[]): void {
+    const gone = new Set(ids);
+    this.markers = this.markers.filter((marker) => !gone.has(marker.id));
+    if (!this.picked) return;
+    const left = this.picked.filter((id) => !gone.has(id));
+    this.picked = left.length > 0 ? left : null;
+  }
+
+  changed({ moved, removed }: LocationChanges): void {
+    if (moved.length > 0) this.move(moved);
+    if (removed.length > 0) this.unplace(removed);
   }
 
   setFilter(filter: MarkerFilter): void {

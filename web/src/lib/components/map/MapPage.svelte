@@ -28,7 +28,7 @@
   import { idsNear } from '#lib/geotag/spots.ts';
   import { openTrackPhoto } from '#lib/geotag/trackLoupe.ts';
   import { fly } from '#lib/map/flight.ts';
-  import { onLocationsMoved } from '#lib/map/locationMoves.ts';
+  import { onLocationsChanged } from '#lib/map/locationMoves.ts';
   import { parseView, readMapPhoto, WORLD_VIEW, type MapView } from '#lib/map/mapArea.ts';
   import { boxOf, MapCamera } from '#lib/map/mapCamera.svelte.ts';
   import { mapConfig } from '#lib/map/mapConfig.svelte.ts';
@@ -349,7 +349,7 @@
     void mapConfig.ensure().catch(() => undefined);
     void places.ensure();
     void map.load();
-    return onLocationsMoved((moves) => map.move(moves));
+    return onLocationsChanged((changes) => map.changed(changes));
   });
 
   $effect(() => search.dispose);

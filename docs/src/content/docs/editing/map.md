@@ -25,10 +25,9 @@ photos and videos, manage saved places, and assign missing locations.
 <!-- SCREENSHOT: capture.cjs map-phone + compose.cjs map-phone -->
 ![Phone map view with clusters and floating photos-in-view pill](../../../assets/shots/map-phone.png)
 
-## Set or move locations
+## Set, move, or remove locations
 
-Locations can be set or updated on photos you own (Immich does not support clearing GPS coordinates
-in bulk, so a location can be moved but not removed):
+Locations can be set, updated, or removed on photos you own:
 
 - **Single photo**: open **Photo info** (`I`) to see the mini map, then choose **Set location** or
   **Edit location**. Search by place name or address (results include street addresses) or drag the
@@ -43,6 +42,10 @@ in bulk, so a location can be moved but not removed):
 - **Copy and paste**: copy a photo's location from **Photo info**, the **Location** menu, or
   `Alt+Shift+C`, then paste it onto any selection with **Paste location** or `Alt+Shift+V` (also
   copies coordinates to the system clipboard).
+- **Remove**: select **Remove location** (trash) in **Photo info** or at the top of the location
+  picker. Immich clears the coordinates and the place a moment later, the photo moves to **No
+  location**, and exports leave out the original file's GPS. **Undo** in the notification puts the
+  location back.
 
 ## Saved and recent places
 

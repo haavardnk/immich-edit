@@ -14,6 +14,7 @@ const DESCRIPTION_TAG: u16 = 0x010e;
 pub struct Corrections {
     pub overrides: Vec<ExifTag>,
     pub cleared: Vec<u16>,
+    pub no_location: bool,
 }
 
 fn parsed(value: Option<&str>) -> Option<DateTime<FixedOffset>> {
@@ -87,6 +88,7 @@ fn location(asset: &AssetDetail, into: &mut Corrections) {
         return;
     };
     let (Some(lat), Some(lon)) = (exif.latitude, exif.longitude) else {
+        into.no_location = true;
         return;
     };
     if !(lat.is_finite() && lon.is_finite() && lat.abs() <= 90.0 && lon.abs() <= 180.0) {

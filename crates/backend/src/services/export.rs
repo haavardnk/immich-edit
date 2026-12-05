@@ -124,7 +124,7 @@ pub async fn render_export(
         }
         .map(|location| raw_pipeline::metadata::ExportMetadata {
             exif: frame.exif.clone(),
-            location,
+            location: location && !corrections.no_location,
             overrides: corrections.overrides,
             cleared: corrections.cleared,
         });

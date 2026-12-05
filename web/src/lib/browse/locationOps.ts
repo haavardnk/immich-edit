@@ -1,4 +1,5 @@
 import {
+  removeAssetLocation,
   reverseGeocode,
   setAssetLocation,
   setAssetLocations,
@@ -11,7 +12,7 @@ import { sourceId } from '#lib/browse/assetKey.ts';
 import { mediaCount, nounOf, type MediaNoun } from '#lib/browse/mediaNoun.ts';
 import { browsing } from '#lib/stores/browsing.svelte.ts';
 import { libraryChanged } from '#lib/stores/libraryChange.ts';
-import { locationsMoved } from '#lib/map/locationMoves.ts';
+import { locationsMoved, locationsRemoved } from '#lib/map/locationMoves.ts';
 import { metadataConsent } from '#lib/stores/metadataConsent.svelte.ts';
 import { places } from '#lib/stores/places.svelte.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
@@ -62,6 +63,16 @@ function located(exif: ExifInfo | null, to: GeoLocation): ExifInfo {
   });
 }
 
+function unlocated(exif: ExifInfo | null): ExifInfo {
+  return withExif(exif, {
+    latitude: null,
+    longitude: null,
+    city: null,
+    state: null,
+    country: null
+  });
+}
+
 function previousOf(asset: AssetSummary): Previous {
   return { id: asset.id, type: asset.type, exif: asset.exifInfo };
 }
@@ -78,6 +89,12 @@ async function write(ids: readonly string[], to: GeoLocation): Promise<void> {
   const sources = uniqueSources(ids);
   await setAssetLocation(sources, to.lat, to.lon);
   locationsMoved(sources.map((id) => ({ id, lat: to.lat, lon: to.lon, place: to.place })));
+}
+
+async function erase(ids: readonly string[]): Promise<void> {
+  const sources = uniqueSources(ids);
+  await removeAssetLocation(sources);
+  locationsRemoved(sources);
 }
 
 export interface Placement {
@@ -102,26 +119,19 @@ async function writeEach(placements: readonly Placement[]): Promise<Set<string>>
 async function undo(previous: readonly Previous[]): Promise<void> {
   const back = previous.flatMap(({ id, exif }) => {
     const before = locationOf(exif);
-    return before ? [{ id, to: before, exif }] : [];
+    return before ? [{ id, to: before }] : [];
   });
+  const placed = new Set(back.map(({ id }) => id));
+  const unplaced = previous.filter(({ id }) => !placed.has(id)).map(({ id }) => id);
   try {
     if (back.length > 0) await writeEach(back);
+    if (unplaced.length > 0) await erase(unplaced);
   } catch (error) {
     toasts.fail('Undo location', error);
     return;
   }
-  restore(back);
+  restore(previous);
   libraryChanged();
-  const placed = new Set(back.map(({ id }) => id));
-  const keeping = previous.filter(({ id }) => !placed.has(id));
-  const kept = keeping.length;
-  if (kept > 0) {
-    toasts.push(
-      'warn',
-      `${mediaCount(keeping)} had no location before and ${kept === 1 ? 'keeps' : 'keep'} the new one`,
-      { description: 'Immich cannot remove a location.' }
-    );
-  }
 }
 
 async function ownedWithConsent(assets: readonly AssetSummary[]): Promise<LocationPlan | null> {
@@ -211,6 +221,33 @@ export async function applyLocation(
     owned.length === 1 ? 'Location set' : `Location set for ${mediaCount(owned)}`,
     {
       description: refusedLine(refused, nounOf(assets)),
+      action: { label: 'Undo', run: () => void undo(previous) }
+    }
+  );
+  return true;
+}
+
+export async function removeLocation(assets: readonly AssetSummary[]): Promise<boolean> {
+  const placed = assets.filter((asset) => locationOf(asset.exifInfo) !== null);
+  if (placed.length === 0) return false;
+  const plan = await ownedWithConsent(placed);
+  if (!plan) return false;
+  const { owned, refused } = plan;
+  const previous: Previous[] = owned.map(previousOf);
+  for (const asset of owned) browsing.patch(asset.id, { exifInfo: unlocated(asset.exifInfo) });
+  try {
+    await erase(owned.map((asset) => asset.id));
+  } catch (error) {
+    restore(previous);
+    toasts.fail('Remove location', error);
+    return false;
+  }
+  libraryChanged();
+  toasts.push(
+    'success',
+    owned.length === 1 ? 'Location removed' : `Location removed from ${mediaCount(owned)}`,
+    {
+      description: refusedLine(refused, nounOf(placed)),
       action: { label: 'Undo', run: () => void undo(previous) }
     }
   );

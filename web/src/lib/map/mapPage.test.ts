@@ -42,6 +42,20 @@ describe('map page state', () => {
     expect(h.getMapMarkers).toHaveBeenCalledTimes(2);
   });
 
+  it('drops the markers of removed locations from the map and the pick', async () => {
+    h.getMapMarkers.mockResolvedValue([OSLO, { ...OSLO, id: 'b' }]);
+    const state = new MapPageState({});
+    await state.load();
+    state.pick(['a', 'b']);
+    state.changed({ moved: [], removed: ['a'] });
+    expect(state.markers.map((marker) => marker.id)).toEqual(['b']);
+    expect(state.picked).toEqual(['b']);
+    state.changed({ moved: [], removed: ['b'] });
+    expect(state.markers).toEqual([]);
+    expect(state.picked).toBeNull();
+    expect(h.getMapMarkers).toHaveBeenCalledOnce();
+  });
+
   it('names what is in view and what lacks a location', async () => {
     const state = new MapPageState({});
     await state.load();
