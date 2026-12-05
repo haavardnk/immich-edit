@@ -7,7 +7,7 @@ use uuid::Uuid;
 use crate::asset_key::AssetKey;
 use crate::error::AppError;
 use crate::immich::ImmichError;
-use crate::immich::dto::AssetSummary;
+use crate::immich::dto::{AssetSummary, NO_LOCATION};
 use crate::routes::auth::AuthCtx;
 use crate::routes::map::checked_point;
 
@@ -34,21 +34,42 @@ fn sources(ids: &[AssetKey], max: usize) -> Result<Vec<Uuid>, AppError> {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct IdsBody {
+    ids: Vec<AssetKey>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LocationBody {
     ids: Vec<AssetKey>,
     latitude: f64,
     longitude: f64,
 }
 
+async fn write_point(
+    ctx: &AuthCtx,
+    ids: &[AssetKey],
+    (latitude, longitude): (f64, f64),
+) -> Result<StatusCode, AppError> {
+    let ids = sources(ids, MAX_LOCATION_ASSETS)?;
+    let update = serde_json::json!({ "ids": ids, "latitude": latitude, "longitude": longitude });
+    ctx.immich.update_assets(&update).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 pub async fn location(
     ctx: AuthCtx,
     Json(body): Json<LocationBody>,
 ) -> Result<StatusCode, AppError> {
-    let (latitude, longitude) = checked_point(body.latitude, body.longitude)?;
-    let ids = sources(&body.ids, MAX_LOCATION_ASSETS)?;
-    let update = serde_json::json!({ "ids": ids, "latitude": latitude, "longitude": longitude });
-    ctx.immich.update_assets(&update).await?;
-    Ok(StatusCode::NO_CONTENT)
+    let point = checked_point(body.latitude, body.longitude)?;
+    write_point(&ctx, &body.ids, point).await
+}
+
+pub async fn remove_location(
+    ctx: AuthCtx,
+    Json(body): Json<IdsBody>,
+) -> Result<StatusCode, AppError> {
+    write_point(&ctx, &body.ids, NO_LOCATION).await
 }
 
 #[derive(Deserialize)]
@@ -143,15 +164,9 @@ pub async fn locations(
     }
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SummariesBody {
-    ids: Vec<AssetKey>,
-}
-
 pub async fn summaries(
     ctx: AuthCtx,
-    Json(body): Json<SummariesBody>,
+    Json(body): Json<IdsBody>,
 ) -> Result<Json<Vec<AssetSummary>>, AppError> {
     let ids = sources(&body.ids, MAX_SUMMARIES)?;
     let mut found: Vec<AssetSummary> = Vec::with_capacity(ids.len());

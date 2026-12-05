@@ -72,6 +72,10 @@ export class UnplacedFeed implements BrowsePager {
     return this.loadMore();
   }
 
+  forget(): void {
+    this.#filter = null;
+  }
+
   remove(ids: readonly string[]): void {
     const gone = new Set(ids);
     if (!this.assets.some((asset) => gone.has(asset.id))) return;

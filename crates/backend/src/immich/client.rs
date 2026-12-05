@@ -232,7 +232,8 @@ impl ImmichClient {
 
     pub async fn map_markers(&self, query: &[(&str, String)]) -> ImmichResult<Vec<MapMarker>> {
         let pairs: Vec<(&str, &str)> = query.iter().map(|(k, v)| (*k, v.as_str())).collect();
-        self.get_json_query("api/map/markers", &pairs).await
+        let markers: Vec<MapMarker> = self.get_json_query("api/map/markers", &pairs).await?;
+        Ok(markers.into_iter().filter(MapMarker::is_located).collect())
     }
 
     pub async fn reverse_geocode(&self, lat: f64, lon: f64) -> ImmichResult<Option<PlaceName>> {
