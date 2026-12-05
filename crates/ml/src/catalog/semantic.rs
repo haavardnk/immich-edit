@@ -1,74 +1,84 @@
+use crate::model::LabelSet;
+
 pub struct SemanticClass {
     pub id: &'static str,
     pub name: &'static str,
-    pub channel: usize,
+    pub ade: &'static [usize],
+}
+
+impl SemanticClass {
+    pub fn ids(&self, labels: LabelSet) -> &'static [usize] {
+        match labels {
+            LabelSet::Ade20k => self.ade,
+        }
+    }
 }
 
 pub const SEMANTIC_CLASSES: &[SemanticClass] = &[
     SemanticClass {
         id: "sky",
         name: "Sky",
-        channel: 2,
+        ade: &[2],
     },
     SemanticClass {
         id: "water",
         name: "Water",
-        channel: 21,
+        ade: &[21],
     },
     SemanticClass {
         id: "sea",
         name: "Sea",
-        channel: 26,
+        ade: &[26],
     },
     SemanticClass {
         id: "tree",
         name: "Trees",
-        channel: 4,
+        ade: &[4],
     },
     SemanticClass {
         id: "grass",
         name: "Grass",
-        channel: 9,
+        ade: &[9],
     },
     SemanticClass {
         id: "plant",
         name: "Plants",
-        channel: 17,
+        ade: &[17],
     },
     SemanticClass {
         id: "mountain",
         name: "Mountain",
-        channel: 16,
+        ade: &[16],
     },
     SemanticClass {
         id: "rock",
         name: "Rock",
-        channel: 34,
+        ade: &[34],
     },
     SemanticClass {
         id: "sand",
         name: "Sand",
-        channel: 46,
+        ade: &[46],
     },
     SemanticClass {
         id: "earth",
         name: "Ground",
-        channel: 13,
+        ade: &[13],
     },
     SemanticClass {
         id: "building",
         name: "Buildings",
-        channel: 1,
+        ade: &[1],
     },
     SemanticClass {
         id: "road",
         name: "Road",
-        channel: 6,
+        ade: &[6],
     },
     SemanticClass {
         id: "person",
         name: "People",
-        channel: 12,
+        ade: &[12],
     },
 ];
 
@@ -88,13 +98,16 @@ mod tests {
         ids.dedup();
         assert_eq!(ids.len(), count, "class ids must be unique");
         for class in SEMANTIC_CLASSES {
-            assert!(class.channel < 150, "{} is outside ADE20K", class.id);
-            assert_eq!(
-                semantic_class(class.id).map(|c| c.channel),
-                Some(class.channel)
+            let ade = class.ids(LabelSet::Ade20k);
+            assert!(!ade.is_empty(), "{} has no ADE20K ids", class.id);
+            assert!(
+                ade.iter().all(|&c| c < 150),
+                "{} is outside ADE20K",
+                class.id
             );
+            assert_eq!(semantic_class(class.id).map(|c| c.id), Some(class.id));
         }
-        assert_eq!(semantic_class("sky").unwrap().channel, 2);
+        assert_eq!(semantic_class("sky").unwrap().ids(LabelSet::Ade20k), &[2]);
         assert!(semantic_class("nope").is_none());
     }
 }
