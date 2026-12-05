@@ -106,6 +106,14 @@ impl ModelSpec {
         normalization: Normalization::UNIT,
         activation: Activation::MinMax,
     };
+    pub const BIREFNET: Self = Self {
+        kind: ModelKind::Subject,
+        input_edge: 1024,
+        layout: Layout::Nchw,
+        fit: Fit::Stretch,
+        normalization: Normalization::IMAGENET,
+        activation: Activation::Sigmoid,
+    };
     pub const MODNET: Self = Self {
         kind: ModelKind::People,
         input_edge: 512,

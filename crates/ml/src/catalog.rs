@@ -118,8 +118,8 @@ mod tests {
     }
 
     #[test]
-    fn subject_default_is_ormbg() {
-        assert_eq!(default_for(ModelKind::Subject).unwrap().id, "ormbg");
+    fn subject_default_is_birefnet() {
+        assert_eq!(default_for(ModelKind::Subject).unwrap().id, "birefnet_lite");
     }
 
     #[test]
