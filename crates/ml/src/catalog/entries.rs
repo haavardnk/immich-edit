@@ -85,7 +85,7 @@ pub const CATALOG: &[CatalogEntry] = &[
     },
     CatalogEntry {
         id: "skyseg",
-        name: "Sky Segmentation",
+        name: "SkySeg",
         kind: ModelKind::Sky,
         tier: Tier::Recommended,
         url: "https://huggingface.co/JianyuanWang/skyseg/resolve/main/skyseg.onnx",
