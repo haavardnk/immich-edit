@@ -46,16 +46,19 @@ async fn models_list_reports_catalog_and_install_state() {
     let models = json["models"].as_array().unwrap();
     assert!(!models.is_empty());
 
+    let birefnet = models.iter().find(|m| m["id"] == "birefnet_lite").unwrap();
+    assert_eq!(birefnet["kind"], "subject");
+    assert_eq!(birefnet["tier"], "recommended");
+    assert_eq!(birefnet["license"], "MIT");
+    assert_eq!(birefnet["installed"], false);
+    assert_eq!(birefnet["installing"], false);
+    assert_eq!(birefnet["progress_bytes"], 0);
+    assert!(birefnet["install_error"].is_null());
+    assert!(birefnet["size_bytes"].as_u64().unwrap() > 0);
+    assert!(birefnet["gpu_mb"].as_u64().unwrap() > 0);
+
     let ormbg = models.iter().find(|m| m["id"] == "ormbg").unwrap();
-    assert_eq!(ormbg["kind"], "subject");
-    assert_eq!(ormbg["tier"], "recommended");
-    assert_eq!(ormbg["license"], "Apache-2.0");
-    assert_eq!(ormbg["installed"], false);
-    assert_eq!(ormbg["installing"], false);
-    assert_eq!(ormbg["progress_bytes"], 0);
-    assert!(ormbg["install_error"].is_null());
-    assert!(ormbg["size_bytes"].as_u64().unwrap() > 0);
-    assert!(ormbg["gpu_mb"].as_u64().unwrap() > 0);
+    assert_eq!(ormbg["tier"], "alternative");
 
     assert_eq!(json["active"].as_object().unwrap().len(), 0);
 }

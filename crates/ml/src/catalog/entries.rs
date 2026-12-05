@@ -4,10 +4,30 @@ use super::{CatalogEntry, CatalogFile, Cost, Tier};
 
 pub const CATALOG: &[CatalogEntry] = &[
     CatalogEntry {
+        id: "birefnet_lite",
+        name: "BiRefNet Lite",
+        kind: ModelKind::Subject,
+        tier: Tier::Recommended,
+        url: "https://huggingface.co/jessolmstead/BiRefNet_lite-ONNX-webgpu/resolve/0333e93b8f3f76f89ae7c6942b0d53ac1ed21318/model_fp16_webgpu.onnx",
+        sha256: "0a019d6ba73c9cedc9a251f8c9390b196ff6399acd281a2872692861abbd78c2",
+        size_bytes: 113_778_088,
+        aux: None,
+        license: "MIT",
+        source: "ZhengPeng7/BiRefNet, WebGPU rewrite by jessolmstead/greycard",
+        notes: "Crisp hair and fur edges and complete subjects; keeps objects the subject leans on.",
+        input: ModelInput::Image(ModelSpec::BIREFNET),
+        cost: Cost {
+            gpu_ms: 470,
+            gpu_mb: 414,
+            cpu_ms: 2983,
+            cpu_mb: 2396,
+        },
+    },
+    CatalogEntry {
         id: "ormbg",
         name: "Open Remove Background",
         kind: ModelKind::Subject,
-        tier: Tier::Recommended,
+        tier: Tier::Alternative,
         url: "https://huggingface.co/schirrmacher/ormbg/resolve/main/ormbg.onnx",
         sha256: "89b47dd4fa46a76e91b06affeb5ec7881894a27792e41f7dfaf69987653f31d3",
         size_bytes: 176_182_050,
@@ -17,10 +37,10 @@ pub const CATALOG: &[CatalogEntry] = &[
         notes: "Soft per-strand alpha; keeps hair and small jewellery.",
         input: ModelInput::Image(ModelSpec::ORMBG),
         cost: Cost {
-            gpu_ms: 742,
-            gpu_mb: 431,
-            cpu_ms: 6823,
-            cpu_mb: 768,
+            gpu_ms: 139,
+            gpu_mb: 435,
+            cpu_ms: 601,
+            cpu_mb: 835,
         },
     },
     CatalogEntry {
