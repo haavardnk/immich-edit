@@ -208,10 +208,10 @@ impl SegmentService {
             .clone();
         let activation = match &class {
             Some(id) => {
-                let entry = catalog::semantic_class(id)
-                    .ok_or_else(|| SegmentServiceError::UnknownClass(id.clone()))?;
-                Activation::Softmax {
-                    channel: entry.channel,
+                let unknown = || SegmentServiceError::UnknownClass(id.clone());
+                let entry = catalog::semantic_class(id).ok_or_else(unknown)?;
+                Activation::Classes {
+                    ids: entry.ids(spec.labels.ok_or_else(unknown)?),
                 }
             }
             None => spec.activation,

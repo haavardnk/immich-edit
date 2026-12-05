@@ -24,6 +24,11 @@ impl ModelKind {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LabelSet {
+    Ade20k,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Layout {
     Nchw,
     Nhwc,
@@ -75,7 +80,7 @@ pub enum Fit {
 pub enum Activation {
     Sigmoid,
     MinMax,
-    Softmax { channel: usize },
+    Classes { ids: &'static [usize] },
     None,
 }
 
@@ -87,6 +92,7 @@ pub struct ModelSpec {
     pub fit: Fit,
     pub normalization: Normalization,
     pub activation: Activation,
+    pub labels: Option<LabelSet>,
 }
 
 impl ModelSpec {
@@ -97,6 +103,7 @@ impl ModelSpec {
         fit: Fit::Contain,
         normalization: Normalization::IMAGENET,
         activation: Activation::MinMax,
+        labels: None,
     };
     pub const ORMBG: Self = Self {
         kind: ModelKind::Subject,
@@ -105,6 +112,7 @@ impl ModelSpec {
         fit: Fit::Stretch,
         normalization: Normalization::UNIT,
         activation: Activation::MinMax,
+        labels: None,
     };
     pub const BIREFNET: Self = Self {
         kind: ModelKind::Subject,
@@ -113,6 +121,7 @@ impl ModelSpec {
         fit: Fit::Stretch,
         normalization: Normalization::IMAGENET,
         activation: Activation::Sigmoid,
+        labels: None,
     };
     pub const MODNET: Self = Self {
         kind: ModelKind::People,
@@ -121,6 +130,7 @@ impl ModelSpec {
         fit: Fit::Contain,
         normalization: Normalization::SIGNED,
         activation: Activation::None,
+        labels: None,
     };
     pub const SKYSEG: Self = Self {
         kind: ModelKind::Sky,
@@ -129,6 +139,7 @@ impl ModelSpec {
         fit: Fit::Contain,
         normalization: Normalization::IMAGENET,
         activation: Activation::MinMax,
+        labels: None,
     };
     pub const DEPTH_ANYTHING: Self = Self {
         kind: ModelKind::Depth,
@@ -137,6 +148,7 @@ impl ModelSpec {
         fit: Fit::Contain,
         normalization: Normalization::IMAGENET,
         activation: Activation::MinMax,
+        labels: None,
     };
     pub const SAM: Self = Self {
         kind: ModelKind::Click,
@@ -145,6 +157,7 @@ impl ModelSpec {
         fit: Fit::ContainTopLeft,
         normalization: Normalization::MMSEG,
         activation: Activation::Sigmoid,
+        labels: None,
     };
     pub const SEGFORMER_ADE: Self = Self {
         kind: ModelKind::Semantic,
@@ -152,7 +165,8 @@ impl ModelSpec {
         layout: Layout::Nchw,
         fit: Fit::Stretch,
         normalization: Normalization::IMAGENET,
-        activation: Activation::Softmax { channel: 0 },
+        activation: Activation::Classes { ids: &[0] },
+        labels: Some(LabelSet::Ade20k),
     };
 }
 
