@@ -3,6 +3,7 @@ pub mod denoise;
 mod depth;
 pub mod image;
 pub mod model;
+mod panoptic;
 pub mod refine;
 pub mod runtime;
 pub mod sam;

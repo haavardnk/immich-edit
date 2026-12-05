@@ -123,6 +123,14 @@ mod tests {
     }
 
     #[test]
+    fn scene_default_is_eomt_and_every_scene_row_names_its_labels() {
+        assert_eq!(default_for(ModelKind::Semantic).unwrap().id, "eomt_s_coco");
+        for e in for_kind(ModelKind::Semantic) {
+            assert!(e.input.image().unwrap().labels.is_some(), "{}", e.id);
+        }
+    }
+
+    #[test]
     fn only_denoise_rows_take_raw_tiles() {
         for e in CATALOG {
             let tiled = e.input.image().is_none();
