@@ -26,6 +26,8 @@ pub enum SegmentServiceError {
     Inference(String),
     #[error("unknown mask class: {0}")]
     UnknownClass(String),
+    #[error("{model} cannot find {class}")]
+    UnsupportedClass { class: String, model: &'static str },
     #[error("worker crashed")]
     Worker,
 }
@@ -47,6 +49,24 @@ pub struct ModelRun<T> {
     pub backend: &'static str,
     pub model_id: String,
     pub elapsed_ms: u64,
+}
+
+fn class_activation(catalog_id: &str, class: &str) -> Result<Activation, SegmentServiceError> {
+    let unknown = || SegmentServiceError::UnknownClass(class.to_owned());
+    let entry = catalog::find(catalog_id).ok_or_else(unknown)?;
+    let labels = entry
+        .input
+        .image()
+        .and_then(|spec| spec.labels)
+        .ok_or_else(unknown)?;
+    catalog::semantic_class(class).ok_or_else(unknown)?;
+    let ids = catalog::semantic_ids(class, labels).ok_or_else(|| {
+        SegmentServiceError::UnsupportedClass {
+            class: class.to_owned(),
+            model: entry.name,
+        }
+    })?;
+    Ok(Activation::Classes { ids })
 }
 
 fn unit_bytes(values: &[f32]) -> Vec<u8> {
@@ -131,6 +151,18 @@ impl SegmentService {
         self.resolve(kind).await
     }
 
+    pub async fn ready_for_class(
+        &self,
+        kind: ModelKind,
+        class: Option<&str>,
+    ) -> Result<String, SegmentServiceError> {
+        let catalog_id = self.ready(kind).await?;
+        if let Some(class) = class {
+            class_activation(&catalog_id, class)?;
+        }
+        Ok(catalog_id)
+    }
+
     async fn resolve(&self, kind: ModelKind) -> Result<String, SegmentServiceError> {
         self.models
             .resolve_installed(kind)
@@ -207,13 +239,7 @@ impl SegmentService {
             .ok_or(SegmentServiceError::ModelMissing(kind.as_str()))?
             .clone();
         let activation = match &class {
-            Some(id) => {
-                let unknown = || SegmentServiceError::UnknownClass(id.clone());
-                let entry = catalog::semantic_class(id).ok_or_else(unknown)?;
-                Activation::Classes {
-                    ids: entry.ids(spec.labels.ok_or_else(unknown)?),
-                }
-            }
+            Some(id) => class_activation(&catalog_id, id)?,
             None => spec.activation,
         };
 

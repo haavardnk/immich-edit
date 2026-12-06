@@ -23,6 +23,7 @@
     onLocked,
     onDismiss,
     appearance = 'menu',
+    anchor = 'right',
     contentClass,
     customAnchor,
     children
@@ -38,6 +39,7 @@
     onLocked?: () => void;
     onDismiss?: () => void;
     appearance?: 'menu' | 'panel';
+    anchor?: 'right' | 'left';
     contentClass: string;
     customAnchor?: HTMLElement | null;
     children: Snippet;
@@ -78,8 +80,8 @@
   }
 
   function outside(event: PointerEvent): void {
-    const menu = row?.closest('[data-popover-content]');
-    if (!(event.target instanceof Node) || !menu?.contains(event.target)) onDismiss?.();
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target?.closest('[data-popover-content]')) onDismiss?.();
   }
 
   function closeFocus(event: Event): void {
@@ -118,7 +120,7 @@
   <Popover
     {open}
     {onOpenChange}
-    anchor="right"
+    {anchor}
     align="start"
     {appearance}
     {contentClass}

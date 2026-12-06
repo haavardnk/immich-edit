@@ -1,22 +1,29 @@
 <script lang="ts">
   import MenuRow from '#lib/components/MenuRow.svelte';
   import ActionSheet from '#lib/components/sheet/ActionSheet.svelte';
+  import { push, type PushDirection } from '#lib/motion/push.ts';
   import {
     aiTools,
     MANUAL_TOOLS,
     MISSING_MODEL,
+    sceneGroupIcon,
+    sceneGroupPreview,
+    scenePick,
     type ToolPick
   } from '#lib/panels/maskToolCatalog.ts';
   import { runPick, type MaskTarget } from '#lib/panels/maskTools.ts';
   import { editor } from '#lib/stores/editor.svelte.ts';
   import { maskModels } from '#lib/stores/maskModels.svelte.ts';
-  import { visibleSceneClasses } from '#lib/types/masks.ts';
+  import { firstFocusable } from '#lib/utils/focusable.ts';
   import { Button, Icon } from '@immich/ui';
   import { mdiChevronLeft, mdiChevronRight, mdiDownloadOutline } from '@mdi/js';
 
   let { target, onclose }: { target: MaskTarget | null; onclose: () => void } = $props();
 
-  let scene = $state(false);
+  type Page = { view: 'tools' } | { view: 'groups' } | { view: 'classes'; group: string };
+
+  let page = $state<Page>({ view: 'tools' });
+  let pane = $state<HTMLElement | null>(null);
   let shown = $state<MaskTarget>({ layerId: null, mode: 'add' });
 
   $effect.pre(() => {
@@ -39,8 +46,13 @@
     return 'Pick a tool. Its area joins the mask.';
   });
   const tools = $derived(aiTools(maskModels.kinds));
-  const sceneClasses = $derived(visibleSceneClasses(maskModels.semanticClasses, maskModels.kinds));
+  const group = $derived.by(() => {
+    if (page.view !== 'classes') return null;
+    const id = page.group;
+    return maskModels.sceneGroups.find((entry) => entry.id === id) ?? null;
+  });
   const heading = 'section-label px-4 pt-3 pb-1.5 text-dark/65';
+  const back = 'font-medium text-primary';
   const cell =
     'h-auto w-full rounded-none border-hairline px-3.5 py-3 font-normal text-dark not-disabled:hover:bg-dark/5';
 
@@ -52,6 +64,13 @@
 
   function pick(choice: ToolPick): void {
     runPick(shown, choice);
+  }
+
+  function go(next: Page, direction: PushDirection): void {
+    const focused = pane?.contains(document.activeElement) ?? false;
+    push(pane, direction, () => (page = next));
+    const shown = pane?.firstElementChild;
+    if (focused && shown) firstFocusable(shown)?.focus({ preventScroll: true });
   }
 </script>
 
@@ -70,7 +89,7 @@
           data-menu-row
           data-menu-stay={entry.scene ? '' : undefined}
           onclick={() => {
-            if (entry.scene) scene = true;
+            if (entry.scene) go({ view: 'groups' }, 'forward');
             else pick(entry.pick);
           }}
         >
@@ -131,7 +150,7 @@
   onOpenChange={(next) => {
     if (!next) onclose();
   }}
-  onExited={() => (scene = false)}
+  onExited={() => (page = { view: 'tools' })}
   {title}
 >
   <div
@@ -140,22 +159,65 @@
     <span class="text-body font-semibold" aria-hidden="true">{title}</span>
     <span class="text-label text-dark/65">{subtitle}</span>
   </div>
-  {#if scene}
-    <MenuRow icon={mdiChevronLeft} label="Scene" data-menu-stay onclick={() => (scene = false)} />
-    {#each sceneClasses as cls (cls.id)}
-      <MenuRow
-        label={cls.name}
-        disabled={editor.maskGenerating}
-        onclick={() => pick({ kind: 'ai', mask: 'semantic', installed: true, maskClass: cls.id })}
-      />
-    {/each}
-  {:else}
-    {#if shown.layerId}
-      {@render shapeTools()}
-      {@render aiSection()}
+  <div class="relative flex flex-col" bind:this={pane}>
+    {#if group}
+      <div class="flex flex-col">
+        <MenuRow
+          icon={mdiChevronLeft}
+          label={group.name}
+          aria-label="Back to {group.name}"
+          class={back}
+          data-menu-stay
+          onclick={() => go({ view: 'groups' }, 'back')}
+        />
+        {#each group.classes as cls (cls.id)}
+          <MenuRow
+            label={cls.name}
+            disabled={editor.maskGenerating}
+            onclick={() => pick(scenePick(cls.id))}
+          />
+        {/each}
+      </div>
+    {:else if page.view !== 'tools'}
+      <div class="flex flex-col">
+        <MenuRow
+          icon={mdiChevronLeft}
+          label="Scene"
+          aria-label="Back to Scene"
+          class={back}
+          data-menu-stay
+          onclick={() => go({ view: 'tools' }, 'back')}
+        />
+        {#each maskModels.sceneGroups as entry (entry.id)}
+          <MenuRow
+            icon={sceneGroupIcon(entry.id)}
+            class="touch:h-15"
+            data-menu-stay
+            onclick={() => go({ view: 'classes', group: entry.id }, 'forward')}
+          >
+            <span class="flex min-w-0 flex-auto flex-col">
+              <span class="truncate">{entry.name}</span>
+              <span class="truncate text-label text-dark/65">{sceneGroupPreview(entry)}</span>
+            </span>
+            <Icon
+              icon={mdiChevronRight}
+              size="20px"
+              class="shrink-0 opacity-70"
+              aria-hidden="true"
+            />
+          </MenuRow>
+        {/each}
+      </div>
     {:else}
-      {@render aiSection()}
-      {@render shapeTools()}
+      <div class="flex flex-col">
+        {#if shown.layerId}
+          {@render shapeTools()}
+          {@render aiSection()}
+        {:else}
+          {@render aiSection()}
+          {@render shapeTools()}
+        {/if}
+      </div>
     {/if}
-  {/if}
+  </div>
 </ActionSheet>

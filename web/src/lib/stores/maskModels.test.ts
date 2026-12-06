@@ -38,12 +38,41 @@ describe('mask model kinds', () => {
       enabled: true,
       models,
       active: {},
-      semantic_classes: []
+      semantic_classes: [],
+      semantic_groups: []
     });
 
     await maskModels.load();
 
     expect(maskModels.kinds).toEqual(kinds);
     expect(maskModels.unavailable).toBe(unavailable);
+  });
+});
+
+describe('scene groups', () => {
+  it('groups the classes the server returns and hides dedicated kinds', async () => {
+    api.list.mockResolvedValue({
+      runtime: 'cpu',
+      enabled: true,
+      models: [model('skyseg', 'sky', true), model('eomt', 'semantic', true)],
+      active: { semantic: 'eomt' },
+      semantic_classes: [
+        { id: 'sky', name: 'Sky', group: 'landscape' },
+        { id: 'snow', name: 'Snow', group: 'landscape' },
+        { id: 'tree', name: 'Trees', group: 'plants' }
+      ],
+      semantic_groups: [
+        { id: 'landscape', name: 'Landscape' },
+        { id: 'plants', name: 'Plants' },
+        { id: 'buildings', name: 'Buildings & streets' }
+      ]
+    });
+
+    await maskModels.load();
+
+    expect(maskModels.sceneGroups.map((g) => [g.id, g.classes.map((c) => c.id)])).toEqual([
+      ['landscape', ['snow']],
+      ['plants', ['tree']]
+    ]);
   });
 });

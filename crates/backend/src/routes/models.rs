@@ -1,7 +1,7 @@
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use ml::catalog;
+use ml::{ModelKind, catalog};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -36,6 +36,13 @@ pub struct CatalogView {
 pub struct SemanticClassView {
     pub id: &'static str,
     pub name: &'static str,
+    pub group: &'static str,
+}
+
+#[derive(Serialize)]
+pub struct SemanticGroupView {
+    pub id: &'static str,
+    pub name: &'static str,
 }
 
 #[derive(Serialize)]
@@ -45,6 +52,7 @@ pub struct ModelsResponse {
     pub models: Vec<CatalogView>,
     pub active: BTreeMap<&'static str, String>,
     pub semantic_classes: Vec<SemanticClassView>,
+    pub semantic_groups: Vec<SemanticGroupView>,
 }
 
 #[derive(Deserialize)]
@@ -101,19 +109,36 @@ pub async fn list(
             active.insert(kind.as_str(), id);
         }
     }
+    let semantic_classes =
+        semantic_classes(active.get(ModelKind::Semantic.as_str()).map(String::as_str));
     Ok(Json(ModelsResponse {
         runtime: state.config.ml_runtime,
         enabled: state.segment.enabled(),
         models,
         active,
-        semantic_classes: catalog::SEMANTIC_CLASSES
+        semantic_classes,
+        semantic_groups: catalog::SEMANTIC_GROUPS
             .iter()
-            .map(|c| SemanticClassView {
-                id: c.id,
-                name: c.name,
+            .map(|g| SemanticGroupView {
+                id: g.id,
+                name: g.name,
             })
             .collect(),
     }))
+}
+
+fn semantic_classes(active: Option<&str>) -> Vec<SemanticClassView> {
+    let labels = active
+        .and_then(catalog::find)
+        .and_then(|entry| entry.input.image())
+        .and_then(|spec| spec.labels);
+    catalog::semantic_classes_for(labels)
+        .map(|c| SemanticClassView {
+            id: c.id,
+            name: c.name,
+            group: c.group.id,
+        })
+        .collect()
 }
 
 pub async fn select(
