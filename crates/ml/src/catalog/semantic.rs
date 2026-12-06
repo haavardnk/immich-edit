@@ -26,7 +26,7 @@ pub const SEMANTIC_CLASSES: &[SemanticClass] = &[
     SemanticClass {
         id: "water",
         name: "Water",
-        ade: &[21],
+        ade: &[21, 60, 128],
         coco: &[99, 113],
     },
     SemanticClass {
@@ -133,6 +133,10 @@ mod tests {
         assert_eq!(
             semantic_class("sky").unwrap().ids(LabelSet::CocoPanoptic),
             &[119]
+        );
+        assert_eq!(
+            semantic_class("water").unwrap().ids(LabelSet::Ade20k),
+            &[21, 60, 128]
         );
         assert!(semantic_class("nope").is_none());
     }
