@@ -37,9 +37,10 @@
   {/if}
   <MaskToolPicker
     aiKinds={maskModels.kinds}
-    semanticClasses={maskModels.semanticClasses}
+    sceneGroups={maskModels.sceneGroups}
     aiUnavailable={maskModels.unavailable}
     busy={editor.maskGenerating}
     onpick={pick}
+    ondismiss={() => onOpenChange(false)}
   />
 </Popover>

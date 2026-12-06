@@ -40,7 +40,14 @@ async function installSettingsMocks(
     }
     if (p === '/api/masks/models')
       return route.fulfill(
-        json({ runtime: 'cpu', enabled: true, models: models(), active: {}, semantic_classes: [] })
+        json({
+          runtime: 'cpu',
+          enabled: true,
+          models: models(),
+          active: {},
+          semantic_classes: [],
+          semantic_groups: []
+        })
       );
     if (p.startsWith('/api/admin/models/') && p.endsWith('/install')) {
       onCancel?.();

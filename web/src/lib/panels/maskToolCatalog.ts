@@ -1,6 +1,6 @@
 import type { MaskKind } from '#lib/api/masks.ts';
 import type { KeybindId } from '#lib/shortcuts/table.ts';
-import { generatedLabel, type ManualTool } from '#lib/types/masks.ts';
+import { generatedLabel, type ManualTool, type SceneGroup } from '#lib/types/masks.ts';
 import {
   mdiAccountMultipleOutline,
   mdiAccountOutline,
@@ -9,10 +9,14 @@ import {
   mdiCircleOutline,
   mdiCursorDefaultClick,
   mdiGradientHorizontal,
+  mdiImageFilterHdrOutline,
   mdiLayersOutline,
+  mdiOfficeBuildingOutline,
   mdiPalette,
+  mdiPawOutline,
   mdiSelectDrag,
   mdiShapeOutline,
+  mdiSproutOutline,
   mdiVectorDifference,
   mdiVectorPolygon,
   mdiWeatherCloudy
@@ -88,7 +92,26 @@ const AI_ICONS: Record<string, string> = {
   click: mdiCursorDefaultClick
 };
 
+const SCENE_GROUP_ICONS: Record<string, string> = {
+  landscape: mdiImageFilterHdrOutline,
+  plants: mdiSproutOutline,
+  buildings: mdiOfficeBuildingOutline,
+  people: mdiPawOutline
+};
+
 export const MISSING_MODEL = 'Needs a model download';
+
+export function sceneGroupIcon(id: string): string {
+  return SCENE_GROUP_ICONS[id] ?? mdiShapeOutline;
+}
+
+export function sceneGroupPreview(group: SceneGroup): string {
+  return group.classes.map((c) => c.name).join(', ');
+}
+
+export function scenePick(maskClass: string): ToolPick {
+  return { kind: 'ai', mask: 'semantic', installed: true, maskClass };
+}
 
 function rank(kind: MaskKind): number {
   const at = AI_ORDER.indexOf(kind);

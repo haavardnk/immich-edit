@@ -11,6 +11,7 @@
     type MaskTarget
   } from '#lib/panels/maskTools.ts';
   import { editor } from '#lib/stores/editor.svelte.ts';
+  import { maskModels } from '#lib/stores/maskModels.svelte.ts';
   import { maskedEditsIsZero, N_MAX_COMPONENTS_PER_LAYER } from '#lib/types/edits.ts';
   import { Button, Icon } from '@immich/ui';
   import { Tabs } from 'bits-ui';
@@ -38,7 +39,7 @@
 
   const active = $derived(editor.activeLayer());
   const activeComp = $derived(editor.activeMaskComponent());
-  const labels = $derived(shapeLabels(active));
+  const labels = $derived(shapeLabels(active, maskModels.classNames));
   const pending = $derived(clickPending());
   const draft = $derived(editor.polygonDraft);
   const adjusted = $derived(active ? !maskedEditsIsZero(active.edits) : false);

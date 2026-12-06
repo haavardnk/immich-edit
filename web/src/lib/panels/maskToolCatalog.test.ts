@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { aiTools, quickTools } from './maskToolCatalog';
+import { aiTools, quickTools, sceneGroupIcon, sceneGroupPreview } from './maskToolCatalog';
+import { mdiShapeOutline } from '@mdi/js';
 
 describe('aiTools', () => {
   it('follows the picker order with Background and Box select beside their models', () => {
@@ -48,5 +49,26 @@ describe('quickTools', () => {
       'Luminance',
       'Color'
     ]);
+  });
+});
+
+describe('scene groups', () => {
+  it('previews the classes a group offers', () => {
+    const group = {
+      id: 'plants',
+      name: 'Plants',
+      classes: [
+        { id: 'tree', name: 'Trees', group: 'plants', available: true },
+        { id: 'flower', name: 'Flowers', group: 'plants', available: true }
+      ]
+    };
+    expect(sceneGroupPreview(group)).toBe('Trees, Flowers');
+  });
+
+  it('gives every server group an icon and falls back for unknown ones', () => {
+    for (const id of ['landscape', 'plants', 'buildings', 'people']) {
+      expect(sceneGroupIcon(id)).not.toBe(mdiShapeOutline);
+    }
+    expect(sceneGroupIcon('ceiling')).toBe(mdiShapeOutline);
   });
 });

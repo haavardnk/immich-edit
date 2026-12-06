@@ -11,7 +11,8 @@ async function mockClickModel(page: Page, bodies: ClickBody[]): Promise<void> {
         enabled: true,
         models: [{ id: 'sam', kind: 'click', installed: true }],
         active: {},
-        semantic_classes: []
+        semantic_classes: [],
+        semantic_groups: []
       })
     )
   );

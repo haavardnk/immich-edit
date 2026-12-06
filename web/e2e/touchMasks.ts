@@ -9,13 +9,22 @@ export const MASK_MODELS = [
   { id: 'sam', kind: 'click', installed: true }
 ];
 
-export async function openMasks(page: Page, opts: InstallOpts = {}): Promise<void> {
+const MASK_CATALOG = {
+  runtime: 'cpu',
+  enabled: true,
+  models: MASK_MODELS,
+  active: {},
+  semantic_classes: [],
+  semantic_groups: []
+};
+
+export async function openMasks(
+  page: Page,
+  opts: InstallOpts = {},
+  catalog: object = MASK_CATALOG
+): Promise<void> {
   await mockLibrary(page, opts);
-  await page.route('**/api/masks/models', (route) =>
-    route.fulfill(
-      json({ runtime: 'cpu', enabled: true, models: MASK_MODELS, active: {}, semantic_classes: [] })
-    )
-  );
+  await page.route('**/api/masks/models', (route) => route.fulfill(json(catalog)));
   await page.goto(`/assets/${ASSET_ID}`);
   await expect(page.locator('html')).toHaveAttribute('data-layout', 'touch');
   await modes(page).getByRole('tab', { name: 'Masks' }).tap();

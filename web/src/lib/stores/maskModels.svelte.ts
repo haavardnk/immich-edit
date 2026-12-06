@@ -1,5 +1,6 @@
-import type { MaskKind, SemanticClass } from '#lib/api/masks.ts';
+import type { MaskKind, SemanticClass, SemanticGroup } from '#lib/api/masks.ts';
 import { listModels, type ModelKind } from '#lib/api/models.ts';
+import { visibleSceneGroups } from '#lib/types/masks.ts';
 
 function isMaskKind(kind: ModelKind): kind is MaskKind {
   return kind !== 'denoise';
@@ -8,6 +9,9 @@ function isMaskKind(kind: ModelKind): kind is MaskKind {
 class MaskModelsState {
   kinds = $state<{ kind: MaskKind; installed: boolean }[]>([]);
   semanticClasses = $state<SemanticClass[]>([]);
+  semanticGroups = $state<SemanticGroup[]>([]);
+  classNames = $derived(new Map(this.semanticClasses.map((c) => [c.id, c.name])));
+  sceneGroups = $derived(visibleSceneGroups(this.semanticGroups, this.semanticClasses, this.kinds));
   enabled = $state(false);
   failed = $state(false);
 
@@ -29,6 +33,7 @@ class MaskModelsState {
       this.failed = false;
       this.enabled = models.enabled;
       this.semanticClasses = models.semantic_classes ?? [];
+      this.semanticGroups = models.semantic_groups ?? [];
       this.kinds = models.enabled
         ? [...new Set(models.models.map((m) => m.kind).filter(isMaskKind))].map((kind) => ({
             kind,
@@ -40,6 +45,7 @@ class MaskModelsState {
       this.enabled = false;
       this.kinds = [];
       this.semanticClasses = [];
+      this.semanticGroups = [];
     }
   };
 }

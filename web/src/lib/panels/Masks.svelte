@@ -13,6 +13,7 @@
   import { shapeLabels } from './maskShapeText';
   import { Reorder } from '#lib/gestures/reorder.svelte.ts';
   import { editor } from '#lib/stores/editor.svelte.ts';
+  import { maskModels } from '#lib/stores/maskModels.svelte.ts';
   import { hint } from '#lib/shortcuts/labels.ts';
   import {
     N_MAX_MASK_LAYERS,
@@ -41,7 +42,7 @@
   );
   const cap = $derived(editor.maskCapacityFor(editor.activeLayerId));
   const shapeLimit = $derived(shapeLimitText(cap));
-  const compLabels = $derived(shapeLabels(active));
+  const compLabels = $derived(shapeLabels(active, maskModels.classNames));
   const refineOpen = $derived(
     active
       ? (editor.maskRefineOpen[active.id] ??

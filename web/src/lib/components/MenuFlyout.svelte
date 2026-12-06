@@ -2,6 +2,7 @@
   import { lockedAria } from '#lib/actions/lockedAria.ts';
   import MenuRow from '#lib/components/MenuRow.svelte';
   import Popover from '#lib/components/Popover.svelte';
+  import { parentFlyout, provideFlyoutHold } from '#lib/components/menuFlyoutHold.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
   import { firstFocusable } from '#lib/utils/focusable.ts';
   import { Icon } from '@immich/ui';
@@ -23,6 +24,7 @@
     onLocked,
     onDismiss,
     appearance = 'menu',
+    anchor = 'right',
     contentClass,
     customAnchor,
     children
@@ -38,6 +40,7 @@
     onLocked?: () => void;
     onDismiss?: () => void;
     appearance?: 'menu' | 'panel';
+    anchor?: 'right' | 'left';
     contentClass: string;
     customAnchor?: HTMLElement | null;
     children: Snippet;
@@ -45,6 +48,29 @@
 
   let row = $state<HTMLElement | null>(null);
   let content = $state<HTMLElement | null>(null);
+  let held = 0;
+
+  const parent = parentFlyout();
+
+  provideFlyoutHold({
+    hold: () => {
+      held += 1;
+      return () => {
+        held -= 1;
+        if (held === 0 && open && !engaged()) onOpenChange(false);
+      };
+    }
+  });
+
+  function engaged(): boolean {
+    return [row, content].some(
+      (node) => !!node && (node.matches(':hover') || node.contains(document.activeElement))
+    );
+  }
+
+  function change(next: boolean): void {
+    if (next || held === 0) onOpenChange(next);
+  }
 
   const rowProps = {
     onclick: () => requestAnimationFrame(() => open && focusInside()),
@@ -78,8 +104,8 @@
   }
 
   function outside(event: PointerEvent): void {
-    const menu = row?.closest('[data-popover-content]');
-    if (!(event.target instanceof Node) || !menu?.contains(event.target)) onDismiss?.();
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target?.closest('[data-popover-content]')) onDismiss?.();
   }
 
   function closeFocus(event: Event): void {
@@ -91,6 +117,10 @@
 
   $effect(() => {
     if (content) return on(content, 'keydown', back);
+  });
+
+  $effect(() => {
+    if (open && parent) return parent.hold();
   });
 </script>
 
@@ -117,8 +147,8 @@
 {:else}
   <Popover
     {open}
-    {onOpenChange}
-    anchor="right"
+    onOpenChange={change}
+    {anchor}
     align="start"
     {appearance}
     {contentClass}
