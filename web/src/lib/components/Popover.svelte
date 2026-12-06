@@ -10,7 +10,7 @@
   import { layout } from '#lib/device/layout.svelte.ts';
   import { holdEscape } from '#lib/stores/overlays.ts';
 
-  type Anchor = 'top' | 'bottom' | 'right';
+  type Anchor = 'top' | 'bottom' | 'right' | 'left';
   type Align = 'start' | 'end' | 'center';
   type Appearance = 'menu' | 'panel' | 'control';
 

@@ -653,7 +653,14 @@ export async function installMocks(
     if (p === '/api/auth/me') return route.fulfill(json(SESSION_USER));
     if (p === '/api/masks/models' && method === 'GET') {
       return route.fulfill(
-        json({ runtime: 'cpu', enabled: false, models: [], active: {}, semantic_classes: [] })
+        json({
+          runtime: 'cpu',
+          enabled: false,
+          models: [],
+          active: {},
+          semantic_classes: [],
+          semantic_groups: []
+        })
       );
     }
     if (p === '/api/auth/sessions' && method === 'GET') {

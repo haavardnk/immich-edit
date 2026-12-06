@@ -13,7 +13,7 @@ import {
   type RangeMeta,
   type Vec2f
 } from './edits';
-import type { MaskKind } from '#lib/api/masks.ts';
+import type { MaskKind, SemanticClass, SemanticGroup } from '#lib/api/masks.ts';
 import { v4 as uuidv4 } from 'uuid';
 
 export type ManualTool = 'linear' | 'radial' | 'brush' | 'polygon' | 'luma_range' | 'color_range';
@@ -178,14 +178,22 @@ export function numberRepeats(labels: string[]): string[] {
   });
 }
 
-export function visibleSceneClasses<T extends { id: string }>(
-  classes: T[],
+export interface SceneGroup extends SemanticGroup {
+  classes: SemanticClass[];
+}
+
+export function visibleSceneGroups(
+  groups: SemanticGroup[],
+  classes: SemanticClass[],
   kinds: { kind: MaskKind }[]
-): T[] {
-  return classes.filter((c) => {
+): SceneGroup[] {
+  const shown = classes.filter((c) => {
     const dedicated = DEDICATED_KIND_CLASSES[c.id];
     return !dedicated || !kinds.some((k) => k.kind === dedicated);
   });
+  return groups
+    .map((group) => ({ ...group, classes: shown.filter((c) => c.group === group.id) }))
+    .filter((group) => group.classes.length > 0);
 }
 
 export interface MaskCapacity {

@@ -5,7 +5,16 @@ const DEPTH_MODEL = { id: 'depth-anything', kind: 'depth', installed: true };
 
 async function routeModels(page: Page, models: unknown[]): Promise<void> {
   await page.route('**/api/masks/models', (route) =>
-    route.fulfill(json({ runtime: 'cpu', enabled: true, models, active: {}, semantic_classes: [] }))
+    route.fulfill(
+      json({
+        runtime: 'cpu',
+        enabled: true,
+        models,
+        active: {},
+        semantic_classes: [],
+        semantic_groups: []
+      })
+    )
   );
 }
 
