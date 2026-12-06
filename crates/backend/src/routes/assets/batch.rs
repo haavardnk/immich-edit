@@ -8,6 +8,7 @@ use crate::asset_key::AssetKey;
 use crate::error::AppError;
 use crate::immich::ImmichError;
 use crate::immich::dto::{AssetSummary, NO_LOCATION};
+use crate::routes::assets::capture_time::{checked_shift, checked_zone};
 use crate::routes::auth::AuthCtx;
 use crate::routes::map::checked_point;
 
@@ -38,46 +39,27 @@ pub struct IdsBody {
     ids: Vec<AssetKey>,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct LocationBody {
-    ids: Vec<AssetKey>,
-    latitude: f64,
-    longitude: f64,
-}
-
-async fn write_point(
-    ctx: &AuthCtx,
-    ids: &[AssetKey],
-    (latitude, longitude): (f64, f64),
+pub async fn remove_location(
+    ctx: AuthCtx,
+    Json(body): Json<IdsBody>,
 ) -> Result<StatusCode, AppError> {
-    let ids = sources(ids, MAX_LOCATION_ASSETS)?;
+    let ids = sources(&body.ids, MAX_LOCATION_ASSETS)?;
+    let (latitude, longitude) = NO_LOCATION;
     let update = serde_json::json!({ "ids": ids, "latitude": latitude, "longitude": longitude });
     ctx.immich.update_assets(&update).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
-pub async fn location(
-    ctx: AuthCtx,
-    Json(body): Json<LocationBody>,
-) -> Result<StatusCode, AppError> {
-    let point = checked_point(body.latitude, body.longitude)?;
-    write_point(&ctx, &body.ids, point).await
-}
-
-pub async fn remove_location(
-    ctx: AuthCtx,
-    Json(body): Json<IdsBody>,
-) -> Result<StatusCode, AppError> {
-    write_point(&ctx, &body.ids, NO_LOCATION).await
-}
-
 #[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct LocatedAsset {
     id: AssetKey,
     latitude: f64,
     longitude: f64,
+    #[serde(default)]
+    minutes: Option<i64>,
+    #[serde(default)]
+    time_zone: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -91,13 +73,51 @@ pub struct LocationsResult {
     failed: Vec<Uuid>,
 }
 
+#[derive(PartialEq)]
+struct TimePin {
+    minutes: i64,
+    time_zone: String,
+}
+
 struct PointGroup {
     latitude: f64,
     longitude: f64,
+    pin: Option<TimePin>,
     ids: Vec<Uuid>,
 }
 
-fn point_groups(items: &[LocatedAsset]) -> Result<Vec<PointGroup>, AppError> {
+impl PointGroup {
+    fn update(&self) -> serde_json::Value {
+        let mut update = serde_json::json!({
+            "ids": self.ids,
+            "latitude": self.latitude,
+            "longitude": self.longitude
+        });
+        if let Some(pin) = &self.pin {
+            update["dateTimeRelative"] = serde_json::json!(pin.minutes);
+            update["timeZone"] = serde_json::json!(pin.time_zone);
+        }
+        update
+    }
+}
+
+fn checked_pin(
+    minutes: Option<i64>,
+    time_zone: Option<String>,
+) -> Result<Option<TimePin>, AppError> {
+    match (minutes, checked_zone(time_zone)?) {
+        (None, None) => Ok(None),
+        (Some(minutes), Some(time_zone)) => Ok(Some(TimePin {
+            minutes: checked_shift(minutes)?,
+            time_zone,
+        })),
+        _ => Err(AppError::BadRequest(
+            "a kept time needs both minutes and its time zone".into(),
+        )),
+    }
+}
+
+fn point_groups(items: Vec<LocatedAsset>) -> Result<Vec<PointGroup>, AppError> {
     if items.is_empty() {
         return Err(AppError::BadRequest("no assets".into()));
     }
@@ -108,6 +128,7 @@ fn point_groups(items: &[LocatedAsset]) -> Result<Vec<PointGroup>, AppError> {
     let mut groups: Vec<PointGroup> = Vec::new();
     for item in items {
         let (latitude, longitude) = checked_point(item.latitude, item.longitude)?;
+        let pin = checked_pin(item.minutes, item.time_zone)?;
         let source = item.id.source();
         if seen.contains(&source) {
             continue;
@@ -116,12 +137,14 @@ fn point_groups(items: &[LocatedAsset]) -> Result<Vec<PointGroup>, AppError> {
         let same = |group: &&mut PointGroup| {
             group.latitude.to_bits() == latitude.to_bits()
                 && group.longitude.to_bits() == longitude.to_bits()
+                && group.pin == pin
         };
         match groups.iter_mut().find(same) {
             Some(group) => group.ids.push(source),
             None => groups.push(PointGroup {
                 latitude,
                 longitude,
+                pin,
                 ids: vec![source],
             }),
         }
@@ -133,17 +156,13 @@ pub async fn locations(
     ctx: AuthCtx,
     Json(body): Json<LocationsBody>,
 ) -> Result<Json<LocationsResult>, AppError> {
-    let groups = point_groups(&body.items)?;
+    let groups = point_groups(body.items)?;
     let mut failed: Vec<Uuid> = Vec::new();
     let mut first_error: Option<ImmichError> = None;
     let mut written = 0usize;
     for chunk in groups.chunks(LOCATION_CONCURRENCY) {
         let results = join_all(chunk.iter().map(|group| {
-            let update = serde_json::json!({
-                "ids": group.ids,
-                "latitude": group.latitude,
-                "longitude": group.longitude
-            });
+            let update = group.update();
             let immich = ctx.immich.clone();
             async move { immich.update_assets(&update).await }
         }))

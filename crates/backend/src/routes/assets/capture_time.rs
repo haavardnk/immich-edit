@@ -75,7 +75,16 @@ impl ChangeGroup {
     }
 }
 
-fn checked_zone(zone: Option<String>) -> Result<Option<String>, AppError> {
+pub(super) fn checked_shift(minutes: i64) -> Result<i64, AppError> {
+    if SHIFTS.contains(&minutes) {
+        return Ok(minutes);
+    }
+    Err(AppError::BadRequest(format!(
+        "a shift must be within {MAX_SHIFT_MINUTES} minutes"
+    )))
+}
+
+pub(super) fn checked_zone(zone: Option<String>) -> Result<Option<String>, AppError> {
     let Some(zone) = zone else { return Ok(None) };
     let valid = !zone.is_empty()
         && zone.len() <= MAX_ZONE_LEN
@@ -91,12 +100,7 @@ fn checked_zone(zone: Option<String>) -> Result<Option<String>, AppError> {
 fn checked_key(item: TimeChange) -> Result<ChangeKey, AppError> {
     let time_zone = checked_zone(item.time_zone)?;
     let change = match (item.minutes, item.at) {
-        (Some(minutes), None) if SHIFTS.contains(&minutes) => Change::Shift(minutes),
-        (Some(_), None) => {
-            return Err(AppError::BadRequest(format!(
-                "a shift must be within {MAX_SHIFT_MINUTES} minutes"
-            )));
-        }
+        (Some(minutes), None) => Change::Shift(checked_shift(minutes)?),
         (None, Some(at)) if !UTC_YEARS.contains(&at.with_timezone(&Utc).year()) => {
             return Err(AppError::BadRequest(format!("{at} is out of range")));
         }

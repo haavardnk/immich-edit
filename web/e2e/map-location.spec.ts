@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { restingBox } from './animations';
 import { openBulkLocation, openTouchLocation, pick } from './browse';
-import { installMocks } from './helpers';
+import { installMocks, type MockLocatedAsset } from './helpers';
 import {
   ASSETS,
   MARKERS,
@@ -9,6 +9,7 @@ import {
   GEILO,
   BERGEN,
   type LocationWrite,
+  pointWrite,
   chooseOnMap,
   confirmDrop,
   PLACED,
@@ -29,7 +30,7 @@ test('the location picker searches a place and saves it', async ({ page }) => {
     mapPlaces: [BRYGGEN],
     placeName: BERGEN,
     metadataPushConsented: true,
-    onLocation: (body) => writes.push(body)
+    onLocations: (items) => writes.push(pointWrite(items))
   });
   await page.goto('/photos');
   await pick(page, 'IMG_0005.ARW');
@@ -97,7 +98,7 @@ function addressMocks(writes: LocationWrite[]) {
     mapPlaces: ADDRESSES,
     placeName: BERGEN,
     metadataPushConsented: true,
-    onLocation: (body: LocationWrite) => writes.push(body)
+    onLocations: (items: MockLocatedAsset[]) => writes.push(pointWrite(items))
   };
 }
 
@@ -313,7 +314,7 @@ test('a pasted map link places photos without a place search server', async ({ p
     assets: ASSETS,
     placeName: BERGEN,
     metadataPushConsented: true,
-    onLocation: (body) => writes.push(body)
+    onLocations: (items) => writes.push(pointWrite(items))
   });
   await page.goto('/photos');
   await pick(page, 'IMG_0005.ARW');

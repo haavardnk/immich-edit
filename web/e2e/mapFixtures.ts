@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { restingBox, settledValue } from './animations';
-import { installMocks, numberedAssets, type MockMapMarker } from './helpers';
+import { installMocks, numberedAssets, type MockLocatedAsset, type MockMapMarker } from './helpers';
 import type { PlacesMock } from './placesMocks';
 
 export const ASSETS = numberedAssets(5).map((asset, index) => ({
@@ -27,6 +27,16 @@ export const GEILO = { name: 'Geilo', detail: 'Hol, Buskerud, Norway', lat: 60.5
 export const BERGEN = { city: 'Bergen', state: 'Vestland', country: 'Norway' };
 
 export type LocationWrite = { ids: string[]; latitude: number; longitude: number };
+
+export function pointWrite(items: readonly MockLocatedAsset[]): LocationWrite {
+  const first = items[0];
+  if (!first) throw new Error('a location write without photos');
+  const { latitude, longitude } = first;
+  if (items.some((item) => item.latitude !== latitude || item.longitude !== longitude)) {
+    throw new Error('a single location went to several points');
+  }
+  return { ids: items.map((item) => item.id), latitude, longitude };
+}
 
 export async function openMap(page: Page): Promise<void> {
   await installMocks(page, { assets: ASSETS, mapMarkers: MARKERS });
@@ -102,7 +112,7 @@ export async function openPlacing(
     places,
     placeName: BERGEN,
     metadataPushConsented: true,
-    onLocation: (body) => writes.push(body)
+    onLocations: (items) => writes.push(pointWrite(items))
   });
   await page.goto('/map');
   await expect(markers(page)).toHaveCount(2);
@@ -122,7 +132,7 @@ export async function openStack(page: Page, writes: LocationWrite[] = []): Promi
     mapMarkers: STACK_MARKERS,
     placeName: BERGEN,
     metadataPushConsented: true,
-    onLocation: (body) => writes.push(body)
+    onLocations: (items) => writes.push(pointWrite(items))
   });
   await page.goto('/map');
   await expect(markers(page)).toHaveCount(2);

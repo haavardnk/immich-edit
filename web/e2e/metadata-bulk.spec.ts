@@ -110,7 +110,7 @@ test('metadata copied from one photo pastes the chosen fields onto others', asyn
     body: { description: 'Fløyen at dusk' }
   });
   expect(writes).toContainEqual({ path: `/api/assets/${PHOTOS[1]!.id}`, body: { rating: 4 } });
-  expect(writes.some((write) => write.path === '/api/assets/location')).toBe(true);
+  expect(writes.some((write) => write.path === '/api/assets/locations')).toBe(true);
 });
 
 test('metadata copied from a video pastes onto a photo and a video', async ({ page }) => {
@@ -140,7 +140,7 @@ test('metadata copied from a video pastes onto a photo and a video', async ({ pa
     body: { description: 'Fløyen at dusk' }
   });
   expect(writes).toContainEqual({ path: `/api/assets/${PHOTOS[1]!.id}`, body: { rating: 4 } });
-  expect(writes.some((write) => write.path === '/api/assets/location')).toBe(true);
+  expect(writes.some((write) => write.path === '/api/assets/locations')).toBe(true);
 });
 
 test.describe('metadata on touch', { tag: '@touch' }, () => {

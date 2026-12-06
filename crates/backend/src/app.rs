@@ -279,7 +279,7 @@ pub fn router_with_web_dir(state: AppState, web_dir: &Path) -> Router {
         )
         .route(
             "/assets/location",
-            put(routes::assets::location).delete(routes::assets::remove_location),
+            axum::routing::delete(routes::assets::remove_location),
         )
         .route("/assets/locations", put(routes::assets::locations))
         .route("/assets/capture-time", put(routes::assets::capture_time))

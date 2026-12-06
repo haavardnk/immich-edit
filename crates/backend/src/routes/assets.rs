@@ -17,7 +17,7 @@ mod batch;
 mod capture_time;
 mod playback;
 
-pub use batch::{location, locations, remove_location, summaries};
+pub use batch::{locations, remove_location, summaries};
 pub use capture_time::capture_time;
 pub use playback::playback;
 

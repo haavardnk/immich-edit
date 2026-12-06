@@ -77,14 +77,6 @@ export function assetSummaries(ids: readonly string[]): Promise<AssetSummary[]> 
   return sendJson('POST', '/api/assets/summaries', { ids });
 }
 
-export function setAssetLocation(
-  ids: readonly string[],
-  latitude: number,
-  longitude: number
-): Promise<void> {
-  return sendJson('PUT', '/api/assets/location', { ids, latitude, longitude });
-}
-
 export function removeAssetLocation(ids: readonly string[]): Promise<void> {
   return sendJson('DELETE', '/api/assets/location', { ids });
 }
@@ -93,6 +85,8 @@ export interface LocatedAsset {
   id: string;
   latitude: number;
   longitude: number;
+  minutes?: number;
+  timeZone?: string;
 }
 
 export function setAssetLocations(items: readonly LocatedAsset[]): Promise<{ failed: string[] }> {
