@@ -1,6 +1,7 @@
 use crate::common::*;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
+use immich_edit_backend::state::AppState;
 use tower::ServiceExt;
 use wiremock::MockServer;
 
@@ -202,4 +203,71 @@ async fn removing_uninstalled_model_is_not_found() {
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::NOT_FOUND);
+}
+
+async fn list_models(state: AppState, token: &str) -> serde_json::Value {
+    let resp = router(state)
+        .oneshot(
+            Request::builder()
+                .uri("/api/masks/models")
+                .header("authorization", format!("Bearer {token}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    body_json(resp).await
+}
+
+fn available_ids(json: &serde_json::Value) -> Vec<&str> {
+    json["semantic_classes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|c| c["available"] == true)
+        .map(|c| c["id"].as_str().unwrap())
+        .collect()
+}
+
+#[tokio::test]
+async fn scene_classes_follow_the_active_scene_model() {
+    let server = MockServer::start().await;
+    mock_ping_ok(&server).await;
+    let state = test_state(&server).await;
+    let token = seed_session(&server, &state).await;
+
+    let json = list_models(state.clone(), &token).await;
+    let groups: Vec<&str> = json["semantic_groups"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|g| g["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(groups, ["landscape", "plants", "buildings", "people"]);
+    assert_eq!(json["semantic_groups"][2]["name"], "Buildings & streets");
+    let snow = json["semantic_classes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["id"] == "snow")
+        .unwrap();
+    assert_eq!(snow["name"], "Snow");
+    assert_eq!(snow["group"], "landscape");
+    let all = json["semantic_classes"].as_array().unwrap().len();
+    assert_eq!(available_ids(&json).len(), all);
+
+    install_catalog_bytes(&state, "segformer_b2_ade", b"segformer").await;
+    let json = list_models(state.clone(), &token).await;
+    assert_eq!(json["active"]["semantic"], "segformer_b2_ade");
+    assert_eq!(json["semantic_classes"].as_array().unwrap().len(), all);
+    let ids = available_ids(&json);
+    assert!(!ids.contains(&"snow"));
+    assert!(ids.contains(&"water"));
+    assert_eq!(ids.len(), all - 1);
+
+    install_catalog_bytes(&state, "eomt_s_coco", b"eomt").await;
+    let json = list_models(state, &token).await;
+    assert_eq!(json["active"]["semantic"], "eomt_s_coco");
+    assert_eq!(available_ids(&json).len(), all);
 }
