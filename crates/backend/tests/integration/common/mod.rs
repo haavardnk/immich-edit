@@ -46,6 +46,8 @@ mod http;
 mod immich;
 mod jobs;
 mod logs;
+#[cfg(feature = "ml")]
+mod models;
 pub mod search_library;
 
 #[cfg(feature = "ml")]
@@ -57,6 +59,8 @@ pub use http::*;
 pub use immich::*;
 pub use jobs::*;
 pub use logs::*;
+#[cfg(feature = "ml")]
+pub use models::*;
 
 pub const TEST_API_KEY: &str = "test-key";
 pub const MEMBER_API_KEY: &str = "member-key";

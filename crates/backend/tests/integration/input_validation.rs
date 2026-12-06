@@ -12,7 +12,7 @@ use crate::common::{
 };
 
 #[cfg(feature = "ml")]
-use crate::common::{empty_request, json_request, seed_and_wrap};
+use crate::common::{empty_request, install_catalog_bytes, json_request, seed_and_wrap};
 #[cfg(feature = "ml")]
 use serde_json::Value;
 
@@ -345,14 +345,12 @@ async fn a_depth_map_is_rejected_when_segmentation_is_off() {
 }
 
 #[cfg(feature = "ml")]
-#[tokio::test]
-async fn a_depth_map_needs_an_installed_depth_model() {
+async fn segmentation_on(server: &MockServer) -> immich_edit_backend::state::AppState {
     use immich_edit_backend::config::MlRuntimeMode;
     use immich_edit_backend::services::ml_runtime::InferencePermits;
     use immich_edit_backend::services::segment::SegmentService;
 
-    let server = MockServer::start().await;
-    let mut state = test_state(&server).await;
+    let mut state = test_state(server).await;
     let mut config = (*state.config).clone();
     config.ml_runtime = MlRuntimeMode::Cpu;
     state.segment = SegmentService::new(
@@ -361,6 +359,42 @@ async fn a_depth_map_needs_an_installed_depth_model() {
         state.segment.embeddings().clone(),
         InferencePermits::new(config.ml_max_concurrency),
     );
+    state
+}
+
+#[cfg(feature = "ml")]
+#[tokio::test]
+async fn a_depth_map_needs_an_installed_depth_model() {
+    let server = MockServer::start().await;
+    let state = segmentation_on(&server).await;
     let body = depth_error(state, &server).await;
     assert_eq!(body["message"], "no model installed for depth");
+}
+
+#[cfg(feature = "ml")]
+async fn scene_class_error(class: &str) -> Value {
+    let server = MockServer::start().await;
+    let state = segmentation_on(&server).await;
+    install_catalog_bytes(&state, "segformer_b2_ade", b"segformer").await;
+    let app = seed_and_wrap(&server, state).await;
+    let id = Uuid::new_v4();
+    let res = app
+        .oneshot(json_request(
+            "POST",
+            &format!("/api/assets/{id}/masks/generate"),
+            serde_json::json!({ "kind": "semantic", "class": class }),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::BAD_REQUEST);
+    body_json(res).await
+}
+
+#[cfg(feature = "ml")]
+#[tokio::test]
+async fn a_scene_class_the_active_model_lacks_is_rejected_before_rendering() {
+    let body = scene_class_error("snow").await;
+    assert_eq!(body["message"], "SegFormer B2 cannot find snow");
+    let body = scene_class_error("nope").await;
+    assert_eq!(body["message"], "unknown mask class: nope");
 }
