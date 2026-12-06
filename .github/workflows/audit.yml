@@ -8,6 +8,15 @@ on:
     paths:
       - '**/Cargo.lock'
       - '**/Cargo.toml'
+      - 'deny.toml'
+      - 'web/package-lock.json'
+      - 'web/package.json'
+  pull_request:
+    branches: [main, 'feat/**']
+    paths:
+      - '**/Cargo.lock'
+      - '**/Cargo.toml'
+      - 'deny.toml'
       - 'web/package-lock.json'
       - 'web/package.json'
   workflow_dispatch:
@@ -16,28 +25,28 @@ permissions:
   contents: read
 
 jobs:
-  cargo-audit:
+  cargo-advisories:
     runs-on: ubuntu-latest
     permissions:
       contents: read
       issues: write
     steps:
       - uses: actions/checkout@v7
-      # RUSTSEC-2026-0194/0195 quick-xml, RUSTSEC-2024-0436 paste: transitive via
-      # little_exif 0.6.23; upstream main fixed both but has not published 0.6.24
-      - name: Audit Rust dependencies
-        continue-on-error: true
-        uses: actions-rust-lang/audit@v1
+      - uses: taiki-e/install-action@v2
         with:
-          ignore: RUSTSEC-2026-0194,RUSTSEC-2026-0195,RUSTSEC-2024-0436
-          createIssues: ${{ github.event_name != 'push' }}
-      - name: Label audit issues
-        if: github.event_name != 'push'
+          tool: cargo-deny@0.21.0
+      - run: cargo deny check advisories
+      - name: Open an advisory issue
+        if: failure() && github.event_name != 'push' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh issue list --state open --author app/github-actions --search no:label --json number --jq '.[].number' |
-            xargs -r -n1 gh issue edit --add-label dependencies
+          title="cargo-deny advisories failed"
+          open=$(gh issue list --state open --label dependencies --search "\"$title\" in:title" --json number --jq length)
+          if [ "$open" = "0" ]; then
+            gh issue create --title "$title" --label dependencies --body "See $RUN_URL"
+          fi
 
   npm-audit:
     runs-on: ubuntu-latest

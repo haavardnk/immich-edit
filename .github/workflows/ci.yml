@@ -51,6 +51,15 @@ jobs:
       - run: cargo clippy -p immich-edit-backend --no-default-features --all-targets -- -D warnings
       - run: 'cargo test --workspace -- --skip sensor_tiles:: --skip display_tiles:: --skip renderer::working_set::tests'
 
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.21.0
+      - run: cargo deny check bans licenses sources
+
   gpu:
     runs-on: macos-latest
     steps:
