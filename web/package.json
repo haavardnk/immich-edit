@@ -49,17 +49,17 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@immich/ui": "0.95.1",
+    "@immich/ui": "0.96.0",
     "@internationalized/date": "3.12.4",
     "@mdi/js": "^7.4.47",
     "@photostructure/tz-lookup": "11.8.0",
     "@tmcw/togeojson": "7.1.4",
-    "bits-ui": "2.22.0",
+    "bits-ui": "2.24.0",
     "justified-layout": "^4.1.0",
     "luxon": "^3.7.2",
-    "maplibre-gl": "6.19.0",
+    "maplibre-gl": "6.21.0",
     "media-chrome": "4.19.5",
-    "tailwind-merge": "3.7.1",
+    "tailwind-merge": "3.7.3",
     "thumbhash": "^0.1.1",
     "uuid": "^14.0.3"
   },
