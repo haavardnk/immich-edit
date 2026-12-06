@@ -6,7 +6,6 @@ use immich_edit_backend::config::{Config, MlRuntimeMode};
 use immich_edit_backend::services::denoise::DenoiseService;
 use immich_edit_backend::services::denoise_store::PlaneKey;
 use immich_edit_backend::services::ml_runtime::InferencePermits;
-use immich_edit_backend::services::model_download::Downloaded;
 use immich_edit_backend::services::render::RenderIdentity;
 use immich_edit_backend::state::AppState;
 use raw_pipeline::ai_denoise::DenoisePlane;
@@ -14,7 +13,7 @@ use serde_json::Value;
 use tower::ServiceExt;
 use uuid::Uuid;
 
-use super::{ARW_FIXTURE, body_json, empty_request, raw_fixture};
+use super::{ARW_FIXTURE, body_json, empty_request, install_catalog_bytes, raw_fixture};
 
 pub const DENOISE_MODEL: &str = "nind_utnet";
 
@@ -40,29 +39,12 @@ pub fn ml_enabled(state: AppState) -> AppState {
     with_denoise(state, |_| {}).0
 }
 
-async fn install_denoise_model(state: &AppState, name: &str, bytes: &[u8]) {
-    let entry = ml::catalog::find(DENOISE_MODEL).unwrap();
-    let path = state.models.dir().join(name);
-    std::fs::create_dir_all(state.models.dir()).unwrap();
-    std::fs::write(&path, bytes).unwrap();
-    let downloaded = Downloaded {
-        path,
-        hash: entry.sha256.to_string(),
-        len: bytes.len() as u64,
-    };
-    state
-        .models
-        .install_downloaded(entry, downloaded, None)
-        .await
-        .unwrap();
-}
-
 pub async fn install_fake_model(state: &AppState) {
-    install_denoise_model(state, "fake-nind.onnx", b"not an onnx graph").await;
+    install_catalog_bytes(state, DENOISE_MODEL, b"not an onnx graph").await;
 }
 
 pub async fn install_identity_model(state: &AppState) {
-    install_denoise_model(state, "identity-nind.onnx", &identity_onnx()).await;
+    install_catalog_bytes(state, DENOISE_MODEL, &identity_onnx()).await;
 }
 
 fn varint(mut value: u64, out: &mut Vec<u8>) {

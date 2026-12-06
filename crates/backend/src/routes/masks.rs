@@ -183,6 +183,9 @@ pub(super) fn map_segment_err(err: SegmentServiceError) -> AppError {
         SegmentServiceError::ModelMissing(kind) => {
             AppError::BadRequest(format!("no model installed for {kind}"))
         }
+        SegmentServiceError::UnknownClass(_) | SegmentServiceError::UnsupportedClass { .. } => {
+            AppError::BadRequest(err.to_string())
+        }
         _ => AppError::internal("segmentation", &err),
     }
 }
@@ -222,7 +225,11 @@ pub async fn generate(
         req.feather,
         req.range.as_ref().or(full_depth.as_ref()),
     )?;
-    state.segment.ready(kind).await.map_err(map_segment_err)?;
+    state
+        .segment
+        .ready_for_class(kind, req.class.as_deref())
+        .await
+        .map_err(map_segment_err)?;
 
     let SceneImage {
         rgb8,

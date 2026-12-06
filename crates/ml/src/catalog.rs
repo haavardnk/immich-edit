@@ -4,7 +4,10 @@ mod semantic;
 use crate::model::{ModelInput, ModelKind};
 
 pub use entries::CATALOG;
-pub use semantic::{SEMANTIC_CLASSES, SemanticClass, semantic_class};
+pub use semantic::{
+    SEMANTIC_CLASSES, SEMANTIC_GROUPS, SemanticClass, SemanticGroup, semantic_class,
+    semantic_classes_for, semantic_ids,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tier {
