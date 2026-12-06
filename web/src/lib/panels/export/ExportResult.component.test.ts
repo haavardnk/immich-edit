@@ -45,7 +45,7 @@ describe('ExportResult layout parity', () => {
         {
           exclude: [
             { role: 'button', name: 'Export JPEG' },
-            { role: 'button', name: 'Export presets' },
+            { role: 'button', name: 'Export preset: No preset' },
             { role: 'checkbox', name: 'Save automatically' }
           ]
         }

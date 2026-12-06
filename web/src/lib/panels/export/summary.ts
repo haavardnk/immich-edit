@@ -92,20 +92,23 @@ function specLabel(form: ExportFormValues): string {
   return form.format === 'webp' && form.lossless ? 'WebP Lossless' : formatLabel(form.format);
 }
 
+const PRESET_FACTS = 3;
+
 export function presetSummary(
   form: ExportFormValues,
   immich: { albums: readonly string[] } | null
 ): string {
   return [
     specLabel(form),
+    immich ? ['to Immich', ...immich.albums].join(', ') : null,
     resizeLabel(form),
-    spaceLabel(form.colorSpace),
+    form.colorSpace === 'srgb' ? null : spaceLabel(form.colorSpace),
     sharpenLabel(form),
     form.metadata === 'all' ? null : `Metadata ${labelOf(METADATA_OPTIONS, form.metadata)}`,
-    form.watermarkId ? 'Watermark' : null,
-    immich ? ['to Immich', ...immich.albums].join(', ') : null
+    form.watermarkId ? 'Watermark' : null
   ]
     .filter((part) => part !== null)
+    .slice(0, PRESET_FACTS)
     .join(SEPARATOR);
 }
 

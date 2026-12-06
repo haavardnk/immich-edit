@@ -52,8 +52,14 @@ description, and rating:
 
 ## Export presets and batch jobs
 
-Save named **Export presets** from the export panel (manage them under **Settings** > **Account** >
-**Export presets**). You can run multiple export presets at once — each destination runs as a
-persistent background job with progress, retry for failed photos, and optional browser completion
-notifications. A toast follows each job, from a selection or from the editor; **Details** opens it
-in **Jobs**, which never opens by itself.
+The menu at the top of the export panel names the current **export preset**. Pick a preset to
+apply its settings and destination, or **No preset** to go back to the app's default settings.
+After you change a setting the menu shows **Edited**: open it
+and choose **Update preset** to save the change into that preset, **Revert** to go back to it, or
+**Save as new preset…** to keep both. Preset names are unique, ignoring case. Rename or delete a
+preset from its **⋯** menu, there or under **Settings** > **Account** > **Export presets**.
+
+Choose **Export with several presets** to tick more than one and export with all of them at once —
+each destination runs as a persistent background job with progress, retry for failed photos, and
+optional browser completion notifications. A toast follows each job, from a selection or from the
+editor; **Details** opens it in **Jobs**, which never opens by itself.

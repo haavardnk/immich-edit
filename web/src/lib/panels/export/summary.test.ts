@@ -64,21 +64,22 @@ describe('export section summaries', () => {
     });
   });
 
-  it('describe a preset on one line, with its upload albums', () => {
+  it('describe a preset in three facts, with its upload albums', () => {
     expect(presetSummary(form({ resizeMode: 'dimensions', sharpenMedia: 'screen' }), null)).toBe(
-      'JPEG 90 · 2048 × 2048 · sRGB · Sharpen Screen'
+      'JPEG 90 · 2048 × 2048 · Sharpen Screen'
     );
     expect(
       presetSummary(
         form({ format: 'jxl', bitDepth: '16', colorSpace: 'displayp3', metadata: 'none' }),
         null
       )
-    ).toBe('JPEG XL 16-bit · Full size · Display P3 · Metadata None');
+    ).toBe('JPEG XL 16-bit · Full size · Display P3');
     expect(
       presetSummary(form({ format: 'webp', lossless: true, watermarkId: 'w1' }), {
         albums: ['Family 2026']
       })
-    ).toBe('WebP Lossless · Full size · sRGB · Watermark · to Immich, Family 2026');
-    expect(presetSummary(form(), { albums: [] })).toBe('JPEG 90 · Full size · sRGB · to Immich');
+    ).toBe('WebP Lossless · to Immich, Family 2026 · Full size');
+    expect(presetSummary(form(), { albums: [] })).toBe('JPEG 90 · to Immich · Full size');
+    expect(presetSummary(form(), null)).toBe('JPEG 90 · Full size');
   });
 });

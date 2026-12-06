@@ -12,18 +12,16 @@ import {
   PRESET_FILENAME_TEMPLATE
 } from '#lib/editor/filenameTemplate.ts';
 import { jobs } from '#lib/stores/jobs.svelte.ts';
-import { uploadOptions, type ExportScope } from './scope';
+import { appliedForm } from '#lib/panels/export/presetState.ts';
+import { uploadOptions, type ExportScope } from '#lib/panels/export/scope.ts';
 import {
   baseOptions,
-  pruneLibraryIds,
-  restoreExportForm,
   type Destination,
   type ExportFormValues
-} from './settings';
+} from '#lib/panels/export/settings.ts';
 
 export function presetForm(preset: ExportPreset): ExportFormValues {
-  const form = restoreExportForm(preset.form);
-  pruneLibraryIds(form);
+  const form = appliedForm(preset);
   const template = form.filenameTemplate.trim();
   if (!template || template === DEFAULT_FILENAME_TEMPLATE) {
     form.filenameTemplate = PRESET_FILENAME_TEMPLATE;

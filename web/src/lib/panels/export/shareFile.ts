@@ -35,8 +35,6 @@ export function saveOnly(format: ExportFormat): boolean {
   return canShareFiles() && REFUSED.includes(format);
 }
 
-export const SAVE_ONLY_REASON = `${REFUSED.map(formatLabel).join(' and ')} can't be shared from the browser, so they offer Save only.`;
-
 export function shareSupport(file: SharedFile): ShareSupport {
   if (!canShareFiles()) return { shareable: false, reason: null };
   if (navigator.canShare({ files: [asFile(file)] })) return { shareable: true, reason: null };

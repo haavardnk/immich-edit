@@ -22,6 +22,8 @@ export class EditorExporter implements PresetExporter {
 
   readonly presets = new PresetSelection(() => 1);
 
+  readonly shareHints = true;
+
   readonly earlier = new EarlierExports();
 
   readonly earlierPresets = new EarlierExports();

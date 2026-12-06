@@ -151,4 +151,67 @@ async fn export_preset_bodies_are_validated() {
             .unwrap();
         assert_eq!(resp.status(), StatusCode::BAD_REQUEST, "{body}");
     }
+    let resp = app
+        .oneshot(json_request(
+            "POST",
+            "/api/export-presets",
+            serde_json::json!({ "name": "é".repeat(80), "form": {} }),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn export_preset_names_are_unique_ignoring_case() {
+    let server = MockServer::start().await;
+    let app = test_app(&server).await;
+    let send = |method: &'static str, uri: String, name: &'static str| {
+        let app = app.clone();
+        async move {
+            app.oneshot(json_request(
+                method,
+                &uri,
+                serde_json::json!({ "name": name, "form": {} }),
+            ))
+            .await
+            .unwrap()
+        }
+    };
+
+    let web = body_json(send("POST", "/api/export-presets".into(), "Web").await).await;
+    let print = body_json(send("POST", "/api/export-presets".into(), "Print").await).await;
+    let print_uri = format!("/api/export-presets/{}", print["id"].as_str().unwrap());
+
+    let resp = send("POST", "/api/export-presets".into(), "  web ").await;
+    assert_eq!(resp.status(), StatusCode::CONFLICT);
+    assert_eq!(
+        body_json(resp).await["message"],
+        "You already have a preset called web"
+    );
+
+    let resp = send("PUT", print_uri.clone(), "WEB").await;
+    assert_eq!(resp.status(), StatusCode::CONFLICT);
+
+    let resp = send("PUT", print_uri.clone(), "PRINT").await;
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(body_json(resp).await["name"], "PRINT");
+
+    let resp = send(
+        "PUT",
+        "/api/export-presets/00000000-0000-0000-0000-000000000001".into(),
+        "Web",
+    )
+    .await;
+    assert_eq!(resp.status(), StatusCode::NOT_FOUND);
+
+    let listed = body_json(app.oneshot(list_request()).await.unwrap()).await;
+    let names: Vec<&str> = listed
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|preset| preset["name"].as_str())
+        .collect();
+    assert_eq!(names, ["PRINT", "Web"]);
+    assert_eq!(web["name"], "Web");
 }

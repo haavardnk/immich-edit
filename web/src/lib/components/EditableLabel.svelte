@@ -8,6 +8,8 @@
     compact = false,
     round = false,
     commitOnBlur = false,
+    describedBy,
+    maxlength,
     oncommit,
     oncancel
   }: {
@@ -17,6 +19,8 @@
     compact?: boolean;
     round?: boolean;
     commitOnBlur?: boolean;
+    describedBy?: string;
+    maxlength?: number;
     oncommit: () => void | Promise<void>;
     oncancel: () => void;
   } = $props();
@@ -56,6 +60,9 @@
   shape={round ? 'round' : undefined}
   {placeholder}
   aria-label={ariaLabel}
+  aria-describedby={describedBy}
+  aria-invalid={describedBy ? 'true' : undefined}
+  {maxlength}
   bind:value
   bind:ref={input}
   onkeydown={onKeydown}

@@ -1,35 +1,66 @@
 <script lang="ts">
   import Popover from '#lib/components/Popover.svelte';
-  import { reveal } from '#lib/motion/reveal.ts';
-  import { countOf } from '#lib/utils/plural.ts';
-  import { Button, Icon } from '@immich/ui';
-  import { mdiLayersTripleOutline, mdiMenuDown } from '@mdi/js';
-  import EarlierExport from './EarlierExport.svelte';
-  import ExportPresetList from './ExportPresetList.svelte';
-  import { exportPresets } from './exportPresets.svelte';
-  import type { PresetExporter } from './presetExporter';
+  import { push } from '#lib/motion/push.ts';
+  import { appear } from '#lib/motion/reveal.ts';
+  import { Badge, Button, Icon } from '@immich/ui';
+  import { mdiMenuDown } from '@mdi/js';
+  import { onMount, tick } from 'svelte';
+  import ExportPresetPicker from '#lib/panels/export/ExportPresetPicker.svelte';
+  import ExportPresetTicks from '#lib/panels/export/ExportPresetTicks.svelte';
+  import { exportPresets } from '#lib/panels/export/exportPresets.svelte.ts';
+  import { exportSettings } from '#lib/panels/export/exportSettings.svelte.ts';
+  import type { PresetExporter } from '#lib/panels/export/presetExporter.ts';
+  import { presetRows } from '#lib/panels/export/presetLine.ts';
+  import { presetUsesLibrary } from '#lib/panels/export/presetState.ts';
+  import { ensureLibraryLoaded } from '#lib/panels/export/settings.ts';
 
   let {
     exporter,
-    shareHints = true,
+    fill = false,
     align = 'start'
   }: {
     exporter: PresetExporter;
-    shareHints?: boolean;
+    fill?: boolean;
     align?: 'start' | 'end';
   } = $props();
 
-  const selection = $derived(exporter.presets);
-
   let open = $state(false);
+  let ticking = $state(false);
+  let pane = $state<HTMLElement | null>(null);
+
+  const rows = $derived(presetRows(exportPresets.presets, exporter.shareHints));
+  const name = $derived(exportPresets.current?.name ?? 'No preset');
+  const tone = $derived(exportPresets.current ? 'text-light-950' : 'text-dark/65');
+  const size = $derived(
+    fill
+      ? 'h-7 w-full px-2.5 text-xs touch:h-12 touch:rounded-lg touch:px-3.5 touch:text-sm'
+      : 'h-11 max-w-56 rounded-lg px-3 text-sm'
+  );
+  const anyImmich = $derived(
+    exportPresets.presets.some((preset) => preset.destination === 'immich')
+  );
+
+  onMount(() => {
+    void exportPresets.ensure();
+  });
+
+  const needsLibrary = $derived((open && anyImmich) || presetUsesLibrary(exportPresets.current));
+
+  $effect(() => {
+    if (needsLibrary) ensureLibraryLoaded(exportSettings.form);
+  });
 
   function onOpenChange(next: boolean): void {
+    if (next) ticking = exporter.presets.picked.length > 0;
     open = next;
-    if (next && !exportPresets.loaded) void exportPresets.load();
   }
 
-  async function run(): Promise<void> {
-    if (await exporter.exportPresets()) open = false;
+  async function switchTo(next: boolean): Promise<void> {
+    push(pane, next ? 'forward' : 'back', () => (ticking = next));
+    await tick();
+    pane
+      ?.querySelector<HTMLElement>(next ? '[data-preset-back]' : '[data-preset-several]')
+      ?.focus();
   }
 </script>
 
@@ -41,65 +72,46 @@
   contentClass="w-md"
   sheetClass="p-0"
   title="Export presets"
+  tooltip="Export presets"
 >
   {#snippet trigger(props)}
     <Button
       size="tiny"
       variant="ghost"
       color="secondary"
-      class="gap-1 self-start font-normal text-dark/65 touch:min-h-11 touch:text-sm"
+      class="min-w-0 justify-start gap-1.5 rounded-sm bg-ghost font-medium hover:bg-light-200 {size} {tone}"
       title=""
+      aria-label="Export preset: {name}{exportPresets.edited ? ', Edited' : ''}"
       {...props}
     >
-      Export presets
-      <Icon icon={mdiMenuDown} size="16px" class="shrink-0" aria-hidden="true" />
+      <span class="min-w-0 truncate">{name}</span>
+      {#if exportPresets.edited}
+        <span transition:appear class="flex shrink-0">
+          <Badge size="tiny" color="secondary">Edited</Badge>
+        </span>
+      {/if}
+      <Icon icon={mdiMenuDown} size="16px" class="ms-auto shrink-0" aria-hidden="true" />
     </Button>
   {/snippet}
-  <div class="px-3 pt-2 text-xs font-medium text-dark touch:hidden">Export presets</div>
-  <ExportPresetList
-    {selection}
-    {shareHints}
-    onApply={(preset) => {
-      exportPresets.apply(preset);
-      open = false;
-    }}
-  />
-  {#if exporter.presetQuery}
-    <EarlierExport
-      earlier={exporter.earlierPresets}
-      query={exporter.presetQuery}
-      replaceReason={exporter.scope.conflictReason}
-      class="mx-3 mb-2 touch:mx-4"
-    />
-  {/if}
-  {#if selection.picked.length > 0}
-    <div
-      transition:reveal
-      class="sticky bottom-0 flex items-center gap-2 border-t border-hairline bg-light-100 px-3 py-2 touch:px-4 touch:py-3"
-    >
-      <span class="min-w-0 flex-1 text-caption leading-tight text-dark/65 touch:text-xs">
-        {selection.note}
-      </span>
-      <Button
-        size="tiny"
-        variant="ghost"
-        color="secondary"
-        class="touch:min-h-11 touch:text-sm"
-        onclick={selection.clear}
-      >
-        Clear
-      </Button>
-      <Button
-        size="tiny"
-        color="primary"
-        class="touch:min-h-11 touch:text-sm"
-        leadingIcon={mdiLayersTripleOutline}
-        loading={exporter.exportingPresets}
-        disabled={exporter.exportingPresets || selection.tooMany}
-        onclick={() => void run()}
-      >
-        Export with {countOf(selection.picked.length, 'preset')}
-      </Button>
-    </div>
-  {/if}
+  <div bind:this={pane} class="relative">
+    {#key ticking}
+      <div>
+        {#if ticking}
+          <ExportPresetTicks
+            {exporter}
+            {rows}
+            onback={() => void switchTo(false)}
+            onexported={() => (open = false)}
+          />
+        {:else}
+          <div class="px-3 pt-2 text-xs font-medium text-dark touch:hidden">Export presets</div>
+          <ExportPresetPicker
+            {rows}
+            onapply={() => (open = false)}
+            onseveral={() => void switchTo(true)}
+          />
+        {/if}
+      </div>
+    {/key}
+  </div>
 </Popover>

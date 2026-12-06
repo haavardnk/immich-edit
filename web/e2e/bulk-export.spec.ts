@@ -6,6 +6,7 @@ import {
   json,
   numberedAssets,
   openToastedJob,
+  presetMenuTrigger,
   type InstallOpts
 } from './helpers';
 import { unfoldExport } from './exportSections';
@@ -164,7 +165,7 @@ test('@touch the sheet opens at full height with presets beside the close button
   await expect
     .poll(async () => (await dialog.boundingBox())?.height ?? 0)
     .toBeGreaterThan(viewport * 0.8);
-  const presets = dialog.getByRole('button', { name: 'Export presets' });
+  const presets = presetMenuTrigger(dialog);
   const close = dialog.getByRole('button', { name: 'Close export' });
   await expect
     .poll(async () => {

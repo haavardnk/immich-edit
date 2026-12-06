@@ -267,4 +267,62 @@ mod tests {
             }
         }
     }
+
+    #[tokio::test]
+    async fn export_preset_name_migration_keeps_the_oldest_name() {
+        let opts = SqliteConnectOptions::from_str("sqlite::memory:").unwrap();
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect_with(opts)
+            .await
+            .unwrap();
+        let migrator = sqlx::migrate!("./migrations");
+        migrator.run_to(36, &pool).await.unwrap();
+        let other = Uuid::from_u128(7);
+        let long = "L".repeat(80);
+        let long_lower = "l".repeat(80);
+        for (id, owner, name, created) in [
+            ("aaaaaaaa-1", O, "Web", "2026-01-02"),
+            ("bbbbbbbb-2", O, "web", "2026-01-03"),
+            ("cccccccc-3", O, "WEB", "2026-01-01"),
+            ("dddddddd-4", other, "Web", "2026-01-04"),
+            ("eeeeeeee-5", O, long.as_str(), "2026-01-05"),
+            ("ffffffff-6", O, long_lower.as_str(), "2026-01-05"),
+        ] {
+            sqlx::query(
+                "INSERT INTO export_presets (id, user_id, name, form_json, created_at, updated_at) \
+                 VALUES (?1, ?2, ?3, '{}', ?4, ?4)",
+            )
+            .bind(id)
+            .bind(owner.to_string())
+            .bind(name)
+            .bind(created)
+            .execute(&pool)
+            .await
+            .unwrap();
+        }
+        migrator.run(&pool).await.unwrap();
+
+        let names: Vec<(String, String)> =
+            sqlx::query_as("SELECT id, name FROM export_presets ORDER BY id")
+                .fetch_all(&pool)
+                .await
+                .unwrap();
+        let suffixed = format!("{} (ffffffff)", "l".repeat(69));
+        let expected = [
+            ("aaaaaaaa-1", "Web (aaaaaaaa)"),
+            ("bbbbbbbb-2", "web (bbbbbbbb)"),
+            ("cccccccc-3", "WEB"),
+            ("dddddddd-4", "Web"),
+            ("eeeeeeee-5", long.as_str()),
+            ("ffffffff-6", suffixed.as_str()),
+        ];
+        let names: Vec<(&str, &str)> = names
+            .iter()
+            .map(|(a, b)| (a.as_str(), b.as_str()))
+            .collect();
+        if names != expected {
+            panic!("names: {names:?}");
+        }
+    }
 }

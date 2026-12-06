@@ -4,11 +4,15 @@
   import ExportForm from '#lib/panels/export/ExportForm.svelte';
   import type { BulkExporter } from '#lib/panels/export/bulkExport.svelte.ts';
 
-  let { exporter }: { exporter: BulkExporter } = $props();
+  let { exporter, presetMenu = true }: { exporter: BulkExporter; presetMenu?: boolean } = $props();
 </script>
 
 <div class="flex flex-col gap-1">
-  <ExportForm scope={exporter.scope} bind:replaceOriginal={exporter.replaceOriginal} />
+  <ExportForm
+    scope={exporter.scope}
+    presets={presetMenu ? exporter : undefined}
+    bind:replaceOriginal={exporter.replaceOriginal}
+  />
 
   <EarlierExport
     earlier={exporter.earlier}

@@ -101,6 +101,8 @@ export class BulkExporter implements PresetExporter {
 
   readonly presets = new PresetSelection(() => selection.count);
 
+  readonly shareHints = false;
+
   readonly earlier = new EarlierExports();
 
   readonly earlierPresets = new EarlierExports();
