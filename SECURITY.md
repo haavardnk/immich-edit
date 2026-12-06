@@ -24,7 +24,7 @@ Please give me time to fix the issue before publishing details. I will publish a
 
 ## Dependency audit exceptions
 
-`cargo audit` runs in CI and a few advisories are excluded from it. The authoritative list is the
-`ignore:` line in [`.github/workflows/audit.yml`](.github/workflows/audit.yml), where each entry
-carries the reason it is there. An exception is only acceptable while the advisory cannot reach a
+`cargo deny check advisories` runs in CI and a few advisories are excluded from it. The
+authoritative list is `[advisories] ignore` in [`deny.toml`](deny.toml), where each entry carries
+the reason it is there. An exception is only acceptable while the advisory cannot reach a
 code path immich-edit uses, and is removed as soon as an upgrade clears it.

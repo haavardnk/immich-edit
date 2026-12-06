@@ -1,0 +1,49 @@
+[graph]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "aarch64-apple-darwin",
+    "wasm32-unknown-unknown",
+]
+
+[advisories]
+unmaintained = "workspace"
+yanked = "deny"
+ignore = [
+    { id = "RUSTSEC-2026-0194", reason = "quick-xml 0.37 via little_exif 0.6.23; fixed on its main, unpublished (TODO.md)" },
+    { id = "RUSTSEC-2026-0195", reason = "quick-xml 0.37 via little_exif 0.6.23; fixed on its main, unpublished (TODO.md)" },
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained; rawler and sqlx still need it (TODO.md, #483)" },
+]
+
+[licenses]
+allow = [
+    "0BSD",
+    "AGPL-3.0-only",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+exceptions = [
+    { crate = "rawler", allow = ["LGPL-2.1"] },
+    { crate = "jpegxl-rs", allow = ["GPL-3.0-or-later"] },
+    { crate = "jpegxl-sys", allow = ["GPL-3.0-or-later"] },
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

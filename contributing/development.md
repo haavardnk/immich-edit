@@ -108,6 +108,11 @@ Then use the row matching the change:
 | Browser renderer | `npm run wasm`, then `npx playwright test render-parity client-render` in `web/` |
 | Cargo dependencies, profiles, CI, or Dockerfile | `cargo test --workspace --lib --tests` |
 
+A change to Cargo dependencies also runs `cargo deny check` (install with
+`cargo install cargo-deny --locked`). CI blocks on its licence, source and ban checks for every
+pull request, and on its advisory check for pull requests that change `Cargo.toml`,
+`Cargo.lock` or `deny.toml`. A new copyleft dependency needs its own exception in `deny.toml`.
+
 Frontend changes:
 
 ```shell
