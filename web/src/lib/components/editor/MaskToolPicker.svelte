@@ -1,88 +1,124 @@
 <script lang="ts">
   import { Button, Icon } from '@immich/ui';
-  import { mdiChevronDown, mdiChevronUp, mdiDownloadOutline } from '@mdi/js';
-  import type { MaskKind, SemanticClass } from '#lib/api/masks.ts';
+  import { mdiDownloadOutline } from '@mdi/js';
+  import type { MaskKind } from '#lib/api/masks.ts';
+  import MenuFlyout from '#lib/components/MenuFlyout.svelte';
+  import MenuRow from '#lib/components/MenuRow.svelte';
   import {
     aiTools,
     MANUAL_TOOLS,
     MISSING_MODEL,
+    sceneGroupIcon,
+    scenePick,
     type ToolPick
   } from '#lib/panels/maskToolCatalog.ts';
-  import { visibleSceneClasses } from '#lib/types/masks.ts';
+  import type { SceneGroup } from '#lib/types/masks.ts';
   import { keysFor } from '#lib/shortcuts/labels.ts';
 
   let {
     aiKinds,
-    semanticClasses = [],
+    sceneGroups = [],
     aiUnavailable = null,
     busy = false,
-    onpick
+    onpick,
+    ondismiss
   }: {
     aiKinds: { kind: MaskKind; installed: boolean }[];
-    semanticClasses?: SemanticClass[];
+    sceneGroups?: SceneGroup[];
     aiUnavailable?: string | null;
     busy?: boolean;
     onpick: (pick: ToolPick) => void;
+    ondismiss?: () => void;
   } = $props();
 
-  let semanticOpen = $state(false);
+  let sceneOpen = $state(false);
+  let groupOpen = $state<string | null>(null);
 
-  const sceneClasses = $derived(visibleSceneClasses(semanticClasses, aiKinds));
   const tools = $derived(aiTools(aiKinds));
+
+  function sceneChange(next: boolean): void {
+    sceneOpen = next;
+    if (!next) groupOpen = null;
+  }
+
+  function groupChange(id: string): (next: boolean) => void {
+    return (next) => {
+      if (next) groupOpen = id;
+      else if (groupOpen === id) groupOpen = null;
+    };
+  }
 </script>
 
 <div class="w-56 py-1">
   {#if tools.length > 0}
     <div class="section-label px-3 pt-1 pb-1 text-dark/65">AI</div>
     {#each tools as entry (entry.id)}
-      <Button
-        type="button"
-        size="tiny"
-        variant="ghost"
-        color="secondary"
-        class="w-full items-start justify-start gap-2.5 rounded-none px-3 py-1.5 text-left {entry.installed
-          ? ''
-          : 'text-dark/65'}"
-        disabled={busy && entry.installed && entry.generates}
-        aria-label={entry.label}
-        onclick={() => {
-          if (entry.scene) semanticOpen = !semanticOpen;
-          else onpick(entry.pick);
-        }}
-      >
-        <Icon icon={entry.icon} size="14px" class="mt-0.5 shrink-0 opacity-70" aria-hidden="true" />
-        <span class="flex-1 min-w-0">
-          <span class="block text-xs truncate">{entry.label}</span>
-          {#if !entry.installed}
-            <span class="block text-micro text-dark/65 truncate">{MISSING_MODEL}</span>
-          {/if}
-        </span>
-        {#if !entry.installed}
-          <Icon icon={mdiDownloadOutline} size="14px" class="mt-0.5 shrink-0" aria-hidden="true" />
-        {:else if entry.scene}
+      {#if entry.scene}
+        <MenuFlyout
+          open={sceneOpen}
+          onOpenChange={sceneChange}
+          onDismiss={ondismiss}
+          icon={entry.icon}
+          label={entry.label}
+          disabled={busy}
+          anchor="left"
+          contentClass="flex w-64 flex-col py-1"
+        >
+          {#each sceneGroups as group (group.id)}
+            <MenuFlyout
+              open={groupOpen === group.id}
+              onOpenChange={groupChange(group.id)}
+              onDismiss={ondismiss}
+              icon={sceneGroupIcon(group.id)}
+              label={group.name}
+              disabled={busy}
+              anchor="left"
+              contentClass="flex w-44 flex-col py-1"
+            >
+              {#each group.classes as cls (cls.id)}
+                <MenuRow
+                  label={cls.name}
+                  disabled={busy}
+                  onclick={() => onpick(scenePick(cls.id))}
+                />
+              {/each}
+            </MenuFlyout>
+          {/each}
+        </MenuFlyout>
+      {:else}
+        <Button
+          type="button"
+          size="tiny"
+          variant="ghost"
+          color="secondary"
+          class="w-full items-start justify-start gap-2.5 rounded-none px-3 py-1.5 text-left {entry.installed
+            ? ''
+            : 'text-dark/65'}"
+          disabled={busy && entry.installed && entry.generates}
+          aria-label={entry.label}
+          onclick={() => onpick(entry.pick)}
+        >
           <Icon
-            icon={semanticOpen ? mdiChevronUp : mdiChevronDown}
+            icon={entry.icon}
             size="14px"
-            class="mt-0.5 shrink-0"
+            class="mt-0.5 shrink-0 opacity-70"
             aria-hidden="true"
           />
-        {/if}
-      </Button>
-      {#if entry.scene && semanticOpen}
-        {#each sceneClasses as cls (cls.id)}
-          <Button
-            type="button"
-            size="tiny"
-            variant="ghost"
-            color="secondary"
-            class="w-full justify-start gap-2.5 rounded-none py-1 pl-10 pr-3 text-left text-xs"
-            disabled={busy}
-            onclick={() =>
-              onpick({ kind: 'ai', mask: 'semantic', installed: true, maskClass: cls.id })}
-          >
-            {cls.name}
-          </Button>
-        {/each}
+          <span class="flex-1 min-w-0">
+            <span class="block text-xs truncate">{entry.label}</span>
+            {#if !entry.installed}
+              <span class="block text-micro text-dark/65 truncate">{MISSING_MODEL}</span>
+            {/if}
+          </span>
+          {#if !entry.installed}
+            <Icon
+              icon={mdiDownloadOutline}
+              size="14px"
+              class="mt-0.5 shrink-0"
+              aria-hidden="true"
+            />
+          {/if}
+        </Button>
       {/if}
     {/each}
     <div class="my-1 border-t border-hairline"></div>

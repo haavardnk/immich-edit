@@ -8,26 +8,71 @@ import {
   manualKind,
   numberRepeats,
   paintsWithBrush,
-  visibleSceneClasses
+  visibleSceneGroups
 } from './masks';
 import type { MaskKind } from '#lib/api/masks.ts';
 import type { ManualTool } from './masks';
 
-const CLASSES = [
-  { id: 'sky', name: 'Sky' },
-  { id: 'water', name: 'Water' },
-  { id: 'person', name: 'People' }
+const GROUPS = [
+  { id: 'landscape', name: 'Landscape' },
+  { id: 'plants', name: 'Plants' },
+  { id: 'people', name: 'People, animals & vehicles' }
 ];
 
-describe('visibleSceneClasses', () => {
+const CLASSES = [
+  { id: 'sky', name: 'Sky', group: 'landscape', available: true },
+  { id: 'water', name: 'Water', group: 'landscape', available: true },
+  { id: 'person', name: 'People', group: 'people', available: true },
+  { id: 'animals', name: 'Animals', group: 'people', available: true }
+];
+
+describe('visibleSceneGroups', () => {
   it.each([
-    { kinds: ['sky', 'people'], expected: ['water'] },
-    { kinds: ['sky'], expected: ['water', 'person'] },
-    { kinds: ['semantic'], expected: ['sky', 'water', 'person'] },
-    { kinds: [], expected: ['sky', 'water', 'person'] }
-  ])('hides $kinds duplicates', ({ kinds, expected }) => {
+    {
+      kinds: ['sky', 'people'],
+      expected: { landscape: ['water'], people: ['animals'] }
+    },
+    {
+      kinds: ['sky'],
+      expected: { landscape: ['water'], people: ['person', 'animals'] }
+    },
+    {
+      kinds: ['semantic'],
+      expected: { landscape: ['sky', 'water'], people: ['person', 'animals'] }
+    }
+  ])('hides $kinds duplicates and groups without classes', ({ kinds, expected }) => {
     const available = kinds.map((kind) => ({ kind: kind as MaskKind }));
-    expect(visibleSceneClasses(CLASSES, available).map((c) => c.id)).toEqual(expected);
+    const groups = visibleSceneGroups(GROUPS, CLASSES, available);
+    expect(Object.fromEntries(groups.map((g) => [g.id, g.classes.map((c) => c.id)]))).toEqual(
+      expected
+    );
+  });
+
+  it('hides classes the active Scene model cannot find', () => {
+    const groups = visibleSceneGroups(
+      GROUPS,
+      [
+        { id: 'water', name: 'Water', group: 'landscape', available: true },
+        { id: 'snow', name: 'Snow', group: 'landscape', available: false },
+        { id: 'tree', name: 'Trees', group: 'plants', available: false }
+      ],
+      []
+    );
+    expect(groups.map((g) => [g.id, g.classes.map((c) => c.id)])).toEqual([
+      ['landscape', ['water']]
+    ]);
+  });
+
+  it('keeps the group order and drops a group whose classes all hide', () => {
+    const groups = visibleSceneGroups(
+      GROUPS,
+      [
+        { id: 'sky', name: 'Sky', group: 'landscape', available: true },
+        { id: 'tree', name: 'Trees', group: 'plants', available: true }
+      ],
+      [{ kind: 'sky' }]
+    );
+    expect(groups.map((g) => g.name)).toEqual(['Plants']);
   });
 });
 

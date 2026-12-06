@@ -13,7 +13,7 @@
   import { canFocus, focusables } from '#lib/utils/focusable.ts';
   import { rowStep } from '#lib/utils/menuRows.ts';
 
-  type Anchor = 'top' | 'bottom' | 'right';
+  type Anchor = 'top' | 'bottom' | 'right' | 'left';
   type Align = 'start' | 'end' | 'center';
   type Appearance = 'menu' | 'panel' | 'control';
 

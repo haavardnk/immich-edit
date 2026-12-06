@@ -43,7 +43,14 @@ async function installSecondaryMocks(page: Page): Promise<void> {
     }
     if (path === '/api/masks/models') {
       return route.fulfill(
-        json({ runtime: 'cpu', enabled: true, models: [], active: {}, semantic_classes: [] })
+        json({
+          runtime: 'cpu',
+          enabled: true,
+          models: [],
+          active: {},
+          semantic_classes: [],
+          semantic_groups: []
+        })
       );
     }
     if (path === '/api/jobs') return route.fulfill(json([JOB]));

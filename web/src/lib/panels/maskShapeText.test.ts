@@ -41,7 +41,14 @@ describe('shapeLabels', () => {
         ...(maskClass ? { class: maskClass } : {})
       }
     });
-    const layer = { components: [scene('sky'), scene('sky'), scene()] } as unknown as MaskLayer;
-    expect(shapeLabels(layer)).toEqual(['Scene · sky 1', 'Scene · sky 2', 'Scene']);
+    const layer = {
+      components: [scene('earth'), scene('earth'), scene('gone'), scene()]
+    } as unknown as MaskLayer;
+    expect(shapeLabels(layer, new Map([['earth', 'Ground']]))).toEqual([
+      'Scene · Ground 1',
+      'Scene · Ground 2',
+      'Scene · gone',
+      'Scene'
+    ]);
   });
 });

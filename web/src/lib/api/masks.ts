@@ -5,6 +5,13 @@ export type MaskKind = 'subject' | 'people' | 'sky' | 'depth' | 'semantic' | 'cl
 export interface SemanticClass {
   id: string;
   name: string;
+  group: string;
+  available: boolean;
+}
+
+export interface SemanticGroup {
+  id: string;
+  name: string;
 }
 
 export interface GeneratedMask {

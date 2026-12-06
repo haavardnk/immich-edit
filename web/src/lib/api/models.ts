@@ -1,5 +1,5 @@
 import { getJson, sendJson, url } from './client';
-import type { MaskKind, SemanticClass } from './masks';
+import type { MaskKind, SemanticClass, SemanticGroup } from './masks';
 
 export type ModelKind = MaskKind | 'denoise';
 
@@ -29,6 +29,7 @@ export interface ModelsResponse {
   models: Model[];
   active: Partial<Record<ModelKind, string>>;
   semantic_classes: SemanticClass[];
+  semantic_groups: SemanticGroup[];
 }
 
 export function listModels(): Promise<ModelsResponse> {

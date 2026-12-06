@@ -29,16 +29,17 @@ export function shapeSubtitle(comp: MaskComponent): string {
   return parts.join(' · ');
 }
 
-function generatedName(kind: string, maskClass: string | undefined): string {
-  const label = generatedLabel(kind);
-  return maskClass ? `${label} · ${maskClass}` : label;
-}
-
-export function shapeLabels(layer: MaskLayer | null): string[] {
+export function shapeLabels(
+  layer: MaskLayer | null,
+  classNames: ReadonlyMap<string, string>
+): string[] {
   if (!layer) return [];
   return numberRepeats(
-    layer.components.map((c) =>
-      c.generated ? generatedName(c.generated.kind, c.generated.class) : kindLabel(c.kind)
-    )
+    layer.components.map((c) => {
+      if (!c.generated) return kindLabel(c.kind);
+      const label = generatedLabel(c.generated.kind);
+      const maskClass = c.generated.class;
+      return maskClass ? `${label} · ${classNames.get(maskClass) ?? maskClass}` : label;
+    })
   );
 }
