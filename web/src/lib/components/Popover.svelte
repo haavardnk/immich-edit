@@ -8,7 +8,10 @@
   import { providePickerHost } from '#lib/components/sheet/pickerHost.ts';
   import { presence } from '#lib/components/sheet/presence.svelte.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
+  import { isTypingTarget } from '#lib/shortcuts/targets.ts';
   import { holdEscape } from '#lib/stores/overlays.ts';
+  import { canFocus, focusables } from '#lib/utils/focusable.ts';
+  import { rowStep } from '#lib/utils/menuRows.ts';
 
   type Anchor = 'top' | 'bottom' | 'right';
   type Align = 'start' | 'end' | 'center';
@@ -24,7 +27,8 @@
     'Home',
     'End',
     'PageUp',
-    'PageDown'
+    'PageDown',
+    'Tab'
   ]);
 
   let {
@@ -99,7 +103,19 @@
   });
 
   function keepNavigation(event: KeyboardEvent): void {
-    if (NAVIGATION_KEYS.has(event.key)) event.stopPropagation();
+    if (!NAVIGATION_KEYS.has(event.key)) return;
+    event.stopPropagation();
+    if (appearance === 'menu') stepRows(event);
+  }
+
+  function stepRows(event: KeyboardEvent): void {
+    if (!content || event.defaultPrevented || isTypingTarget(event)) return;
+    const rows = focusables(content).filter((row) => canFocus(row) && row.checkVisibility());
+    const at = rows.findIndex((row) => row === document.activeElement);
+    const next = rowStep(event.key, at, rows.length);
+    if (next === null) return;
+    event.preventDefault();
+    rows[next]?.focus();
   }
 
   $effect(() => {

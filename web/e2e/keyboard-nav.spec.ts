@@ -131,3 +131,33 @@ test('the rating radiogroup keeps its arrow keys from the editor keymap', async 
 
   await expect(page).toHaveURL(new RegExp(`/assets/${ASSET_ID}(?:\\?.*)?$`));
 });
+
+test('menu rows step with the arrow keys and Tab stays in the menu', async ({ page }) => {
+  await installMocks(page);
+  await gotoAsset(page);
+  await page.getByRole('tab', { name: 'Masks' }).press('Enter');
+  const trigger = page.getByRole('button', { name: 'New mask' });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const menu = page.locator('[data-popover-content]');
+  const row = (name: string) => menu.getByRole('button', { name, exact: true });
+  await expect(row('Linear gradient')).toBeFocused();
+
+  await page.keyboard.press('ArrowDown');
+  await expect(row('Radial gradient')).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(row('Color range')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(row('Linear gradient')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(row('Color range')).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(row('Linear gradient')).toBeFocused();
+
+  await page.keyboard.press('Tab');
+  await expect(row('Radial gradient')).toBeFocused();
+  await expect(page.getByRole('tabpanel', { name: 'Masks' })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(menu).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Radial center' })).toBeVisible();
+});
