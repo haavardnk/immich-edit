@@ -37,6 +37,7 @@ const presetMenu = (): Layout<'preset menu'> =>
   layout('preset menu', ExportPresetMenu, {
     exporter: {
       presets: new PresetSelection(() => 1),
+      shareHints: true,
       exportingPresets: false,
       earlierPresets: new EarlierExports(),
       presetQuery: null,
@@ -114,9 +115,11 @@ describe('ExportForm layout parity', () => {
       exportSettings.destination = destination;
       const found = await layoutControls(layouts(destination));
       expect(found.body.length).toBeGreaterThan(10);
-      expect(found['preset menu']).toEqual([{ ...button('Export presets'), expanded: false }]);
+      expect(found['preset menu']).toEqual([
+        { ...button('Export preset: No preset'), expanded: false }
+      ]);
       expect(found['editor panel']).toEqual(mergeControls(found.body, found['preset menu']));
-      expect(found['bulk export']).toEqual(found['zip body']);
+      expect(found['bulk export']).toEqual(mergeControls(found['zip body'], found['preset menu']));
     }
   );
 
@@ -167,6 +170,6 @@ describe('ExportForm layout parity', () => {
     ]);
     const replace = found.body.find((control) => control.name === 'Replace original');
     expect(replace?.disabled).toBe(owners.includes('me') ? undefined : true);
-    expect(found['bulk export']).toEqual(found.body);
+    expect(found['bulk export']).toEqual(mergeControls(found.body, found['preset menu']));
   });
 });

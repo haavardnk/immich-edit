@@ -10,7 +10,6 @@
     onExited,
     title,
     exporter,
-    shareHints = true,
     fitContent = false,
     detent = $bindable(1),
     header,
@@ -22,7 +21,6 @@
     onExited?: () => void;
     title: string;
     exporter: PresetExporter;
-    shareHints?: boolean;
     fitContent?: boolean;
     detent?: number;
     header?: Snippet;
@@ -34,7 +32,7 @@
 {#snippet sheetHeader()}
   {@render header?.()}
   {#if !fitContent}
-    <ExportPresetMenu {exporter} {shareHints} align="end" />
+    <ExportPresetMenu {exporter} align="end" />
   {/if}
 {/snippet}
 

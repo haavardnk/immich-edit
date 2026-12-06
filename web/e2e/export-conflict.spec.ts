@@ -6,6 +6,7 @@ import {
   json,
   numberedAssets,
   openToastedJob,
+  presetMenuTrigger,
   type EarlierExportsFound,
   type EarlierExportsQuery,
   type InstallOpts
@@ -144,7 +145,8 @@ test('one ticked Immich preset asks about its own earlier export and sends its n
   const bodies = answerUploads(page, { asset_id: 'new', status: 'created' });
   await gotoAsset(page);
   await page.getByRole('tab', { name: 'Export', exact: true }).click();
-  await page.getByRole('button', { name: 'Export presets' }).click();
+  await presetMenuTrigger(page).click();
+  await page.getByRole('button', { name: 'Export with several presets' }).click();
   await page
     .getByRole('list', { name: 'Export presets' })
     .getByRole('checkbox', { name: 'Export with Family' })

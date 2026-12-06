@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ASSET_ID } from './helpers';
+import { ASSET_ID, presetMenuTrigger } from './helpers';
 import { mockLibrary } from './touchShell';
 
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Export' });
@@ -42,7 +42,7 @@ for (const device of ['phone', 'tablet'] as const) {
       await openExport(page);
       const dialog = sheet(page);
       await expect(dialog.getByRole('radio', { name: 'Device' })).toBeChecked();
-      await expect(dialog.getByRole('button', { name: 'Export presets' })).toBeVisible();
+      await expect(presetMenuTrigger(dialog)).toBeVisible();
       await expect(dialog.getByText('6000 × 4000 px', { exact: true }).last()).toBeVisible();
       await expect(dialog.getByText('JPEG · 90 · sRGB', { exact: true })).toBeVisible();
 

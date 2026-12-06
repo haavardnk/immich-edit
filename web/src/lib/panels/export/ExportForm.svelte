@@ -1,6 +1,7 @@
 <script lang="ts">
   import { EXTENSION_BY_FORMAT } from '#lib/api/export.ts';
   import DestinationToggle from '#lib/panels/export/DestinationToggle.svelte';
+  import ExportPresetMenu from '#lib/panels/export/ExportPresetMenu.svelte';
   import ExportSection from '#lib/panels/export/ExportSection.svelte';
   import FilenameTemplateField from '#lib/panels/export/FilenameTemplateField.svelte';
   import FormatOptions from '#lib/panels/export/FormatOptions.svelte';
@@ -12,6 +13,7 @@
   import { exportSettings } from '#lib/panels/export/exportSettings.svelte.ts';
   import { ensureLibraryLoaded } from '#lib/panels/export/settings.ts';
   import type { ExportScope } from '#lib/panels/export/scope.ts';
+  import type { PresetExporter } from '#lib/panels/export/presetExporter.ts';
   import type { PixelSize } from '#lib/panels/export/resize.ts';
   import type { Snippet } from 'svelte';
   import {
@@ -24,12 +26,14 @@
 
   let {
     scope,
+    presets,
     replaceOriginal = $bindable(false),
     crop = null,
     onWatermarkPick,
     fileNotice
   }: {
     scope: ExportScope;
+    presets?: PresetExporter;
     replaceOriginal?: boolean;
     crop?: PixelSize | null;
     onWatermarkPick?: () => void;
@@ -47,6 +51,9 @@
   });
 </script>
 
+{#if presets}
+  <ExportPresetMenu exporter={presets} fill />
+{/if}
 <DestinationToggle bind:value={exportSettings.destination} />
 
 <ExportSection title="File" summary={fileSummary(form)}>

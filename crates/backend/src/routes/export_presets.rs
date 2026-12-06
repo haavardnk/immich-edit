@@ -6,7 +6,9 @@ use uuid::Uuid;
 
 use crate::error::AppError;
 use crate::routes::auth::AuthCtx;
-use crate::services::edits_store::{ExportDestination, ExportPresetRecord, ExportPresetWrite};
+use crate::services::edits_store::{
+    ExportDestination, ExportPresetRecord, ExportPresetSaved, ExportPresetWrite,
+};
 use crate::state::AppState;
 
 const MAX_NAME_LEN: usize = 80;
@@ -24,7 +26,7 @@ fn parse_body(body: ExportPresetBody) -> Result<ExportPresetBody, AppError> {
     if name.is_empty() {
         return Err(AppError::BadRequest("export preset name required".into()));
     }
-    if name.len() > MAX_NAME_LEN {
+    if name.chars().count() > MAX_NAME_LEN {
         return Err(AppError::BadRequest("export preset name too long".into()));
     }
     if !body.form.is_object() {
@@ -46,6 +48,16 @@ fn preset_write(body: &ExportPresetBody) -> ExportPresetWrite<'_> {
     }
 }
 
+fn saved(write: ExportPresetSaved, name: &str) -> Result<Json<ExportPresetRecord>, AppError> {
+    match write {
+        ExportPresetSaved::Saved(record) => Ok(Json(record)),
+        ExportPresetSaved::Duplicate => Err(AppError::Conflict(format!(
+            "You already have a preset called {name}"
+        ))),
+        ExportPresetSaved::Missing => Err(AppError::NotFound),
+    }
+}
+
 pub async fn list(
     State(state): State<AppState>,
     ctx: AuthCtx,
@@ -59,12 +71,11 @@ pub async fn create(
     Json(body): Json<ExportPresetBody>,
 ) -> Result<Json<ExportPresetRecord>, AppError> {
     let body = parse_body(body)?;
-    Ok(Json(
-        state
-            .edits
-            .create_export_preset(ctx.owner, preset_write(&body))
-            .await?,
-    ))
+    let write = state
+        .edits
+        .create_export_preset(ctx.owner, preset_write(&body))
+        .await?;
+    saved(write, &body.name)
 }
 
 pub async fn update(
@@ -74,12 +85,11 @@ pub async fn update(
     Json(body): Json<ExportPresetBody>,
 ) -> Result<Json<ExportPresetRecord>, AppError> {
     let body = parse_body(body)?;
-    state
+    let write = state
         .edits
         .update_export_preset(ctx.owner, id, preset_write(&body))
-        .await?
-        .map(Json)
-        .ok_or(AppError::NotFound)
+        .await?;
+    saved(write, &body.name)
 }
 
 pub async fn delete(

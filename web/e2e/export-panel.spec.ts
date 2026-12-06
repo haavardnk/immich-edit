@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { JPEG_BLOB, gotoAsset, installMocks } from './helpers';
+import { JPEG_BLOB, gotoAsset, installMocks, presetMenuTrigger } from './helpers';
 import { openBulkExport } from './browse';
+import { settleAnimations } from './animations';
 import { openExportTab } from './exportSections';
 
 function exportedFile(page: Page) {
@@ -450,7 +451,7 @@ test('export options sit in the same sections in the editor and the bulk dialog'
       '[role="region"] [data-collapsible-trigger] > span[id], section[aria-labelledby] > h3'
     )
   ).toHaveText([...titles, 'Immich']);
-  await expect(bulk.getByRole('button', { name: 'Export presets' })).toBeVisible();
+  await expect(presetMenuTrigger(bulk)).toBeVisible();
 });
 
 test('an export preset saves and restores the export settings', async ({ page }) => {
@@ -460,23 +461,29 @@ test('an export preset saves and restores the export settings', async ({ page })
 
   await page.getByRole('combobox', { name: 'Format' }).click();
   await page.getByRole('option', { name: 'AVIF' }).click();
-  await page.getByRole('button', { name: 'Export presets' }).click();
-  await page.getByRole('textbox', { name: 'Export preset name' }).fill('Web AVIF');
-  await page.getByRole('button', { name: 'Save export preset' }).click();
-  await expect(page.getByRole('button', { name: 'Apply Web AVIF' })).toBeVisible();
+  await presetMenuTrigger(page).click();
+  await page.getByRole('button', { name: 'Save as new preset…' }).click();
+  await page.getByRole('textbox', { name: 'New preset name' }).fill('Web AVIF');
+  await page.getByRole('button', { name: 'Save name' }).click();
+  await expect(page.getByRole('button', { name: 'Web AVIF', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
 
   await page.getByRole('combobox', { name: 'Format' }).click();
   await page.getByRole('option', { name: 'PNG' }).click();
   await expect(page.getByRole('button', { name: /Export PNG/ })).toBeVisible();
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: Web AVIF, Edited');
 
-  await page.getByRole('button', { name: 'Export presets' }).click();
-  await page.getByRole('button', { name: 'Apply Web AVIF' }).click();
+  await presetMenuTrigger(page).click();
+  await page.getByRole('button', { name: 'Web AVIF', exact: true }).click();
   await expect(page.getByRole('button', { name: /Export AVIF/ })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Export presets' }).click();
-  await page.getByRole('button', { name: 'Delete export preset Web AVIF' }).click();
+  await presetMenuTrigger(page).click();
+  await page.getByRole('button', { name: 'Actions for Web AVIF' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm delete Web AVIF' }).click();
   await expect(page.getByText('No saved presets')).toBeVisible();
+  await settleAnimations(page);
+  await expect(page.getByRole('button', { name: 'Save as new preset…' })).toBeFocused();
 });
 
 test('an export waits on a result card that saves and copies beside the folded form', async ({

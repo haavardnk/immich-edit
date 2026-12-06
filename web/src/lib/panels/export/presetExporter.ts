@@ -4,6 +4,7 @@ import type { ExportScope } from './scope';
 
 export interface PresetExporter {
   readonly presets: PresetSelection;
+  readonly shareHints: boolean;
   readonly exportingPresets: boolean;
   readonly earlierPresets: EarlierExports;
   readonly presetQuery: EarlierQuery | null;

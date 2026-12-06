@@ -23,6 +23,6 @@
   <BulkExportFooter {exporter} />
 {/snippet}
 
-<ExportSheet {open} {onOpenChange} {onExited} {title} {exporter} shareHints={false} {footer}>
-  <BulkExport {exporter} />
+<ExportSheet {open} {onOpenChange} {onExited} {title} {exporter} {footer}>
+  <BulkExport {exporter} presetMenu={false} />
 </ExportSheet>

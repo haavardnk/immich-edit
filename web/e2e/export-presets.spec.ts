@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Request } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Request } from '@playwright/test';
 import {
   ASSET_ID,
   gotoAsset,
@@ -6,6 +6,7 @@ import {
   jobsPanel,
   jobToasts,
   numberedAssets,
+  presetMenuTrigger,
   type InstallOpts
 } from './helpers';
 import { settleAnimations } from './animations';
@@ -70,23 +71,74 @@ async function stubShare(page: Page): Promise<void> {
   });
 }
 
+interface PresetWrite {
+  method: string;
+  url: string;
+  body: Record<string, unknown> | null;
+}
+
+function recordPresetWrites(page: Page): PresetWrite[] {
+  const writes: PresetWrite[] = [];
+  page.on('request', (request: Request) => {
+    if (request.method() === 'GET' || !request.url().includes('/api/export-presets')) return;
+    writes.push({
+      method: request.method(),
+      url: new URL(request.url()).pathname,
+      body:
+        request.method() === 'DELETE' ? null : (request.postDataJSON() as Record<string, unknown>)
+    });
+  });
+  return writes;
+}
+
+async function countAnimations(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const seen = Reflect.get(window, '__presetAnimations') as { count: number } | undefined;
+    if (!seen) {
+      const counter = { count: 0 };
+      Reflect.set(window, '__presetAnimations', counter);
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args: Parameters<Element['animate']>) {
+        if (this.closest('[data-popover-content]')) counter.count += 1;
+        return animate.apply(this, args);
+      };
+      return 0;
+    }
+    const count = seen.count;
+    seen.count = 0;
+    return count;
+  });
+}
+
+async function openEditorPresets(page: Page): Promise<Locator> {
+  await gotoAsset(page);
+  await page.getByRole('tab', { name: 'Export', exact: true }).click();
+  await presetMenuTrigger(page).click();
+  return page.getByRole('list', { name: 'Export presets' });
+}
+
 test('the preset menu sums up each preset and exports several from the photo', async ({ page }) => {
   await installMocks(page, opts());
   const jobs = recordJobs(page);
-  await gotoAsset(page);
-  await page.getByRole('tab', { name: 'Export', exact: true }).click();
-  await page.getByRole('button', { name: 'Export presets' }).click();
+  const list = await openEditorPresets(page);
 
-  const list = page.getByRole('list', { name: 'Export presets' });
-  await expect(list.getByRole('listitem')).toHaveCount(3);
-  await expect(list.getByRole('listitem').nth(0)).toContainText(
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: No preset');
+  await expect(list.getByRole('listitem')).toHaveCount(4);
+  await expect(list.getByRole('listitem').nth(0)).toContainText('No preset');
+  await expect(list.getByRole('listitem').nth(1)).toContainText(
     'JPEG XL 16-bit · Full size · Display P3'
   );
-  await expect(list.getByRole('listitem').nth(1)).toContainText(
-    'JPEG 90 · 2048 × 2048 · sRGB · to Immich, Family'
+  await expect(list.getByRole('listitem').nth(2)).toContainText(
+    'JPEG 90 · to Immich, Family · 2048 × 2048'
   );
+  await expect(list.getByRole('checkbox')).toHaveCount(0);
   await expect(list.getByRole('img')).toHaveCount(0);
 
+  await countAnimations(page);
+  await page.getByRole('button', { name: 'Export with several presets' }).click();
+  await expect(page.getByRole('button', { name: 'Back to presets' })).toBeFocused();
+  expect(await countAnimations(page)).toBeGreaterThan(0);
+  await expect(page.getByRole('button', { name: 'Export with several presets' })).toHaveCount(0);
   await list.getByText('Family album', { exact: true }).click();
   await expect(list.getByRole('checkbox', { name: 'Export with Family album' })).toBeChecked();
   await list.getByRole('checkbox', { name: 'Export with Web 2048' }).click();
@@ -95,6 +147,11 @@ test('the preset menu sums up each preset and exports several from the photo', a
   await page.getByRole('button', { name: 'Clear' }).click();
   await expect(page.getByRole('button', { name: /^Export with \d presets?$/ })).toHaveCount(0);
 
+  await page.getByRole('button', { name: 'Back to presets' }).click();
+  await expect(page.getByRole('button', { name: 'Export with several presets' })).toBeFocused();
+  expect(await countAnimations(page)).toBeGreaterThan(0);
+  await expect(list.getByRole('checkbox')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Export with several presets' }).click();
   await list.getByRole('checkbox', { name: 'Export with Web 2048' }).click();
   await list.getByRole('checkbox', { name: 'Export with Archive' }).click();
   await expect(page.getByText('2 selected', { exact: true })).toBeVisible();
@@ -120,27 +177,141 @@ test('the preset menu sums up each preset and exports several from the photo', a
   ]);
 });
 
-test('a preset keeps its destination when saved and applied', async ({ page }) => {
-  const saved: Record<string, unknown>[] = [];
-  page.on('request', (request) => {
-    if (request.method() === 'POST' && request.url().endsWith('/api/export-presets')) {
-      saved.push(request.postDataJSON() as Record<string, unknown>);
-    }
-  });
+test('picking a preset names it and an edit offers update or revert', async ({ page }) => {
   await installMocks(page, opts());
-  await gotoAsset(page);
-  await page.getByRole('tab', { name: 'Export', exact: true }).click();
+  const writes = recordPresetWrites(page);
+  const list = await openEditorPresets(page);
+
+  await list.getByRole('button', { name: 'Web 2048', exact: true }).click();
+  await expect(list).toBeHidden();
+  const trigger = presetMenuTrigger(page);
+  await expect(trigger).toHaveAccessibleName('Export preset: Web 2048');
+  await expect(page.getByRole('radio', { name: 'Download' })).toBeChecked();
 
   await page.getByRole('radio', { name: 'To Immich' }).click();
-  await page.getByRole('button', { name: 'Export presets' }).click();
-  await page.getByRole('textbox', { name: 'Export preset name' }).fill('Upload');
-  await page.getByRole('button', { name: 'Save export preset' }).click();
-  await expect(page.getByRole('button', { name: 'Apply Upload', exact: true })).toBeVisible();
-  expect(saved.map((body) => [body.name, body.destination])).toEqual([['Upload', 'immich']]);
-
-  await page.getByRole('button', { name: 'Apply Web 2048', exact: true }).click();
+  await expect(trigger).toHaveAccessibleName('Export preset: Web 2048, Edited');
+  await trigger.click();
+  const changes = page.getByRole('group', { name: 'Changes to Web 2048' });
+  await expect(list.getByRole('button', { name: 'Web 2048', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true'
+  );
+  await countAnimations(page);
+  await changes.getByRole('button', { name: 'Revert to Web 2048' }).click();
+  await expect(changes).toBeHidden();
+  expect(await countAnimations(page)).toBeGreaterThan(0);
+  await expect(list.getByRole('button', { name: 'Web 2048', exact: true })).toBeFocused();
   await expect(page.getByRole('radio', { name: 'Download' })).toBeChecked();
-  await expect(page.getByRole('button', { name: 'Export JPEG' })).toBeVisible();
+  await expect(trigger).toHaveAccessibleName('Export preset: Web 2048');
+
+  await page.keyboard.press('Escape');
+  await page.getByRole('radio', { name: 'To Immich' }).click();
+  await trigger.click();
+  await changes.getByRole('button', { name: 'Update preset Web 2048' }).click();
+  await expect(changes).toBeHidden();
+  await expect(list.getByRole('button', { name: 'Web 2048', exact: true })).toBeFocused();
+  await expect(trigger).toHaveAccessibleName('Export preset: Web 2048');
+  expect(
+    writes.map(({ method, url, body }) => [method, url, body?.name, body?.destination])
+  ).toEqual([['PUT', '/api/export-presets/preset-web-2048', 'Web 2048', 'immich']]);
+});
+
+test('save as new refuses a taken name and becomes the current preset', async ({ page }) => {
+  await installMocks(page, opts());
+  const writes = recordPresetWrites(page);
+  await openEditorPresets(page);
+
+  await page.getByRole('button', { name: 'Save as new preset…' }).click();
+  const name = page.getByRole('textbox', { name: 'New preset name' });
+  await expect(name).toBeFocused();
+  await name.fill('  archive ');
+  await expect(page.getByText('You already have a preset called archive')).toBeVisible();
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('button', { name: 'Save name' })).toBeDisabled();
+  await name.press('Enter');
+  expect(writes).toEqual([]);
+
+  await name.fill('x'.repeat(90));
+  await expect(name).toHaveValue('x'.repeat(80));
+  await name.fill('Upload');
+  await expect(page.getByText(/You already have a preset/)).toBeHidden();
+  await name.press('Enter');
+  await expect(page.getByRole('button', { name: 'Save as new preset…' })).toBeFocused();
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: Upload');
+  expect(writes.map(({ method, body }) => [method, body?.name, body?.destination])).toEqual([
+    ['POST', 'Upload', 'download']
+  ]);
+  await expect(page.getByRole('list', { name: 'Export presets' }).getByRole('listitem')).toHaveText(
+    [/No preset/, /Archive/, /Family album/, /Upload/, /Web 2048/]
+  );
+});
+
+test('the row menu renames and deletes a preset', async ({ page }) => {
+  await installMocks(page, opts());
+  const writes = recordPresetWrites(page);
+  const list = await openEditorPresets(page);
+  await list.getByRole('button', { name: 'Archive', exact: true }).click();
+  await presetMenuTrigger(page).click();
+
+  await list.getByRole('button', { name: 'Actions for Archive' }).click();
+  await page.getByRole('button', { name: 'Rename', exact: true }).click();
+  const name = list.getByRole('textbox', { name: 'Preset name' });
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('Archive');
+  await name.fill('web 2048');
+  await expect(list.getByText('You already have a preset called web 2048')).toBeVisible();
+  await name.fill('Archive 16-bit');
+  await name.press('Enter');
+  await expect(list.getByRole('button', { name: 'Archive 16-bit', exact: true })).toBeFocused();
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: Archive 16-bit');
+
+  await list.getByRole('button', { name: 'Actions for Archive 16-bit' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  const confirm = page.getByRole('button', { name: 'Confirm delete Archive 16-bit' });
+  await expect(confirm).toBeFocused();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeFocused();
+  await page.route(
+    '**/api/export-presets/preset-archive',
+    (route) => route.fulfill({ status: 500, json: { message: 'disk full' } }),
+    { times: 1 }
+  );
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await confirm.click();
+  const actions = list.getByRole('button', { name: 'Actions for Archive 16-bit' });
+  await expect(actions).toBeFocused();
+  await expect(list.getByRole('listitem')).toHaveCount(4);
+
+  await actions.click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await confirm.click();
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: No preset');
+  expect(writes.map(({ method, url, body }) => [method, url, body?.name])).toEqual([
+    ['PUT', '/api/export-presets/preset-archive', 'Archive 16-bit'],
+    ['DELETE', '/api/export-presets/preset-archive', undefined],
+    ['DELETE', '/api/export-presets/preset-archive', undefined]
+  ]);
+});
+
+test('No preset goes back to the app defaults', async ({ page }) => {
+  await installMocks(page, opts());
+  const list = await openEditorPresets(page);
+  const none = list.getByRole('button', { name: 'No preset', exact: true });
+  await expect(none).toHaveAttribute('aria-current', 'true');
+  await expect(none).toHaveAccessibleDescription('App default settings');
+  await list.getByRole('button', { name: 'Family album', exact: true }).click();
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: Family album');
+  await expect(page.getByRole('radio', { name: 'To Immich' })).toBeChecked();
+
+  await presetMenuTrigger(page).click();
+  await expect(list.getByRole('button', { name: 'Family album', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true'
+  );
+  await none.click();
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: No preset');
+  await expect(page.getByRole('radio', { name: 'Download' })).toBeChecked();
 });
 
 test('the bulk export panel keeps presets in the menu and exports them from it', async ({
@@ -158,15 +329,16 @@ test('the bulk export panel keeps presets in the menu and exports them from it',
   await expect(dialog.getByRole('heading', { name: 'Settings', exact: true })).toHaveCount(0);
   await expect(dialog.getByText('2 photos · ZIP', { exact: true })).toBeVisible();
 
-  const trigger = dialog.getByRole('button', { name: 'Export presets' });
-  const beside = await dialog.getByRole('button', { name: 'Close export' }).boundingBox();
+  const trigger = presetMenuTrigger(dialog);
+  await settleAnimations(page);
+  const below = await dialog.getByRole('radiogroup', { name: 'Export destination' }).boundingBox();
   const box = await trigger.boundingBox();
-  expect(
-    Math.abs((box?.y ?? 0) + (box?.height ?? 0) / 2 - (beside?.y ?? 0) - (beside?.height ?? 0) / 2)
-  ).toBeLessThan(4);
-  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(beside?.x ?? 0);
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(below?.y ?? 0);
+  expect(Math.abs((box?.x ?? 0) - (below?.x ?? 0))).toBeLessThan(1);
+  expect(Math.abs((box?.width ?? 0) - (below?.width ?? 0))).toBeLessThan(1);
   await trigger.click();
   const list = page.getByRole('list', { name: 'Export presets' });
+  await page.getByRole('button', { name: 'Export with several presets' }).click();
   await list.getByRole('checkbox', { name: 'Export with Family album' }).click();
   await list.getByRole('checkbox', { name: 'Export with Web 2048' }).click();
   await expect(page.getByText('2 selected · runs as 2 jobs')).toBeVisible();
@@ -204,8 +376,9 @@ test('the bulk form ignores ticked presets', async ({ page }) => {
   await select.nth(0).click();
   const dialog = await openBulkExport(page);
 
-  const trigger = dialog.getByRole('button', { name: 'Export presets' });
+  const trigger = presetMenuTrigger(dialog);
   await trigger.click();
+  await page.getByRole('button', { name: 'Export with several presets' }).click();
   await page.getByRole('checkbox', { name: 'Export with Family album' }).click();
   await trigger.click();
   await dialog.getByRole('button', { name: 'Download 2 as JPEG ZIP' }).click();
@@ -225,15 +398,19 @@ for (const device of ['phone', 'tablet'] as const) {
       await page.goto(`/assets/${ASSET_ID}`);
       await page.getByRole('button', { name: 'Share', exact: true }).tap();
       const sheet = page.getByRole('dialog', { name: 'Export', exact: true });
-      await sheet.getByRole('button', { name: 'Export presets' }).tap();
+      await presetMenuTrigger(sheet).tap();
 
       const presets = page.getByRole('dialog', { name: 'Export presets' });
       await expect(presets).toBeVisible();
       const archive = presets.getByRole('listitem').filter({ hasText: 'Archive' });
       await expect(archive.getByText('Save only')).toBeVisible();
-      await expect(presets.getByText(/HEIC and JPEG XL can't be shared/)).toBeVisible();
+      await expect(presets.getByText(/can't be shared/)).toHaveCount(0);
+      await presets.getByRole('button', { name: 'Export with several presets' }).tap();
 
-      await presets.getByText('Web 2048', { exact: true }).tap();
+      await presets
+        .getByRole('list', { name: 'Export presets' })
+        .getByText('Web 2048', { exact: true })
+        .tap();
       await expect(presets.getByRole('checkbox', { name: 'Export with Web 2048' })).toBeChecked();
       await presets.getByRole('checkbox', { name: 'Export with Archive' }).tap();
       await expect(presets.getByText('2 selected', { exact: true })).toBeVisible();
@@ -245,6 +422,33 @@ for (const device of ['phone', 'tablet'] as const) {
       ]);
     });
 
+    test('the preset sheet picks a preset and renames one from its actions', async ({ page }) => {
+      await mockLibrary(page, opts());
+      await page.goto(`/assets/${ASSET_ID}`);
+      await page.getByRole('button', { name: 'Share', exact: true }).tap();
+      const sheet = page.getByRole('dialog', { name: 'Export', exact: true });
+      const trigger = presetMenuTrigger(sheet);
+      await trigger.tap();
+      const presets = page.getByRole('dialog', { name: 'Export presets' });
+      await presets.getByRole('button', { name: 'Web 2048', exact: true }).tap();
+      await expect(presets).toBeHidden();
+      await expect(trigger).toHaveAccessibleName('Export preset: Web 2048');
+
+      await trigger.tap();
+      await presets.getByRole('button', { name: 'Actions for Archive' }).tap();
+      const actions = page.getByRole('dialog', { name: 'Archive' });
+      await actions.getByRole('button', { name: 'Rename' }).tap();
+      await expect(actions).toBeHidden();
+      const name = presets.getByRole('textbox', { name: 'Preset name' });
+      await expect(name).toBeFocused();
+      await name.fill('Archive 16-bit');
+      await presets.getByRole('button', { name: 'Save', exact: true }).tap();
+      await expect(
+        presets.getByRole('button', { name: 'Archive 16-bit', exact: true })
+      ).toBeVisible();
+      await expect(trigger).toHaveAccessibleName('Export preset: Web 2048');
+    });
+
     test('one ticked preset saves the file directly without a job', async ({ page }) => {
       await stubShare(page);
       await mockLibrary(page, opts());
@@ -252,9 +456,10 @@ for (const device of ['phone', 'tablet'] as const) {
       await page.goto(`/assets/${ASSET_ID}`);
       await page.getByRole('button', { name: 'Share', exact: true }).tap();
       const sheet = page.getByRole('dialog', { name: 'Export', exact: true });
-      await sheet.getByRole('button', { name: 'Export presets' }).tap();
+      await presetMenuTrigger(sheet).tap();
 
       const presets = page.getByRole('dialog', { name: 'Export presets' });
+      await presets.getByRole('button', { name: 'Export with several presets' }).tap();
       await presets.getByRole('checkbox', { name: 'Export with Web 2048' }).tap();
       await expect(presets.getByText(/runs as/)).toHaveCount(0);
       const download = page.waitForEvent('download');
@@ -306,13 +511,14 @@ for (const device of ['phone', 'tablet'] as const) {
       await expect(sheet.getByRole('combobox', { name: 'Format' })).toHaveCount(0);
       await expect(page.getByRole('checkbox', { name: 'Export with Family album' })).toHaveCount(0);
 
-      const trigger = sheet.getByRole('button', { name: 'Export presets' });
+      const trigger = presetMenuTrigger(sheet);
       await settleAnimations(page);
       expect((await trigger.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
       await trigger.tap();
       const presets = page.getByRole('dialog', { name: 'Export presets' });
       await expect(presets).toBeVisible();
       await expect(presets.getByText('Save only')).toHaveCount(0);
+      await presets.getByRole('button', { name: 'Export with several presets' }).tap();
       await presets.getByRole('checkbox', { name: 'Export with Family album' }).tap();
       await presets.getByRole('button', { name: 'Export with 1 preset' }).tap();
 

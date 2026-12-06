@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use super::*;
 use crate::immich::dto::PlaceName;
+use crate::services::blob_store::is_unique_violation;
 
 pub const MAX_SAVED_PLACES: i64 = 500;
 pub const MAX_RECENT_PLACES: usize = 8;
@@ -71,11 +72,6 @@ pub fn distance_metres(a: Point, b: Point) -> f64 {
     let half_lon = (b.lon - a.lon).to_radians() / 2.0;
     let h = half_lat.sin().powi(2) + lat_a.cos() * lat_b.cos() * half_lon.sin().powi(2);
     2.0 * EARTH_RADIUS_METRES * h.sqrt().min(1.0).asin()
-}
-
-fn is_unique_violation(err: &sqlx::Error) -> bool {
-    err.as_database_error()
-        .is_some_and(|e| e.is_unique_violation())
 }
 
 impl EditsStore {

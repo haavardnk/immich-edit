@@ -7,7 +7,8 @@ import {
   installMocks,
   numberedAssets,
   openAccountMenu,
-  openLoupeFromGrid
+  openLoupeFromGrid,
+  presetMenuTrigger
 } from './helpers';
 
 const PACKAGE_TINY_CONTROL_HEIGHT = 36;
@@ -135,8 +136,9 @@ test('text fields and selects rest without a ring', async ({ page }) => {
   await unfoldExport(page.getByRole('tabpanel'));
   await expectNoRestingRing(page.getByRole('tabpanel').locator('[data-select-trigger]').first());
 
-  await page.getByRole('button', { name: 'Export presets' }).click();
-  const presetName = page.getByRole('textbox', { name: 'Export preset name' });
+  await presetMenuTrigger(page).click();
+  await page.getByRole('button', { name: 'Save as new preset…' }).click();
+  const presetName = page.getByRole('textbox', { name: 'New preset name' });
   await expect(presetName).toBeFocused();
   await presetName.blur();
   await expectNoRestingRing(containerOf(presetName));

@@ -32,7 +32,9 @@ pub use copies::CopyRecord;
 pub use export_jobs::{ExportJobBaseline, ExportJobCompletion};
 pub use export_output_lookup::{ExportOutputQuery, RecordedExport};
 pub use export_outputs::{ExportOutput, ExportOutputKey};
-pub use export_presets::{ExportDestination, ExportPresetRecord, ExportPresetWrite};
+pub use export_presets::{
+    ExportDestination, ExportPresetRecord, ExportPresetSaved, ExportPresetWrite,
+};
 use history::HistoryMode;
 pub use history::{EditHistoryEntry, RestoreOutcome};
 pub use places::{

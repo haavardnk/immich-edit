@@ -1,7 +1,6 @@
 <script lang="ts">
   import BulkExport from '#lib/components/browse/bulk/BulkExport.svelte';
   import BulkExportFooter from '#lib/components/browse/bulk/BulkExportFooter.svelte';
-  import ExportPresetMenu from '#lib/panels/export/ExportPresetMenu.svelte';
   import { BulkExporter } from '#lib/panels/export/bulkExport.svelte.ts';
   import {
     BULK_EXPORT_BUTTON,
@@ -65,20 +64,16 @@
   <header class="flex h-14 flex-none items-center gap-2 border-b border-hairline ps-4 pe-2">
     <h2 id="bulk-export-title" class="text-body font-semibold text-light-950">Export</h2>
     <span class="text-xs whitespace-nowrap text-dark/65">{countOf(bulkScope.count, 'photo')}</span>
-    <div class="ms-auto flex items-center gap-1">
-      <div class="flex">
-        <ExportPresetMenu {exporter} shareHints={false} align="end" />
-      </div>
-      <IconButton
-        size="small"
-        variant="ghost"
-        color="secondary"
-        icon={mdiClose}
-        title="Close"
-        aria-label="Close export"
-        onclick={() => void close()}
-      />
-    </div>
+    <IconButton
+      size="small"
+      variant="ghost"
+      color="secondary"
+      class="ms-auto"
+      icon={mdiClose}
+      title="Close"
+      aria-label="Close export"
+      onclick={() => void close()}
+    />
   </header>
   <div class="min-h-0 flex-1 overflow-y-auto px-3 py-2 scrollbar-hidden">
     <BulkExport {exporter} />

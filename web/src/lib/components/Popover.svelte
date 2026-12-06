@@ -50,7 +50,8 @@
     hover = false,
     content = $bindable(null),
     onCloseAutoFocus,
-    onInteractOutside
+    onInteractOutside,
+    onExited
   }: {
     open: boolean;
     anchor?: Anchor;
@@ -71,6 +72,7 @@
     content?: HTMLElement | null;
     onCloseAutoFocus?: (event: Event) => void;
     onInteractOutside?: (event: PointerEvent) => void;
+    onExited?: () => void;
   } = $props();
 
   const appearanceClass = $derived(
@@ -101,6 +103,16 @@
   $effect(() => {
     if (open && layout.mode !== 'touch') return holdEscape();
   });
+
+  function exited(): void {
+    sheet.exited();
+    onExited?.();
+  }
+
+  function closeAutoFocus(event: Event): void {
+    onCloseAutoFocus?.(event);
+    onExited?.();
+  }
 
   function keepNavigation(event: KeyboardEvent): void {
     if (!NAVIGATION_KEYS.has(event.key)) return;
@@ -140,7 +152,7 @@
     <ActionSheet
       {open}
       {onOpenChange}
-      onExited={sheet.exited}
+      onExited={exited}
       title={title ?? 'Menu'}
       caption={title !== undefined}
       {subtitle}
@@ -152,7 +164,7 @@
     <BottomSheet
       {open}
       {onOpenChange}
-      onExited={sheet.exited}
+      onExited={exited}
       title={title ?? 'Options'}
       {subtitle}
       titleHidden={title === undefined}
@@ -168,7 +180,7 @@
     <BottomSheet
       {open}
       {onOpenChange}
-      onExited={sheet.exited}
+      onExited={exited}
       title={title ?? 'Options'}
       titleHidden={title === undefined}
       close="icon"
@@ -198,7 +210,7 @@
         {align}
         sideOffset={4}
         collisionPadding={8}
-        {onCloseAutoFocus}
+        onCloseAutoFocus={closeAutoFocus}
         {onInteractOutside}
         class="z-50 {appearanceClass} {contentClass}"
       >

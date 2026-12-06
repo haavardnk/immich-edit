@@ -94,8 +94,24 @@ test('export presets can be reviewed and removed on the account page', async ({ 
   await page.goto('/settings/account');
   const group = settingsGroup(page, 'Export presets');
   await expect(group).toContainText('Web 2048');
-  await group.getByRole('button', { name: 'Delete export preset Web 2048' }).click();
+  await group.getByRole('button', { name: 'Actions for Web 2048' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm delete Web 2048' }).click();
   await expect(group.getByText('No saved presets')).toBeVisible();
+});
+
+test('an export preset is renamed in place on the account page', async ({ page }) => {
+  await installMocks(page, { exportPresets: structuredClone(PRESETS) });
+  await page.goto('/settings/account');
+  const group = settingsGroup(page, 'Export presets');
+  await group.getByRole('button', { name: 'Actions for Web 2048' }).click();
+  await page.getByRole('button', { name: 'Rename', exact: true }).click();
+  const name = group.getByRole('textbox', { name: 'Preset name' });
+  await expect(name).toBeFocused();
+  await name.fill('Web 4096');
+  await name.press('Enter');
+  await expect(group.getByRole('button', { name: 'Actions for Web 4096' })).toBeFocused();
+  await expect(group).toContainText('Web 4096');
 });
 
 test.describe('settings on a phone', { tag: ['@touch', '@phone'] }, () => {

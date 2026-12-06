@@ -1,8 +1,10 @@
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
+use sqlx::AssertSqlSafe;
 use uuid::Uuid;
 
 use super::*;
+use crate::services::blob_store::is_unique_violation;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[serde(rename_all = "lowercase")]
@@ -31,63 +33,52 @@ pub struct ExportPresetWrite<'a> {
     pub destination: Option<ExportDestination>,
 }
 
+#[derive(Debug)]
+pub enum ExportPresetSaved {
+    Saved(ExportPresetRecord),
+    Duplicate,
+    Missing,
+}
+
+const COLUMNS: &str = "id, name, form_json, destination, created_at, updated_at";
+
 impl EditsStore {
     pub async fn list_export_presets(
         &self,
         owner: Uuid,
     ) -> Result<Vec<ExportPresetRecord>, EditsStoreError> {
-        Ok(sqlx::query_as::<_, ExportPresetRecord>(
-            "SELECT id, name, form_json, destination, created_at, updated_at \
-             FROM export_presets WHERE user_id = ?1 ORDER BY name COLLATE NOCASE, created_at",
+        Ok(
+            sqlx::query_as::<_, ExportPresetRecord>(AssertSqlSafe(format!(
+                "SELECT {COLUMNS} FROM export_presets WHERE user_id = ?1 \
+                 ORDER BY name COLLATE NOCASE, created_at"
+            )))
+            .bind(owner.to_string())
+            .fetch_all(&self.pool)
+            .await?,
         )
-        .bind(owner.to_string())
-        .fetch_all(&self.pool)
-        .await?)
-    }
-
-    pub async fn get_export_preset(
-        &self,
-        owner: Uuid,
-        id: Uuid,
-    ) -> Result<Option<ExportPresetRecord>, EditsStoreError> {
-        Ok(sqlx::query_as::<_, ExportPresetRecord>(
-            "SELECT id, name, form_json, destination, created_at, updated_at \
-             FROM export_presets WHERE user_id = ?2 AND id = ?1",
-        )
-        .bind(id.to_string())
-        .bind(owner.to_string())
-        .fetch_optional(&self.pool)
-        .await?)
     }
 
     pub async fn create_export_preset(
         &self,
         owner: Uuid,
         preset: ExportPresetWrite<'_>,
-    ) -> Result<ExportPresetRecord, EditsStoreError> {
-        let id = Uuid::new_v4();
+    ) -> Result<ExportPresetSaved, EditsStoreError> {
         let now = Utc::now().to_rfc3339();
-        let destination = preset.destination.unwrap_or_default();
-        sqlx::query(
-            "INSERT INTO export_presets (id, user_id, name, form_json, destination, created_at, updated_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)",
-        )
-        .bind(id.to_string())
+        let inserted = sqlx::query_as::<_, ExportPresetRecord>(AssertSqlSafe(format!(
+            "INSERT INTO export_presets \
+             (id, user_id, name, form_json, destination, created_at, updated_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6) \
+             ON CONFLICT DO NOTHING RETURNING {COLUMNS}"
+        )))
+        .bind(Uuid::new_v4().to_string())
         .bind(owner.to_string())
         .bind(preset.name)
         .bind(serde_json::to_string(preset.form)?)
-        .bind(destination)
+        .bind(preset.destination.unwrap_or_default())
         .bind(&now)
-        .execute(&self.pool)
+        .fetch_optional(&self.pool)
         .await?;
-        Ok(ExportPresetRecord {
-            id,
-            name: preset.name.to_string(),
-            form: preset.form.clone(),
-            destination,
-            created_at: now.clone(),
-            updated_at: now,
-        })
+        Ok(inserted.map_or(ExportPresetSaved::Duplicate, ExportPresetSaved::Saved))
     }
 
     pub async fn update_export_preset(
@@ -95,24 +86,26 @@ impl EditsStore {
         owner: Uuid,
         id: Uuid,
         preset: ExportPresetWrite<'_>,
-    ) -> Result<Option<ExportPresetRecord>, EditsStoreError> {
-        let res = sqlx::query(
+    ) -> Result<ExportPresetSaved, EditsStoreError> {
+        let updated = sqlx::query_as::<_, ExportPresetRecord>(AssertSqlSafe(format!(
             "UPDATE export_presets SET name = ?2, form_json = ?3, \
              destination = COALESCE(?4, destination), updated_at = ?5 \
-             WHERE user_id = ?6 AND id = ?1",
-        )
+             WHERE user_id = ?6 AND id = ?1 RETURNING {COLUMNS}"
+        )))
         .bind(id.to_string())
         .bind(preset.name)
         .bind(serde_json::to_string(preset.form)?)
         .bind(preset.destination)
         .bind(Utc::now().to_rfc3339())
         .bind(owner.to_string())
-        .execute(&self.pool)
-        .await?;
-        if res.rows_affected() == 0 {
-            return Ok(None);
+        .fetch_optional(&self.pool)
+        .await;
+        match updated {
+            Ok(Some(record)) => Ok(ExportPresetSaved::Saved(record)),
+            Ok(None) => Ok(ExportPresetSaved::Missing),
+            Err(err) if is_unique_violation(&err) => Ok(ExportPresetSaved::Duplicate),
+            Err(err) => Err(err.into()),
         }
-        self.get_export_preset(owner, id).await
     }
 
     pub async fn delete_export_preset(

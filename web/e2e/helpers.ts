@@ -212,6 +212,10 @@ export function jobToasts(page: Page): Locator {
   return page.getByTestId('job-toast-outcome');
 }
 
+export function presetMenuTrigger(scope: Page | Locator): Locator {
+  return scope.getByRole('button', { name: /^Export preset:/ });
+}
+
 export async function openToastedJob(page: Page): Promise<Locator> {
   await page.getByRole('button', { name: 'Details', exact: true }).click();
   return jobsPanel(page);
