@@ -299,28 +299,6 @@ async fn place_search_proxies_photon_once_per_query_and_can_be_off() {
 }
 
 #[tokio::test]
-async fn a_location_goes_to_every_source_photo_in_one_update() {
-    let server = MockServer::start().await;
-    let asset = asset_id();
-    Mock::given(method("PUT"))
-        .and(path("/api/assets"))
-        .and(body_is(
-            json!({ "ids": [asset], "latitude": 60.3975, "longitude": 5.324 }),
-        ))
-        .respond_with(ResponseTemplate::new(204))
-        .expect(1)
-        .mount(&server)
-        .await;
-    let app = test_app(&server).await;
-    let body =
-        json!({ "ids": [asset, format!("{asset}_1")], "latitude": 60.3975, "longitude": 5.324 });
-    let (status, json) = send_json(&app, "PUT", "/api/assets/location", Some(body)).await;
-    if status != StatusCode::NO_CONTENT {
-        panic!("{status}: {json}");
-    }
-}
-
-#[tokio::test]
 async fn a_removed_location_writes_the_immich_no_gps_point() {
     let server = MockServer::start().await;
     let asset = asset_id();
@@ -348,30 +326,6 @@ async fn a_removed_location_writes_the_immich_no_gps_point() {
             send_json(&app, "DELETE", "/api/assets/location", Some(bad.clone())).await;
         if !status.is_client_error() {
             panic!("{bad}: {status}");
-        }
-    }
-}
-
-#[tokio::test]
-async fn a_location_is_checked_before_immich() {
-    let server = MockServer::start().await;
-    Mock::given(method("PUT"))
-        .respond_with(ResponseTemplate::new(204))
-        .expect(0)
-        .mount(&server)
-        .await;
-    let app = test_app(&server).await;
-    let asset = asset_id();
-    for body in [
-        json!({ "ids": [], "latitude": 1.0, "longitude": 1.0 }),
-        json!({ "ids": [asset], "latitude": 90.5, "longitude": 1.0 }),
-        json!({ "ids": [asset], "latitude": 1.0 }),
-        json!({ "ids": [asset], "latitude": 1.0, "longitude": 1.0, "city": "Oslo" }),
-        json!({ "ids": vec![asset; 1001], "latitude": 1.0, "longitude": 1.0 }),
-    ] {
-        let (status, _) = send_json(&app, "PUT", "/api/assets/location", Some(body.clone())).await;
-        if !status.is_client_error() {
-            panic!("{body}: {status}");
         }
     }
 }
@@ -408,6 +362,57 @@ async fn per_photo_locations_group_photos_that_share_a_point() {
         { "id": b, "latitude": 60.63, "longitude": 6.41 },
         { "id": format!("{a}_1"), "latitude": 1.0, "longitude": 1.0 },
         { "id": c, "latitude": 60.39, "longitude": 5.32 }
+    ] });
+    let (status, json) = send_json(&app, "PUT", "/api/assets/locations", Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{json}");
+    assert_eq!(json, json!({ "failed": [] }));
+}
+
+#[tokio::test]
+async fn a_kept_time_goes_to_immich_with_its_location() {
+    let server = MockServer::start().await;
+    let (a, b, c) = (
+        uuid::Uuid::from_u128(0xd1),
+        uuid::Uuid::from_u128(0xd2),
+        uuid::Uuid::from_u128(0xd3),
+    );
+    Mock::given(method("PUT"))
+        .and(path("/api/assets"))
+        .and(body_is(json!({
+            "ids": [a, b],
+            "latitude": 52.52,
+            "longitude": 13.405,
+            "dateTimeRelative": -120,
+            "timeZone": "Europe/Berlin"
+        })))
+        .respond_with(ResponseTemplate::new(204))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("PUT"))
+        .and(path("/api/assets"))
+        .and(body_is(
+            json!({ "ids": [c], "latitude": 52.52, "longitude": 13.405 }),
+        ))
+        .respond_with(ResponseTemplate::new(204))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let app = test_app(&server).await;
+    let kept = |id: String| {
+        json!({
+            "id": id,
+            "latitude": 52.52,
+            "longitude": 13.405,
+            "minutes": -120,
+            "timeZone": "Europe/Berlin"
+        })
+    };
+    let body = json!({ "items": [
+        kept(a.to_string()),
+        kept(format!("{a}_1")),
+        kept(b.to_string()),
+        { "id": c, "latitude": 52.52, "longitude": 13.405 }
     ] });
     let (status, json) = send_json(&app, "PUT", "/api/assets/locations", Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{json}");
@@ -462,6 +467,15 @@ async fn per_photo_locations_are_checked_before_immich() {
         json!({ "items": [{ "id": asset, "latitude": 1.0 }] }),
         json!({ "items": vec![item; 1001] }),
         json!({ "ids": [asset] }),
+        json!({ "items": [{ "id": asset, "latitude": 1.0, "longitude": 1.0, "minutes": 60 }] }),
+        json!({ "items": [{ "id": asset, "latitude": 1.0, "longitude": 1.0, "timeZone": "UTC" }] }),
+        json!({ "items": [{
+            "id": asset, "latitude": 1.0, "longitude": 1.0, "minutes": 60, "timeZone": "Oslo; drop"
+        }] }),
+        json!({ "items": [{
+            "id": asset, "latitude": 1.0, "longitude": 1.0,
+            "minutes": 200_000_000, "timeZone": "Europe/Oslo"
+        }] }),
     ] {
         let (status, _) = send_json(&app, "PUT", "/api/assets/locations", Some(body.clone())).await;
         if !status.is_client_error() {

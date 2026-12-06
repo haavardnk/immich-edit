@@ -9,6 +9,7 @@ import {
   MARKERS,
   BERGEN,
   type LocationWrite,
+  pointWrite,
   openMap,
   openTray,
   confirmDrop,
@@ -301,7 +302,7 @@ test.describe('map on touch', { tag: '@touch' }, () => {
       assets: ASSETS,
       placeName: BERGEN,
       metadataPushConsented: true,
-      onLocation: (body) => writes.push(body)
+      onLocations: (items) => writes.push(pointWrite(items))
     });
     await page.goto('/photos');
     await selectTwo(page);

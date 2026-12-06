@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { settleAnimations } from './animations';
 import { openBulkLocation, openTouchLocation, pick } from './browse';
 import { installMocks } from './helpers';
-import { ASSETS, BERGEN, chooseOnMap, type LocationWrite, onTop } from './mapFixtures';
+import { ASSETS, BERGEN, chooseOnMap, type LocationWrite, onTop, pointWrite } from './mapFixtures';
 import { PlacesMock, savedPlace } from './placesMocks';
 import { selectTwo } from './touchShell';
 
@@ -34,7 +34,7 @@ async function open(page: Page, places: PlacesMock, writes: LocationWrite[]): Pr
     placeName: BERGEN,
     metadataPushConsented: true,
     places,
-    onLocation: (body) => writes.push(body)
+    onLocations: (items) => writes.push(pointWrite(items))
   });
 }
 

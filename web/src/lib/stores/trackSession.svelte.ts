@@ -282,12 +282,15 @@ export class TrackSession {
     const byId = new Map(this.photos.map((asset) => [asset.id, asset]));
     const then =
       timed.length > 0
-        ? (written: readonly string[]) => {
-            const done = new Set(written);
-            const kept = timed.filter(
-              (change) => !targets.has(change.photo.id) || done.has(change.photo.id)
-            );
-            return captureTimesAfter(kept, byId);
+        ? {
+            retimed: new Set(timed.map((change) => change.photo.id)),
+            run: (written: readonly string[]) => {
+              const done = new Set(written);
+              const kept = timed.filter(
+                (change) => !targets.has(change.photo.id) || done.has(change.photo.id)
+              );
+              return captureTimesAfter(kept, byId);
+            }
           }
         : undefined;
     return applyLocations(assets, targets, then);

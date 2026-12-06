@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { restingBox } from './animations';
 import { openBulkLocation, openTouchLocation } from './browse';
 import { CaptureTimeMock } from './captureTimeMocks';
-import { asVideo, installMocks, numberedAssets } from './helpers';
+import { asVideo, installMocks, numberedAssets, type MockLocatedAsset } from './helpers';
 import { BERGEN, pointOnMap } from './mapFixtures';
 import { selectTwo } from './touchShell';
 import { mockVideoStream } from './videoMocks';
@@ -533,14 +533,15 @@ test('the whole track box opens the file picker', async ({ page }) => {
 test.describe('a camera without a time zone', () => {
   test.use({ timezoneId: 'America/New_York' });
 
+  const wall = ['2026-10-31T09:10:00.000Z', '2026-10-31T09:20:00.000Z'];
+  const unzoned = numberedAssets(2).map((asset, index) => ({
+    ...asset,
+    fileCreatedAt: wall[index]!,
+    localDateTime: wall[index]!,
+    exifInfo: { dateTimeOriginal: wall[index]!, timeZone: null }
+  })) as ReturnType<typeof numberedAssets>;
+
   test('reads its time in the zone of the track', async ({ page }) => {
-    const wall = ['2026-10-31T09:10:00.000Z', '2026-10-31T09:20:00.000Z'];
-    const unzoned = numberedAssets(2).map((asset, index) => ({
-      ...asset,
-      fileCreatedAt: wall[index]!,
-      localDateTime: wall[index]!,
-      exifInfo: { dateTimeOriginal: wall[index]!, timeZone: null }
-    })) as ReturnType<typeof numberedAssets>;
     await installMocks(page, { assets: unzoned, placeName: BERGEN, metadataPushConsented: true });
     await page.goto('/map');
     await page.getByRole('button', { name: 'Geotag from track' }).click();
@@ -553,6 +554,68 @@ test.describe('a camera without a time zone', () => {
     ).toHaveValue('As shot (Oslo · UTC+1)');
     await expect(shiftHeader(panel)).toContainText('No change');
     await expect(panel.getByRole('button', { name: '2 on track' })).toBeVisible();
+  });
+
+  test('placing keeps the time its photos show', async ({ page }) => {
+    const written: MockLocatedAsset[] = [];
+    await installMocks(page, {
+      assets: unzoned,
+      placeName: BERGEN,
+      metadataPushConsented: true,
+      onLocations: (items) => written.push(...items)
+    });
+    await page.goto('/map');
+    await page.getByRole('button', { name: 'Geotag from track' }).click();
+    const panel = page.getByRole('complementary', { name: 'Geotag from track' });
+    await loadTrack(page);
+    await panel.getByRole('button', { name: 'Place 2 photos' }).click();
+
+    await expect(page.getByText('Placed 2 photos')).toBeVisible();
+    const kept = { minutes: -60, timeZone: 'Europe/Oslo' };
+    expect(written).toEqual([
+      { id: unzoned[0]!.id, latitude: 60.11, longitude: 6.71, ...kept },
+      { id: unzoned[1]!.id, latitude: 60.12, longitude: 6.72, ...kept }
+    ]);
+  });
+
+  test('a saved capture time is the only time written with the place', async ({ page }) => {
+    const written: MockLocatedAsset[] = [];
+    const times = new CaptureTimeMock();
+    await installMocks(page, {
+      assets: unzoned,
+      placeName: BERGEN,
+      metadataPushConsented: true,
+      onLocations: (items) => written.push(...items),
+      captureTime: times
+    });
+    await page.goto('/map');
+    await page.getByRole('button', { name: 'Geotag from track' }).click();
+    const panel = page.getByRole('complementary', { name: 'Geotag from track' });
+    await loadTrack(page);
+    await openShifts(panel);
+    const zone = cameraShift(panel).getByRole('combobox', {
+      name: 'Unknown camera time zone',
+      exact: true
+    });
+    await pickZone(page, zone, 'Oslo', /Europe\/Oslo/);
+    await panel
+      .getByRole('checkbox', { name: 'Save corrected capture time in Immich (2 photos)' })
+      .check();
+    await panel.getByRole('button', { name: 'Place 2 & save time' }).click();
+
+    await expect(
+      page.getByText('Placed 2 photos and changed the capture time of 2 photos')
+    ).toBeVisible();
+    expect(written).toEqual([
+      { id: unzoned[0]!.id, latitude: 60.11, longitude: 6.71 },
+      { id: unzoned[1]!.id, latitude: 60.12, longitude: 6.72 }
+    ]);
+    expect(times.calls).toEqual([
+      [
+        { id: unzoned[0]!.id, minutes: -60, timeZone: 'Europe/Oslo' },
+        { id: unzoned[1]!.id, minutes: -60, timeZone: 'Europe/Oslo' }
+      ]
+    ]);
   });
 });
 

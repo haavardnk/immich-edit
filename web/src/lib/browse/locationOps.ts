@@ -1,7 +1,6 @@
 import {
   removeAssetLocation,
   reverseGeocode,
-  setAssetLocation,
   setAssetLocations,
   type PlaceName
 } from '#lib/api/map.ts';
@@ -10,6 +9,12 @@ import { allows } from '#lib/browse/capabilities.ts';
 import { resolveAssets } from '#lib/browse/assetLookup.ts';
 import { sourceId } from '#lib/browse/assetKey.ts';
 import { mediaCount, nounOf, type MediaNoun } from '#lib/browse/mediaNoun.ts';
+import {
+  keptTimes,
+  keptWithoutPlace,
+  withKeptTime,
+  type KeptTime
+} from '#lib/metadata/locationTime.ts';
 import { browsing } from '#lib/stores/browsing.svelte.ts';
 import { libraryChanged } from '#lib/stores/libraryChange.ts';
 import { locationsMoved, locationsRemoved } from '#lib/map/locationChanges.ts';
@@ -85,12 +90,6 @@ function uniqueSources(ids: readonly string[]): string[] {
   return [...new Set(ids.map(sourceId))];
 }
 
-async function write(ids: readonly string[], to: GeoLocation): Promise<void> {
-  const sources = uniqueSources(ids);
-  await setAssetLocation(sources, to.lat, to.lon);
-  locationsMoved(sources.map((id) => ({ id, lat: to.lat, lon: to.lon, place: to.place })));
-}
-
 async function erase(ids: readonly string[]): Promise<void> {
   const sources = uniqueSources(ids);
   await removeAssetLocation(sources);
@@ -100,12 +99,18 @@ async function erase(ids: readonly string[]): Promise<void> {
 export interface Placement {
   id: string;
   to: GeoLocation;
+  kept?: KeptTime;
 }
 
 async function writeEach(placements: readonly Placement[]): Promise<Set<string>> {
   const bySource = new Map(placements.map((placement) => [sourceId(placement.id), placement]));
   const { failed } = await setAssetLocations(
-    [...bySource].map(([id, { to }]) => ({ id, latitude: to.lat, longitude: to.lon }))
+    [...bySource].map(([id, { to, kept }]) => ({
+      id,
+      latitude: to.lat,
+      longitude: to.lon,
+      ...(kept ? { minutes: kept.minutes, timeZone: kept.timeZone } : {})
+    }))
   );
   const refused = new Set(failed);
   locationsMoved(
@@ -162,35 +167,70 @@ export interface FollowUp {
   undo: () => Promise<void>;
 }
 
-export async function applyLocations(
-  assets: readonly AssetSummary[],
+export interface TimeFollowUp {
+  retimed: ReadonlySet<string>;
+  run: (written: readonly string[]) => Promise<FollowUp | null>;
+}
+
+interface Placed {
+  written: Previous[];
+  refused: number;
+}
+
+async function placeOwned(
+  plan: LocationPlan,
   targets: ReadonlyMap<string, GeoLocation>,
-  then?: (written: readonly string[]) => Promise<FollowUp | null>
-): Promise<boolean> {
-  const plan = await ownedWithConsent(assets.filter((asset) => targets.has(asset.id)));
-  if (!plan) return false;
+  retimed: ReadonlySet<string>,
+  failure: string
+): Promise<Placed | null> {
   const previous: Previous[] = plan.owned.map(previousOf);
-  const placements = plan.owned.flatMap((asset) => {
+  const targeted = plan.owned.flatMap((asset) => {
     const to = targets.get(asset.id);
-    return to ? [{ id: asset.id, to }] : [];
+    return to ? [{ asset, to }] : [];
   });
-  for (const { id, to } of placements) {
-    const asset = plan.owned.find((owned) => owned.id === id);
-    browsing.patch(id, { exifInfo: located(asset?.exifInfo ?? null, to) });
+  let kept: Map<string, KeptTime>;
+  try {
+    kept = await keptTimes(
+      targeted
+        .filter(({ asset }) => !retimed.has(asset.id))
+        .map(({ asset, to }) => ({ asset, lat: to.lat, lon: to.lon }))
+    );
+  } catch (error) {
+    toasts.fail(failure, error);
+    return null;
   }
+  const placements = targeted.map(({ asset, to }) => {
+    const time = kept.get(asset.id);
+    browsing.patch(asset.id, { exifInfo: located(withKeptTime(asset.exifInfo, time), to) });
+    return time ? { id: asset.id, to, kept: time } : { id: asset.id, to };
+  });
   let failed: Set<string>;
   try {
     failed = await writeEach(placements);
   } catch (error) {
     restore(previous);
-    toasts.fail('Set locations', error);
-    return false;
+    toasts.fail(failure, error);
+    return null;
   }
   restore(previous.filter(({ id }) => failed.has(sourceId(id))));
-  const written = previous.filter(({ id }) => !failed.has(sourceId(id)));
+  const written = previous
+    .filter(({ id }) => !failed.has(sourceId(id)))
+    .map((item) => ({ ...item, exif: keptWithoutPlace(item.exif, kept.get(item.id)) }));
   libraryChanged();
-  const refused = plan.refused + previous.length - written.length;
-  const extra = then && written.length > 0 ? await then(written.map(({ id }) => id)) : null;
+  return { written, refused: plan.refused + previous.length - written.length };
+}
+
+export async function applyLocations(
+  assets: readonly AssetSummary[],
+  targets: ReadonlyMap<string, GeoLocation>,
+  then?: TimeFollowUp
+): Promise<boolean> {
+  const plan = await ownedWithConsent(assets.filter((asset) => targets.has(asset.id)));
+  if (!plan) return false;
+  const outcome = await placeOwned(plan, targets, then?.retimed ?? new Set(), 'Set locations');
+  if (!outcome) return false;
+  const { written, refused } = outcome;
+  const extra = then && written.length > 0 ? await then.run(written.map(({ id }) => id)) : null;
   const title = `Placed ${mediaCount(written)}`;
   toasts.push('success', extra ? `${title} ${extra.note}` : title, {
     description: refusedLine(refused, nounOf(assets)),
@@ -211,27 +251,17 @@ export async function applyLocation(
 ): Promise<boolean> {
   const plan = await ownedWithConsent(assets);
   if (!plan) return false;
-  const { owned, refused } = plan;
-  const previous: Previous[] = owned.map(previousOf);
-  for (const asset of owned) browsing.patch(asset.id, { exifInfo: located(asset.exifInfo, to) });
-  try {
-    await write(
-      owned.map((asset) => asset.id),
-      to
-    );
-  } catch (error) {
-    restore(previous);
-    toasts.fail('Set location', error);
-    return false;
-  }
-  libraryChanged();
+  const targets = new Map(plan.owned.map((asset) => [asset.id, to]));
+  const outcome = await placeOwned(plan, targets, new Set(), 'Set location');
+  if (!outcome) return false;
+  const { written, refused } = outcome;
   places.noteUse(to);
   toasts.push(
     'success',
-    owned.length === 1 ? 'Location set' : `Location set for ${mediaCount(owned)}`,
+    written.length === 1 ? 'Location set' : `Location set for ${mediaCount(written)}`,
     {
       description: refusedLine(refused, nounOf(assets)),
-      action: { label: 'Undo', run: () => void undo(previous) }
+      action: { label: 'Undo', run: () => void undo(written) }
     }
   );
   return true;

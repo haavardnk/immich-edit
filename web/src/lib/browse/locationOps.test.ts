@@ -13,14 +13,12 @@ import { asset } from '#lib/testing/assets.ts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
-  setAssetLocation: vi.fn((_ids: string[], _lat: number, _lon: number) => Promise.resolve()),
   setAssetLocations: vi.fn((_items: unknown[]) => Promise.resolve({ failed: [] as string[] })),
   removeAssetLocation: vi.fn((_ids: string[]) => Promise.resolve()),
   consent: { value: true }
 }));
 
 vi.mock('#lib/api/map.ts', () => ({
-  setAssetLocation: h.setAssetLocation,
   setAssetLocations: h.setAssetLocations,
   removeAssetLocation: h.removeAssetLocation
 }));
@@ -35,6 +33,8 @@ const BERGEN = {
   lon: 5.32,
   place: { city: 'Bergen', state: 'Vestland', country: 'Norway' }
 };
+const BERLIN = { lat: 52.52, lon: 13.405, place: { city: 'Berlin', state: null, country: null } };
+const NOON = '2026-07-15T12:00:00.000Z';
 
 function mine(
   id: string,
@@ -48,9 +48,11 @@ function mine(
   };
 }
 
+function unzoned(id: string) {
+  return { ...mine(id, { dateTimeOriginal: NOON }), localDateTime: NOON };
+}
+
 beforeEach(() => {
-  h.setAssetLocation.mockReset();
-  h.setAssetLocation.mockResolvedValue();
   h.setAssetLocations.mockReset();
   h.setAssetLocations.mockResolvedValue({ failed: [] });
   h.removeAssetLocation.mockReset();
@@ -77,7 +79,10 @@ describe('location operations', () => {
     const b = mine('b', { latitude: 59.9, longitude: 10.7, city: 'Oslo' });
     browsing.set([a, b]);
     expect(await applyLocation([a, b], BERGEN)).toBe(true);
-    expect(h.setAssetLocation).toHaveBeenCalledWith([A, 'b'], 60.39, 5.32);
+    expect(h.setAssetLocations).toHaveBeenCalledWith([
+      { id: A, latitude: 60.39, longitude: 5.32 },
+      { id: 'b', latitude: 60.39, longitude: 5.32 }
+    ]);
     expect(browsing.find('b')?.exifInfo?.city).toBe('Bergen');
     const toast = toasts.items.at(-1);
     expect(toast?.message).toBe('Location set for 2 photos');
@@ -183,10 +188,43 @@ describe('location operations', () => {
     await vi.waitFor(() => expect(browsing.find('b')?.exifInfo?.city).toBe('Oslo'));
   });
 
+  it('keeps the shown time of a photo without a zone and Undo keeps it too', async () => {
+    const a = unzoned('a');
+    browsing.set([a]);
+    expect(await applyLocation([a], BERLIN)).toBe(true);
+    expect(h.setAssetLocations).toHaveBeenCalledWith([
+      { id: 'a', latitude: 52.52, longitude: 13.405, minutes: -120, timeZone: 'Europe/Berlin' }
+    ]);
+    const kept = { dateTimeOriginal: '2026-07-15T10:00:00.000Z', timeZone: 'Europe/Berlin' };
+    expect(browsing.find('a')?.exifInfo).toMatchObject({ ...kept, city: 'Berlin' });
+    expect(browsing.find('a')?.localDateTime).toBe(NOON);
+    toasts.items.at(-1)?.action?.run();
+    await vi.waitFor(() => expect(browsing.find('a')?.exifInfo?.latitude ?? null).toBeNull());
+    expect(h.removeAssetLocation).toHaveBeenCalledWith(['a']);
+    expect(browsing.find('a')?.exifInfo).toEqual({ ...kept, timeZone: 'UTC+2' });
+  });
+
+  it('leaves the time of photos whose capture time is written right after', async () => {
+    const [a, b] = [unzoned('a'), unzoned('b')];
+    browsing.set([a, b]);
+    const run = vi.fn(() => Promise.resolve(null));
+    const targets = new Map<string, GeoLocation>([
+      ['a', BERLIN],
+      ['b', BERLIN]
+    ]);
+    await applyLocations([a, b], targets, { retimed: new Set(['a']), run });
+    expect(h.setAssetLocations).toHaveBeenCalledWith([
+      { id: 'a', latitude: 52.52, longitude: 13.405 },
+      { id: 'b', latitude: 52.52, longitude: 13.405, minutes: -120, timeZone: 'Europe/Berlin' }
+    ]);
+    expect(run).toHaveBeenCalledWith(['a', 'b']);
+    expect(browsing.find('a')?.exifInfo?.timeZone ?? null).toBeNull();
+  });
+
   it('puts the old values back when Immich refuses', async () => {
     const a = mine('a', { latitude: 1, longitude: 1, city: 'Old' });
     browsing.set([a]);
-    h.setAssetLocation.mockRejectedValueOnce(new Error('boom'));
+    h.setAssetLocations.mockRejectedValueOnce(new Error('boom'));
     expect(await applyLocation([a], BERGEN)).toBe(false);
     expect(browsing.find('a')?.exifInfo?.city).toBe('Old');
   });
@@ -196,6 +234,6 @@ describe('location operations', () => {
     expect(await applyLocation([mine('a')], BERGEN)).toBe(false);
     h.consent.value = true;
     expect(await applyLocation([{ ...asset('b'), ownerId: 'someone' }], BERGEN)).toBe(false);
-    expect(h.setAssetLocation).not.toHaveBeenCalled();
+    expect(h.setAssetLocations).not.toHaveBeenCalled();
   });
 });

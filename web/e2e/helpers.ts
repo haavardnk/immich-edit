@@ -123,6 +123,14 @@ export type MockMapMarker = {
   country?: string | null;
 };
 
+export type MockLocatedAsset = {
+  id: string;
+  latitude: number;
+  longitude: number;
+  minutes?: number;
+  timeZone?: string;
+};
+
 export type MockPlace = { name: string; detail: string | null; lat: number; lon: number };
 
 export type MockPlaceName = { city: string | null; state: string | null; country: string | null };
@@ -319,8 +327,7 @@ export interface InstallOpts {
   mapMarkers?: MockMapMarker[];
   mapStyle?: string | null;
   mapSearch?: boolean;
-  onLocation?: (body: { ids: string[]; latitude: number; longitude: number }) => void;
-  onLocations?: (items: { id: string; latitude: number; longitude: number }[]) => void;
+  onLocations?: (items: MockLocatedAsset[]) => void;
   onLocationRemoved?: (ids: string[]) => void;
   mapPlaces?: MockPlace[];
   placeName?: MockPlaceName | null;
@@ -932,18 +939,10 @@ export async function installMocks(
       return route.fulfill(json(mapSettings));
     }
     if (p === '/api/assets/locations' && method === 'PUT') {
-      const { items } = req.postDataJSON() as {
-        items: { id: string; latitude: number; longitude: number }[];
-      };
+      const { items } = req.postDataJSON() as { items: MockLocatedAsset[] };
       opts.onLocations?.(items);
       for (const { id, latitude, longitude } of items) placeAsset(id, latitude, longitude);
       return route.fulfill(json({ failed: [] }));
-    }
-    if (p === '/api/assets/location' && method === 'PUT') {
-      const body = req.postDataJSON() as { ids: string[]; latitude: number; longitude: number };
-      opts.onLocation?.(body);
-      for (const id of body.ids) placeAsset(id, body.latitude, body.longitude);
-      return route.fulfill({ status: 204, body: '' });
     }
     if (p === '/api/assets/location' && method === 'DELETE') {
       const { ids } = req.postDataJSON() as { ids: string[] };

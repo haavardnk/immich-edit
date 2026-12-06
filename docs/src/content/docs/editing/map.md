@@ -47,6 +47,9 @@ Locations can be set, updated, or removed on photos and videos you own:
   immediately, and exports omit the original file's GPS; **No location** updates once Immich
   re-reads the sidecar (requires write access for external libraries).
 
+A photo whose camera recorded no time zone keeps the capture time it shows and takes the time zone
+of its new place.
+
 ## Saved and recent places
 
 - **Save a place**: in the location picker, select the star beside the place name, name it, and

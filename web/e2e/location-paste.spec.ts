@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { bulkBar, openBulkLocation, openTouchLocation, pick } from './browse';
-import { asVideo, installMocks } from './helpers';
-import { BERGEN, type LocationWrite, PLACED } from './mapFixtures';
+import { asVideo, installMocks, type MockLocatedAsset } from './helpers';
+import { BERGEN, type LocationWrite, PLACED, pointWrite } from './mapFixtures';
 import { selectTwo } from './touchShell';
 
 const COPIED = { lat: 60.3975, lon: 5.324, place: BERGEN };
@@ -15,7 +15,7 @@ async function openPhotos(
     assets,
     placeName: BERGEN,
     metadataPushConsented: true,
-    onLocation: (body) => writes.push(body)
+    onLocations: (items) => writes.push(pointWrite(items))
   });
   await page.goto('/photos');
 }
@@ -84,6 +84,38 @@ test('a location copied from a photo pastes onto videos', async ({ page }) => {
   await expect(page.getByText('Location set for 2 videos')).toBeVisible();
   expect(writes).toHaveLength(1);
   expect(writes[0]!.ids.sort()).toEqual([PLACED[1]!.id, PLACED[3]!.id].sort());
+});
+
+test('a pasted location keeps the shown time of a photo without a time zone', async ({ page }) => {
+  const items: MockLocatedAsset[] = [];
+  const noon = '2026-07-15T12:00:00.000Z';
+  const assets = PLACED.map((asset, index) =>
+    index === 1 ? { ...asset, localDateTime: noon, exifInfo: { dateTimeOriginal: noon } } : asset
+  );
+  await page.addInitScript((copied) => {
+    sessionStorage.setItem('immich-edit:copiedLocation', JSON.stringify(copied));
+  }, COPIED);
+  await installMocks(page, {
+    assets,
+    placeName: BERGEN,
+    metadataPushConsented: true,
+    onLocations: (written) => items.push(...written)
+  });
+  await page.goto('/photos');
+  await pick(page, 'IMG_0002.ARW');
+  await openBulkLocation(page);
+  await locationMenu(page).getByRole('button', { name: 'Paste location' }).click();
+
+  await expect(page.getByText('Location set', { exact: true })).toBeVisible();
+  expect(items).toEqual([
+    {
+      id: PLACED[1]!.id,
+      latitude: 60.3975,
+      longitude: 5.324,
+      minutes: -120,
+      timeZone: 'Europe/Oslo'
+    }
+  ]);
 });
 
 test.describe('location on touch', { tag: '@touch' }, () => {
