@@ -98,6 +98,11 @@ so clients’ IPs stay private. Clear the field to disable search.</li>
 <strong>Administration</strong> > <strong>Models</strong>. Downloads verify a pinned SHA-256 digest and store under
 <code dir="auto">DATA_DIR/models</code>. <strong>AI Denoise</strong> needs ~1 GB RAM per 24 MP photo while running. Control runtime
 with <code dir="auto">ML_RUNTIME</code> (<code dir="auto">auto</code>, <code dir="auto">gpu</code>, <code dir="auto">cpu</code>, <code dir="auto">off</code>).</p>
+<p><strong>SAM 3</strong> (under <strong>Face and body</strong>, badged <strong>optional</strong>, 1.0 GB in three files) adds face and body
+parts under <strong>People</strong> in the mask tools. It is under Meta’s SAM License, not an open-source
+licence: <strong>Download</strong> shows the terms first, with <strong>Read the licence</strong>, and starts only after
+<strong>Accept and download</strong>. <strong>Download N recommended</strong> skips it. It runs on the GPU only, so a server
+with <code dir="auto">ML_RUNTIME=cpu</code> shows <strong>Needs a GPU</strong> in place of <strong>Download</strong>.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="rebind-immich-instance">Rebind Immich instance</h2><a class="sl-anchor-link" href="#rebind-immich-instance"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Rebind Immich instance”</span></a></div>
 <p><strong>Administration</strong> > <strong>Server</strong> > <strong>Immich instance</strong> > <strong>Change server…</strong> rebinds immich-edit to a
 new Immich URL (works even while the old Immich server is unreachable).</p>
