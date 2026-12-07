@@ -9,7 +9,11 @@ use uuid::Uuid;
 
 use crate::services::blob_store;
 use crate::services::cleanup::warn_unless_missing;
-use crate::services::model_download::Downloaded;
+use crate::services::model_download::FetchedFiles;
+
+mod files;
+#[cfg(test)]
+mod tests;
 
 pub const MAX_MODEL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 
@@ -32,17 +36,53 @@ pub enum ModelStoreError {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+struct ModelRow {
+    id: String,
+    catalog_id: Option<String>,
+    name: String,
+    kind: String,
+    content_hash: String,
+    size: u64,
+    license: String,
+    source_url: Option<String>,
+    created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ModelMeta {
     pub id: String,
     pub catalog_id: Option<String>,
     pub name: String,
     pub kind: String,
     pub content_hash: String,
-    pub aux_hash: Option<String>,
+    pub extra_hashes: Vec<String>,
     pub size: u64,
     pub license: String,
     pub source_url: Option<String>,
     pub created_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModelPaths {
+    pub model: PathBuf,
+    pub extra: Vec<PathBuf>,
+}
+
+impl ModelRow {
+    fn into_meta(self, extra_hashes: Vec<String>) -> ModelMeta {
+        ModelMeta {
+            id: self.id,
+            catalog_id: self.catalog_id,
+            name: self.name,
+            kind: self.kind,
+            content_hash: self.content_hash,
+            extra_hashes,
+            size: self.size,
+            license: self.license,
+            source_url: self.source_url,
+            created_at: self.created_at,
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -70,69 +110,54 @@ impl ModelStore {
     pub async fn install_downloaded(
         &self,
         entry: &CatalogEntry,
-        model: Downloaded,
-        aux: Option<Downloaded>,
+        files: FetchedFiles,
     ) -> Result<ModelMeta, ModelStoreError> {
-        if model.len == 0 {
-            return Err(ModelStoreError::Invalid("empty model file".into()));
-        }
-        if model.len > MAX_MODEL_BYTES {
-            return Err(ModelStoreError::Invalid("model exceeds size limit".into()));
-        }
-        if model.hash != entry.sha256 {
-            return Err(ModelStoreError::Checksum {
-                id: entry.id.to_string(),
-                expected: entry.sha256.to_string(),
-                actual: model.hash.clone(),
-            });
-        }
-
-        let mut aux_hash = None;
-        if let Some(spec) = &entry.aux {
-            let file = aux
-                .as_ref()
-                .ok_or_else(|| ModelStoreError::Invalid("missing second model file".into()))?;
-            if file.len > MAX_MODEL_BYTES {
-                return Err(ModelStoreError::Invalid("model exceeds size limit".into()));
+        files::verify(entry, &files)?;
+        let mut placed = Vec::with_capacity(files.extra.len() + 1);
+        let mut outcome = Ok(());
+        for file in files.extra.iter().chain(std::iter::once(&files.model)) {
+            outcome = fs::rename(&file.path, self.blob_path(&file.hash)).await;
+            if outcome.is_err() {
+                break;
             }
-            if file.hash != spec.sha256 {
-                return Err(ModelStoreError::Checksum {
-                    id: format!("{} (second file)", entry.id),
-                    expected: spec.sha256.to_string(),
-                    actual: file.hash.clone(),
-                });
-            }
-            fs::rename(&file.path, self.blob_path(&file.hash)).await?;
-            aux_hash = Some(file.hash.clone());
+            placed.push(file.hash.clone());
         }
+        let result = match outcome {
+            Ok(()) => self.record(entry, &files).await,
+            Err(err) => Err(err.into()),
+        };
+        if let Err(err) = &result {
+            tracing::warn!(model = entry.id, error = %err, "model install failed after placing its files");
+        }
+        self.discard_unreferenced(&placed).await;
+        result
+    }
 
-        let content_hash = model.hash.clone();
-        fs::rename(&model.path, self.blob_path(&content_hash)).await?;
-
+    async fn record(
+        &self,
+        entry: &CatalogEntry,
+        files: &FetchedFiles,
+    ) -> Result<ModelMeta, ModelStoreError> {
+        let content_hash = files.model.hash.clone();
+        let extra_hashes: Vec<String> = files.extra.iter().map(|f| f.hash.clone()).collect();
+        let size = files.model.len + files.extra.iter().map(|f| f.len).sum::<u64>();
         if let Some(existing) = self.find_by_catalog(entry.id).await? {
             return Ok(existing);
         }
 
-        let id = Uuid::new_v4().to_string();
-        let created_at = Utc::now().to_rfc3339();
-        let size = (model.len + aux.as_ref().map_or(0, |a| a.len)) as i64;
-        let result = sqlx::query(
-            "INSERT INTO models (id, catalog_id, name, kind, content_hash, aux_hash, size, license, source_url, deleted, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)",
-        )
-        .bind(&id)
-        .bind(entry.id)
-        .bind(entry.name)
-        .bind(entry.kind.as_str())
-        .bind(&content_hash)
-        .bind(&aux_hash)
-        .bind(size)
-        .bind(entry.license)
-        .bind(entry.url)
-        .bind(&created_at)
-        .execute(&self.pool)
-        .await;
-
-        if let Err(e) = result {
+        let meta = ModelMeta {
+            id: Uuid::new_v4().to_string(),
+            catalog_id: Some(entry.id.to_string()),
+            name: entry.name.to_string(),
+            kind: entry.kind.as_str().to_string(),
+            content_hash,
+            extra_hashes,
+            size,
+            license: entry.license.to_string(),
+            source_url: Some(entry.url.to_string()),
+            created_at: Utc::now().to_rfc3339(),
+        };
+        if let Err(e) = self.insert_row(&meta).await {
             if blob_store::is_unique_violation(&e) {
                 return self
                     .find_by_catalog(entry.id)
@@ -141,60 +166,88 @@ impl ModelStore {
             }
             return Err(ModelStoreError::Db(e));
         }
+        Ok(meta)
+    }
 
-        Ok(ModelMeta {
-            id,
-            catalog_id: Some(entry.id.to_string()),
-            name: entry.name.to_string(),
-            kind: entry.kind.as_str().to_string(),
-            content_hash,
-            aux_hash,
-            size: size as u64,
-            license: entry.license.to_string(),
-            source_url: Some(entry.url.to_string()),
-            created_at,
-        })
+    async fn discard_unreferenced(&self, hashes: &[String]) {
+        for hash in hashes {
+            match files::referenced(&self.pool, hash).await {
+                Ok(true) => {}
+                Ok(false) => {
+                    let blob = self.blob_path(hash);
+                    warn_unless_missing(fs::remove_file(&blob).await, &blob);
+                }
+                Err(err) => {
+                    tracing::warn!(%hash, error = %err, "could not check a model file before removing it");
+                }
+            }
+        }
+    }
+
+    async fn insert_row(&self, meta: &ModelMeta) -> Result<(), sqlx::Error> {
+        let mut tx = self.pool.begin().await?;
+        sqlx::query(
+            "INSERT INTO models (id, catalog_id, name, kind, content_hash, size, license, source_url, deleted, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)",
+        )
+        .bind(&meta.id)
+        .bind(&meta.catalog_id)
+        .bind(&meta.name)
+        .bind(&meta.kind)
+        .bind(&meta.content_hash)
+        .bind(meta.size as i64)
+        .bind(&meta.license)
+        .bind(&meta.source_url)
+        .bind(&meta.created_at)
+        .execute(&mut *tx)
+        .await?;
+        files::insert(&mut tx, &meta.id, &meta.extra_hashes).await?;
+        tx.commit().await
     }
 
     pub async fn find_by_catalog(
         &self,
         catalog_id: &str,
     ) -> Result<Option<ModelMeta>, ModelStoreError> {
-        Ok(sqlx::query_as::<_, ModelMeta>(
-            "SELECT id, catalog_id, name, kind, content_hash, aux_hash, size, license, source_url, created_at FROM models WHERE catalog_id = ? AND deleted = 0",
+        let row = sqlx::query_as::<_, ModelRow>(
+            "SELECT id, catalog_id, name, kind, content_hash, size, license, source_url, created_at FROM models WHERE catalog_id = ? AND deleted = 0",
         )
         .bind(catalog_id)
         .fetch_optional(&self.pool)
-        .await?)
+        .await?;
+        let Some(row) = row else {
+            return Ok(None);
+        };
+        let extra = files::extra_hashes(&self.pool, &row.id).await?;
+        Ok(Some(row.into_meta(extra)))
     }
 
     pub async fn resolve_path(&self, catalog_id: &str) -> Result<PathBuf, ModelStoreError> {
-        Ok(self.resolve_paths(catalog_id).await?.0)
+        Ok(self.resolve_paths(catalog_id).await?.model)
     }
 
-    pub async fn resolve_paths(
-        &self,
-        catalog_id: &str,
-    ) -> Result<(PathBuf, Option<PathBuf>), ModelStoreError> {
+    pub async fn resolve_paths(&self, catalog_id: &str) -> Result<ModelPaths, ModelStoreError> {
         let meta = self
             .find_by_catalog(catalog_id)
             .await?
             .ok_or(ModelStoreError::NotFound)?;
-        let path = self.blob_path(&meta.content_hash);
+        let wanted = catalog::find(catalog_id).map_or(meta.extra_hashes.len(), |e| e.extra.len());
+        if meta.extra_hashes.len() != wanted {
+            return Err(ModelStoreError::NotFound);
+        }
+        let model = self.existing_blob(&meta.content_hash).await?;
+        let mut extra = Vec::with_capacity(meta.extra_hashes.len());
+        for hash in &meta.extra_hashes {
+            extra.push(self.existing_blob(hash).await?);
+        }
+        Ok(ModelPaths { model, extra })
+    }
+
+    async fn existing_blob(&self, hash: &str) -> Result<PathBuf, ModelStoreError> {
+        let path = self.blob_path(hash);
         if !fs::try_exists(&path).await? {
             return Err(ModelStoreError::NotFound);
         }
-        let aux = match &meta.aux_hash {
-            Some(hash) => {
-                let aux_path = self.blob_path(hash);
-                if !fs::try_exists(&aux_path).await? {
-                    return Err(ModelStoreError::NotFound);
-                }
-                Some(aux_path)
-            }
-            None => None,
-        };
-        Ok((path, aux))
+        Ok(path)
     }
 
     pub async fn remove(&self, catalog_id: &str) -> Result<(), ModelStoreError> {
@@ -210,12 +263,10 @@ impl ModelStore {
             .bind(catalog_id)
             .execute(&self.pool)
             .await?;
-        let blob = self.blob_path(&meta.content_hash);
-        warn_unless_missing(fs::remove_file(&blob).await, &blob);
-        if let Some(hash) = &meta.aux_hash {
-            let aux = self.blob_path(hash);
-            warn_unless_missing(fs::remove_file(&aux).await, &aux);
-        }
+        let hashes: Vec<String> = std::iter::once(meta.content_hash)
+            .chain(meta.extra_hashes)
+            .collect();
+        self.discard_unreferenced(&hashes).await;
         Ok(())
     }
 
@@ -301,157 +352,5 @@ fn sweep_partial_downloads(dir: &Path) {
                 tracing::warn!(path = %path.display(), %err, "failed to remove partial download")
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::services::edits_store::EditsStore;
-    use ml::catalog;
-
-    async fn store() -> (ModelStore, tempfile::TempDir) {
-        let dir = tempfile::tempdir().unwrap();
-        let edits = EditsStore::migrated_memory().await.unwrap();
-        let store = ModelStore::new(edits.pool(), dir.path()).unwrap();
-        (store, dir)
-    }
-
-    fn entry() -> CatalogEntry {
-        let mut e = catalog::find("ormbg").unwrap().clone();
-        e.sha256 = "";
-        e
-    }
-
-    async fn downloaded(store: &ModelStore, bytes: &[u8]) -> Downloaded {
-        let path = store.dir().join(format!(".tmp-{}", Uuid::new_v4()));
-        fs::write(&path, bytes).await.unwrap();
-        Downloaded {
-            path,
-            hash: blob_store::content_hash(bytes),
-            len: bytes.len() as u64,
-        }
-    }
-
-    #[tokio::test]
-    async fn sweeps_partial_downloads_on_open() {
-        let dir = tempfile::tempdir().unwrap();
-        let models = dir.path().join("models");
-        std::fs::create_dir_all(&models).unwrap();
-        let partial = models.join(format!(".tmp-{}", Uuid::new_v4()));
-        let blob = models.join("deadbeef.onnx");
-        std::fs::write(&partial, b"half a model").unwrap();
-        std::fs::write(&blob, b"a real blob").unwrap();
-
-        let edits = EditsStore::migrated_memory().await.unwrap();
-        ModelStore::new(edits.pool(), dir.path()).unwrap();
-
-        assert!(!partial.exists(), "partial download survived the sweep");
-        assert!(blob.exists(), "sweep removed an installed blob");
-    }
-
-    #[tokio::test]
-    async fn rejects_checksum_mismatch() {
-        let (store, _dir) = store().await;
-        let entry = catalog::find("ormbg").unwrap();
-        let file = downloaded(&store, b"not the real model").await;
-        let err = store
-            .install_downloaded(entry, file, None)
-            .await
-            .unwrap_err();
-        assert!(matches!(err, ModelStoreError::Checksum { .. }));
-    }
-
-    #[tokio::test]
-    async fn rejects_empty_model() {
-        let (store, _dir) = store().await;
-        let entry = catalog::find("ormbg").unwrap();
-        let file = downloaded(&store, b"").await;
-        let err = store
-            .install_downloaded(entry, file, None)
-            .await
-            .unwrap_err();
-        assert!(matches!(err, ModelStoreError::Invalid(_)));
-    }
-
-    #[tokio::test]
-    async fn preference_requires_install_and_clears_on_remove() {
-        let (store, _dir) = store().await;
-        assert!(matches!(
-            store.set_preferred("subject", "ormbg").await.unwrap_err(),
-            ModelStoreError::NotFound
-        ));
-
-        let bytes = b"pretend onnx payload".to_vec();
-        let mut e = entry();
-        let hash = blob_store::content_hash(&bytes);
-        e.sha256 = Box::leak(hash.into_boxed_str());
-        let file = downloaded(&store, &bytes).await;
-        store.install_downloaded(&e, file, None).await.unwrap();
-
-        store.set_preferred("subject", "ormbg").await.unwrap();
-        assert_eq!(
-            store.preferred("subject").await.unwrap().as_deref(),
-            Some("ormbg")
-        );
-
-        store.remove("ormbg").await.unwrap();
-        assert!(store.preferred("subject").await.unwrap().is_none());
-    }
-
-    #[tokio::test]
-    async fn install_is_idempotent_and_resolvable() {
-        let (store, _dir) = store().await;
-        let bytes = b"pretend onnx payload".to_vec();
-        let mut e = entry();
-        let hash = blob_store::content_hash(&bytes);
-        e.sha256 = Box::leak(hash.into_boxed_str());
-
-        let first_file = downloaded(&store, &bytes).await;
-        let second_file = downloaded(&store, &bytes).await;
-        let first = store
-            .install_downloaded(&e, first_file, None)
-            .await
-            .unwrap();
-        let second = store
-            .install_downloaded(&e, second_file, None)
-            .await
-            .unwrap();
-        assert_eq!(first.id, second.id);
-        assert!(store.find_by_catalog("ormbg").await.unwrap().is_some());
-
-        let path = store.resolve_path("ormbg").await.unwrap();
-        assert_eq!(tokio::fs::read(&path).await.unwrap(), bytes);
-
-        store.remove("ormbg").await.unwrap();
-        assert!(store.find_by_catalog("ormbg").await.unwrap().is_none());
-        assert!(matches!(
-            store.resolve_path("ormbg").await.unwrap_err(),
-            ModelStoreError::NotFound
-        ));
-    }
-
-    #[tokio::test]
-    async fn prunes_models_that_left_the_catalog() {
-        let (store, _dir) = store().await;
-        let bytes = b"retired model".to_vec();
-        let mut e = entry();
-        let hash = blob_store::content_hash(&bytes);
-        e.sha256 = Box::leak(hash.into_boxed_str());
-        let file = downloaded(&store, &bytes).await;
-        let meta = store.install_downloaded(&e, file, None).await.unwrap();
-        let blob = store.blob_path(&meta.content_hash);
-        sqlx::query("UPDATE models SET catalog_id = 'modnet' WHERE id = ?")
-            .bind(&meta.id)
-            .execute(&store.pool)
-            .await
-            .unwrap();
-        store.set_preferred("people", "modnet").await.unwrap();
-
-        assert_eq!(store.prune_retired().await.unwrap(), ["modnet"]);
-        assert!(store.find_by_catalog("modnet").await.unwrap().is_none());
-        assert!(store.preferred("people").await.unwrap().is_none());
-        assert!(!blob.exists());
-        assert!(store.prune_retired().await.unwrap().is_empty());
     }
 }

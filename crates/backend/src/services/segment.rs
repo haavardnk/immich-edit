@@ -378,8 +378,13 @@ impl SegmentService {
             return Err(SegmentServiceError::Inference("no points given".into()));
         }
         let catalog_id = self.resolve(ModelKind::Click).await?;
-        let (encoder_path, decoder_path) = self.models.resolve_paths(&catalog_id).await?;
-        let decoder_path = decoder_path.ok_or(SegmentServiceError::ModelMissing("click"))?;
+        let paths = self.models.resolve_paths(&catalog_id).await?;
+        let encoder_path = paths.model;
+        let decoder_path = paths
+            .extra
+            .into_iter()
+            .next()
+            .ok_or(SegmentServiceError::ModelMissing("click"))?;
 
         let _permit = self
             .permits
