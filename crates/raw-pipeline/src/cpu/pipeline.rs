@@ -150,6 +150,7 @@ pub(super) fn prepare(
     };
     let exact_preview =
         crate::geom::exact_preview_dims(frame.meta.orientation, &edits, src_dims, options.max_edge)
+            .filter(|_| options.roi.is_none())
             .map(|(w, h)| {
                 if frame.meta.orientation.0 {
                     (h, w)

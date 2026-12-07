@@ -41,21 +41,28 @@ pub fn scale_to_max(w: u32, h: u32, max_edge: u32) -> (u32, u32) {
     (nw.max(1), nh.max(1))
 }
 
+fn transposed(orientation: OrientFlips, edits: &crate::edits::Edits) -> bool {
+    orientation.0 ^ (edits.geometry.rotate % 180 == 90)
+}
+
+fn oriented_dims(
+    orientation: OrientFlips,
+    edits: &crate::edits::Edits,
+    (w, h): (u32, u32),
+) -> (u32, u32) {
+    if transposed(orientation, edits) {
+        (h, w)
+    } else {
+        (w, h)
+    }
+}
+
 pub fn display_crop_px(
     orientation: OrientFlips,
     edits: &crate::edits::Edits,
     src_dims: (u32, u32),
 ) -> (u32, u32) {
-    let (sensor_w, sensor_h) = src_dims;
-    let (display_w, display_h) = if orientation.0 {
-        (sensor_h, sensor_w)
-    } else {
-        (sensor_w, sensor_h)
-    };
-    let (oriented_w, oriented_h) = match edits.geometry.rotate {
-        90 | 270 => (display_h, display_w),
-        _ => (display_w, display_h),
-    };
+    let (oriented_w, oriented_h) = oriented_dims(orientation, edits, src_dims);
     let crop = edits.geometry.crop.unwrap_or(CropRect::full());
     let bbox = rotated_bbox(
         oriented_w as f32,
@@ -109,14 +116,20 @@ pub fn exact_preview_dims(
     max_edge: u32,
 ) -> Option<(u32, u32)> {
     let g = &edits.geometry;
-    let cropped = g.crop.is_some_and(|c| !c.is_full());
-    let tilted = g.rotate_angle.abs() > 1e-4 || g.perspective.is_some_and(|p| !p.is_identity());
-    if cropped || tilted {
+    if g.rotate_angle.abs() > 1e-4 || g.perspective.is_some_and(|p| !p.is_identity()) {
         return None;
     }
-    let (w, h) = display_out_dims(orientation, edits, src_dims, max_edge);
-    let transposed = orientation.0 ^ (g.rotate % 180 == 90);
-    Some(if transposed { (h, w) } else { (w, h) })
+    let (oriented_w, oriented_h) = oriented_dims(orientation, edits, src_dims);
+    let (crop_w, crop_h) = display_crop_px(orientation, edits, src_dims);
+    let (out_w, out_h) = display_out_dims(orientation, edits, src_dims, max_edge);
+    let fit = |full: u32, crop: u32, out: u32| {
+        ((full as f64 * out as f64 / crop as f64).round() as u32).max(1)
+    };
+    let target = (
+        fit(oriented_w, crop_w, out_w),
+        fit(oriented_h, crop_h, out_h),
+    );
+    Some(oriented_dims(orientation, edits, target))
 }
 
 pub fn preview_target(
