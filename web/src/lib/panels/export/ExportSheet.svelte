@@ -1,6 +1,6 @@
 <script lang="ts">
   import BottomSheet from '#lib/components/sheet/BottomSheet.svelte';
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import ExportPresetMenu from './ExportPresetMenu.svelte';
   import type { PresetExporter } from './presetExporter';
 
@@ -27,6 +27,10 @@
     footer: Snippet;
     children: Snippet;
   } = $props();
+
+  $effect(() => {
+    if (open) untrack(() => exporter.opened());
+  });
 </script>
 
 {#snippet sheetHeader()}

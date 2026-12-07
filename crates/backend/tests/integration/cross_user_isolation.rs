@@ -649,6 +649,17 @@ async fn export_presets_are_scoped_to_the_owner() {
     .await;
     expect_status(
         &member,
+        json_request(
+            "PUT",
+            "/api/export-presets/default",
+            serde_json::json!({ "id": preset_id }),
+        ),
+        StatusCode::NOT_FOUND,
+        "member default export preset",
+    )
+    .await;
+    expect_status(
+        &member,
         empty_request("DELETE", &format!("/api/export-presets/{preset_id}")),
         StatusCode::NOT_FOUND,
         "member delete export preset",

@@ -4,24 +4,29 @@
   import MenuRow from '#lib/components/MenuRow.svelte';
   import Popover from '#lib/components/Popover.svelte';
   import { appear } from '#lib/motion/reveal.ts';
+  import { exportPresets } from '#lib/panels/export/exportPresets.svelte.ts';
   import { IconButton } from '@immich/ui';
   import {
     mdiCheck,
     mdiClose,
     mdiDeleteOutline,
     mdiDotsHorizontal,
-    mdiPencilOutline
+    mdiPencilOutline,
+    mdiStarOffOutline,
+    mdiStarOutline
   } from '@mdi/js';
   import { tick } from 'svelte';
 
   let {
     preset,
     hidden = false,
+    defaultable = false,
     onrename,
     ondelete
   }: {
     preset: ExportPreset;
     hidden?: boolean;
+    defaultable?: boolean;
     onrename: () => void;
     ondelete: () => void;
   } = $props();
@@ -45,6 +50,11 @@
     confirming = next;
     await tick();
     menu?.querySelector<HTMLElement>(next ? '[data-confirm-delete]' : '[data-delete]')?.focus();
+  }
+
+  function toggleDefault(): void {
+    onOpenChange(false);
+    void exportPresets.setDefault(preset.is_default ? null : preset);
   }
 
   function closeFocus(event: Event): void {
@@ -85,6 +95,13 @@
     />
   {/snippet}
   <div bind:this={menu} class="flex flex-col">
+    {#if defaultable}
+      <MenuItem
+        icon={preset.is_default ? mdiStarOffOutline : mdiStarOutline}
+        label={preset.is_default ? 'Remove as default' : 'Set as default'}
+        onclick={toggleDefault}
+      />
+    {/if}
     <MenuItem icon={mdiPencilOutline} label="Rename" onclick={() => after(onrename)} />
     {#if confirming}
       <div in:appear class="flex flex-col">

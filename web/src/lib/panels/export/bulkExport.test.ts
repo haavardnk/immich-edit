@@ -74,6 +74,7 @@ function preset(id: string, destination: ExportPreset['destination']): ExportPre
     form: {},
     destination,
     replace_original: false,
+    is_default: false,
     created_at: '2024-01-01T00:00:00Z',
     updated_at: '2024-01-01T00:00:00Z'
   };

@@ -105,6 +105,7 @@ test('an export preset is renamed in place on the account page', async ({ page }
   await page.goto('/settings/account');
   const group = settingsGroup(page, 'Export presets');
   await group.getByRole('button', { name: 'Actions for Web 2048' }).click();
+  await expect(page.getByRole('button', { name: 'Set as default' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Rename', exact: true }).click();
   const name = group.getByRole('textbox', { name: 'Preset name' });
   await expect(name).toBeFocused();

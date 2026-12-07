@@ -9,6 +9,7 @@ function preset(patch: Partial<ExportPreset>): ExportPreset {
     form: { resizeMode: 'dimensions', sharpenMedia: 'screen' },
     destination: 'download',
     replace_original: false,
+    is_default: false,
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
     ...patch

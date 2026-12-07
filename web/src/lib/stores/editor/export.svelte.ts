@@ -49,7 +49,9 @@ export class EditorExports {
   private lastRender: { options: ExportOptions; save: boolean } | null = null;
   private lastUploadOptions: ImmichExportOptions | null = null;
   private session = 0;
+  private windowOpened = false;
 
+  replaceOriginal = $state(false);
   rendering = $state(false);
   uploading = $state(false);
   lastDownload = $state<ExportResult | null>(null);
@@ -147,8 +149,20 @@ export class EditorExports {
   retryUpload = async (): Promise<UploadLanding> =>
     this.lastUploadOptions ? this.upload(this.lastUploadOptions) : null;
 
+  claimWindow = (): boolean => {
+    if (this.windowOpened) return false;
+    this.windowOpened = true;
+    return true;
+  };
+
+  releaseWindow = (): void => {
+    this.windowOpened = false;
+  };
+
   reset(): void {
     this.session += 1;
+    this.windowOpened = false;
+    this.replaceOriginal = false;
     this.rendered = null;
     this.rendering = false;
     this.uploading = false;

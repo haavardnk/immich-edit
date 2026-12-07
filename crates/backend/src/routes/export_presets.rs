@@ -22,6 +22,11 @@ pub struct ExportPresetBody {
     pub replace_original: Option<bool>,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct DefaultPresetBody {
+    pub id: Option<Uuid>,
+}
+
 fn parse_body(body: ExportPresetBody) -> Result<ExportPresetBody, AppError> {
     let name = body.name.trim().to_string();
     if name.is_empty() {
@@ -92,6 +97,22 @@ pub async fn update(
         .update_export_preset(ctx.owner, id, preset_write(&body))
         .await?;
     saved(write, &body.name)
+}
+
+pub async fn set_default(
+    State(state): State<AppState>,
+    ctx: AuthCtx,
+    Json(body): Json<DefaultPresetBody>,
+) -> Result<StatusCode, AppError> {
+    if state
+        .edits
+        .set_default_export_preset(ctx.owner, body.id)
+        .await?
+    {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(AppError::NotFound)
+    }
 }
 
 pub async fn delete(

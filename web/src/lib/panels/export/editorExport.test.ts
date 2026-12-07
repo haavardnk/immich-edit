@@ -134,6 +134,34 @@ describe('EditorExporter upload', () => {
     );
   });
 
+  it('keeps replace original for this photo across panels and drops it for the next', () => {
+    new EditorExporter().replaceOriginal = true;
+    expect(new EditorExporter().replaceOriginal).toBe(true);
+    editor.exports.reset();
+    expect(new EditorExporter().replaceOriginal).toBe(false);
+  });
+
+  it('opens on the default once per photo and tries again after a failed load', async () => {
+    const openWindow = vi
+      .spyOn(exportPresets, 'openWindow')
+      .mockResolvedValueOnce(false)
+      .mockResolvedValue(true);
+    const exporter = new EditorExporter();
+
+    exporter.opened();
+    await vi.waitFor(() => expect(openWindow).toHaveBeenCalledTimes(1));
+    await Promise.resolve();
+    exporter.opened();
+    await vi.waitFor(() => expect(openWindow).toHaveBeenCalledTimes(2));
+    exporter.opened();
+    new EditorExporter().opened();
+    expect(openWindow).toHaveBeenCalledTimes(2);
+
+    editor.exports.reset();
+    exporter.opened();
+    expect(openWindow).toHaveBeenCalledTimes(3);
+  });
+
   it('pops the editor entry so Back cannot reach the trashed photo', async () => {
     vi.spyOn(editor.exports, 'upload').mockResolvedValue({ to: null });
     new EditorExporter().start();
@@ -217,6 +245,7 @@ describe('EditorExporter presets', () => {
     form: {},
     destination: 'download' as const,
     replace_original: false,
+    is_default: false,
     created_at: '2024-01-01T00:00:00Z',
     updated_at: '2024-01-01T00:00:00Z'
   };

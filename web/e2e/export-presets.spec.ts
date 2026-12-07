@@ -294,26 +294,6 @@ test('the row menu renames and deletes a preset', async ({ page }) => {
   ]);
 });
 
-test('No preset goes back to the app defaults', async ({ page }) => {
-  await installMocks(page, opts());
-  const list = await openEditorPresets(page);
-  const none = list.getByRole('button', { name: 'No preset', exact: true });
-  await expect(none).toHaveAttribute('aria-current', 'true');
-  await expect(none).toHaveAccessibleDescription('App default settings');
-  await list.getByRole('button', { name: 'Family album', exact: true }).click();
-  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: Family album');
-  await expect(page.getByRole('radio', { name: 'To Immich' })).toBeChecked();
-
-  await presetMenuTrigger(page).click();
-  await expect(list.getByRole('button', { name: 'Family album', exact: true })).toHaveAttribute(
-    'aria-current',
-    'true'
-  );
-  await none.click();
-  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: No preset');
-  await expect(page.getByRole('radio', { name: 'Download' })).toBeChecked();
-});
-
 test('a preset that replaces ticks Replace original and saves the change', async ({ page }) => {
   const swap = { ...exportPreset('Swap', 'immich'), replace_original: true };
   await installMocks(page, { exportPresets: [...structuredClone(PRESETS), swap], albums: ALBUMS });
@@ -362,6 +342,102 @@ test('a preset that replaces runs alone among ticked Immich presets', async ({ p
   await list.getByRole('checkbox', { name: 'Export with Family album' }).click();
   await expect(page.getByText('Swap replaces the original, so it runs alone')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Export with 3 presets' })).toBeDisabled();
+});
+
+test('the default preset opens every export window', async ({ page }) => {
+  await installMocks(page, { ...opts(), assets: ASSETS });
+  const writes = recordPresetWrites(page);
+  const list = await openEditorPresets(page);
+
+  await list.getByRole('button', { name: 'Actions for Family album' }).click();
+  await page.getByRole('button', { name: 'Set as default' }).click();
+  const family = list.getByRole('listitem').filter({ hasText: 'Family album' });
+  await expect(family.getByText('Default', { exact: true })).toBeVisible();
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: No preset');
+  expect(writes).toEqual([
+    { method: 'PUT', url: '/api/export-presets/default', body: { id: 'preset-family-album' } }
+  ]);
+  await page.keyboard.press('Escape');
+
+  await gotoAsset(page);
+  await page.getByRole('tab', { name: 'Export', exact: true }).click();
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: Family album');
+  await expect(page.getByRole('radio', { name: 'To Immich' })).toBeChecked();
+  await page.getByRole('radio', { name: 'Download' }).click();
+  await page.getByRole('tab', { name: 'Develop', exact: true }).click();
+  await page.getByRole('tab', { name: 'Export', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Download' })).toBeChecked();
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: Family album, Edited');
+
+  await page.goto('/photos');
+  const select = page.getByRole('button', { name: 'Select', exact: true });
+  await select.nth(0).click();
+  const dialog = await openBulkExport(page);
+  await expect(presetMenuTrigger(dialog)).toHaveAccessibleName('Export preset: Family album');
+
+  await presetMenuTrigger(dialog).click();
+  await list.getByRole('button', { name: 'Actions for Family album' }).click();
+  await page.getByRole('button', { name: 'Remove as default' }).click();
+  await expect(family.getByText('Default', { exact: true })).toHaveCount(0);
+  expect(writes.at(-1)).toEqual({
+    method: 'PUT',
+    url: '/api/export-presets/default',
+    body: { id: null }
+  });
+
+  await page.keyboard.press('Escape');
+  await dialog.getByRole('button', { name: 'Close export' }).click();
+  await expect(dialog).toBeHidden();
+  const reopened = await openBulkExport(page);
+  await expect(presetMenuTrigger(reopened)).toHaveAccessibleName('Export preset: No preset');
+  await expect(reopened.getByRole('radio', { name: 'Download' })).toBeChecked();
+});
+
+test('without a default each window opens on the app defaults, and No preset deselects', async ({
+  page
+}) => {
+  await installMocks(page, opts());
+  const list = await openEditorPresets(page);
+  const none = list.getByRole('button', { name: 'No preset', exact: true });
+  await expect(none).toHaveAttribute('aria-current', 'true');
+  await expect(none).toHaveAccessibleDescription('App default settings');
+  await list.getByRole('button', { name: 'Family album', exact: true }).click();
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: Family album');
+  await expect(page.getByRole('radio', { name: 'To Immich' })).toBeChecked();
+
+  await page.reload();
+  await page.getByRole('tab', { name: 'Export', exact: true }).click();
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: No preset');
+  await expect(page.getByRole('radio', { name: 'Download' })).toBeChecked();
+
+  await presetMenuTrigger(page).click();
+  await list.getByRole('button', { name: 'Family album', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'To Immich' })).toBeChecked();
+  await presetMenuTrigger(page).click();
+  await expect(list.getByRole('button', { name: 'Family album', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true'
+  );
+  await none.click();
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: No preset');
+  await expect(page.getByRole('radio', { name: 'Download' })).toBeChecked();
+});
+
+test('a default preset with Replace original opens ticked and names the run', async ({ page }) => {
+  const swap = { ...exportPreset('Swap', 'immich'), replace_original: true, is_default: true };
+  await installMocks(page, {
+    exportPresets: [...structuredClone(PRESETS), swap],
+    albums: ALBUMS,
+    assets: ASSETS
+  });
+  await page.goto('/photos');
+  const select = page.getByRole('button', { name: 'Select', exact: true });
+  await select.nth(0).click();
+  await select.nth(0).click();
+  const dialog = await openBulkExport(page);
+  await expect(presetMenuTrigger(dialog)).toHaveAccessibleName('Export preset: Swap');
+  await expect(dialog.getByRole('checkbox', { name: 'Replace original' })).toBeChecked();
+  await expect(dialog.getByRole('button', { name: 'Replace 2 originals in Immich' })).toBeVisible();
 });
 
 test('the bulk export panel keeps presets in the menu and exports them from it', async ({
@@ -497,6 +573,32 @@ for (const device of ['phone', 'tablet'] as const) {
         presets.getByRole('button', { name: 'Archive 16-bit', exact: true })
       ).toBeVisible();
       await expect(trigger).toHaveAccessibleName('Export preset: Web 2048');
+    });
+
+    test('the preset sheet sets a default that the next sheet opens on', async ({ page }) => {
+      await mockLibrary(page, opts());
+      await page.goto(`/assets/${ASSET_ID}`);
+      await page.getByRole('button', { name: 'Share', exact: true }).tap();
+      const sheet = page.getByRole('dialog', { name: 'Export', exact: true });
+      await presetMenuTrigger(sheet).tap();
+      const presets = page.getByRole('dialog', { name: 'Export presets' });
+      await presets.getByRole('button', { name: 'Actions for Web 2048' }).tap();
+      await page
+        .getByRole('dialog', { name: 'Web 2048' })
+        .getByRole('button', { name: 'Set as default' })
+        .tap();
+      await expect(
+        presets
+          .getByRole('listitem')
+          .filter({ hasText: 'Web 2048' })
+          .getByText('Default', { exact: true })
+      ).toBeVisible();
+      await presets.getByRole('button', { name: 'Done' }).tap();
+      await expect(presetMenuTrigger(sheet)).toHaveAccessibleName('Export preset: No preset');
+
+      await page.reload();
+      await page.getByRole('button', { name: 'Share', exact: true }).tap();
+      await expect(presetMenuTrigger(sheet)).toHaveAccessibleName('Export preset: Web 2048');
     });
 
     test('one ticked preset saves the file directly without a job', async ({ page }) => {

@@ -3,9 +3,15 @@
   import ExportedFileActions from '#lib/panels/export/ExportedFileActions.svelte';
   import ExportedFileCard from '#lib/panels/export/ExportedFileCard.svelte';
   import { EditorExporter } from '#lib/panels/export/editorExport.svelte.ts';
+  import { editor } from '#lib/stores/editor.svelte.ts';
   import { Button } from '@immich/ui';
+  import { untrack } from 'svelte';
 
   const exporter = new EditorExporter();
+
+  $effect(() => {
+    if (editor.assetId) untrack(() => exporter.opened());
+  });
 </script>
 
 <div class="flex flex-col gap-1">

@@ -63,7 +63,9 @@
           <Button
             {...mergeProps(props, {
               onclick: onapply,
-              'aria-describedby': `${uid}-summary`
+              'aria-describedby': preset.is_default
+                ? `${uid}-summary ${uid}-default`
+                : `${uid}-summary`
             })}
             type="button"
             size="tiny"
@@ -86,6 +88,11 @@
           </Button>
         {/snippet}
       </TruncationTooltip>
+      {#if preset.is_default}
+        <span id="{uid}-default" transition:appear class="flex shrink-0">
+          <Badge size="tiny" color="primary">Default</Badge>
+        </span>
+      {/if}
       {#if saveOnly}
         <Badge size="tiny" color="warning" class="shrink-0">Save only</Badge>
       {/if}
@@ -94,6 +101,7 @@
   <ExportPresetActions
     {preset}
     hidden={editing.renaming}
+    defaultable
     onrename={editing.start}
     ondelete={() => void editing.remove()}
   />

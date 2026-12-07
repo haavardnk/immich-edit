@@ -18,11 +18,24 @@ import { mdiCloudUpload, mdiExport } from '@mdi/js';
 import type { PresetExporter } from '#lib/panels/export/presetExporter.ts';
 
 export class EditorExporter implements PresetExporter {
-  replaceOriginal = $state(false);
-
   readonly presets = new PresetSelection(() => 1, { replaceRunsAlone: true });
 
   readonly shareHints = true;
+
+  get replaceOriginal(): boolean {
+    return editor.exports.replaceOriginal;
+  }
+
+  set replaceOriginal(on: boolean) {
+    editor.exports.replaceOriginal = on;
+  }
+
+  opened = (): void => {
+    if (!editor.exports.claimWindow()) return;
+    void exportPresets.openWindow(this).then((loaded) => {
+      if (!loaded) editor.exports.releaseWindow();
+    });
+  };
 
   readonly earlier = new EarlierExports();
 

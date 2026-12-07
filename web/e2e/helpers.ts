@@ -1033,6 +1033,11 @@ export async function installMocks(
       }
       return route.fulfill(json(exportPresets));
     }
+    if (p === '/api/export-presets/default' && method === 'PUT') {
+      const { id } = req.postDataJSON() as { id: string | null };
+      for (const preset of exportPresets) preset.is_default = preset.id === id;
+      return route.fulfill({ status: 204, body: '' });
+    }
     const exportPresetMatch = p.match(/^\/api\/export-presets\/([^/]+)$/);
     if (exportPresetMatch) {
       const idx = exportPresets.findIndex((e) => e.id === exportPresetMatch[1]);

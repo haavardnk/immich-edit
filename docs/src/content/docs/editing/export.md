@@ -61,6 +61,11 @@ and choose **Update preset** to save the change into that preset, **Revert** to 
 **Save as new preset…** to keep both. Preset names are unique, ignoring case. Rename or delete a
 preset from its **⋯** menu, there or under **Settings** > **Account** > **Export presets**.
 
+Choose **Set as default** in a preset's **⋯** menu in the export panel to make every new export
+window (the editor's Export panel, the grid's export panel and the **Share** sheets) open on that
+preset, including its destination and **Replace original**. Without a default, every new export
+window opens on the app's default settings with **No preset**.
+
 Choose **Export with several presets** to tick more than one and export with all of them at once —
 each destination runs as a persistent background job with progress, retry for failed photos, and
 optional browser completion notifications. A toast follows each job, from a selection or from the
