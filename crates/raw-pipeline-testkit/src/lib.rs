@@ -1,5 +1,6 @@
 pub mod baseline;
 pub mod color;
+pub mod demosaic;
 pub mod denoise;
 pub mod depth;
 pub mod exif;
