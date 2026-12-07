@@ -69,6 +69,7 @@ test.describe('touch scene classes on a phone', { tag: ['@touch', '@phone'] }, (
 
     await tapCentre(page, dialog.getByRole('button', { name: 'Scene', exact: true }));
     await tapCentre(page, dialog.getByRole('button', { name: /^People, animals & vehicles/ }));
+    await expect(dialog.getByRole('button', { name: 'People', exact: true })).toBeVisible();
     await tapCentre(page, dialog.getByRole('button', { name: 'Vehicles', exact: true }));
     await expect(dialog).toHaveCount(0);
     await expect.poll(() => classes).toEqual(['vehicles']);

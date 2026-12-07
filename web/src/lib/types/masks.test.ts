@@ -29,10 +29,6 @@ const CLASSES = [
 describe('visibleSceneGroups', () => {
   it.each([
     {
-      kinds: ['sky', 'people'],
-      expected: { landscape: ['water'], people: ['animals'] }
-    },
-    {
       kinds: ['sky'],
       expected: { landscape: ['water'], people: ['person', 'animals'] }
     },
@@ -112,6 +108,7 @@ describe('labels', () => {
 
   it.each([
     { kind: 'semantic', expected: 'Scene' },
+    { kind: 'people', expected: 'People' },
     { kind: 'sky', expected: 'Sky' },
     { kind: 'unknown', expected: 'unknown' }
   ])('names the $kind model', ({ kind, expected }) => {

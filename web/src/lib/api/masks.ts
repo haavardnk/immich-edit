@@ -1,6 +1,6 @@
 import { sendJson, url } from './client';
 
-export type MaskKind = 'subject' | 'people' | 'sky' | 'depth' | 'semantic' | 'click';
+export type MaskKind = 'subject' | 'sky' | 'depth' | 'semantic' | 'click';
 
 export interface SemanticClass {
   id: string;

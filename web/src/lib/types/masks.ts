@@ -162,8 +162,7 @@ export function nextLayerName(layers: MaskLayer[]): string {
 }
 
 const DEDICATED_KIND_CLASSES: Record<string, MaskKind> = {
-  sky: 'sky',
-  person: 'people'
+  sky: 'sky'
 };
 
 export function numberRepeats(labels: string[]): string[] {

@@ -126,7 +126,6 @@ pub struct RebakeResponse {
 fn parse_kind(kind: &str) -> Result<ModelKind, AppError> {
     match kind {
         "subject" => Ok(ModelKind::Subject),
-        "people" => Ok(ModelKind::People),
         "sky" => Ok(ModelKind::Sky),
         "depth" => Ok(ModelKind::Depth),
         "semantic" => Ok(ModelKind::Semantic),

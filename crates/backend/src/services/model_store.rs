@@ -219,6 +219,22 @@ impl ModelStore {
         Ok(())
     }
 
+    pub async fn prune_retired(&self) -> Result<Vec<String>, ModelStoreError> {
+        let installed: Vec<String> = sqlx::query_scalar(
+            "SELECT catalog_id FROM models WHERE deleted = 0 AND catalog_id IS NOT NULL",
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        let retired: Vec<String> = installed
+            .into_iter()
+            .filter(|id| catalog::find(id).is_none())
+            .collect();
+        for id in &retired {
+            self.remove(id).await?;
+        }
+        Ok(retired)
+    }
+
     pub async fn resolve_installed(
         &self,
         kind: ModelKind,
@@ -413,5 +429,29 @@ mod tests {
             store.resolve_path("ormbg").await.unwrap_err(),
             ModelStoreError::NotFound
         ));
+    }
+
+    #[tokio::test]
+    async fn prunes_models_that_left_the_catalog() {
+        let (store, _dir) = store().await;
+        let bytes = b"retired model".to_vec();
+        let mut e = entry();
+        let hash = blob_store::content_hash(&bytes);
+        e.sha256 = Box::leak(hash.into_boxed_str());
+        let file = downloaded(&store, &bytes).await;
+        let meta = store.install_downloaded(&e, file, None).await.unwrap();
+        let blob = store.blob_path(&meta.content_hash);
+        sqlx::query("UPDATE models SET catalog_id = 'modnet' WHERE id = ?")
+            .bind(&meta.id)
+            .execute(&store.pool)
+            .await
+            .unwrap();
+        store.set_preferred("people", "modnet").await.unwrap();
+
+        assert_eq!(store.prune_retired().await.unwrap(), ["modnet"]);
+        assert!(store.find_by_catalog("modnet").await.unwrap().is_none());
+        assert!(store.preferred("people").await.unwrap().is_none());
+        assert!(!blob.exists());
+        assert!(store.prune_retired().await.unwrap().is_empty());
     }
 }

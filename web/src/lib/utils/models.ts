@@ -2,7 +2,6 @@ import type { Model } from '#lib/api/models.ts';
 
 const KIND_LABELS: Record<string, string> = {
   subject: 'Subject',
-  people: 'People',
   sky: 'Sky',
   depth: 'Depth',
   semantic: 'Scene classes',

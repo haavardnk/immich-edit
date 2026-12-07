@@ -55,7 +55,6 @@ impl CatalogEntry {
 
 pub const KINDS: &[ModelKind] = &[
     ModelKind::Subject,
-    ModelKind::People,
     ModelKind::Sky,
     ModelKind::Depth,
     ModelKind::Semantic,
