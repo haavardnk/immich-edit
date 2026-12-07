@@ -68,6 +68,14 @@ jobs:
         run: deno run -A src/build.ts -v "$VERSION" -s --webgpu -N
       - name: Audit
         run: crates/ml/onnxruntime/audit.sh ort-artifacts/artifact/onnxruntime/lib
+      - name: Keep libraries for inspection
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: onnxruntime-lib
+          path: ort-artifacts/artifact/onnxruntime/lib
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Package
         run: |
           tar -C ort-artifacts/artifact/onnxruntime/lib -I 'xz -T0' -cf "$ASSET" libonnxruntime.a libwebgpu_dawn.so
