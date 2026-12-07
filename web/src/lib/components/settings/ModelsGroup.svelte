@@ -18,10 +18,12 @@
     formatSeconds,
     formatSize,
     installPercent,
+    kindDescription,
     kindLabel,
     needsGpu,
     needsLicence,
-    recommendedDownloads
+    recommendedDownloads,
+    tierBadge
   } from '#lib/utils/models.ts';
   import { Badge, Button, IconButton, ProgressBar, Select } from '@immich/ui';
   import { mdiClose, mdiDeleteOutline, mdiDownloadOutline } from '@mdi/js';
@@ -132,7 +134,8 @@
         : 'Download'}
   <SettingsRow label={model.name}>
     {#snippet badge()}
-      {#if model.tier === 'recommended'}<Badge size="tiny" color="primary">recommended</Badge>{/if}
+      {@const tier = tierBadge(model)}
+      {#if tier}<Badge size="tiny" color="primary">{tier}</Badge>{/if}
     {/snippet}
     {#snippet detail()}
       {formatSize(model.size_bytes)} · {formatSize(model.gpu_mb * 1_000_000)} VRAM · ~{formatSeconds(
@@ -208,12 +211,20 @@
     {#each modelKinds as kind (kind)}
       {@const inKind = models.models.filter((model) => model.kind === kind)}
       {@const installed = inKind.filter((model) => model.installed)}
-      <div class="section-label flex min-h-10 items-center gap-3 bg-light-50/60 px-4 text-dark/80">
-        <h3 class="min-w-0 flex-1 truncate">{kindLabel(kind)}</h3>
+      {@const description = kindDescription(kind)}
+      <div class="flex min-h-10 items-center gap-3 bg-light-50/60 px-4 py-1.5 touch:py-2.5">
+        <div
+          class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 touch:flex-col touch:items-start"
+        >
+          <h3 class="section-label shrink-0 text-dark/80">{kindLabel(kind)}</h3>
+          {#if description}
+            <p class="min-w-0 text-caption text-dark/75 touch:text-label">{description}</p>
+          {/if}
+        </div>
         {#if installed.length > 0}
           <Select
             size="tiny"
-            class="model-select w-48 normal-case"
+            class="model-select w-48"
             placeholder="Active model"
             options={installed.map((model) => ({ value: model.id, label: model.name }))}
             value={models.active[kind] ?? installed[0]?.id}

@@ -57,6 +57,8 @@ mod middleware;
 mod models;
 #[cfg(feature = "ml")]
 mod models_install;
+#[cfg(feature = "ml")]
+mod parts_masks;
 mod people;
 #[cfg(feature = "ml")]
 mod people_masks;

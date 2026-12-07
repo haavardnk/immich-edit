@@ -14,7 +14,14 @@ import {
   type RangeMeta,
   type Vec2f
 } from './edits';
-import type { GenerateKind, MaskKind, SemanticClass, SemanticGroup } from '#lib/api/masks.ts';
+import type {
+  GenerateKind,
+  MaskKind,
+  MaskPart,
+  PartGroup,
+  SemanticClass,
+  SemanticGroup
+} from '#lib/api/masks.ts';
 import { v4 as uuidv4 } from 'uuid';
 
 export type ManualTool = 'linear' | 'radial' | 'brush' | 'polygon' | 'luma_range' | 'color_range';
@@ -37,6 +44,7 @@ const KIND_LABELS: Record<MaskComponentKind['kind'], string> = {
 const GENERATED_LABELS: Record<string, string> = {
   subject: 'Subject',
   people: 'People',
+  parts: 'Face and body',
   sky: 'Sky',
   depth: 'Depth',
   semantic: 'Scene',
@@ -201,6 +209,16 @@ export function visibleSceneGroups(
   return groups
     .map((group) => ({ ...group, classes: shown.filter((c) => c.group === group.id) }))
     .filter((group) => group.classes.length > 0);
+}
+
+export interface PartsGroup extends PartGroup {
+  parts: MaskPart[];
+}
+
+export function groupParts(groups: PartGroup[], parts: MaskPart[]): PartsGroup[] {
+  return groups
+    .map((group) => ({ ...group, parts: parts.filter((part) => part.group === group.id) }))
+    .filter((group) => group.parts.length > 0);
 }
 
 export interface MaskCapacity {

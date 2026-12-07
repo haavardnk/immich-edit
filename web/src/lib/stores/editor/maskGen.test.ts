@@ -257,3 +257,43 @@ describe('people masks', () => {
     forget.mockRestore();
   });
 });
+
+describe('part masks', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('ask for the part of the picked person and keep both on the shape', async () => {
+    mocks.generateMask.mockResolvedValueOnce(mask('lips'));
+    const ctx = makeCtx('a');
+    const layer = makeLayer('Mask 1');
+    ctx.edits = { ...ctx.edits, masks: [layer] };
+    const person = { face_id: 'face-1', person_id: 'p-1', label: 'Hanne Kristiansen' };
+
+    await addGeneratedComponent(
+      ctx,
+      layer.id,
+      { kind: 'parts', maskClass: 'lips', person },
+      'intersect'
+    );
+
+    expect(mocks.generateMask).toHaveBeenCalledWith('a', {
+      kind: 'parts',
+      class: 'lips',
+      face_id: 'face-1'
+    });
+    const added = vi.mocked(ctx.patchMaskLayer).mock.calls[0]?.[1]?.components?.at(-1);
+    expect(added?.mode).toBe('intersect');
+    expect(added?.generated).toMatchObject({ kind: 'parts', class: 'lips', person });
+  });
+
+  it('ask for a part of everyone without a face', async () => {
+    mocks.generateMask.mockResolvedValueOnce(mask('shoes'));
+    const ctx = makeCtx('a');
+
+    await addGeneratedLayer(ctx, { kind: 'parts', maskClass: 'shoes' });
+
+    expect(mocks.generateMask).toHaveBeenCalledWith('a', { kind: 'parts', class: 'shoes' });
+    expect(ctx.edits.masks[0]?.components[0]?.generated).not.toHaveProperty('person');
+  });
+});

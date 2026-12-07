@@ -13,9 +13,13 @@ use crate::config::{Config, MlRuntimeMode};
 use crate::services::embedding_cache::{EmbeddingCache, EmbeddingKey};
 use crate::services::ml_runtime::{InferencePermits, runtime_mode};
 use crate::services::model_store::{ModelStore, ModelStoreError};
+use crate::services::part_mask::PartMaskError;
 use crate::services::person_mask::PersonMaskError;
 
+mod parts;
 mod people;
+
+pub use parts::{PartsGpu, PartsReady, PartsRequest, PartsStatus};
 
 #[derive(Debug, thiserror::Error)]
 pub enum SegmentServiceError {
@@ -35,6 +39,10 @@ pub enum SegmentServiceError {
     PeopleUnsupported,
     #[error(transparent)]
     Person(#[from] PersonMaskError),
+    #[error("{0} needs a GPU")]
+    NeedsGpu(&'static str),
+    #[error(transparent)]
+    Part(#[from] PartMaskError),
     #[error("worker crashed")]
     Worker,
 }
@@ -131,6 +139,8 @@ pub struct SegmentService {
     permits: InferencePermits,
     loaded: Arc<Mutex<Option<Loaded>>>,
     sam: Arc<Mutex<Option<LoadedSam>>>,
+    parts: Arc<Mutex<Option<parts::PartsSession>>>,
+    parts_gpu: PartsGpu,
 }
 
 impl SegmentService {
@@ -149,6 +159,8 @@ impl SegmentService {
             permits,
             loaded: Arc::new(Mutex::new(None)),
             sam: Arc::new(Mutex::new(None)),
+            parts: Arc::new(Mutex::new(None)),
+            parts_gpu: PartsGpu::default(),
         }
     }
 
@@ -162,10 +174,6 @@ impl SegmentService {
 
     pub fn max_edge(&self) -> u32 {
         self.max_edge
-    }
-
-    pub fn can_use_gpu(&self) -> bool {
-        matches!(self.mode, MlRuntimeMode::Auto | MlRuntimeMode::Gpu)
     }
 
     pub async fn active_model(&self, kind: ModelKind) -> Option<String> {
@@ -494,20 +502,55 @@ impl SegmentService {
     }
 
     pub async fn release_idle(&self) {
-        let mut guard = self.loaded.lock().await;
-        let expired = guard
-            .as_ref()
-            .is_some_and(|l| l.used_at.elapsed() > self.idle);
-        if expired {
-            *guard = None;
+        {
+            let mut loaded = self.loaded.lock().await;
+            if loaded
+                .as_ref()
+                .is_some_and(|l| l.used_at.elapsed() > self.idle)
+            {
+                *loaded = None;
+            }
         }
-        let mut sam = self.sam.lock().await;
-        let sam_expired = sam
-            .as_ref()
-            .is_some_and(|l| l.used_at.elapsed() > self.idle);
+        let sam_expired = {
+            let mut sam = self.sam.lock().await;
+            let expired = sam
+                .as_ref()
+                .is_some_and(|l| l.used_at.elapsed() > self.idle);
+            if expired {
+                *sam = None;
+            }
+            expired
+        };
         if sam_expired {
-            *sam = None;
             self.embeddings.clear_memory().await;
         }
+        if let Ok(mut parts) = self.parts.try_lock()
+            && parts
+                .as_ref()
+                .is_some_and(|p| p.used_at.elapsed() > self.idle)
+        {
+            *parts = None;
+        }
+    }
+
+    pub async fn forget_model(&self, catalog_id: &str) {
+        {
+            let mut loaded = self.loaded.lock().await;
+            if loaded.as_ref().is_some_and(|l| l.catalog_id == catalog_id) {
+                *loaded = None;
+            }
+        }
+        let sam_dropped = {
+            let mut sam = self.sam.lock().await;
+            let matches = sam.as_ref().is_some_and(|l| l.catalog_id == catalog_id);
+            if matches {
+                *sam = None;
+            }
+            matches
+        };
+        if sam_dropped {
+            self.embeddings.clear_memory().await;
+        }
+        self.forget_parts(catalog_id).await;
     }
 }

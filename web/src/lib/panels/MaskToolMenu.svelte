@@ -45,6 +45,8 @@
     aiKinds={maskModels.kinds}
     sceneGroups={maskModels.sceneGroups}
     peopleMasks={maskModels.peopleMasks}
+    parts={maskModels.personParts}
+    offerParts={maskModels.partsOffered}
     assetId={editor.assetId}
     faces={photoFaces.of(editor.assetId) ?? []}
     aiUnavailable={maskModels.unavailable}

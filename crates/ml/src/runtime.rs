@@ -19,6 +19,8 @@ pub enum ModelError {
     Input(String),
     #[error("unusable model: {0}")]
     Model(String),
+    #[error("webgpu unavailable: {0}")]
+    GpuUnavailable(String),
 }
 
 pub fn ort_err<R>(e: ort::Error<R>) -> ModelError {
@@ -159,14 +161,35 @@ fn build_webgpu(path: &Path, config: &SessionConfig) -> Result<Session, ModelErr
     }
     base_builder(config)?
         .with_execution_providers([ep.build().error_on_failure()])
-        .map_err(ort_err)?
+        .map_err(|e| ModelError::GpuUnavailable(e.to_string()))?
         .commit_from_file(path)
-        .map_err(ort_err)
+        .map_err(webgpu_commit_error)
+}
+
+fn webgpu_commit_error<R>(err: ort::Error<R>) -> ModelError {
+    if model_file_problem(err.code()) {
+        return ort_err(err);
+    }
+    ModelError::GpuUnavailable(err.to_string())
+}
+
+fn model_file_problem(code: ort::error::ErrorCode) -> bool {
+    use ort::error::ErrorCode;
+
+    matches!(
+        code,
+        ErrorCode::NoSuchFile
+            | ErrorCode::NoModel
+            | ErrorCode::InvalidProtobuf
+            | ErrorCode::InvalidGraph
+            | ErrorCode::ModelLoaded
+            | ErrorCode::ModelLoadCanceled
+    )
 }
 
 #[cfg(all(target_arch = "aarch64", target_os = "linux"))]
 fn build_webgpu(_path: &Path, _config: &SessionConfig) -> Result<Session, ModelError> {
-    Err(ModelError::Ort(
+    Err(ModelError::GpuUnavailable(
         "onnxruntime ships no webgpu build for aarch64 linux".into(),
     ))
 }
@@ -250,6 +273,28 @@ mod tests {
 
         let text = logs.text();
         assert!(!text.contains(" INFO "), "{text}");
+    }
+
+    #[test]
+    fn only_execution_provider_failures_count_as_a_missing_gpu() {
+        use ort::error::ErrorCode;
+
+        for code in [
+            ErrorCode::NoSuchFile,
+            ErrorCode::InvalidProtobuf,
+            ErrorCode::InvalidGraph,
+            ErrorCode::NoModel,
+        ] {
+            assert!(model_file_problem(code), "{code:?}");
+        }
+        for code in [
+            ErrorCode::GenericFailure,
+            ErrorCode::ExecutionProviderFailure,
+            ErrorCode::RuntimeException,
+            ErrorCode::DeviceReset,
+        ] {
+            assert!(!model_file_problem(code), "{code:?}");
+        }
     }
 
     #[test]

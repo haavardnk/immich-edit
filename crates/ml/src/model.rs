@@ -5,6 +5,7 @@ pub enum ModelKind {
     Depth,
     Semantic,
     Click,
+    Parts,
     Denoise,
 }
 
@@ -16,6 +17,7 @@ impl ModelKind {
             Self::Depth => "depth",
             Self::Semantic => "semantic",
             Self::Click => "click",
+            Self::Parts => "parts",
             Self::Denoise => "denoise",
         }
     }
@@ -59,6 +61,11 @@ impl Normalization {
     };
     pub const UNIT: Self = Self {
         scale: 1.0 / 255.0,
+        mean: [0.0, 0.0, 0.0],
+        std: [1.0, 1.0, 1.0],
+    };
+    pub const RAW: Self = Self {
+        scale: 1.0,
         mean: [0.0, 0.0, 0.0],
         std: [1.0, 1.0, 1.0],
     };
@@ -152,6 +159,16 @@ impl ModelSpec {
         layout: Layout::Nchw,
         fit: Fit::ContainTopLeft,
         normalization: Normalization::MMSEG,
+        activation: Activation::Sigmoid,
+        labels: None,
+        head: Head::Dense,
+    };
+    pub const SAM3: Self = Self {
+        kind: ModelKind::Parts,
+        input_edge: 1008,
+        layout: Layout::Nchw,
+        fit: Fit::Stretch,
+        normalization: Normalization::RAW,
         activation: Activation::Sigmoid,
         labels: None,
         head: Head::Dense,

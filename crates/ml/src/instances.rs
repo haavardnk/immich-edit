@@ -60,6 +60,18 @@ impl Instances {
     }
 }
 
+pub fn union<'a>(masks: impl IntoIterator<Item = &'a Vec<f32>>) -> Option<Vec<f32>> {
+    masks.into_iter().fold(None, |acc, mask| match acc {
+        None => Some(mask.clone()),
+        Some(mut out) => {
+            for (o, v) in out.iter_mut().zip(mask) {
+                *o = o.max(*v);
+            }
+            Some(out)
+        }
+    })
+}
+
 fn span(lo: f32, hi: f32, offset: usize, len: usize) -> (usize, usize) {
     let start = ((lo.clamp(0.0, 1.0) * len as f32).floor() as usize).min(len - 1);
     let end = ((hi.clamp(0.0, 1.0) * len as f32).ceil() as usize).clamp(start + 1, len);
@@ -114,6 +126,15 @@ mod tests {
                 y1: 6,
             }
         );
+    }
+
+    #[test]
+    fn the_union_keeps_the_strongest_value_per_pixel() {
+        let a = vec![0.2, 0.9, 0.0];
+        let b = vec![0.7, 0.1, 0.0];
+        assert_eq!(union([&a, &b]), Some(vec![0.7, 0.9, 0.0]));
+        assert_eq!(union([&a]), Some(a.clone()));
+        assert_eq!(union(Vec::<&Vec<f32>>::new()), None);
     }
 
     #[test]

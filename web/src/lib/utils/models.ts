@@ -6,13 +6,34 @@ const KIND_LABELS: Record<string, string> = {
   depth: 'Depth',
   semantic: 'Scene classes',
   click: 'Click to select',
+  parts: 'Face and body',
   denoise: 'AI Denoise'
 };
+
+const KIND_DESCRIPTIONS: Record<string, string> = {
+  subject: 'Main subject and background',
+  sky: 'The sky on its own',
+  depth: 'Near and far by distance',
+  semantic: 'People, sky, water, plants, buildings and more by name',
+  click: 'Any object you click or box',
+  parts: 'Skin, hair, eyes, lips, teeth, hands and clothing, per person',
+  denoise: 'Cleaner RAW photos at high ISO'
+};
+
+const BADGED_TIERS: readonly string[] = ['recommended', 'optional'];
 
 const GPU_LESS_RUNTIMES: readonly string[] = ['cpu', 'off'];
 
 export function kindLabel(kind: string): string {
   return KIND_LABELS[kind] ?? kind;
+}
+
+export function kindDescription(kind: string): string | null {
+  return KIND_DESCRIPTIONS[kind] ?? null;
+}
+
+export function tierBadge(model: Model): string | null {
+  return BADGED_TIERS.includes(model.tier) ? model.tier : null;
 }
 
 export function installPercent(m: Model): number {

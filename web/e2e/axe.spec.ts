@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { nameMismatches, settledAxe } from './axeHelpers';
-import { glideTo } from './browse';
+import { glideTo, slideTo } from './browse';
 import {
   ASSET_ID,
   DEFAULT_APPEARANCE,
@@ -15,6 +15,7 @@ import {
 } from './helpers';
 import {
   EVERYONE,
+  PARTS_CATALOG,
   PEOPLE_FACES,
   PEOPLE_LOCKED,
   SAM3_PARTS_MODEL,
@@ -167,6 +168,18 @@ test('the open People flyout names every row by its visible text', async ({ page
   expect(await nameMismatches(page)).toEqual([]);
 });
 
+test('the open parts flyout names every row by its visible text', async ({ page }) => {
+  await openMaskPicker(page, PARTS_CATALOG);
+  const people = page.getByRole('button', { name: 'People', exact: true });
+  await glideTo(page, people, 0.3);
+  const hanne = page.getByRole('button', { name: 'Hanne Kristiansen', exact: true });
+  await slideTo(page, people, hanne);
+  await expect(page.getByRole('button', { name: 'Whole person', exact: true })).toBeVisible();
+
+  expect(await audit(page)).toEqual([]);
+  expect(await nameMismatches(page)).toEqual([]);
+});
+
 test('a locked People row names its reason', async ({ page }) => {
   await openMaskPicker(page, SEGFORMER_CATALOG);
   await expect(page.getByRole('button', { name: PEOPLE_LOCKED, exact: true })).toBeVisible();
@@ -191,16 +204,30 @@ test(
   }
 );
 
+test(
+  'the touch parts page names every row by its visible text',
+  { tag: ['@touch', '@phone'] },
+  async ({ page }) => {
+    await openMasks(page, { faces: PEOPLE_FACES }, PARTS_CATALOG);
+    await page.getByRole('button', { name: 'All tools' }).tap();
+    const dialog = sheet(page);
+    await tapCentre(page, dialog.getByRole('button', { name: 'People', exact: true }));
+    await tapCentre(page, dialog.getByRole('button', { name: 'Hanne Kristiansen', exact: true }));
+    await expect(dialog.getByRole('button', { name: 'Back to Hanne Kristiansen' })).toBeFocused();
+
+    expect(await nameMismatches(page, '[role="dialog"]')).toEqual([]);
+    expect(await audit(page, '[role="dialog"]')).toEqual([]);
+  }
+);
+
 async function openLicence(page: Page): Promise<void> {
   await installMocks(page);
   await page.route('**/api/masks/models', (route) =>
-    route.fulfill(
-      json({ ...SCENE_CATALOG, runtime: 'gpu', models: [SAM3_PARTS_MODEL], active: {} })
-    )
+    route.fulfill(json({ ...PARTS_CATALOG, models: [SAM3_PARTS_MODEL], active: {} }))
   );
   await page.goto('/settings/administration#models');
-  await page.getByRole('button', { name: 'Download SAM 3 Parts' }).click();
-  await expect(page.getByRole('dialog', { name: 'Download SAM 3 Parts?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Download SAM 3', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Download SAM 3?' })).toBeVisible();
 }
 
 test('the model licence dialog has no serious accessibility violations', async ({ page }) => {

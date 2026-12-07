@@ -1,16 +1,18 @@
 import type { Model } from '#lib/api/models.ts';
-import { describe, expect, it } from 'vitest';
 import {
   formatSeconds,
   formatSize,
   installPercent,
+  kindDescription,
   kindLabel,
   licenceSummary,
   licenceTitle,
   needsGpu,
   needsLicence,
-  recommendedDownloads
-} from './models';
+  recommendedDownloads,
+  tierBadge
+} from '#lib/utils/models.ts';
+import { describe, expect, it } from 'vitest';
 
 function model(size_bytes: number, progress_bytes: number): Model {
   return { size_bytes, progress_bytes } as Model;
@@ -36,7 +38,9 @@ function entry(id: string, patch: Partial<Model> = {}): Model {
 }
 
 const SAM3 = entry('sam3_parts', {
-  name: 'SAM 3 Parts',
+  name: 'SAM 3',
+  kind: 'parts',
+  tier: 'optional',
   license: 'SAM License',
   licence_url: 'https://example.net/LICENSE',
   licence_terms:
@@ -51,6 +55,7 @@ describe('models', () => {
   it.each([
     ['semantic', 'Scene classes'],
     ['click', 'Click to select'],
+    ['parts', 'Face and body'],
     ['denoise', 'AI Denoise'],
     ['unknown-kind', 'unknown-kind']
   ])('labels %s as %s', (kind, expected) => {
@@ -84,6 +89,30 @@ describe('models', () => {
   });
 });
 
+describe('kind descriptions', () => {
+  it.each([
+    ['subject', 'Main subject and background'],
+    ['sky', 'The sky on its own'],
+    ['depth', 'Near and far by distance'],
+    ['semantic', 'People, sky, water, plants, buildings and more by name'],
+    ['click', 'Any object you click or box'],
+    ['parts', 'Skin, hair, eyes, lips, teeth, hands and clothing, per person'],
+    ['denoise', 'Cleaner RAW photos at high ISO'],
+    ['unknown-kind', null]
+  ])('describes %s', (kind, expected) => {
+    expect(kindDescription(kind)).toBe(expected);
+  });
+
+  it.each([
+    ['recommended', 'recommended'],
+    ['optional', 'optional'],
+    ['alternative', null],
+    ['low_memory', null]
+  ] as const)('badges the %s tier as %s', (tier, expected) => {
+    expect(tierBadge(entry('x', { tier }))).toBe(expected);
+  });
+});
+
 describe('GPU-only models', () => {
   it.each([
     ['gpu', false],
@@ -97,6 +126,13 @@ describe('GPU-only models', () => {
 });
 
 describe('recommended downloads', () => {
+  it('never includes an optional model, even one without a licence or GPU need', () => {
+    const optional = entry('extra', { tier: 'optional' });
+    expect(recommendedDownloads([entry('ormbg'), optional, SAM3], 'gpu').map((m) => m.id)).toEqual([
+      'ormbg'
+    ]);
+  });
+
   it('skips installed, installing, licensed and unusable models', () => {
     const models = [
       entry('ormbg'),
@@ -120,7 +156,7 @@ describe('licence confirm', () => {
   });
 
   it('names the model and gives its size, file count and GPU need', () => {
-    expect(licenceTitle(SAM3)).toBe('Download SAM 3 Parts?');
+    expect(licenceTitle(SAM3)).toBe('Download SAM 3?');
     expect(licenceSummary(SAM3)).toBe('1.0 GB in 3 files · runs on the GPU only');
   });
 

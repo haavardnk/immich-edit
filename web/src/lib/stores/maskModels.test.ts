@@ -40,7 +40,11 @@ describe('mask model kinds', () => {
       active: {},
       semantic_classes: [],
       semantic_groups: [],
-      people_masks: false
+      people_masks: false,
+      parts_masks: false,
+      parts_available: false,
+      parts: [],
+      part_groups: []
     });
 
     await maskModels.load();
@@ -68,7 +72,11 @@ describe('scene groups', () => {
         { id: 'plants', name: 'Plants' },
         { id: 'buildings', name: 'Buildings & streets' }
       ],
-      people_masks: true
+      people_masks: true,
+      parts_masks: false,
+      parts_available: false,
+      parts: [],
+      part_groups: []
     });
 
     await maskModels.load();
@@ -94,7 +102,11 @@ describe('people masks', () => {
       active: { semantic: 'segformer' },
       semantic_classes: [],
       semantic_groups: [],
-      people_masks: flag
+      people_masks: flag,
+      parts_masks: false,
+      parts_available: false,
+      parts: [],
+      part_groups: []
     });
 
     await maskModels.load();
@@ -108,5 +120,115 @@ describe('people masks', () => {
     await maskModels.load();
 
     expect(maskModels.peopleMasks).toBe(false);
+  });
+});
+
+describe('part masks', () => {
+  const parts = [
+    { id: 'lips', name: 'Lips', group: 'face' },
+    { id: 'hair', name: 'Hair', group: 'body' }
+  ];
+  const groups = [
+    { id: 'face', name: 'Face' },
+    { id: 'body', name: 'Body' }
+  ];
+
+  it.each([
+    {
+      name: 'group the parts when the server can run them',
+      models: [model('eomt', 'semantic', true), model('sam3_parts', 'parts', true)],
+      flag: true,
+      expected: [
+        ['face', ['lips']],
+        ['body', ['hair']]
+      ]
+    },
+    {
+      name: 'offer no parts when the server says it cannot',
+      models: [model('eomt', 'semantic', true), model('sam3_parts', 'parts', false)],
+      flag: false,
+      expected: []
+    }
+  ])('$name', async ({ models, flag, expected }) => {
+    api.list.mockResolvedValue({
+      runtime: 'gpu',
+      enabled: true,
+      models,
+      active: { semantic: 'eomt' },
+      semantic_classes: [],
+      semantic_groups: [],
+      people_masks: true,
+      parts_masks: flag,
+      parts_available: false,
+      parts,
+      part_groups: groups
+    });
+
+    await maskModels.load();
+
+    expect(maskModels.kinds).toEqual([{ kind: 'semantic', installed: true }]);
+    expect(maskModels.personParts.map((g) => [g.id, g.parts.map((p) => p.id)])).toEqual(expected);
+    expect(maskModels.partNames.get('lips')).toBe('Lips');
+  });
+});
+
+describe('the face and body offer', () => {
+  it.each([
+    {
+      name: 'offers the download on a GPU server without SAM 3',
+      enabled: true,
+      available: true,
+      ready: false,
+      offered: true
+    },
+    {
+      name: 'stops offering once SAM 3 is usable',
+      enabled: true,
+      available: true,
+      ready: true,
+      offered: false
+    },
+    {
+      name: 'never offers it where it cannot run',
+      enabled: true,
+      available: false,
+      ready: false,
+      offered: false
+    },
+    {
+      name: 'never offers it while AI masks are off',
+      enabled: false,
+      available: true,
+      ready: false,
+      offered: false
+    }
+  ])('$name', async ({ enabled, available, ready, offered }) => {
+    api.list.mockResolvedValue({
+      runtime: 'gpu',
+      enabled,
+      models: [model('eomt', 'semantic', true), model('sam3_parts', 'parts', ready)],
+      active: { semantic: 'eomt' },
+      semantic_classes: [],
+      semantic_groups: [],
+      people_masks: true,
+      parts_masks: ready,
+      parts_available: available,
+      parts: [{ id: 'lips', name: 'Lips', group: 'face' }],
+      part_groups: [{ id: 'face', name: 'Face' }]
+    });
+
+    await maskModels.load();
+
+    expect(maskModels.partsAvailable).toBe(available);
+    expect(maskModels.partsOffered).toBe(offered);
+  });
+
+  it('drops the offer when the server cannot be reached', async () => {
+    api.list.mockRejectedValue(new Error('offline'));
+
+    await maskModels.load();
+
+    expect(maskModels.partsAvailable).toBe(false);
+    expect(maskModels.partsOffered).toBe(false);
   });
 });

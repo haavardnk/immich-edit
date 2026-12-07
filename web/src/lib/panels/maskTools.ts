@@ -12,7 +12,12 @@ import type {
   MaskComponentKind,
   MaskComponentMode
 } from '#lib/types/edits.ts';
-import { generatedLabel, manualKind, type ManualTool } from '#lib/types/masks.ts';
+import {
+  generatedLabel,
+  manualKind,
+  type GeneratedSpec,
+  type ManualTool
+} from '#lib/types/masks.ts';
 import type { ToolPick } from './maskToolCatalog';
 import {
   mdiBrightness6,
@@ -169,10 +174,17 @@ export async function addBackground(target: MaskTarget): Promise<void> {
   else await editor.addGeneratedLayer(spec, true);
 }
 
-export async function addPeople(target: MaskTarget, person?: GeneratedPerson): Promise<void> {
-  const spec = { kind: 'people' as const, person };
+async function addGenerated(target: MaskTarget, spec: GeneratedSpec): Promise<void> {
   if (target.layerId) await editor.addGeneratedComponent(target.layerId, spec, target.mode);
   else await editor.addGeneratedLayer(spec);
+}
+
+export function addPeople(target: MaskTarget, person?: GeneratedPerson): Promise<void> {
+  return addGenerated(target, { kind: 'people', person });
+}
+
+function addPart(target: MaskTarget, part: string, person?: GeneratedPerson): Promise<void> {
+  return addGenerated(target, { kind: 'parts', maskClass: part, person });
 }
 
 export function runPick(target: MaskTarget, pick: ToolPick): void {
@@ -180,6 +192,7 @@ export function runPick(target: MaskTarget, pick: ToolPick): void {
   else if (pick.kind === 'ai') void addAiTool(target, pick.mask, pick.installed, pick.maskClass);
   else if (pick.kind === 'background') void addBackground(target);
   else if (pick.kind === 'people') void addPeople(target, pick.person);
+  else if (pick.kind === 'parts') void addPart(target, pick.part, pick.person);
   else if (pick.kind === 'locked') promptModel(pick.message);
   else armBoxTool(target);
 }

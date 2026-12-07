@@ -1,55 +1,7 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { glideTo, PAST_HOVER_CLOSE_MS, slideTo } from './browse';
-import { gotoAsset, installMocks, json } from './helpers';
-import {
-  EVERYONE,
-  mockPeopleGenerate,
-  PEOPLE_FACES,
-  PEOPLE_LOCKED,
-  PERSON_3,
-  SCENE_CATALOG,
-  SEGFORMER_CATALOG,
-  type GenerateBody
-} from './sceneModels';
-
-type Saved = {
-  manifest?: {
-    ops?: {
-      masks?: {
-        layers?: { components?: { mode?: string; generated?: Record<string, unknown> }[] }[];
-      };
-    };
-  };
-};
-
-async function openPicker(
-  page: Page,
-  {
-    catalog = SCENE_CATALOG,
-    faces = PEOPLE_FACES
-  }: { catalog?: object; faces?: typeof PEOPLE_FACES } = {}
-): Promise<{ bodies: GenerateBody[]; saves: Saved[] }> {
-  const saves: Saved[] = [];
-  await installMocks(page, {
-    faces,
-    onSave: (body) => saves.push(body as Saved)
-  });
-  await page.route('**/api/masks/models', (route) => route.fulfill(json(catalog)));
-  const bodies = await mockPeopleGenerate(page);
-  await gotoAsset(page);
-  await page.getByRole('tab', { name: 'Masks' }).click();
-  await page.getByRole('button', { name: 'New mask' }).click();
-  await expect(row(page, 'Subject')).toBeVisible();
-  return { bodies, saves };
-}
-
-function row(page: Page, name: string): Locator {
-  return page.getByRole('button', { name, exact: true });
-}
-
-function savedShapes(saves: Saved[]): { mode?: string; generated?: Record<string, unknown> }[] {
-  return saves.at(-1)?.manifest?.ops?.masks?.layers?.[0]?.components ?? [];
-}
+import { openPeoplePicker as openPicker, pickerRow as row, savedShapes } from './maskPicker';
+import { EVERYONE, PEOPLE_FACES, PEOPLE_LOCKED, PERSON_3, SEGFORMER_CATALOG } from './sceneModels';
 
 test('People lists everyone and each face, and a face picks that person', async ({ page }) => {
   const { bodies, saves } = await openPicker(page);

@@ -8,6 +8,7 @@ import {
   mdiBrightness6,
   mdiBrush,
   mdiCircleOutline,
+  mdiCreationOutline,
   mdiCursorDefaultClick,
   mdiGradientHorizontal,
   mdiImageFilterHdrOutline,
@@ -28,10 +29,15 @@ export type ToolPick =
   | { kind: 'ai'; mask: MaskKind; installed: boolean; maskClass?: string }
   | { kind: 'background' }
   | { kind: 'people'; person?: GeneratedPerson }
+  | { kind: 'parts'; part: string; person?: GeneratedPerson }
   | { kind: 'locked'; message: string }
   | { kind: 'box' };
 
 export type AiSubmenu = 'scene' | 'people';
+
+export type PeopleAccess = { people: boolean; parts: boolean };
+
+const NO_PEOPLE: PeopleAccess = { people: false, parts: false };
 
 export type AiTool = {
   id: string;
@@ -121,8 +127,24 @@ export const MISSING_MODEL = 'Needs a model download';
 
 export const PEOPLE_MODEL = 'Needs EoMT Small';
 
-const PEOPLE_MODEL_MESSAGE =
-  'People masks need EoMT Small as the Scene model. Ask an administrator to switch to it in Settings.';
+export const PARTS_LOCKED: ToolPick = {
+  kind: 'locked',
+  message: 'Face and body masks need SAM 3. Ask an administrator to download it in Settings.'
+};
+
+export const PARTS_OFFER = {
+  label: generatedLabel('parts'),
+  hint: MISSING_MODEL,
+  name: `${generatedLabel('parts')} ${MISSING_MODEL}`,
+  icon: mdiCreationOutline,
+  pick: PARTS_LOCKED
+} as const;
+
+export const PEOPLE_LOCKED: ToolPick = {
+  kind: 'locked',
+  message:
+    'People masks need EoMT Small as the Scene model. Ask an administrator to switch to it in Settings.'
+};
 
 export function sceneGroupIcon(id: string): string {
   return SCENE_GROUP_ICONS[id] ?? mdiShapeOutline;
@@ -141,14 +163,15 @@ function rank(id: string): number {
   return at < 0 ? AI_ORDER.length : at;
 }
 
-function peopleTool(installed: boolean, peopleMasks: boolean): AiToolBase {
-  const ready = installed && peopleMasks;
-  const locked = installed && !peopleMasks ? PEOPLE_MODEL : null;
+function peopleTool(sceneInstalled: boolean, access: PeopleAccess): AiToolBase {
+  const installed = sceneInstalled || access.parts;
+  const ready = access.parts || (sceneInstalled && access.people);
+  const locked = installed && !ready ? PEOPLE_MODEL : null;
   const pick: ToolPick = !installed
     ? { kind: 'ai', mask: 'semantic', installed }
     : ready
       ? { kind: 'people' }
-      : { kind: 'locked', message: PEOPLE_MODEL_MESSAGE };
+      : PEOPLE_LOCKED;
   return {
     id: 'people',
     label: generatedLabel('people'),
@@ -161,7 +184,7 @@ function peopleTool(installed: boolean, peopleMasks: boolean): AiToolBase {
   };
 }
 
-function kindTools(kind: MaskKind, installed: boolean, peopleMasks: boolean): AiToolBase[] {
+function kindTools(kind: MaskKind, installed: boolean, access: PeopleAccess): AiToolBase[] {
   const entry: AiToolBase = {
     id: kind,
     label: generatedLabel(kind),
@@ -172,7 +195,7 @@ function kindTools(kind: MaskKind, installed: boolean, peopleMasks: boolean): Ai
     generates: kind !== 'click',
     pick: { kind: 'ai', mask: kind, installed }
   };
-  if (kind === 'semantic') return [entry, peopleTool(installed, peopleMasks)];
+  if (kind === 'semantic') return [entry, peopleTool(installed, access)];
   if (!installed) return [entry];
   if (kind === 'subject') {
     return [
@@ -214,12 +237,12 @@ function withName(tool: AiToolBase): AiTool {
 
 export function aiTools(
   kinds: readonly { kind: MaskKind; installed: boolean }[],
-  peopleMasks = false
+  access: PeopleAccess = NO_PEOPLE
 ): AiTool[] {
-  return kinds
-    .flatMap(({ kind, installed }) => kindTools(kind, installed, peopleMasks))
-    .sort((a, b) => rank(a.id) - rank(b.id))
-    .map(withName);
+  const tools = kinds.flatMap(({ kind, installed }) => kindTools(kind, installed, access));
+  if (access.parts && !kinds.some(({ kind }) => kind === 'semantic'))
+    tools.push(peopleTool(false, access));
+  return tools.sort((a, b) => rank(a.id) - rank(b.id)).map(withName);
 }
 
 export type QuickTool = { id: string; label: string; icon: string; pick: ToolPick };

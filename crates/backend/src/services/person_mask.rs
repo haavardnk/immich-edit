@@ -1,5 +1,5 @@
 use ml::model::Head;
-use ml::{PlaneBox, UnitBox, catalog};
+use ml::{PlaneBox, UnitBox, catalog, union};
 
 pub const INSTANCE_GATE: f32 = 0.5;
 const FACE_MATCH: f32 = 0.5;
@@ -54,18 +54,6 @@ pub fn at_face(
         .filter(|(_, score)| *score >= FACE_FALLBACK)
         .map(|(mask, _)| (*mask).clone())
         .ok_or(PersonMaskError::NoPersonAtFace)
-}
-
-fn union<'a>(masks: impl IntoIterator<Item = &'a Vec<f32>>) -> Option<Vec<f32>> {
-    masks.into_iter().fold(None, |acc, mask| match acc {
-        None => Some(mask.clone()),
-        Some(mut out) => {
-            for (o, v) in out.iter_mut().zip(mask) {
-                *o = o.max(*v);
-            }
-            Some(out)
-        }
-    })
 }
 
 fn mean_inside(mask: &[f32], width: usize, area: PlaneBox) -> f32 {

@@ -246,7 +246,7 @@ mod tests {
     #[tokio::test]
     async fn tracks_combined_total_and_surfaces_failures() {
         let (installer, _dir) = installer().await;
-        let mut entry = catalog::find("sam2_tiny").unwrap().clone();
+        let mut entry = catalog::find("sam3_parts").unwrap().clone();
         entry.url = "http://example.invalid/encoder.onnx";
         let entry = Box::leak(Box::new(entry));
 
@@ -254,7 +254,7 @@ mod tests {
         installer.start(entry, None);
         assert_eq!(
             installer.snapshot().get(entry.id).unwrap().total,
-            134_261_315 + 20_640_886
+            908_762_234 + 129_854_990 + 524_962
         );
 
         let mut error = None;

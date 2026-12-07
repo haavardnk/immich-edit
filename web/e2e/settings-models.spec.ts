@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { restingBox } from './animations';
 import { json, SESSION_USER, settingsGroup } from './helpers';
 import { LICENCE_URL, SAM3_PARTS_MODEL } from './sceneModels';
 import { tapCentre } from './touch';
@@ -58,7 +59,12 @@ async function installSettingsMocks(
           models: models(),
           active: {},
           semantic_classes: [],
-          semantic_groups: []
+          semantic_groups: [],
+          people_masks: false,
+          parts_masks: false,
+          parts_available: runtime === 'auto' || runtime === 'gpu',
+          parts: [],
+          part_groups: []
         })
       );
     if (p.startsWith('/api/admin/models/') && p.endsWith('/install')) {
@@ -157,13 +163,13 @@ test('a model under a licence asks first: Cancel sends nothing and Accept sends 
   );
   await page.goto('/settings/administration#models');
   const group = settingsGroup(page, 'Models');
-  await expect(group.getByRole('heading', { name: 'Parts' })).toBeVisible();
+  await expect(group.getByRole('heading', { name: 'Face and body' })).toBeVisible();
   await expect(group.getByText('1.0 GB · 2.5 GB VRAM')).toBeVisible();
   await expect(group.getByRole('button', { name: /^Download \d+ recommended/ })).toHaveCount(0);
 
-  const download = group.getByRole('button', { name: 'Download SAM 3 Parts' });
+  const download = group.getByRole('button', { name: 'Download SAM 3', exact: true });
   await download.click();
-  const dialog = page.getByRole('dialog', { name: 'Download SAM 3 Parts?' });
+  const dialog = page.getByRole('dialog', { name: 'Download SAM 3?' });
   await expect(dialog).toContainText(SAM3_PARTS_MODEL.licence_terms ?? '');
   await expect(dialog).toContainText('1.0 GB in 3 files · runs on the GPU only');
   await expect(dialog).toContainText(SAM3.notes);
@@ -179,16 +185,17 @@ test('a model under a licence asks first: Cancel sends nothing and Accept sends 
 
   await download.click();
   await page
-    .getByRole('dialog', { name: 'Download SAM 3 Parts?' })
+    .getByRole('dialog', { name: 'Download SAM 3?' })
     .getByRole('button', { name: 'Accept and download' })
     .click();
   await expect(dialog).toHaveCount(0);
   await expect.poll(() => installs).toEqual([{ id: 'sam3_parts', body: { accept_licence: true } }]);
-  await expect(
-    page.getByRole('progressbar', { name: 'SAM 3 Parts download progress' })
-  ).toHaveAttribute('aria-valuenow', '50');
+  await expect(page.getByRole('progressbar', { name: 'SAM 3 download progress' })).toHaveAttribute(
+    'aria-valuenow',
+    '50'
+  );
 
-  await page.getByRole('button', { name: 'Cancel download SAM 3 Parts' }).click();
+  await page.getByRole('button', { name: 'Cancel download SAM 3' }).click();
   await expect(download).toBeEnabled();
   expect(installs).toHaveLength(1);
 });
@@ -213,7 +220,7 @@ test('Download recommended skips models that need a licence or a GPU', async ({ 
   await expect(group.getByText('Needs a GPU', { exact: true })).toBeVisible();
   await expect(group.getByText('2.5 GB VRAM · ~1.3 s GPU · SAM License')).toBeVisible();
   await expect(group.getByText(/8\.9 s CPU/)).toHaveCount(0);
-  await expect(group.getByRole('button', { name: /SAM 3 Parts/ })).toHaveCount(0);
+  await expect(group.getByRole('button', { name: /SAM 3/ })).toHaveCount(0);
   const all = group.getByRole('button', { name: 'Download 1 recommended models' });
   await expect(all).toHaveText('Download 1 recommended (96 MB)');
   await all.click();
@@ -233,9 +240,9 @@ test.describe('touch licence sheet', { tag: ['@touch', '@phone'] }, () => {
       'gpu'
     );
     await page.goto('/settings/administration#models');
-    const download = page.getByRole('button', { name: 'Download SAM 3 Parts' });
+    const download = page.getByRole('button', { name: 'Download SAM 3', exact: true });
     await download.tap();
-    const sheet = page.getByRole('dialog', { name: 'Download SAM 3 Parts?' });
+    const sheet = page.getByRole('dialog', { name: 'Download SAM 3?' });
     await expect(sheet.getByRole('button', { name: 'Accept and download' })).not.toBeFocused();
     await expect(sheet).toContainText(SAM3_PARTS_MODEL.licence_terms ?? '');
     await expect(sheet).toContainText('1.0 GB in 3 files · runs on the GPU only');
@@ -254,5 +261,58 @@ test.describe('touch licence sheet', { tag: ['@touch', '@phone'] }, () => {
     await expect
       .poll(() => installs)
       .toEqual([{ id: 'sam3_parts', body: { accept_licence: true } }]);
+  });
+});
+
+async function kindHeader(page: Page, label: string, description: string) {
+  const group = settingsGroup(page, 'Models');
+  const heading = group.getByRole('heading', { name: label, exact: true });
+  const text = group.getByText(description, { exact: true });
+  await expect(heading).toBeVisible();
+  await expect(text).toBeVisible();
+  return { group, heading: await restingBox(heading), text: await restingBox(text) };
+}
+
+test('each mask type says what it masks beside its name, and SAM 3 is optional', async ({
+  page
+}) => {
+  await installSettingsMocks(
+    page,
+    () => [{ ...MODEL, installed: true }, SAM3],
+    undefined,
+    undefined,
+    'gpu'
+  );
+  await page.goto('/settings/administration#models');
+  const click = await kindHeader(page, 'Click to select', 'Any object you click or box');
+  const parts = await kindHeader(
+    page,
+    'Face and body',
+    'Skin, hair, eyes, lips, teeth, hands and clothing, per person'
+  );
+
+  for (const { heading, text } of [click, parts]) {
+    expect(text.x).toBeGreaterThan(heading.x + heading.width);
+    expect(Math.abs(text.y + text.height / 2 - (heading.y + heading.height / 2))).toBeLessThan(4);
+  }
+  await expect(click.group.getByText('SAM 2 Tiny', { exact: true }).first()).toBeVisible();
+  await expect(click.group.getByRole('combobox')).toHaveText(/SAM 2 Tiny/);
+  await expect(click.group.getByText('optional', { exact: true })).toBeVisible();
+  await expect(click.group.getByText('recommended', { exact: true })).toBeVisible();
+});
+
+test.describe('touch model descriptions', { tag: ['@touch', '@phone'] }, () => {
+  test('wrap under each mask type and SAM 3 stays optional', async ({ page }) => {
+    await installSettingsMocks(page, () => [MODEL, SAM3], undefined, undefined, 'gpu');
+    await page.goto('/settings/administration#models');
+    const parts = await kindHeader(
+      page,
+      'Face and body',
+      'Skin, hair, eyes, lips, teeth, hands and clothing, per person'
+    );
+
+    expect(parts.text.y).toBeGreaterThanOrEqual(parts.heading.y + parts.heading.height);
+    expect(Math.abs(parts.text.x - parts.heading.x)).toBeLessThan(2);
+    await expect(parts.group.getByText('optional', { exact: true })).toBeVisible();
   });
 });

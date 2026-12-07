@@ -40,6 +40,8 @@ pub mod model_store;
 pub mod oauth_flow;
 pub mod oauth_providers;
 pub mod owner_window;
+#[cfg(feature = "ml")]
+pub mod part_mask;
 pub mod paste_edits;
 #[cfg(feature = "ml")]
 pub mod person_mask;

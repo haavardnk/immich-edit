@@ -22,7 +22,8 @@ export function useMaskPanel(): void {
 
 export function loadPeople(): void {
   const assetId = editor.assetId;
-  if (assetId && maskModels.peopleMasks) void photoFaces.load(assetId);
+  const access = maskModels.peopleAccess;
+  if (assetId && (access.people || access.parts)) void photoFaces.load(assetId);
 }
 
 export function applyReorder({ group, id, to }: ReorderMove): void {

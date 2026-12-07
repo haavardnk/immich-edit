@@ -118,7 +118,7 @@ async fn rejects_empty_model() {
 #[tokio::test]
 async fn a_wrong_or_missing_extra_file_installs_nothing() {
     let (store, _dir) = store().await;
-    let e = entry_for("sam2_tiny", b"encoder", &[b"decoder", b"phrases"]);
+    let e = entry_for("sam3_parts", b"encoder", &[b"decoder", b"phrases"]);
 
     let short = fetched(&store, b"encoder", &[b"decoder"]).await;
     let err = store.install_downloaded(&e, short, None).await.unwrap_err();
@@ -130,11 +130,11 @@ async fn a_wrong_or_missing_extra_file_installs_nothing() {
         .await
         .unwrap_err();
     assert!(
-        matches!(&err, ModelStoreError::Checksum { id, .. } if id == "sam2_tiny (file 2)"),
+        matches!(&err, ModelStoreError::Checksum { id, .. } if id == "sam3_parts (file 2)"),
         "{err}"
     );
 
-    assert!(store.find_by_catalog("sam2_tiny").await.unwrap().is_none());
+    assert!(store.find_by_catalog("sam3_parts").await.unwrap().is_none());
     let mut names = std::fs::read_dir(store.dir()).unwrap();
     assert!(names.next().is_none(), "a rejected install left files");
 }
@@ -142,39 +142,40 @@ async fn a_wrong_or_missing_extra_file_installs_nothing() {
 #[tokio::test]
 async fn every_file_of_a_model_is_installed_resolved_and_removed() {
     let (store, _dir) = store().await;
-    let e = entry_for("sam2_tiny", b"encoder", &[b"decoder"]);
+    let e = entry_for("sam3_parts", b"encoder", &[b"decoder", b"phrases"]);
     let licence = LicenceAcceptance::now(Uuid::nil());
-    let files = fetched(&store, b"encoder", &[b"decoder"]).await;
+    let files = fetched(&store, b"encoder", &[b"decoder", b"phrases"]).await;
     let meta = store
         .install_downloaded(&e, files, Some(licence.clone()))
         .await
         .unwrap();
-    assert_eq!(meta.size, 7 + 7);
+    assert_eq!(meta.size, 7 + 7 + 7);
     assert_eq!(meta.licence.as_ref(), Some(&licence));
 
-    let found = store.find_by_catalog("sam2_tiny").await.unwrap().unwrap();
+    let found = store.find_by_catalog("sam3_parts").await.unwrap().unwrap();
     assert_eq!(found.extra_hashes, meta.extra_hashes);
     assert_eq!(found.licence, Some(licence));
-    assert_eq!(found.size, 14);
+    assert_eq!(found.size, 21);
 
-    let paths = store.resolve_paths("sam2_tiny").await.unwrap();
+    let paths = store.resolve_paths("sam3_parts").await.unwrap();
     assert_eq!(fs::read(&paths.model).await.unwrap(), b"encoder");
     let extra: Vec<Vec<u8>> = paths
         .extra
         .iter()
         .map(|p| std::fs::read(p).unwrap())
         .collect();
-    assert_eq!(extra, [b"decoder".to_vec()]);
+    assert_eq!(extra, [b"decoder".to_vec(), b"phrases".to_vec()]);
 
-    std::fs::remove_file(&paths.extra[0]).unwrap();
+    std::fs::remove_file(&paths.extra[1]).unwrap();
     assert!(matches!(
-        store.resolve_paths("sam2_tiny").await.unwrap_err(),
+        store.resolve_paths("sam3_parts").await.unwrap_err(),
         ModelStoreError::NotFound
     ));
 
-    store.remove("sam2_tiny").await.unwrap();
+    store.remove("sam3_parts").await.unwrap();
     assert!(!paths.model.exists());
-    assert!(store.find_by_catalog("sam2_tiny").await.unwrap().is_none());
+    assert!(!paths.extra[0].exists());
+    assert!(store.find_by_catalog("sam3_parts").await.unwrap().is_none());
 }
 
 #[tokio::test]
@@ -201,12 +202,12 @@ async fn a_failed_install_removes_only_the_files_no_install_uses() {
     .await
     .unwrap();
 
-    let e = entry_for("sam2_tiny", b"encoder", &[shared, b"phrases"]);
+    let e = entry_for("sam3_parts", b"encoder", &[shared, b"phrases"]);
     let files = fetched(&store, b"encoder", &[shared, b"phrases"]).await;
     let err = store.install_downloaded(&e, files, None).await.unwrap_err();
     assert!(matches!(err, ModelStoreError::Db(_)), "{err}");
 
-    assert!(store.find_by_catalog("sam2_tiny").await.unwrap().is_none());
+    assert!(store.find_by_catalog("sam3_parts").await.unwrap().is_none());
     assert!(
         !store
             .blob_path(&blob_store::content_hash(b"encoder"))
@@ -272,7 +273,7 @@ async fn install_is_idempotent_and_resolvable() {
 #[tokio::test]
 async fn prunes_models_that_left_the_catalog() {
     let (store, _dir) = store().await;
-    let e = entry_for("sam2_tiny", b"retired", &[b"decoder", b"phrases"]);
+    let e = entry_for("sam3_parts", b"retired", &[b"decoder", b"phrases"]);
     let files = fetched(&store, b"retired", &[b"decoder", b"phrases"]).await;
     let meta = store.install_downloaded(&e, files, None).await.unwrap();
     let blobs: Vec<PathBuf> = std::iter::once(&meta.content_hash)

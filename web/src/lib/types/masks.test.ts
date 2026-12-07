@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   defaultBrush,
   generatedLabel,
+  groupParts,
   kindLabel,
   makeGeneratedLayer,
   makeLayer,
@@ -72,6 +73,28 @@ describe('visibleSceneGroups', () => {
   });
 });
 
+describe('groupParts', () => {
+  it('lists parts under their groups in catalog order and drops empty groups', () => {
+    const groups = groupParts(
+      [
+        { id: 'face', name: 'Face' },
+        { id: 'body', name: 'Body' },
+        { id: 'clothing', name: 'Clothing' }
+      ],
+      [
+        { id: 'shoes', name: 'Shoes', group: 'clothing' },
+        { id: 'lips', name: 'Lips', group: 'face' },
+        { id: 'eyes', name: 'Eyes', group: 'face' },
+        { id: 'tail', name: 'Tail', group: 'animal' }
+      ]
+    );
+    expect(groups.map((g) => [g.name, g.parts.map((p) => p.name)])).toEqual([
+      ['Face', ['Lips', 'Eyes']],
+      ['Clothing', ['Shoes']]
+    ]);
+  });
+});
+
 describe('numberRepeats', () => {
   it.each([
     { labels: ['Brush', 'Sky', 'Brush'], expected: ['Brush 1', 'Sky', 'Brush 2'] },
@@ -109,6 +132,7 @@ describe('labels', () => {
   it.each([
     { kind: 'semantic', expected: 'Scene' },
     { kind: 'people', expected: 'People' },
+    { kind: 'parts', expected: 'Face and body' },
     { kind: 'sky', expected: 'Sky' },
     { kind: 'unknown', expected: 'unknown' }
   ])('names the $kind model', ({ kind, expected }) => {

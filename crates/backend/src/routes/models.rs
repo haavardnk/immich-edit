@@ -12,6 +12,10 @@ use crate::services::model_store::{LicenceAcceptance, ModelStoreError};
 use crate::services::person_mask::person_ids;
 use crate::state::AppState;
 
+mod parts;
+
+use parts::{PartGroupView, PartView};
+
 #[derive(Serialize)]
 pub struct CatalogView {
     pub id: &'static str,
@@ -61,6 +65,10 @@ pub struct ModelsResponse {
     pub semantic_classes: Vec<SemanticClassView>,
     pub semantic_groups: Vec<SemanticGroupView>,
     pub people_masks: bool,
+    pub parts_masks: bool,
+    pub parts_available: bool,
+    pub parts: Vec<PartView>,
+    pub part_groups: Vec<PartGroupView>,
 }
 
 #[derive(Deserialize)]
@@ -78,6 +86,7 @@ pub struct SelectBody {
 fn tier_name(tier: ml::Tier) -> &'static str {
     match tier {
         ml::Tier::Recommended => "recommended",
+        ml::Tier::Optional => "optional",
         ml::Tier::Alternative => "alternative",
         ml::Tier::LowMemory => "low_memory",
     }
@@ -131,6 +140,7 @@ pub async fn list(
     let scene = active.get(ModelKind::Semantic.as_str()).map(String::as_str);
     let semantic_classes = semantic_classes(scene);
     let people_masks = scene.and_then(person_ids).is_some();
+    let status = state.segment.parts_status().await;
     Ok(Json(ModelsResponse {
         runtime: state.config.ml_runtime,
         enabled: state.segment.enabled(),
@@ -145,6 +155,10 @@ pub async fn list(
             })
             .collect(),
         people_masks,
+        parts_masks: status.ready,
+        parts_available: status.available,
+        parts: parts::parts(),
+        part_groups: parts::part_groups(),
     }))
 }
 
@@ -237,5 +251,6 @@ pub async fn remove(
     Path(id): Path<String>,
 ) -> Result<StatusCode, AppError> {
     state.models.remove(&id).await?;
+    state.segment.forget_model(&id).await;
     Ok(StatusCode::NO_CONTENT)
 }

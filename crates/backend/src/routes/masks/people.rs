@@ -45,7 +45,7 @@ pub(super) async fn generate(
         .map_err(map_segment_err)
 }
 
-async fn find_face(
+pub(super) async fn find_face(
     ctx: &AuthCtx,
     asset_id: AssetKey,
     face_id: &str,
@@ -57,7 +57,7 @@ async fn find_face(
         .ok_or_else(|| AppError::BadRequest("unknown face".into()))
 }
 
-fn face_to_scene(face: &FaceBox, width: u32, height: u32) -> Result<UnitBox, AppError> {
+pub(super) fn face_to_scene(face: &FaceBox, width: u32, height: u32) -> Result<UnitBox, AppError> {
     let mismatch = || AppError::BadRequest("face positions do not match this photo".into());
     if width == 0 || height == 0 || face.source_w == 0 || face.source_h == 0 {
         return Err(mismatch());
