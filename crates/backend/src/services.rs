@@ -41,6 +41,8 @@ pub mod oauth_flow;
 pub mod oauth_providers;
 pub mod owner_window;
 pub mod paste_edits;
+#[cfg(feature = "ml")]
+pub mod person_mask;
 pub mod preview_meta;
 pub mod preview_scopes;
 pub mod purge;

@@ -1,7 +1,9 @@
 import type { MaskKind } from '#lib/api/masks.ts';
 import type { KeybindId } from '#lib/shortcuts/table.ts';
+import type { GeneratedPerson } from '#lib/types/edits.ts';
 import { generatedLabel, type ManualTool, type SceneGroup } from '#lib/types/masks.ts';
 import {
+  mdiAccountMultipleOutline,
   mdiAccountOutline,
   mdiBrightness6,
   mdiBrush,
@@ -25,17 +27,26 @@ export type ToolPick =
   | { kind: 'manual'; tool: ManualTool }
   | { kind: 'ai'; mask: MaskKind; installed: boolean; maskClass?: string }
   | { kind: 'background' }
+  | { kind: 'people'; person?: GeneratedPerson }
+  | { kind: 'locked'; message: string }
   | { kind: 'box' };
+
+export type AiSubmenu = 'scene' | 'people';
 
 export type AiTool = {
   id: string;
   label: string;
   icon: string;
   installed: boolean;
-  scene: boolean;
+  submenu: AiSubmenu | null;
+  locked: string | null;
+  hint: string | null;
+  name: string;
   generates: boolean;
   pick: ToolPick;
 };
+
+type AiToolBase = Omit<AiTool, 'hint' | 'name'>;
 
 export type ManualToolEntry = {
   tool: ManualTool;
@@ -80,7 +91,16 @@ export const MANUAL_TOOLS: readonly ManualToolEntry[] = [
   }
 ];
 
-const AI_ORDER: readonly MaskKind[] = ['subject', 'sky', 'depth', 'semantic', 'click'];
+const AI_ORDER: readonly string[] = [
+  'subject',
+  'background',
+  'people',
+  'sky',
+  'depth',
+  'semantic',
+  'click',
+  'box'
+];
 
 const AI_ICONS: Record<string, string> = {
   subject: mdiAccountOutline,
@@ -94,10 +114,15 @@ const SCENE_GROUP_ICONS: Record<string, string> = {
   landscape: mdiImageFilterHdrOutline,
   plants: mdiSproutOutline,
   buildings: mdiOfficeBuildingOutline,
-  people: mdiPawOutline
+  animals: mdiPawOutline
 };
 
 export const MISSING_MODEL = 'Needs a model download';
+
+export const PEOPLE_MODEL = 'Needs EoMT Small';
+
+const PEOPLE_MODEL_MESSAGE =
+  'People masks need EoMT Small as the Scene model. Ask an administrator to switch to it in Settings.';
 
 export function sceneGroupIcon(id: string): string {
   return SCENE_GROUP_ICONS[id] ?? mdiShapeOutline;
@@ -111,54 +136,90 @@ export function scenePick(maskClass: string): ToolPick {
   return { kind: 'ai', mask: 'semantic', installed: true, maskClass };
 }
 
-function rank(kind: MaskKind): number {
-  const at = AI_ORDER.indexOf(kind);
+function rank(id: string): number {
+  const at = AI_ORDER.indexOf(id);
   return at < 0 ? AI_ORDER.length : at;
 }
 
-export function aiTools(kinds: readonly { kind: MaskKind; installed: boolean }[]): AiTool[] {
-  const sorted = [...kinds].sort((a, b) => rank(a.kind) - rank(b.kind));
-  return sorted.flatMap(({ kind, installed }) => {
-    const entry: AiTool = {
-      id: kind,
-      label: generatedLabel(kind),
-      icon: AI_ICONS[kind] ?? mdiShapeOutline,
-      installed,
-      scene: kind === 'semantic' && installed,
-      generates: kind !== 'click',
-      pick: { kind: 'ai', mask: kind, installed }
-    };
-    if (!installed) return [entry];
-    if (kind === 'subject') {
-      return [
-        entry,
-        {
-          id: 'background',
-          label: 'Background',
-          icon: mdiVectorDifference,
-          installed,
-          scene: false,
-          generates: true,
-          pick: { kind: 'background' }
-        }
-      ];
-    }
-    if (kind === 'click') {
-      return [
-        entry,
-        {
-          id: 'box',
-          label: 'Box select',
-          icon: mdiSelectDrag,
-          installed,
-          scene: false,
-          generates: false,
-          pick: { kind: 'box' }
-        }
-      ];
-    }
-    return [entry];
-  });
+function peopleTool(installed: boolean, peopleMasks: boolean): AiToolBase {
+  const ready = installed && peopleMasks;
+  const locked = installed && !peopleMasks ? PEOPLE_MODEL : null;
+  const pick: ToolPick = !installed
+    ? { kind: 'ai', mask: 'semantic', installed }
+    : ready
+      ? { kind: 'people' }
+      : { kind: 'locked', message: PEOPLE_MODEL_MESSAGE };
+  return {
+    id: 'people',
+    label: generatedLabel('people'),
+    icon: mdiAccountMultipleOutline,
+    installed,
+    submenu: ready ? 'people' : null,
+    locked,
+    generates: true,
+    pick
+  };
+}
+
+function kindTools(kind: MaskKind, installed: boolean, peopleMasks: boolean): AiToolBase[] {
+  const entry: AiToolBase = {
+    id: kind,
+    label: generatedLabel(kind),
+    icon: AI_ICONS[kind] ?? mdiShapeOutline,
+    installed,
+    submenu: kind === 'semantic' && installed ? 'scene' : null,
+    locked: null,
+    generates: kind !== 'click',
+    pick: { kind: 'ai', mask: kind, installed }
+  };
+  if (kind === 'semantic') return [entry, peopleTool(installed, peopleMasks)];
+  if (!installed) return [entry];
+  if (kind === 'subject') {
+    return [
+      entry,
+      {
+        id: 'background',
+        label: 'Background',
+        icon: mdiVectorDifference,
+        installed,
+        submenu: null,
+        locked: null,
+        generates: true,
+        pick: { kind: 'background' }
+      }
+    ];
+  }
+  if (kind === 'click') {
+    return [
+      entry,
+      {
+        id: 'box',
+        label: 'Box select',
+        icon: mdiSelectDrag,
+        installed,
+        submenu: null,
+        locked: null,
+        generates: false,
+        pick: { kind: 'box' }
+      }
+    ];
+  }
+  return [entry];
+}
+
+function withName(tool: AiToolBase): AiTool {
+  const hint = tool.installed ? tool.locked : MISSING_MODEL;
+  return { ...tool, hint, name: hint ? `${tool.label} ${hint}` : tool.label };
+}
+
+export function aiTools(
+  kinds: readonly { kind: MaskKind; installed: boolean }[],
+  peopleMasks = false
+): AiTool[] {
+  return kinds
+    .flatMap(({ kind, installed }) => kindTools(kind, installed, peopleMasks))
+    .sort((a, b) => rank(a.id) - rank(b.id))
+    .map(withName);
 }
 
 export type QuickTool = { id: string; label: string; icon: string; pick: ToolPick };

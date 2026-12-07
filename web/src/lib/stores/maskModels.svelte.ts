@@ -12,6 +12,7 @@ class MaskModelsState {
   semanticGroups = $state<SemanticGroup[]>([]);
   classNames = $derived(new Map(this.semanticClasses.map((c) => [c.id, c.name])));
   sceneGroups = $derived(visibleSceneGroups(this.semanticGroups, this.semanticClasses, this.kinds));
+  peopleMasks = $state(false);
   enabled = $state(false);
   failed = $state(false);
 
@@ -34,6 +35,7 @@ class MaskModelsState {
       this.enabled = models.enabled;
       this.semanticClasses = models.semantic_classes ?? [];
       this.semanticGroups = models.semantic_groups ?? [];
+      this.peopleMasks = models.enabled && models.people_masks === true;
       this.kinds = models.enabled
         ? [...new Set(models.models.map((m) => m.kind).filter(isMaskKind))].map((kind) => ({
             kind,
@@ -46,6 +48,7 @@ class MaskModelsState {
       this.kinds = [];
       this.semanticClasses = [];
       this.semanticGroups = [];
+      this.peopleMasks = false;
     }
   };
 }

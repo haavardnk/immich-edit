@@ -6,7 +6,12 @@ import { editor } from '#lib/stores/editor.svelte.ts';
 import { maskModels } from '#lib/stores/maskModels.svelte.ts';
 import { session } from '#lib/stores/session.svelte.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
-import type { MaskComponent, MaskComponentKind, MaskComponentMode } from '#lib/types/edits.ts';
+import type {
+  GeneratedPerson,
+  MaskComponent,
+  MaskComponentKind,
+  MaskComponentMode
+} from '#lib/types/edits.ts';
 import { generatedLabel, manualKind, type ManualTool } from '#lib/types/masks.ts';
 import type { ToolPick } from './maskToolCatalog';
 import {
@@ -100,13 +105,16 @@ export function modeVerb(mode: MaskComponentMode): string {
   return 'Add';
 }
 
-export function promptInstall(kind: MaskKind): void {
+function promptModel(message: string): void {
   if (session.isAdmin) {
     void goto(settingsHref('administration', 'models'));
     return;
   }
-  toasts.push(
-    'info',
+  toasts.push('info', message);
+}
+
+export function promptInstall(kind: MaskKind): void {
+  promptModel(
     `${generatedLabel(kind)} masks need a model. Ask an administrator to download one in Settings.`
   );
 }
@@ -146,9 +154,9 @@ export async function addAiTool(
     armClickTool(target, false);
     return;
   }
-  if (target.layerId)
-    await editor.addGeneratedComponent(target.layerId, kind, target.mode, maskClass);
-  else await editor.addGeneratedLayer(kind, maskClass);
+  const spec = { kind, maskClass };
+  if (target.layerId) await editor.addGeneratedComponent(target.layerId, spec, target.mode);
+  else await editor.addGeneratedLayer(spec);
 }
 
 export function armBoxTool(target: MaskTarget): void {
@@ -156,15 +164,23 @@ export function armBoxTool(target: MaskTarget): void {
 }
 
 export async function addBackground(target: MaskTarget): Promise<void> {
-  if (target.layerId)
-    await editor.addGeneratedComponent(target.layerId, 'subject', target.mode, undefined, true);
-  else await editor.addGeneratedLayer('subject', undefined, true);
+  const spec = { kind: 'subject' as const };
+  if (target.layerId) await editor.addGeneratedComponent(target.layerId, spec, target.mode, true);
+  else await editor.addGeneratedLayer(spec, true);
+}
+
+export async function addPeople(target: MaskTarget, person?: GeneratedPerson): Promise<void> {
+  const spec = { kind: 'people' as const, person };
+  if (target.layerId) await editor.addGeneratedComponent(target.layerId, spec, target.mode);
+  else await editor.addGeneratedLayer(spec);
 }
 
 export function runPick(target: MaskTarget, pick: ToolPick): void {
   if (pick.kind === 'manual') void addManualTool(target, pick.tool);
   else if (pick.kind === 'ai') void addAiTool(target, pick.mask, pick.installed, pick.maskClass);
   else if (pick.kind === 'background') void addBackground(target);
+  else if (pick.kind === 'people') void addPeople(target, pick.person);
+  else if (pick.kind === 'locked') promptModel(pick.message);
   else armBoxTool(target);
 }
 

@@ -15,7 +15,8 @@ const MASK_CATALOG = {
   models: MASK_MODELS,
   active: {},
   semantic_classes: [],
-  semantic_groups: []
+  semantic_groups: [],
+  people_masks: false
 };
 
 export async function openMasks(
@@ -63,3 +64,31 @@ export function savedLayers(saves: Array<Record<string, unknown>>): SavedLayer[]
   const body = saves.at(-1) as { manifest?: { ops?: { masks?: { layers?: SavedLayer[] } } } };
   return body?.manifest?.ops?.masks?.layers ?? [];
 }
+
+export async function recordPushes(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Reflect.set(window, '__pushes', seen);
+    const sample = (): void => {
+      for (const animation of document.getAnimations()) {
+        if (animation instanceof CSSTransition || animation instanceof CSSAnimation) continue;
+        const effect = animation.effect as KeyframeEffect | null;
+        const target = effect?.target;
+        if (!(target instanceof HTMLElement) || !target.closest('[role="dialog"]')) continue;
+        const frames = effect?.getKeyframes() ?? [];
+        const from = frames[0]?.translate;
+        const to = frames.at(-1)?.translate;
+        if (typeof from !== 'string' || typeof to !== 'string') continue;
+        const side = target.hasAttribute('data-push-ghost') ? 'old' : 'new';
+        const entry = `${side} ${from} > ${to}`;
+        if (!seen.includes(entry)) seen.push(entry);
+      }
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+  return () => page.evaluate(() => (Reflect.get(window, '__pushes') as string[]).splice(0).sort());
+}
+
+export const FORWARD = ['new 100% > 0px', 'old 0px > -100%'];
+export const BACK = ['new -100% > 0px', 'old 0px > 100%'];

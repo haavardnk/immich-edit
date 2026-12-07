@@ -1,6 +1,7 @@
 import { getEdits } from '#lib/api/edits.ts';
-import { getFaces, type FaceBox } from '#lib/api/faces.ts';
+import type { FaceBox } from '#lib/api/faces.ts';
 import { manifestToEdits } from '#lib/edits/manifest.ts';
+import { photoFaces } from '#lib/stores/photoFaces.svelte.ts';
 import { viewTransform, type ViewTransform } from '#lib/utils/canvasCoords.ts';
 
 export interface FaceData {
@@ -25,8 +26,9 @@ function put(id: string, data: FaceData): void {
   }
 }
 
-async function fetchFaceData(id: string): Promise<FaceData> {
-  const faces = await getFaces(id);
+async function fetchFaceData(id: string): Promise<FaceData | null> {
+  const faces = await photoFaces.load(id);
+  if (!faces) return null;
   const first = faces[0];
   if (!first) return EMPTY;
   const record = await getEdits(id);
@@ -48,6 +50,7 @@ export function loadFaceData(id: string): Promise<FaceData> {
   if (pending) return pending;
   const promise = fetchFaceData(id)
     .then((data) => {
+      if (!data) return EMPTY;
       put(id, data);
       return data;
     })

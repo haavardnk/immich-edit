@@ -35,11 +35,18 @@ export interface RangeMeta {
   softness: number;
 }
 
+export interface GeneratedPerson {
+  face_id: string;
+  person_id: string | null;
+  label: string;
+}
+
 export interface GeneratedMeta {
   model_id: string;
   kind: string;
   prob_raster_id: string;
   class?: string;
+  person?: GeneratedPerson;
   grow: number;
   feather: number;
   painted?: boolean;

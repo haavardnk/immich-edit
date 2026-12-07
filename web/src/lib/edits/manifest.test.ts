@@ -512,6 +512,74 @@ describe('manifest codec', () => {
     expect(roundTrip(edits).masks).toEqual(edits.masks);
   });
 
+  it.each([
+    { name: 'a named person', person: { face_id: 'f1', person_id: 'p1', label: 'Hanne' } },
+    { name: 'an unclustered face', person: { face_id: 'f3', person_id: null, label: 'Person 3' } },
+    { name: 'everyone', person: undefined }
+  ])('preserves the person of a people mask: $name', ({ person }) => {
+    const edits = neutralEdits();
+    edits.masks = [
+      {
+        id: 'layer',
+        name: 'Mask 1',
+        enabled: true,
+        amount: 1,
+        invert: false,
+        components: [
+          {
+            id: 'gen',
+            enabled: true,
+            mode: 'add',
+            invert: false,
+            kind: { kind: 'brush', raster_id: 'baked' },
+            source: 'generated',
+            generated: {
+              model_id: 'eomt_s_coco',
+              kind: 'people',
+              prob_raster_id: 'prob',
+              grow: 0,
+              feather: 0,
+              ...(person ? { person } : {})
+            }
+          }
+        ],
+        edits: { exposure_ev: 0.5 }
+      }
+    ];
+    expect(roundTrip(edits).masks).toEqual(edits.masks);
+  });
+
+  it('drops a malformed person and keeps the people mask', () => {
+    const edits = manifestToEdits({
+      schema_version: 5,
+      ops: {
+        masks: {
+          layers: [
+            {
+              id: 'layer',
+              components: [
+                {
+                  id: 'gen',
+                  kind: { kind: 'brush', raster_id: 'baked' },
+                  source: 'generated',
+                  generated: {
+                    model_id: 'eomt',
+                    kind: 'people',
+                    prob_raster_id: 'prob',
+                    person: { face_id: 7, label: 'Hanne' }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    });
+    const generated = edits.masks[0]?.components[0]?.generated;
+    expect(generated?.kind).toBe('people');
+    expect(generated).not.toHaveProperty('person');
+  });
+
   it('preserves click points on a refinable mask', () => {
     const edits = neutralEdits();
     edits.masks = [

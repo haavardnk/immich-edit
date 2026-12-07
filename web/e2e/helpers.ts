@@ -326,7 +326,7 @@ export interface InstallOpts {
   thumbnailRender?: (id: string) => Buffer;
   sourceSize?: { w: number; h: number };
   previewMeta?: Record<string, unknown>;
-  faces?: Array<Record<string, number>>;
+  faces?: Array<Record<string, number | string | boolean | null>>;
   renderer?: 'auto' | 'browser' | 'server';
   mapMarkers?: MockMapMarker[];
   mapStyle?: string | null;
@@ -676,7 +676,8 @@ export async function installMocks(
           models: [],
           active: {},
           semantic_classes: [],
-          semantic_groups: []
+          semantic_groups: [],
+          people_masks: false
         })
       );
     }

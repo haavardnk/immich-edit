@@ -3,10 +3,12 @@ import {
   generateMask,
   rebakeMask,
   type ClickPoint,
+  type GeneratedMask,
+  type GenerateRequest,
   type MaskBox,
-  type MaskKind,
   type MaskRange
 } from '#lib/api/masks.ts';
+import { ApiError } from '#lib/api/client.ts';
 import { fetchRaster, uploadRaster } from '#lib/api/rasters.ts';
 import {
   currentSession,
@@ -14,6 +16,7 @@ import {
   type Current,
   type MaskRequestCtx
 } from '#lib/stores/editor/maskRequest.ts';
+import { photoFaces } from '#lib/stores/photoFaces.svelte.ts';
 import { blankBuffer, type BrushBuffer } from '#lib/utils/brush.ts';
 import { errorMessage } from '#lib/utils/errors.ts';
 import {
@@ -24,9 +27,16 @@ import {
   makeGeneratedLayer,
   makeLayer,
   maskCapacity,
-  nextLayerName
+  nextLayerName,
+  type GeneratedSpec
 } from '#lib/types/masks.ts';
-import type { Edits, MaskComponent, MaskComponentMode, MaskLayer } from '#lib/types/edits.ts';
+import type {
+  Edits,
+  GeneratedMeta,
+  MaskComponent,
+  MaskComponentMode,
+  MaskLayer
+} from '#lib/types/edits.ts';
 import type { PreviewMeta } from '#lib/types/preview.ts';
 
 export interface MaskGenCtx extends MaskRequestCtx {
@@ -145,12 +155,43 @@ function appendLayer(ctx: MaskGenCtx, layer: MaskLayer): string | null {
   return compId;
 }
 
+function generateRequest(spec: GeneratedSpec): GenerateRequest {
+  return {
+    kind: spec.kind,
+    ...(spec.maskClass ? { class: spec.maskClass } : {}),
+    ...(spec.person ? { face_id: spec.person.face_id } : {})
+  };
+}
+
+const UNKNOWN_FACE = 'unknown face';
+
+async function requestMask(assetId: string, spec: GeneratedSpec): Promise<GeneratedMask> {
+  try {
+    return await generateMask(assetId, generateRequest(spec));
+  } catch (e) {
+    if (spec.person && e instanceof ApiError && e.status === 400 && e.message === UNKNOWN_FACE)
+      photoFaces.forget(assetId);
+    throw e;
+  }
+}
+
+function generatedMeta(spec: GeneratedSpec, res: GeneratedMask): GeneratedMeta {
+  return {
+    model_id: res.model_id,
+    kind: spec.kind,
+    prob_raster_id: res.prob_raster_id,
+    grow: 0,
+    feather: 0,
+    ...(spec.maskClass ? { class: spec.maskClass } : {}),
+    ...(spec.person ? { person: spec.person } : {})
+  };
+}
+
 export async function addGeneratedComponent(
   ctx: MaskGenCtx,
   layerId: string,
-  kind: MaskKind,
+  spec: GeneratedSpec,
   mode: MaskComponentMode = 'add',
-  maskClass?: string,
   invert = false
 ): Promise<string | null> {
   const assetId = ctx.assetId;
@@ -161,22 +202,15 @@ export async function addGeneratedComponent(
   if (!layer) return null;
   return generate(
     ctx,
-    () => addGeneratedComponent(ctx, layerId, kind, mode, maskClass, invert),
+    () => addGeneratedComponent(ctx, layerId, spec, mode, invert),
     async (current) => {
-      const res = await generateMask(assetId, kind, 0, 0, maskClass);
+      const res = await requestMask(assetId, spec);
       if (!current()) return null;
       const comp: MaskComponent = {
         ...makeComponent({ kind: 'brush', raster_id: res.raster_id }, mode),
         invert,
         source: 'generated',
-        generated: {
-          model_id: res.model_id,
-          kind,
-          prob_raster_id: res.prob_raster_id,
-          grow: 0,
-          feather: 0,
-          ...(maskClass ? { class: maskClass } : {})
-        }
+        generated: generatedMeta(spec, res)
       };
       appendComponent(ctx, layer, comp);
       await ensureBrushBuffer(ctx, comp.id, res.raster_id);
@@ -189,8 +223,7 @@ export async function addGeneratedComponent(
 
 export async function addGeneratedLayer(
   ctx: MaskGenCtx,
-  kind: MaskKind,
-  maskClass?: string,
+  spec: GeneratedSpec,
   invert = false
 ): Promise<string | null> {
   const assetId = ctx.assetId;
@@ -199,21 +232,14 @@ export async function addGeneratedLayer(
   if (cap.layersFull || cap.totalFull) return null;
   return generate(
     ctx,
-    () => addGeneratedLayer(ctx, kind, maskClass, invert),
+    () => addGeneratedLayer(ctx, spec, invert),
     async (current) => {
-      const res = await generateMask(assetId, kind, 0, 0, maskClass);
+      const res = await requestMask(assetId, spec);
       if (!current()) return null;
       const layer = makeGeneratedLayer(
         nextLayerName(ctx.edits.masks),
         res.raster_id,
-        {
-          model_id: res.model_id,
-          kind,
-          prob_raster_id: res.prob_raster_id,
-          grow: 0,
-          feather: 0,
-          ...(maskClass ? { class: maskClass } : {})
-        },
+        generatedMeta(spec, res),
         invert
       );
       const compId = appendLayer(ctx, layer);

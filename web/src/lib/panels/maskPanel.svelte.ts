@@ -3,6 +3,7 @@ import { editor } from '#lib/stores/editor.svelte.ts';
 import { maskHover } from '#lib/stores/editor/maskHover.svelte.ts';
 import { maskThumbs } from '#lib/stores/editor/maskThumbs.svelte.ts';
 import { maskModels } from '#lib/stores/maskModels.svelte.ts';
+import { photoFaces } from '#lib/stores/photoFaces.svelte.ts';
 import type { Edits } from '#lib/types/edits.ts';
 
 export function useMaskPanel(): void {
@@ -10,11 +11,18 @@ export function useMaskPanel(): void {
     void maskModels.load();
   });
 
+  $effect(loadPeople);
+
   $effect(() => {
     maskThumbs.sync(editor.assetId, $state.snapshot(editor.edits) as Edits, editor.initialised);
   });
 
   $effect(() => maskHover.clear);
+}
+
+export function loadPeople(): void {
+  const assetId = editor.assetId;
+  if (assetId && maskModels.peopleMasks) void photoFaces.load(assetId);
 }
 
 export function applyReorder({ group, id, to }: ReorderMove): void {

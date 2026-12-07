@@ -20,9 +20,18 @@ vi.mock('#lib/api/rasters.ts', () => ({
   fetchRaster: mocks.fetchRaster
 }));
 
-import { addBrushLayer, addClickLayer, type MaskGenCtx } from '#lib/stores/editor/maskGen.ts';
+import {
+  addBrushLayer,
+  addClickLayer,
+  addGeneratedComponent,
+  addGeneratedLayer,
+  type MaskGenCtx
+} from '#lib/stores/editor/maskGen.ts';
 import { endMaskSession } from '#lib/stores/editor/maskRequest.ts';
+import { photoFaces } from '#lib/stores/photoFaces.svelte.ts';
+import { ApiError } from '#lib/api/client.ts';
 import { neutralEdits } from '#lib/types/edits.ts';
+import { makeLayer } from '#lib/types/masks.ts';
 
 function deferred<T>(): {
   promise: Promise<T>;
@@ -184,5 +193,67 @@ describe('mask results for a previous photo', () => {
     expect(ctx.clickTool.layerId).toBe(layerId);
     expect(ctx.onCommit).toHaveBeenCalledWith('Masks');
     expect(ctx.maskGenerating).toBe(false);
+  });
+});
+
+describe('people masks', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('ask for the picked face and keep the person on the new layer', async () => {
+    mocks.generateMask.mockResolvedValueOnce(mask('person'));
+    const ctx = makeCtx('a');
+    const person = { face_id: 'face-2', person_id: 'p-2', label: 'Ola Nordmann' };
+
+    await addGeneratedLayer(ctx, { kind: 'people', person });
+
+    expect(mocks.generateMask).toHaveBeenCalledWith('a', { kind: 'people', face_id: 'face-2' });
+    expect(ctx.edits.masks[0]?.components[0]?.generated).toEqual({
+      model_id: 'sam',
+      kind: 'people',
+      prob_raster_id: 'person-prob',
+      grow: 0,
+      feather: 0,
+      person
+    });
+  });
+
+  it('ask for everyone without a face when added to a layer', async () => {
+    mocks.generateMask.mockResolvedValueOnce(mask('everyone'));
+    const ctx = makeCtx('a');
+    const layer = makeLayer('Mask 1');
+    ctx.edits = { ...ctx.edits, masks: [layer] };
+
+    await addGeneratedComponent(ctx, layer.id, { kind: 'people' }, 'subtract');
+
+    expect(mocks.generateMask).toHaveBeenCalledWith('a', { kind: 'people' });
+    const patch = vi.mocked(ctx.patchMaskLayer).mock.calls[0]?.[1];
+    const added = patch?.components?.at(-1);
+    expect(added?.mode).toBe('subtract');
+    expect(added?.generated).toEqual({
+      model_id: 'sam',
+      kind: 'people',
+      prob_raster_id: 'everyone-prob',
+      grow: 0,
+      feather: 0
+    });
+  });
+
+  it.each([
+    { message: 'unknown face', forgets: true },
+    { message: 'no person found at this face', forgets: false }
+  ])('forget the photo faces after "$message": $forgets', async ({ message, forgets }) => {
+    const forget = vi.spyOn(photoFaces, 'forget');
+    mocks.generateMask.mockRejectedValueOnce(new ApiError(400, 'bad_request', message));
+    const ctx = makeCtx('a');
+    const person = { face_id: 'gone', person_id: null, label: 'Person 2' };
+
+    await addGeneratedLayer(ctx, { kind: 'people', person });
+
+    expect(ctx.maskError).toBe(message);
+    expect(forget).toHaveBeenCalledTimes(forgets ? 1 : 0);
+    if (forgets) expect(forget).toHaveBeenCalledWith('a');
+    forget.mockRestore();
   });
 });

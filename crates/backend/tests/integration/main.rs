@@ -56,6 +56,8 @@ mod middleware;
 #[cfg(feature = "ml")]
 mod models;
 mod people;
+#[cfg(feature = "ml")]
+mod people_masks;
 mod places;
 mod playback;
 mod preferences;

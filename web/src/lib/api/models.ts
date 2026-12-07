@@ -30,6 +30,7 @@ export interface ModelsResponse {
   active: Partial<Record<ModelKind, string>>;
   semantic_classes: SemanticClass[];
   semantic_groups: SemanticGroup[];
+  people_masks: boolean;
 }
 
 export function listModels(): Promise<ModelsResponse> {

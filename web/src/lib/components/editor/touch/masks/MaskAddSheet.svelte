@@ -1,26 +1,34 @@
 <script lang="ts">
+  import { lockedAria } from '#lib/actions/lockedAria.ts';
   import MenuRow from '#lib/components/MenuRow.svelte';
+  import MaskPeopleRows from '#lib/components/editor/MaskPeopleRows.svelte';
   import ActionSheet from '#lib/components/sheet/ActionSheet.svelte';
   import { push, type PushDirection } from '#lib/motion/push.ts';
   import {
     aiTools,
     MANUAL_TOOLS,
-    MISSING_MODEL,
     sceneGroupIcon,
     sceneGroupPreview,
     scenePick,
+    type AiTool,
     type ToolPick
   } from '#lib/panels/maskToolCatalog.ts';
+  import { loadPeople } from '#lib/panels/maskPanel.svelte.ts';
   import { runPick, type MaskTarget } from '#lib/panels/maskTools.ts';
   import { editor } from '#lib/stores/editor.svelte.ts';
   import { maskModels } from '#lib/stores/maskModels.svelte.ts';
+  import { photoFaces } from '#lib/stores/photoFaces.svelte.ts';
   import { firstFocusable } from '#lib/utils/focusable.ts';
   import { Button, Icon } from '@immich/ui';
   import { mdiChevronLeft, mdiChevronRight, mdiDownloadOutline } from '@mdi/js';
 
   let { target, onclose }: { target: MaskTarget | null; onclose: () => void } = $props();
 
-  type Page = { view: 'tools' } | { view: 'groups' } | { view: 'classes'; group: string };
+  type Page =
+    | { view: 'tools' }
+    | { view: 'people' }
+    | { view: 'groups' }
+    | { view: 'classes'; group: string };
 
   let page = $state<Page>({ view: 'tools' });
   let pane = $state<HTMLElement | null>(null);
@@ -28,6 +36,10 @@
 
   $effect.pre(() => {
     if (target) shown = target;
+  });
+
+  $effect(() => {
+    if (target) loadPeople();
   });
 
   const layerName = $derived(
@@ -45,7 +57,8 @@
     if (shown.mode === 'intersect') return 'Pick a tool. Only the overlap stays.';
     return 'Pick a tool. Its area joins the mask.';
   });
-  const tools = $derived(aiTools(maskModels.kinds));
+  const tools = $derived(aiTools(maskModels.kinds, maskModels.peopleMasks));
+  const faces = $derived(photoFaces.of(editor.assetId) ?? []);
   const group = $derived.by(() => {
     if (page.view !== 'classes') return null;
     const id = page.group;
@@ -66,6 +79,12 @@
     runPick(shown, choice);
   }
 
+  function choose(entry: AiTool): void {
+    if (entry.submenu === 'scene') go({ view: 'groups' }, 'forward');
+    else if (entry.submenu === 'people') go({ view: 'people' }, 'forward');
+    else pick(entry.pick);
+  }
+
   function go(next: Page, direction: PushDirection): void {
     const focused = pane?.contains(document.activeElement) ?? false;
     push(pane, direction, () => (page = next));
@@ -84,29 +103,36 @@
           variant="ghost"
           color="secondary"
           class="{cell} justify-start gap-3 border-b text-left {index % 2 === 0 ? 'border-r' : ''}"
-          aria-label={entry.label}
+          aria-label={entry.name}
           disabled={editor.maskGenerating && entry.installed && entry.generates}
           data-menu-row
-          data-menu-stay={entry.scene ? '' : undefined}
-          onclick={() => {
-            if (entry.scene) go({ view: 'groups' }, 'forward');
-            else pick(entry.pick);
-          }}
+          data-menu-stay={entry.submenu ? '' : undefined}
+          {@attach lockedAria(entry.locked !== null)}
+          onclick={() => choose(entry)}
         >
-          <Icon icon={entry.icon} size="20px" class="shrink-0 opacity-80" aria-hidden="true" />
+          <Icon
+            icon={entry.icon}
+            size="20px"
+            class="shrink-0 {entry.locked ? 'opacity-50' : 'opacity-80'}"
+            aria-hidden="true"
+          />
           <span class="flex min-w-0 flex-1 flex-col">
-            <span class="truncate text-sm {entry.installed ? '' : 'text-dark/65'}">
+            <span class="truncate text-sm {entry.installed && !entry.locked ? '' : 'text-dark/65'}">
               {entry.label}
             </span>
-            {#if !entry.installed}
-              <span class="line-clamp-2 text-xs leading-tight text-warning">
-                {MISSING_MODEL}
+            {#if entry.hint}
+              <span
+                class="line-clamp-2 text-xs leading-tight {entry.installed
+                  ? 'text-dark/75'
+                  : 'text-warning'}"
+              >
+                {entry.hint}
               </span>
             {/if}
           </span>
           {#if !entry.installed}
             <Icon icon={mdiDownloadOutline} size="20px" class="shrink-0" aria-hidden="true" />
-          {:else if entry.scene}
+          {:else if entry.submenu}
             <Icon
               icon={mdiChevronRight}
               size="20px"
@@ -177,6 +203,23 @@
             onclick={() => pick(scenePick(cls.id))}
           />
         {/each}
+      </div>
+    {:else if page.view === 'people'}
+      <div class="flex flex-col">
+        <MenuRow
+          icon={mdiChevronLeft}
+          label="People"
+          aria-label="Back to People"
+          class={back}
+          data-menu-stay
+          onclick={() => go({ view: 'tools' }, 'back')}
+        />
+        <MaskPeopleRows
+          assetId={editor.assetId}
+          {faces}
+          busy={editor.maskGenerating}
+          onpick={pick}
+        />
       </div>
     {:else if page.view !== 'tools'}
       <div class="flex flex-col">

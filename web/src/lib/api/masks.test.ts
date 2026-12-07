@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { clickMask } from './masks';
+import { clickMask, generateMask } from './masks';
 import { sendJson } from './client';
 
 vi.mock('./client', async (original) => ({
@@ -31,5 +31,19 @@ describe('clickMask', () => {
       subtract: true,
       bbox: { x0: 0, y0: 0, x1: 1, y1: 1 }
     });
+  });
+});
+
+describe('generateMask', () => {
+  beforeEach(() => mocked.mockClear());
+
+  it.each([
+    ['a scene class', { kind: 'semantic', class: 'snow' }],
+    ['one person', { kind: 'people', face_id: 'face-1' }],
+    ['everyone', { kind: 'people' }]
+  ] as const)('sends %s with grow and feather', async (_name, request) => {
+    await generateMask('asset', request, 2, 3);
+    expect(mocked.mock.calls[0]?.[1]).toBe('/api/assets/asset/masks/generate');
+    expect(mocked.mock.calls[0]?.[2]).toEqual({ ...request, grow: 2, feather: 3 });
   });
 });

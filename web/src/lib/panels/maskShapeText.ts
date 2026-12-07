@@ -38,6 +38,8 @@ export function shapeLabels(
     layer.components.map((c) => {
       if (!c.generated) return kindLabel(c.kind);
       const label = generatedLabel(c.generated.kind);
+      const person = c.generated.person;
+      if (person) return `${label} · ${person.label}`;
       const maskClass = c.generated.class;
       return maskClass ? `${label} · ${classNames.get(maskClass) ?? maskClass}` : label;
     })

@@ -24,8 +24,8 @@ pub use geometry::{AspectLock, CropRect, GeometryEdits};
 pub use lens::LensEdits;
 pub use lens_blur::{BokehShape, LensBlurEdits};
 pub use masks::{
-    ClickPointMeta, GeneratedMeta, MAX_REFINE_PX, MaskComponent, MaskComponentKind,
-    MaskComponentMode, MaskLayer, MaskSource, MaskedEdits, N_MAX_CLICK_POINTS,
+    ClickPointMeta, GeneratedMeta, GeneratedPerson, MAX_REFINE_PX, MaskComponent,
+    MaskComponentKind, MaskComponentMode, MaskLayer, MaskSource, MaskedEdits, N_MAX_CLICK_POINTS,
     N_MAX_COMPONENTS_PER_LAYER, N_MAX_MASK_LAYERS, N_MAX_POLYGON_POINTS, N_MAX_RASTER_SLOTS,
     N_MAX_TOTAL_COMPONENTS, RangeMeta, Vec2f,
 };

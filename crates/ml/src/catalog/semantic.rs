@@ -8,7 +8,7 @@ pub struct SemanticGroup {
 pub struct SemanticClass {
     pub id: &'static str,
     pub name: &'static str,
-    pub group: &'static SemanticGroup,
+    pub group: Option<&'static SemanticGroup>,
     pub ade: &'static [usize],
     pub coco: &'static [usize],
 }
@@ -45,165 +45,165 @@ const BUILDINGS: SemanticGroup = SemanticGroup {
     name: "Buildings & streets",
 };
 
-const PEOPLE: SemanticGroup = SemanticGroup {
-    id: "people",
-    name: "People, animals & vehicles",
+const ANIMALS: SemanticGroup = SemanticGroup {
+    id: "animals",
+    name: "Animals & vehicles",
 };
 
-pub const SEMANTIC_GROUPS: &[SemanticGroup] = &[LANDSCAPE, PLANTS, BUILDINGS, PEOPLE];
+pub const SEMANTIC_GROUPS: &[SemanticGroup] = &[LANDSCAPE, PLANTS, BUILDINGS, ANIMALS];
 
 pub const SEMANTIC_CLASSES: &[SemanticClass] = &[
     SemanticClass {
         id: "sky",
         name: "Sky",
-        group: &LANDSCAPE,
+        group: Some(&LANDSCAPE),
         ade: &[2],
         coco: &[119],
     },
     SemanticClass {
         id: "water",
         name: "Water",
-        group: &LANDSCAPE,
+        group: Some(&LANDSCAPE),
         ade: &[21, 60, 109, 113, 128],
         coco: &[99, 113],
     },
     SemanticClass {
         id: "sea",
         name: "Sea",
-        group: &LANDSCAPE,
+        group: Some(&LANDSCAPE),
         ade: &[26],
         coco: &[103],
     },
     SemanticClass {
         id: "mountain",
         name: "Mountain",
-        group: &LANDSCAPE,
+        group: Some(&LANDSCAPE),
         ade: &[16],
         coco: &[124],
     },
     SemanticClass {
         id: "rock",
         name: "Rock",
-        group: &LANDSCAPE,
+        group: Some(&LANDSCAPE),
         ade: &[34],
         coco: &[130],
     },
     SemanticClass {
         id: "sand",
         name: "Sand",
-        group: &LANDSCAPE,
+        group: Some(&LANDSCAPE),
         ade: &[46],
         coco: &[102],
     },
     SemanticClass {
         id: "earth",
         name: "Ground",
-        group: &LANDSCAPE,
+        group: Some(&LANDSCAPE),
         ade: &[13],
         coco: &[126, 90],
     },
     SemanticClass {
         id: "snow",
         name: "Snow",
-        group: &LANDSCAPE,
+        group: Some(&LANDSCAPE),
         ade: &[],
         coco: &[105],
     },
     SemanticClass {
         id: "tree",
         name: "Trees",
-        group: &PLANTS,
+        group: Some(&PLANTS),
         ade: &[4],
         coco: &[116],
     },
     SemanticClass {
         id: "grass",
         name: "Grass",
-        group: &PLANTS,
+        group: Some(&PLANTS),
         ade: &[9],
         coco: &[125],
     },
     SemanticClass {
         id: "plant",
         name: "Plants",
-        group: &PLANTS,
+        group: Some(&PLANTS),
         ade: &[17],
         coco: &[58],
     },
     SemanticClass {
         id: "flower",
         name: "Flowers",
-        group: &PLANTS,
+        group: Some(&PLANTS),
         ade: &[66],
         coco: &[88],
     },
     SemanticClass {
         id: "building",
         name: "Buildings",
-        group: &BUILDINGS,
+        group: Some(&BUILDINGS),
         ade: &[1],
         coco: &[129, 91, 101],
     },
     SemanticClass {
         id: "wall",
         name: "Walls",
-        group: &BUILDINGS,
+        group: Some(&BUILDINGS),
         ade: &[0],
         coco: &[109, 110, 111, 112, 131],
     },
     SemanticClass {
         id: "floor",
         name: "Floor",
-        group: &BUILDINGS,
+        group: Some(&BUILDINGS),
         ade: &[3, 28],
         coco: &[87, 122, 132],
     },
     SemanticClass {
         id: "road",
         name: "Road",
-        group: &BUILDINGS,
+        group: Some(&BUILDINGS),
         ade: &[6],
         coco: &[100],
     },
     SemanticClass {
         id: "pavement",
         name: "Pavement",
-        group: &BUILDINGS,
+        group: Some(&BUILDINGS),
         ade: &[11],
         coco: &[123],
     },
     SemanticClass {
         id: "bridge",
         name: "Bridge",
-        group: &BUILDINGS,
+        group: Some(&BUILDINGS),
         ade: &[61],
         coco: &[82],
     },
     SemanticClass {
         id: "fence",
         name: "Fence",
-        group: &BUILDINGS,
+        group: Some(&BUILDINGS),
         ade: &[32],
         coco: &[117],
     },
     SemanticClass {
         id: "person",
         name: "People",
-        group: &PEOPLE,
+        group: None,
         ade: &[12],
         coco: &[0],
     },
     SemanticClass {
         id: "animals",
         name: "Animals",
-        group: &PEOPLE,
+        group: Some(&ANIMALS),
         ade: &[126],
         coco: &[14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
     },
     SemanticClass {
         id: "vehicles",
         name: "Vehicles",
-        group: &PEOPLE,
+        group: Some(&ANIMALS),
         ade: &[20, 76, 80, 83, 90, 102, 103, 116, 127],
         coco: &[1, 2, 3, 4, 5, 6, 7, 8],
     },
@@ -262,17 +262,36 @@ mod tests {
     fn semantic_classes_follow_group_order() {
         let order: Vec<usize> = SEMANTIC_CLASSES
             .iter()
-            .map(|class| {
-                SEMANTIC_GROUPS
-                    .iter()
-                    .position(|g| g.id == class.group.id)
-                    .unwrap_or_else(|| panic!("{} has an unknown group", class.id))
+            .filter_map(|class| {
+                class.group.map(|group| {
+                    SEMANTIC_GROUPS
+                        .iter()
+                        .position(|g| g.id == group.id)
+                        .unwrap_or_else(|| panic!("{} has an unknown group", class.id))
+                })
             })
             .collect();
         assert!(order.is_sorted(), "classes must be listed in group order");
         for (index, group) in SEMANTIC_GROUPS.iter().enumerate() {
             assert!(order.contains(&index), "{} has no classes", group.id);
         }
+    }
+
+    #[test]
+    fn people_stay_in_the_catalog_outside_every_group() {
+        let person = semantic_class("person").unwrap();
+        assert!(person.group.is_none());
+        assert_eq!(person.ids(LabelSet::CocoPanoptic), &[0]);
+        let animals = semantic_class("animals").unwrap();
+        assert_eq!(animals.group.map(|g| g.name), Some("Animals & vehicles"));
+        assert_eq!(
+            semantic_class("vehicles").unwrap().group.map(|g| g.id),
+            Some("animals")
+        );
+        assert_eq!(
+            SEMANTIC_GROUPS.iter().map(|g| g.id).collect::<Vec<_>>(),
+            ["landscape", "plants", "buildings", "animals"]
+        );
     }
 
     #[test]
