@@ -2,7 +2,7 @@ use raw_pipeline::decode;
 use raw_pipeline::edits::{BasicEdits, CropRect, Edits, GeometryEdits};
 use raw_pipeline::frame::{
     Align, BitDepth, OutputColorSpace, OutputFormat, OutputSharpen, PngCompression, RenderOptions,
-    SharpenLevel, SharpenMedia, Watermark, WatermarkAnchor, WatermarkImage,
+    RenderedImage, SharpenLevel, SharpenMedia, Watermark, WatermarkAnchor, WatermarkImage,
 };
 use raw_pipeline_testkit::color::luma;
 use raw_pipeline_testkit::fixtures::{any_fixture, fixture_path};
@@ -482,6 +482,55 @@ fn gpu_matches_cpu_for_clipping_warnings() {
         );
         if drift > 0.01 {
             panic!("warning drift for {color:?}: {drift:.4} > 0.01");
+        }
+    }
+}
+
+fn black_edge(img: &RenderedImage) -> Option<&'static str> {
+    let (w, h) = (img.width as usize, img.height as usize);
+    let px = img.bytes.as_chunks::<3>().0;
+    let mean = |idx: &[usize]| {
+        let sum: u32 = idx.iter().flat_map(|&i| px[i]).map(u32::from).sum();
+        sum as f64 / (idx.len() * 3) as f64
+    };
+    [
+        ("top", (0..w).collect::<Vec<_>>()),
+        ("bottom", ((h - 1) * w..h * w).collect()),
+        ("left", (0..h).map(|y| y * w).collect()),
+        ("right", (0..h).map(|y| y * w + w - 1).collect()),
+    ]
+    .into_iter()
+    .find(|(_, idx)| mean(idx) < 2.0)
+    .map(|(edge, _)| edge)
+}
+
+#[test]
+fn crops_on_the_frame_edge_keep_their_edge_pixels() {
+    let Some(renderer) = try_renderer() else {
+        return;
+    };
+    let bytes = std::fs::read(fixture_path("Canon_EOS_5D_3-2.cr2")).expect("committed fixture");
+    let frame = decode::decode(&bytes).unwrap();
+    let opts = rgb8_opts(512);
+    for (label, w, h) in [("full width", 1.0, 0.5), ("top left", 0.5, 0.5)] {
+        let edits = Edits {
+            geometry: GeometryEdits {
+                crop: Some(CropRect {
+                    x: 0.0,
+                    y: 0.0,
+                    w,
+                    h,
+                }),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let cpu = raw_pipeline::cpu::render(&frame, &edits, &opts).unwrap();
+        let gpu = renderer.render(&frame, &edits, &opts).unwrap();
+        for (renderer, img) in [("cpu", &cpu), ("gpu", &gpu)] {
+            if let Some(edge) = black_edge(img) {
+                panic!("{renderer} {label} crop: the {edge} edge is black");
+            }
         }
     }
 }
