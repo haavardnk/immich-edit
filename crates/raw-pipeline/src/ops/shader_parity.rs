@@ -1,8 +1,6 @@
 use std::borrow::Cow;
 use std::sync::Arc;
 
-use wgpu::util::DeviceExt;
-
 use super::{
     GpuRoute, LinearImage, Op, OpContext, OpScratch, RenderContext, ResolvedDcp, default_registry,
 };
@@ -11,6 +9,7 @@ use crate::edits::{
     BasicEdits, BwEdits, BwMix, BwTint, ColorEdits, ColorGradeEdits, ColorGradeRegion, Edits,
     HslBand, HslEdits, ToneEdits, WhiteBalance,
 };
+use crate::gpu::buffer::upload_buffer;
 use crate::gpu::context::GpuContext;
 use crate::gpu::passes::dcp_huesat::{huesat_table_view, upload_huesat_table};
 
@@ -247,13 +246,13 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {{
         })
         .collect();
     let bytes = colors.len() * 16;
-    let src_buf = ctx
-        .device
-        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("op-parity-src"),
-            contents: bytemuck::cast_slice(&padded),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+    let src_buf = upload_buffer(
+        &ctx.device,
+        &ctx.queue,
+        "op-parity-src",
+        bytemuck::cast_slice(&padded),
+        wgpu::BufferUsages::STORAGE,
+    );
     let dst_buf = ctx.device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("op-parity-dst"),
         size: bytes as u64,
@@ -266,13 +265,13 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {{
         usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
-    let uni_buf = ctx
-        .device
-        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("op-parity-uniform"),
-            contents: bytemuck::cast_slice(uniform),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
+    let uni_buf = upload_buffer(
+        &ctx.device,
+        &ctx.queue,
+        "op-parity-uniform",
+        bytemuck::cast_slice(uniform),
+        wgpu::BufferUsages::UNIFORM,
+    );
     let table_view = huesat_table_view(&upload_huesat_table(ctx, table));
 
     let bind = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {

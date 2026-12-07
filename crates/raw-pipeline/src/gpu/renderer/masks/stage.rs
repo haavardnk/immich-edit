@@ -1,7 +1,6 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use wgpu::util::{BufferInitDescriptor, DeviceExt};
 use wgpu::{BufferUsages, CommandEncoder, Texture, TextureFormat, TextureView};
 
 use super::{
@@ -10,6 +9,7 @@ use super::{
 use crate::cpu::masked::{LayerEval, build_layer_eval, effective_edits_for_layer};
 use crate::edits::{Edits, MaskLayer};
 use crate::frame::{PreviewMode, RenderOptions};
+use crate::gpu::buffer::upload_buffer;
 use crate::gpu::dispatch::{bind_group, copy_texture, dispatch_2d, tex};
 use crate::gpu::passes::process::ProcessFastPass;
 use crate::gpu::renderer::GpuRenderer;
@@ -275,11 +275,13 @@ impl GpuRenderer {
             job.layer.edits.sharpen.unwrap_or(0.0) as f32,
             job.sharpen_flags,
         );
-        let params_buf = device.create_buffer_init(&BufferInitDescriptor {
-            label: Some("mask-blend-uniform"),
-            contents: bytemuck::bytes_of(&params),
-            usage: BufferUsages::UNIFORM,
-        });
+        let params_buf = upload_buffer(
+            device,
+            &self.ctx.queue,
+            "mask-blend-uniform",
+            bytemuck::bytes_of(&params),
+            BufferUsages::UNIFORM,
+        );
         let bind = bind_group(
             device,
             "mask-blend-bg",

@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use wgpu::util::{BufferInitDescriptor, DeviceExt};
 use wgpu::{
     BufferUsages, CommandEncoder, Extent3d, Texture, TextureDescriptor, TextureDimension,
     TextureUsages, TextureViewDescriptor,
@@ -8,6 +7,7 @@ use wgpu::{
 
 use crate::edits::Edits;
 use crate::frame::{OutputColorSpace, RenderOptions};
+use crate::gpu::buffer::upload_buffer;
 use crate::gpu::dispatch::{bind_group, buf, dispatch_2d, tex};
 use crate::gpu::display_depth::DisplayDepth;
 use crate::gpu::passes::lut::{LutParams, SHAPER_ROW};
@@ -185,11 +185,13 @@ impl GpuRenderer {
         });
         let shaper_view = full_view(&textures.shaper);
         let dst_view = full_view(dst);
-        let ub = device.create_buffer_init(&BufferInitDescriptor {
-            label: Some("lut-uniform"),
-            contents: bytemuck::bytes_of(params),
-            usage: BufferUsages::UNIFORM,
-        });
+        let ub = upload_buffer(
+            device,
+            &self.ctx.queue,
+            "lut-uniform",
+            bytemuck::bytes_of(params),
+            BufferUsages::UNIFORM,
+        );
         let bg = bind_group(
             device,
             "lut-bg",

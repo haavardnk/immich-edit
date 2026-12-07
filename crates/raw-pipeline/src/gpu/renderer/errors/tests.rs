@@ -1,9 +1,10 @@
-use wgpu::{TextureFormat, TextureUsages};
+use wgpu::{BufferUsages, TextureFormat, TextureUsages};
 
 use super::super::test_frame::checker_frame;
 use super::GpuRenderer;
 use crate::edits::Edits;
 use crate::frame::{OutputFormat, RenderOptions};
+use crate::gpu::buffer::upload_buffer;
 use crate::gpu::texture::texture_2d;
 use crate::{PipelineError, PipelineResult};
 
@@ -100,5 +101,28 @@ fn an_error_outside_the_guard_is_recorded_not_panicked() {
     }
     if renderer.ctx.take_uncaptured_error().is_some() {
         panic!("a recorded error was not cleared by take");
+    }
+}
+
+#[test]
+fn a_refused_buffer_upload_is_returned_not_panicked() {
+    let Ok(renderer) = GpuRenderer::new() else {
+        return;
+    };
+    let failed = pollster::block_on(renderer.guarded(async {
+        upload_buffer(
+            &renderer.ctx.device,
+            &renderer.ctx.queue,
+            "refused",
+            &[0; 16],
+            BufferUsages::MAP_READ | BufferUsages::UNIFORM,
+        );
+        Ok(())
+    }));
+    if !matches!(failed, Err(PipelineError::Render(_))) {
+        panic!("a refused buffer upload inside the guard returned {failed:?}");
+    }
+    if let Err(e) = render(&renderer) {
+        panic!("the render after a refused upload failed: {e}");
     }
 }

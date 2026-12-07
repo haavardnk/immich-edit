@@ -1,11 +1,11 @@
 use std::ops::Range;
 
-use wgpu::util::{BufferInitDescriptor, DeviceExt};
 use wgpu::{BufferUsages, CommandEncoder, Texture, TextureFormat};
 
 use super::GpuRenderer;
 use super::display::OutputShape;
 use crate::PipelineResult;
+use crate::gpu::buffer::upload_buffer;
 use crate::gpu::dispatch::{bind_group, buf, dispatch_2d, tex};
 use crate::gpu::passes::meta_bins::{BinParams, HISTOGRAM_TILE, MetaBinsPasses, SCOPES_GROUP};
 #[cfg(feature = "native")]
@@ -180,11 +180,13 @@ impl GpuRenderer {
             step,
             _pad: [0; 3],
         };
-        self.ctx.device.create_buffer_init(&BufferInitDescriptor {
-            label: Some("meta-bins-uniform"),
-            contents: bytemuck::bytes_of(&params),
-            usage: BufferUsages::UNIFORM,
-        })
+        upload_buffer(
+            &self.ctx.device,
+            &self.ctx.queue,
+            "meta-bins-uniform",
+            bytemuck::bytes_of(&params),
+            BufferUsages::UNIFORM,
+        )
     }
 
     #[cfg(feature = "native")]
