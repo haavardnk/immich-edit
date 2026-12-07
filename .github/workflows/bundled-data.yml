@@ -43,6 +43,14 @@ jobs:
             data: crates/backend/assets/dcp
             test: ''
             branch: chore/camera-profiles
+          - title: 'chore: update spectral camera profiles'
+            repo: AcademySoftwareFoundation/rawtoaces-data
+            ref: main
+            path: data/camera
+            script: crates/backend/spectral-profiles/generate.sh
+            data: crates/backend/assets/dcp
+            test: ''
+            branch: chore/spectral-profiles
     env:
       BRANCH: ${{ matrix.branch }}
       DATA: ${{ matrix.data }}

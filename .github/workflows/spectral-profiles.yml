@@ -1,0 +1,28 @@
+name: Spectral profiles
+
+on:
+  pull_request:
+    paths:
+      - 'crates/backend/spectral-profiles/**'
+      - 'crates/backend/assets/dcp/**'
+      - '.github/workflows/spectral-profiles.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          revision="$(sed -n 's/^rawtoaces-data revision: `\([0-9a-f]*\)`$/\1/p' crates/backend/assets/dcp/NOTICE.md)"
+          crates/backend/spectral-profiles/generate.sh "$revision"
+      - run: |
+          changes="$(git status --porcelain -- crates/backend/assets/dcp)"
+          if [ -n "$changes" ]; then
+            echo "Committed spectral profiles differ from generate.sh output:" >&2
+            echo "$changes" >&2
+            exit 1
+          fi
