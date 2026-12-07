@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { restingBox } from './animations';
 import { openBulkLocation, openTouchLocation, pick } from './browse';
 import { installMocks } from './helpers';
 import { BERGEN, PLACED, PLACED_MARKERS, chooseOnMap, markers } from './mapFixtures';
@@ -74,7 +75,7 @@ async function removeOnTouch(page: Page): Promise<void> {
   const dialog = page.getByRole('dialog', { name: 'Set location' });
   await expect(dialog).toContainText('1 of them has a location');
   const remove = dialog.getByRole('button', { name: 'Remove location' });
-  const box = (await remove.boundingBox())!;
+  const box = await restingBox(remove);
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   await remove.tap();
   await expect(dialog).toHaveCount(0);
@@ -142,7 +143,7 @@ test.describe('removing a location from the info sheet', { tag: '@touch' }, () =
     const removed: string[][] = [];
     const info = await openPlaceInfo(page, removed);
     const remove = info.getByRole('button', { name: 'Remove location' });
-    const box = (await remove.boundingBox())!;
+    const box = await restingBox(remove);
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
     await remove.tap();
     await expect.poll(() => removed).toEqual([[PLACED[0]!.id]]);
