@@ -273,13 +273,19 @@ fn gpu_previews_match_cpu_at_odd_output_sizes() {
     let mut ledger = ParityLedger::new("odd_preview_sizes");
     for name in ["Fujifilm_FinePix_S5000_4-3.raf", "DJI_FC7303_16-9.dng"] {
         let bytes = std::fs::read(fixture_path(name)).expect("committed fixture");
-        let frame = decode::decode(&bytes).unwrap();
-        for edge in [383, 701, 1024] {
-            let opts = rgb8_opts(edge);
-            let cpu = raw_pipeline::cpu::render(&frame, &Edits::default(), &opts).unwrap();
-            let gpu = renderer.render(&frame, &Edits::default(), &opts).unwrap();
-            require_same_dims(name, &cpu, &gpu);
-            ledger.check(&format!("{name}@{edge}"), &cpu.bytes, &gpu.bytes, 0.5);
+        let mut frame = decode::decode(&bytes).unwrap();
+        for (turn, orientation) in [
+            ("", (false, false, false)),
+            (" portrait", (true, false, true)),
+        ] {
+            frame.meta.orientation = orientation;
+            for edge in [383, 701, 1024] {
+                let opts = rgb8_opts(edge);
+                let cpu = raw_pipeline::cpu::render(&frame, &Edits::default(), &opts).unwrap();
+                let gpu = renderer.render(&frame, &Edits::default(), &opts).unwrap();
+                require_same_dims(name, &cpu, &gpu);
+                ledger.check(&format!("{name}{turn}@{edge}"), &cpu.bytes, &gpu.bytes, 0.5);
+            }
         }
     }
     ledger.finish();
