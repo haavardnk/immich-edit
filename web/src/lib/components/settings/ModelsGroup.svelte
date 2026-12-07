@@ -10,10 +10,19 @@
     type ModelsResponse
   } from '#lib/api/models.ts';
   import Notice from '#lib/components/Notice.svelte';
+  import ModelLicenceConfirm from '#lib/components/settings/ModelLicenceConfirm.svelte';
   import SettingsGroup from '#lib/components/settings/SettingsGroup.svelte';
   import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
   import { errorMessage } from '#lib/utils/errors.ts';
-  import { formatMb, formatSeconds, installPercent, kindLabel } from '#lib/utils/models.ts';
+  import {
+    formatSeconds,
+    formatSize,
+    installPercent,
+    kindLabel,
+    needsGpu,
+    needsLicence,
+    recommendedDownloads
+  } from '#lib/utils/models.ts';
   import { Badge, Button, IconButton, ProgressBar, Select } from '@immich/ui';
   import { mdiClose, mdiDeleteOutline, mdiDownloadOutline } from '@mdi/js';
   import { onMount } from 'svelte';
@@ -21,14 +30,14 @@
   let models = $state<ModelsResponse | null>(null);
   let error = $state<string | null>(null);
   let busyModels = $state<string[]>([]);
+  let confirming = $state<Model | null>(null);
 
+  const runtime = $derived(models?.runtime ?? 'off');
   const modelKinds = $derived([...new Set((models?.models ?? []).map((m) => m.kind))]);
-  const missingRecommended = $derived(
-    (models?.models ?? []).filter((m) => !m.installed && !m.installing && m.tier === 'recommended')
-  );
+  const missingRecommended = $derived(recommendedDownloads(models?.models ?? [], runtime));
   const installing = $derived((models?.models ?? []).filter((m) => m.installing));
   const recommendedLabel = $derived(
-    `Download ${missingRecommended.length} recommended (${formatMb(missingRecommended.reduce((total, model) => total + model.size_bytes, 0))})`
+    `Download ${missingRecommended.length} recommended (${formatSize(missingRecommended.reduce((total, model) => total + model.size_bytes, 0))})`
   );
 
   $effect(() => {
@@ -45,8 +54,19 @@
     }
   }
 
-  async function toggleModel(m: Model): Promise<void> {
+  function requestToggle(m: Model): void {
+    if (needsLicence(m)) confirming = m;
+    else void toggleModel(m);
+  }
+
+  function acceptLicence(m: Model): void {
+    confirming = null;
+    void toggleModel(m, true);
+  }
+
+  async function toggleModel(m: Model, acceptLicence = false): Promise<void> {
     if (busyModels.includes(m.id)) return;
+    if (!m.installed && !m.installing && needsGpu(m, runtime)) return;
     busyModels = [...busyModels, m.id];
     error = null;
     try {
@@ -55,7 +75,7 @@
       } else if (m.installed) {
         await removeModel(m.id);
       } else {
-        await installModel(m.id);
+        await installModel(m.id, acceptLicence);
       }
       await load();
     } catch (e) {
@@ -115,7 +135,9 @@
       {#if model.tier === 'recommended'}<Badge size="tiny" color="primary">recommended</Badge>{/if}
     {/snippet}
     {#snippet detail()}
-      {formatMb(model.size_bytes)} · {model.gpu_mb} MB VRAM · ~{formatSeconds(model.gpu_ms)} GPU{#if model.cpu_ms > 0}
+      {formatSize(model.size_bytes)} · {formatSize(model.gpu_mb * 1_000_000)} VRAM · ~{formatSeconds(
+        model.gpu_ms
+      )} GPU{#if model.cpu_ms > 0 && !model.gpu_only}
         · ~{formatSeconds(model.cpu_ms)} CPU{/if}{#if model.kind === 'denoise'}
         per {model.input_edge} px tile{/if} · {model.license}
       {#if model.install_error}
@@ -146,6 +168,8 @@
         onclick={() => void toggleModel(model)}
         disabled={busyModels.includes(model.id)}
       />
+    {:else if needsGpu(model, runtime) && !model.installing}
+      <span class="shrink-0 px-2 text-xs text-dark/75">Needs a GPU</span>
     {:else}
       <Button
         size="small"
@@ -154,7 +178,7 @@
         class="shrink-0 bg-light-200/60 touch:min-h-11"
         leadingIcon={model.installing ? mdiClose : mdiDownloadOutline}
         aria-label={`${action} ${model.name}`}
-        onclick={() => void toggleModel(model)}
+        onclick={() => requestToggle(model)}
         disabled={busyModels.includes(model.id)}
       >
         {model.installing ? 'Cancel' : model.install_error ? 'Retry' : 'Download'}
@@ -203,3 +227,9 @@
     {/each}
   {/if}
 </SettingsGroup>
+
+<ModelLicenceConfirm
+  model={confirming}
+  onaccept={acceptLicence}
+  oncancel={() => (confirming = null)}
+/>

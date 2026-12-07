@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use crate::config::MlRuntimeMode;
 use crate::error::AppError;
 use crate::routes::auth::{AdminCtx, AuthCtx};
-use crate::services::model_store::ModelStoreError;
+use crate::services::model_store::{LicenceAcceptance, ModelStoreError};
 use crate::services::person_mask::person_ids;
 use crate::state::AppState;
 
@@ -19,6 +19,11 @@ pub struct CatalogView {
     pub kind: &'static str,
     pub tier: &'static str,
     pub license: &'static str,
+    pub licence_url: Option<&'static str>,
+    pub requires_acceptance: bool,
+    pub licence_terms: Option<&'static str>,
+    pub gpu_only: bool,
+    pub file_count: usize,
     pub source: &'static str,
     pub notes: &'static str,
     pub size_bytes: u64,
@@ -59,6 +64,12 @@ pub struct ModelsResponse {
 }
 
 #[derive(Deserialize)]
+pub struct InstallBody {
+    #[serde(default)]
+    pub accept_licence: bool,
+}
+
+#[derive(Deserialize)]
 pub struct SelectBody {
     pub kind: String,
     pub model_id: String,
@@ -84,6 +95,11 @@ async fn catalog_view(state: &AppState) -> Result<Vec<CatalogView>, AppError> {
             kind: entry.kind.as_str(),
             tier: tier_name(entry.tier),
             license: entry.license,
+            licence_url: entry.licence_url,
+            requires_acceptance: entry.requires_acceptance,
+            licence_terms: entry.licence_terms,
+            gpu_only: entry.gpu_only,
+            file_count: entry.file_count(),
             source: entry.source,
             notes: entry.notes,
             size_bytes: entry.total_bytes(),
@@ -173,10 +189,20 @@ pub async fn select(
 
 pub async fn install(
     State(state): State<AppState>,
-    _admin: AdminCtx,
+    AdminCtx(admin): AdminCtx,
     Path(id): Path<String>,
+    body: Option<Json<InstallBody>>,
 ) -> Result<(StatusCode, Json<serde_json::Value>), AppError> {
     let entry = catalog::find(&id).ok_or(AppError::NotFound)?;
+    if entry.gpu_only && !state.segment.can_use_gpu() {
+        return Err(AppError::BadRequest("this model needs a GPU".into()));
+    }
+    let accepted = body.is_some_and(|Json(body)| body.accept_licence);
+    if entry.requires_acceptance && !accepted {
+        return Err(AppError::BadRequest(
+            "accept the model licence first".into(),
+        ));
+    }
     if state.models.find_by_catalog(entry.id).await?.is_some() {
         return Ok((
             StatusCode::OK,
@@ -184,7 +210,10 @@ pub async fn install(
         ));
     }
 
-    state.installs.start(entry);
+    let licence = entry
+        .requires_acceptance
+        .then(|| LicenceAcceptance::now(admin.owner));
+    state.installs.start(entry, licence);
 
     Ok((
         StatusCode::ACCEPTED,

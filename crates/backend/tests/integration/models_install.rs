@@ -9,8 +9,8 @@ use tower::ServiceExt;
 use wiremock::MockServer;
 
 use crate::common::{
-    empty_request, install_catalog_files, router, seed_session, test_state, with_staged_downloads,
-    wrap_auth,
+    empty_request, install_catalog_files, json_request, router, seed_session, test_state,
+    with_staged_downloads, wrap_auth,
 };
 
 const SAM2: &str = "/api/admin/models/sam2_tiny";
@@ -68,6 +68,31 @@ async fn a_queued_install_stores_and_removes_every_file() {
     assert_eq!(removed.status(), StatusCode::NO_CONTENT);
     for blob in blobs(&state, &files) {
         assert!(!blob.exists(), "{}", blob.display());
+    }
+}
+
+#[tokio::test]
+async fn other_models_install_with_or_without_a_body_and_no_licence_record() {
+    for body in [None, Some(serde_json::json!({ "accept_licence": true }))] {
+        let server = MockServer::start().await;
+        let state = with_staged_downloads(test_state(&server).await, &[b"ormbg"]);
+        let app = admin_app(&server, state.clone()).await;
+        let uri = "/api/admin/models/ormbg";
+        let request = match &body {
+            Some(body) => json_request("POST", uri, body.clone()),
+            None => empty_request("POST", uri),
+        };
+        let resp = app.oneshot(request).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::ACCEPTED, "{body:?}");
+        assert!(installed(&state, "ormbg").await);
+        let meta = state
+            .models
+            .find_by_catalog("ormbg")
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(meta.licence.is_none());
+        assert!(meta.extra_hashes.is_empty());
     }
 }
 
@@ -141,10 +166,75 @@ async fn an_installed_click_model_keeps_its_decoder_through_the_migration() {
 
     let ormbg = store.find_by_catalog("ormbg").await.unwrap().unwrap();
     assert!(ormbg.extra_hashes.is_empty());
+    assert!(ormbg.licence.is_none());
 
     let columns: Vec<String> = sqlx::query_scalar("SELECT name FROM pragma_table_info('models')")
         .fetch_all(&pool)
         .await
         .unwrap();
     assert!(!columns.contains(&"aux_hash".to_string()), "{columns:?}");
+}
+
+async fn model_columns(pool: &sqlx::SqlitePool) -> Vec<String> {
+    sqlx::query_scalar("SELECT name FROM pragma_table_info('models')")
+        .fetch_all(pool)
+        .await
+        .unwrap()
+}
+
+async fn memory_pool() -> sqlx::SqlitePool {
+    SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(SqliteConnectOptions::new().in_memory(true))
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn model_files_and_licence_columns_land_in_separate_migrations() {
+    let migrator = sqlx::migrate!("./migrations");
+    let existing = memory_pool().await;
+    migrator.run_to(36, &existing).await.unwrap();
+    sqlx::query(
+        "INSERT INTO models (id, catalog_id, name, kind, content_hash, aux_hash, size, license, deleted, created_at) \
+         VALUES ('m1', 'mobilesam', 'MobileSAM', 'click', 'enc', 'dec', 10, 'Apache-2.0', 0, '2026-01-01T00:00:00Z')",
+    )
+    .execute(&existing)
+    .await
+    .unwrap();
+
+    migrator.run_to(40, &existing).await.unwrap();
+    let columns = model_columns(&existing).await;
+    assert!(!columns.contains(&"aux_hash".to_string()), "{columns:?}");
+    assert!(
+        !columns.contains(&"licence_accepted_by".to_string()),
+        "{columns:?}"
+    );
+    let files: Vec<(String, i64, String)> =
+        sqlx::query_as("SELECT model_id, position, content_hash FROM model_files")
+            .fetch_all(&existing)
+            .await
+            .unwrap();
+    assert_eq!(files, [("m1".to_string(), 1, "dec".to_string())]);
+
+    migrator.run(&existing).await.unwrap();
+    let fresh = memory_pool().await;
+    migrator.run(&fresh).await.unwrap();
+    for pool in [&existing, &fresh] {
+        let columns = model_columns(pool).await;
+        assert!(
+            columns.contains(&"licence_accepted_by".to_string()),
+            "{columns:?}"
+        );
+        assert!(
+            columns.contains(&"licence_accepted_at".to_string()),
+            "{columns:?}"
+        );
+        assert!(!columns.contains(&"aux_hash".to_string()), "{columns:?}");
+    }
+    let fresh_files: i64 = sqlx::query_scalar("SELECT count(*) FROM model_files")
+        .fetch_one(&fresh)
+        .await
+        .unwrap();
+    assert_eq!(fresh_files, 0);
 }
