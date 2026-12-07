@@ -4,6 +4,7 @@ use ort::session::SessionOutputs;
 use ort::value::TensorRef;
 
 use crate::image::{Placement, activate, mask_to_source, to_tensor};
+use crate::instances::Instances;
 use crate::model::{Activation, Head, Layout, ModelSpec};
 use crate::panoptic::Queries;
 use crate::runtime::{
@@ -51,6 +52,41 @@ impl Segmenter {
         height: u32,
         activation: Activation,
     ) -> Result<Mask, ModelError> {
+        let head = self.spec.head;
+        let ((plane, mw, mh), place) =
+            self.infer(rgb8, width, height, |outputs, declared| match head {
+                Head::Dense => dense(outputs, declared, activation),
+                Head::Panoptic => panoptic(outputs, declared, activation),
+            })?;
+        Ok(source_mask(&plane, mw, mh, &place, width, height))
+    }
+
+    pub fn run_instances(
+        &mut self,
+        rgb8: &[u8],
+        width: u32,
+        height: u32,
+        ids: &[usize],
+        gate: f32,
+    ) -> Result<Instances, ModelError> {
+        if self.spec.head != Head::Panoptic {
+            return Err(ModelError::Model("instances need a panoptic model".into()));
+        }
+        let ((planes, side), place) = self.infer(rgb8, width, height, |outputs, declared| {
+            read_queries(outputs, declared, |queries| {
+                (queries.instances(ids, gate), queries.side)
+            })
+        })?;
+        Ok(Instances::new(planes, side, place, width, height))
+    }
+
+    fn infer<T>(
+        &mut self,
+        rgb8: &[u8],
+        width: u32,
+        height: u32,
+        read: impl FnOnce(&SessionOutputs, &[(String, Vec<i64>)]) -> Result<T, ModelError>,
+    ) -> Result<(T, Placement), ModelError> {
         if rgb8.len() != (width as usize) * (height as usize) * 3 {
             return Err(ModelError::Input(
                 "rgb8 length does not match dimensions".into(),
@@ -84,16 +120,22 @@ impl Segmenter {
             ])
             .map_err(ort_err)?;
 
-        let (activated, mw, mh) = match self.spec.head {
-            Head::Dense => dense(&outputs, &declared, activation)?,
-            Head::Panoptic => panoptic(&outputs, &declared, activation)?,
-        };
-        let full = mask_to_source(&activated, mw, mh, &place, width as usize, height as usize);
-        Ok(Mask {
-            values: full,
-            width: width as usize,
-            height: height as usize,
-        })
+        Ok((read(&outputs, &declared)?, place))
+    }
+}
+
+fn source_mask(
+    plane: &[f32],
+    mw: usize,
+    mh: usize,
+    place: &Placement,
+    width: u32,
+    height: u32,
+) -> Mask {
+    Mask {
+        values: mask_to_source(plane, mw, mh, place, width as usize, height as usize),
+        width: width as usize,
+        height: height as usize,
     }
 }
 
@@ -139,6 +181,16 @@ fn panoptic(
     let Activation::Classes { ids } = activation else {
         return Err(ModelError::Input("a panoptic model needs classes".into()));
     };
+    read_queries(outputs, declared, |queries| {
+        (queries.class_map(ids), queries.side, queries.side)
+    })
+}
+
+fn read_queries<T>(
+    outputs: &SessionOutputs,
+    declared: &[(String, Vec<i64>)],
+    read: impl FnOnce(&Queries<'_>) -> T,
+) -> Result<T, ModelError> {
     let by_rank = |rank: usize| {
         declared
             .iter()
@@ -159,14 +211,13 @@ fn panoptic(
     if classes < 2 || queries < 1 || queries != mask_queries || h < 1 || h != w {
         return Err(shapes());
     }
-    let (classes, side) = (classes as usize, w as usize);
     let queries = Queries {
         class_logits: &class_logits,
-        classes,
+        classes: classes as usize,
         mask_logits: &mask_logits,
-        side,
+        side: w as usize,
     };
-    Ok((queries.class_map(ids), side, side))
+    Ok(read(&queries))
 }
 
 fn plane_dims(dims: &[i64], len: usize) -> (usize, usize) {
