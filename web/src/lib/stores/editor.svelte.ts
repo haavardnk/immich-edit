@@ -1,7 +1,7 @@
 import { getAsset } from '#lib/api/assets.ts';
 import { getEdits, type WhiteBalanceSample } from '#lib/api/edits.ts';
 import type { ApplyPresetOptions } from '#lib/api/jobs.ts';
-import type { ClickPoint, MaskBox, MaskKind, MaskRange } from '#lib/api/masks.ts';
+import type { ClickPoint, MaskBox, MaskRange } from '#lib/api/masks.ts';
 import { type PreviewMode } from '#lib/api/preview.ts';
 import type { AutoScope } from '#lib/editor/autoScope.ts';
 import { presetEdits, type PresetPreview } from '#lib/edits/applyPreset.ts';
@@ -60,7 +60,7 @@ import {
   type RetouchStroke,
   type Vec2f
 } from '#lib/types/edits.ts';
-import { defaultLinear, maskCapacity } from '#lib/types/masks.ts';
+import { defaultLinear, maskCapacity, type GeneratedSpec } from '#lib/types/masks.ts';
 import type { PreviewMeta } from '#lib/types/preview.ts';
 import type { BrushBuffer } from '#lib/utils/brush.ts';
 import { errorMessage } from '#lib/utils/errors.ts';
@@ -652,18 +652,13 @@ class EditorStore {
 
   addGeneratedComponent = (
     layerId: string,
-    kind: MaskKind,
+    spec: GeneratedSpec,
     mode: MaskComponentMode = 'add',
-    maskClass?: string,
     invert = false
-  ): Promise<string | null> =>
-    maskGen.addGeneratedComponent(this, layerId, kind, mode, maskClass, invert);
+  ): Promise<string | null> => maskGen.addGeneratedComponent(this, layerId, spec, mode, invert);
 
-  addGeneratedLayer = (
-    kind: MaskKind,
-    maskClass?: string,
-    invert = false
-  ): Promise<string | null> => maskGen.addGeneratedLayer(this, kind, maskClass, invert);
+  addGeneratedLayer = (spec: GeneratedSpec, invert = false): Promise<string | null> =>
+    maskGen.addGeneratedLayer(this, spec, invert);
 
   rebakeGeneratedComponent = (
     layerId: string,

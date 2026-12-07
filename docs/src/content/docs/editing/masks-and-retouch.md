@@ -19,11 +19,14 @@ sharpening sliders.
 Start a layer with an AI selection or a manual shape, then refine it with **Add**, **Subtract**,
 or **Intersect**:
 
-- **AI masks** (require admin-installed models): **Subject**, **Background**, **Sky**, **Depth**,
-  **Scene**, **Click to select**, and **Box select**. In **Click to select**, click to
+- **AI masks** (require admin-installed models): **Subject**, **Background**, **People**, **Sky**,
+  **Depth**, **Scene**, **Click to select**, and **Box select**. In **Click to select**, click to
   include or `Shift`-click / right-click to exclude.
+- **People** lists **Everyone** and each person Immich found in the photo, by name or as
+  **Person N** when unnamed; pick one to mask that whole person. It needs EoMT Small as the Scene
+  model.
 - **Scene** opens four groups: **Landscape**, **Plants**, **Buildings & streets**, and
-  **People, animals & vehicles**. Each group lists the classes the server's Scene model can find;
+  **Animals & vehicles**. Each group lists the classes the server's Scene model can find;
   **Snow** needs EoMT Small.
 - **Manual shapes**: **Brush**, **Linear gradient**, **Radial gradient** (rotatable), **Polygon**,
   **Luminance range**, and **Color range**.

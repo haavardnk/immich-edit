@@ -39,7 +39,8 @@ describe('mask model kinds', () => {
       models,
       active: {},
       semantic_classes: [],
-      semantic_groups: []
+      semantic_groups: [],
+      people_masks: false
     });
 
     await maskModels.load();
@@ -59,13 +60,15 @@ describe('scene groups', () => {
       semantic_classes: [
         { id: 'sky', name: 'Sky', group: 'landscape', available: true },
         { id: 'snow', name: 'Snow', group: 'landscape', available: true },
-        { id: 'tree', name: 'Trees', group: 'plants', available: true }
+        { id: 'tree', name: 'Trees', group: 'plants', available: true },
+        { id: 'person', name: 'People', group: null, available: true }
       ],
       semantic_groups: [
         { id: 'landscape', name: 'Landscape' },
         { id: 'plants', name: 'Plants' },
         { id: 'buildings', name: 'Buildings & streets' }
-      ]
+      ],
+      people_masks: true
     });
 
     await maskModels.load();
@@ -75,5 +78,35 @@ describe('scene groups', () => {
       ['plants', ['tree']]
     ]);
     expect(maskModels.classNames.get('tree')).toBe('Trees');
+    expect(maskModels.peopleMasks).toBe(true);
+  });
+});
+
+describe('people masks', () => {
+  it.each([
+    { name: 'follow the server flag', enabled: true, flag: false, expected: false },
+    { name: 'stay off while AI masks are off', enabled: false, flag: true, expected: false }
+  ])('$name', async ({ enabled, flag, expected }) => {
+    api.list.mockResolvedValue({
+      runtime: 'cpu',
+      enabled,
+      models: [model('segformer', 'semantic', true)],
+      active: { semantic: 'segformer' },
+      semantic_classes: [],
+      semantic_groups: [],
+      people_masks: flag
+    });
+
+    await maskModels.load();
+
+    expect(maskModels.peopleMasks).toBe(expected);
+  });
+
+  it('turn off when the server cannot be reached', async () => {
+    api.list.mockRejectedValue(new Error('offline'));
+
+    await maskModels.load();
+
+    expect(maskModels.peopleMasks).toBe(false);
   });
 });

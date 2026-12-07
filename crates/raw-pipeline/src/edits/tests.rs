@@ -189,6 +189,7 @@ fn retained_raster_ids_includes_probability_maps() {
                 painted: false,
                 points: Vec::new(),
                 range: None,
+                person: None,
             }),
         }],
         edits: MaskedEdits::default(),
@@ -198,6 +199,62 @@ fn retained_raster_ids_includes_probability_maps() {
     assert_eq!(retained.len(), 2);
     assert!(retained.contains(&"baked".to_string()));
     assert!(retained.contains(&"prob".to_string()));
+}
+
+#[test]
+fn a_generated_person_round_trips_and_survives_clamping() {
+    let json = serde_json::json!({
+        "model_id": "eomt_s_coco",
+        "kind": "people",
+        "prob_raster_id": "prob",
+        "person": { "face_id": "face-1", "person_id": "person-1", "label": "Ingrid" }
+    });
+    let meta: GeneratedMeta = serde_json::from_value(json.clone()).unwrap();
+    assert_eq!(
+        meta.person,
+        Some(GeneratedPerson {
+            face_id: "face-1".into(),
+            person_id: Some("person-1".into()),
+            label: "Ingrid".into(),
+        })
+    );
+    let mut e = Edits::default();
+    e.masks.push(MaskLayer {
+        id: "l".into(),
+        name: String::new(),
+        enabled: true,
+        amount: 1.0,
+        invert: false,
+        components: vec![MaskComponent {
+            id: "c".into(),
+            enabled: true,
+            mode: MaskComponentMode::Add,
+            invert: false,
+            kind: MaskComponentKind::Brush {
+                raster_id: "baked".into(),
+            },
+            source: MaskSource::Generated,
+            generated: Some(meta),
+        }],
+        edits: MaskedEdits::default(),
+    });
+    let clamped = e.clamped();
+    let generated = clamped.masks[0].components[0].generated.as_ref().unwrap();
+    assert_eq!(
+        serde_json::to_value(generated).unwrap()["person"],
+        json["person"]
+    );
+
+    let unnamed: GeneratedPerson =
+        serde_json::from_value(serde_json::json!({ "face_id": "face-2", "label": "Person 1" }))
+            .unwrap();
+    assert_eq!(unnamed.person_id, None);
+    assert!(
+        serde_json::to_value(&unnamed)
+            .unwrap()
+            .get("person_id")
+            .is_none()
+    );
 }
 
 #[test]
@@ -547,6 +604,7 @@ fn populated_edits() -> Edits {
                             max: 0.8,
                             softness: 0.5,
                         }),
+                        person: None,
                     }),
                 },
             ],

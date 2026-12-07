@@ -3,6 +3,7 @@ import {
   type ClickPointMeta,
   type Edits,
   type GeneratedMeta,
+  type GeneratedPerson,
   type MaskComponent,
   type MaskComponentKind,
   type MaskLayer,
@@ -80,16 +81,29 @@ function parseGeneratedMeta(raw: unknown): GeneratedMeta | undefined {
   if (typeof record.prob_raster_id !== 'string') return undefined;
   const points = parseClickPoints(record.points);
   const range = parseRangeMeta(record.range);
+  const person = parsePerson(record.person);
   return {
     model_id: record.model_id,
     kind: record.kind,
     prob_raster_id: record.prob_raster_id,
     ...(typeof record.class === 'string' ? { class: record.class } : {}),
+    ...(person ? { person } : {}),
     grow: typeof record.grow === 'number' ? record.grow : 0,
     feather: typeof record.feather === 'number' ? record.feather : 0,
     ...(record.painted === true ? { painted: true } : {}),
     ...(points.length > 0 ? { points } : {}),
     ...(range ? { range } : {})
+  };
+}
+
+function parsePerson(raw: unknown): GeneratedPerson | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const record = raw as Record<string, unknown>;
+  if (typeof record.face_id !== 'string' || typeof record.label !== 'string') return undefined;
+  return {
+    face_id: record.face_id,
+    person_id: typeof record.person_id === 'string' ? record.person_id : null,
+    label: record.label
   };
 }
 

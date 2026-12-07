@@ -3,6 +3,8 @@
   import Popover from '#lib/components/Popover.svelte';
   import { editor } from '#lib/stores/editor.svelte.ts';
   import { maskModels } from '#lib/stores/maskModels.svelte.ts';
+  import { photoFaces } from '#lib/stores/photoFaces.svelte.ts';
+  import { loadPeople } from './maskPanel.svelte';
   import { modeVerb, runPick, type MaskTarget } from './maskTools';
   import type { ToolPick } from './maskToolCatalog';
   import type { Snippet } from 'svelte';
@@ -23,6 +25,10 @@
     trigger: Snippet<[Record<string, unknown>]>;
   } = $props();
 
+  $effect(() => {
+    if (open) loadPeople();
+  });
+
   function pick(choice: ToolPick): void {
     onOpenChange(false);
     runPick(target, choice);
@@ -38,6 +44,9 @@
   <MaskToolPicker
     aiKinds={maskModels.kinds}
     sceneGroups={maskModels.sceneGroups}
+    peopleMasks={maskModels.peopleMasks}
+    assetId={editor.assetId}
+    faces={photoFaces.of(editor.assetId) ?? []}
     aiUnavailable={maskModels.unavailable}
     busy={editor.maskGenerating}
     onpick={pick}

@@ -1,22 +1,32 @@
 import { expect, test, type Page } from '@playwright/test';
-import { settledAxe } from './axeHelpers';
+import { nameMismatches, settledAxe } from './axeHelpers';
+import { glideTo } from './browse';
 import {
   ASSET_ID,
   DEFAULT_APPEARANCE,
   gotoAsset,
   installMocks,
+  json,
   openAccountMenu,
   openFilters,
   settingsPages,
   ZOOM_NAME,
   filterSection
 } from './helpers';
-import { openTileLoupe } from './touch';
+import {
+  EVERYONE,
+  PEOPLE_FACES,
+  PEOPLE_LOCKED,
+  SCENE_CATALOG,
+  SEGFORMER_CATALOG
+} from './sceneModels';
+import { openTileLoupe, tapCentre } from './touch';
+import { openMasks, sheet } from './touchMasks';
 
 const IMPACTS = new Set(['serious', 'critical']);
 
-async function audit(page: Page): Promise<string[]> {
-  const results = await settledAxe(page);
+async function audit(page: Page, scope?: string): Promise<string[]> {
+  const results = await settledAxe(page, scope);
   return results.violations
     .filter((v) => IMPACTS.has(v.impact ?? ''))
     .map(
@@ -133,6 +143,66 @@ test('the editor has no serious accessibility violations', async ({ page }) => {
 
   expect(await audit(page)).toEqual([]);
 });
+
+const PEOPLE_CATALOG = {
+  ...SCENE_CATALOG,
+  models: [...SCENE_CATALOG.models, { id: 'depth', kind: 'depth', installed: false }]
+};
+
+async function openMaskPicker(page: Page, catalog: object): Promise<void> {
+  await installMocks(page, { faces: PEOPLE_FACES });
+  await page.route('**/api/masks/models', (route) => route.fulfill(json(catalog)));
+  await gotoAsset(page);
+  await page.getByRole('tab', { name: 'Masks' }).click();
+  await page.getByRole('button', { name: 'New mask' }).click();
+}
+
+test('the open People flyout names every row by its visible text', async ({ page }) => {
+  await openMaskPicker(page, PEOPLE_CATALOG);
+  await glideTo(page, page.getByRole('button', { name: 'People', exact: true }), 0.3);
+  await expect(page.getByRole('button', { name: EVERYONE, exact: true })).toBeVisible();
+
+  expect(await audit(page)).toEqual([]);
+  expect(await nameMismatches(page)).toEqual([]);
+});
+
+test('a locked People row names its reason', async ({ page }) => {
+  await openMaskPicker(page, SEGFORMER_CATALOG);
+  await expect(page.getByRole('button', { name: PEOPLE_LOCKED, exact: true })).toBeVisible();
+
+  expect(await nameMismatches(page)).toEqual([]);
+});
+
+test(
+  'the touch People page names every row by its visible text',
+  { tag: ['@touch', '@phone'] },
+  async ({ page }) => {
+    await openMasks(page, { faces: PEOPLE_FACES }, PEOPLE_CATALOG);
+    await page.getByRole('button', { name: 'All tools' }).tap();
+    const dialog = sheet(page);
+    await expect(dialog.getByRole('button', { name: /^Depth/ })).toBeVisible();
+    expect(await nameMismatches(page, '[role="dialog"]')).toEqual([]);
+
+    await tapCentre(page, dialog.getByRole('button', { name: 'People', exact: true }));
+    await expect(dialog.getByRole('button', { name: EVERYONE, exact: true })).toBeVisible();
+    expect(await nameMismatches(page, '[role="dialog"]')).toEqual([]);
+    expect(await audit(page, '[role="dialog"]')).toEqual([]);
+  }
+);
+
+test(
+  'the touch tools name a locked People cell by its reason',
+  { tag: ['@touch', '@phone'] },
+  async ({ page }) => {
+    await openMasks(page, { faces: PEOPLE_FACES }, SEGFORMER_CATALOG);
+    await page.getByRole('button', { name: 'All tools' }).tap();
+    await expect(
+      sheet(page).getByRole('button', { name: PEOPLE_LOCKED, exact: true })
+    ).toBeVisible();
+
+    expect(await nameMismatches(page, '[role="dialog"]')).toEqual([]);
+  }
+);
 
 test('the hue wheel reports hue and saturation together', async ({ page }) => {
   await installMocks(page);

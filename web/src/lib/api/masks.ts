@@ -2,10 +2,12 @@ import { sendJson, url } from './client';
 
 export type MaskKind = 'subject' | 'sky' | 'depth' | 'semantic' | 'click';
 
+export type GenerateKind = MaskKind | 'people';
+
 export interface SemanticClass {
   id: string;
   name: string;
-  group: string;
+  group: string | null;
   available: boolean;
 }
 
@@ -30,18 +32,22 @@ export interface RebakedMask {
   height: number;
 }
 
+export interface GenerateRequest {
+  kind: GenerateKind;
+  class?: string;
+  face_id?: string;
+}
+
 export function generateMask(
   assetId: string,
-  kind: MaskKind,
+  request: GenerateRequest,
   grow = 0,
-  feather = 0,
-  maskClass?: string
+  feather = 0
 ): Promise<GeneratedMask> {
   return sendJson<GeneratedMask>('POST', url`/api/assets/${assetId}/masks/generate`, {
-    kind,
+    ...request,
     grow,
-    feather,
-    ...(maskClass ? { class: maskClass } : {})
+    feather
   });
 }
 

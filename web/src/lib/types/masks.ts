@@ -4,6 +4,7 @@ import {
   N_MAX_TOTAL_COMPONENTS,
   type Edits,
   type GeneratedMeta,
+  type GeneratedPerson,
   type MaskComponent,
   type MaskComponentKind,
   type MaskComponentMode,
@@ -13,10 +14,16 @@ import {
   type RangeMeta,
   type Vec2f
 } from './edits';
-import type { MaskKind, SemanticClass, SemanticGroup } from '#lib/api/masks.ts';
+import type { GenerateKind, MaskKind, SemanticClass, SemanticGroup } from '#lib/api/masks.ts';
 import { v4 as uuidv4 } from 'uuid';
 
 export type ManualTool = 'linear' | 'radial' | 'brush' | 'polygon' | 'luma_range' | 'color_range';
+
+export interface GeneratedSpec {
+  kind: GenerateKind;
+  maskClass?: string;
+  person?: GeneratedPerson;
+}
 
 const KIND_LABELS: Record<MaskComponentKind['kind'], string> = {
   linear: 'Linear gradient',

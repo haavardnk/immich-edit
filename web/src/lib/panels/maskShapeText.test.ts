@@ -51,4 +51,28 @@ describe('shapeLabels', () => {
       'Scene'
     ]);
   });
+
+  it('names a people shape by its person and leaves everyone plain', () => {
+    const brush = makeComponent({ kind: 'brush', raster_id: 'r' });
+    const people = (label?: string) => ({
+      ...brush,
+      generated: {
+        model_id: 'eomt',
+        kind: 'people',
+        prob_raster_id: 'p',
+        grow: 0,
+        feather: 0,
+        ...(label ? { person: { face_id: label, person_id: null, label } } : {})
+      }
+    });
+    const layer = {
+      components: [people('Hanne Kristiansen'), people('Person 3'), people(), people('Person 3')]
+    } as unknown as MaskLayer;
+    expect(shapeLabels(layer, new Map())).toEqual([
+      'People · Hanne Kristiansen',
+      'People · Person 3 1',
+      'People',
+      'People · Person 3 2'
+    ]);
+  });
 });

@@ -1,6 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { restingBox } from './animations';
-import { glideTo } from './browse';
+import { expect, test, type Page } from '@playwright/test';
+import { glideTo, PAST_HOVER_CLOSE_MS, slideTo } from './browse';
 import { gotoAsset, installMocks, json } from './helpers';
 import { mockSceneGenerate, SCENE_CATALOG } from './sceneModels';
 
@@ -15,16 +14,6 @@ async function openPicker(page: Page): Promise<string[]> {
   return classes;
 }
 
-async function slideTo(page: Page, from: Locator, to: Locator): Promise<void> {
-  const start = await restingBox(from);
-  const end = await restingBox(to);
-  const x = end.x + end.width / 2;
-  await page.mouse.move(x, start.y + start.height / 2, { steps: 8 });
-  await page.mouse.move(x, end.y + end.height / 2, { steps: 8 });
-}
-
-const PAST_HOVER_CLOSE_MS = 400;
-
 function row(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true });
 }
@@ -33,14 +22,13 @@ test('Scene opens its groups and a group its classes on hover', async ({ page })
   const classes = await openPicker(page);
   const scene = row(page, 'Scene');
   await expect(row(page, 'Water')).toHaveCount(0);
-  await expect(row(page, 'People')).toHaveCount(0);
 
   await glideTo(page, scene, 0.3);
   const buildings = row(page, 'Buildings & streets');
   await expect(buildings).toBeVisible();
   await expect(buildings).not.toBeFocused();
   await expect(row(page, 'Landscape')).toBeVisible();
-  await expect(row(page, 'People, animals & vehicles')).toBeVisible();
+  await expect(row(page, 'Animals & vehicles')).toBeVisible();
 
   await slideTo(page, scene, buildings);
   const pavement = row(page, 'Pavement');

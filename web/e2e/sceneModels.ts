@@ -5,7 +5,7 @@ export const SCENE_GROUPS = [
   { id: 'landscape', name: 'Landscape' },
   { id: 'plants', name: 'Plants' },
   { id: 'buildings', name: 'Buildings & streets' },
-  { id: 'people', name: 'People, animals & vehicles' }
+  { id: 'animals', name: 'Animals & vehicles' }
 ];
 
 export const SCENE_CLASSES = [
@@ -18,9 +18,9 @@ export const SCENE_CLASSES = [
   { id: 'wall', name: 'Walls', group: 'buildings', available: true },
   { id: 'pavement', name: 'Pavement', group: 'buildings', available: true },
   { id: 'bridge', name: 'Bridge', group: 'buildings', available: false },
-  { id: 'person', name: 'People', group: 'people', available: true },
-  { id: 'animals', name: 'Animals', group: 'people', available: true },
-  { id: 'vehicles', name: 'Vehicles', group: 'people', available: true }
+  { id: 'person', name: 'People', group: null, available: true },
+  { id: 'animals', name: 'Animals', group: 'animals', available: true },
+  { id: 'vehicles', name: 'Vehicles', group: 'animals', available: true }
 ];
 
 export const SCENE_CATALOG = {
@@ -33,17 +33,92 @@ export const SCENE_CATALOG = {
   ],
   active: { subject: 'ormbg', sky: 'skyseg', semantic: 'eomt_s_coco' },
   semantic_classes: SCENE_CLASSES,
-  semantic_groups: SCENE_GROUPS
+  semantic_groups: SCENE_GROUPS,
+  people_masks: true
 };
 
-export async function mockSceneGenerate(page: Page): Promise<string[]> {
-  const classes: string[] = [];
+export const SEGFORMER_CATALOG = {
+  ...SCENE_CATALOG,
+  models: [
+    { id: 'ormbg', kind: 'subject', installed: true },
+    { id: 'segformer_b0_ade', kind: 'semantic', installed: true }
+  ],
+  active: { subject: 'ormbg', semantic: 'segformer_b0_ade' },
+  people_masks: false
+};
+
+export const PEOPLE_FACES = [
+  {
+    source_w: 1200,
+    source_h: 800,
+    x: 0.2,
+    y: 0.2,
+    w: 0.08,
+    h: 0.12,
+    face_id: 'face-hanne',
+    person_id: 'person-hanne',
+    label: 'Hanne Kristiansen',
+    named: true,
+    hidden: false
+  },
+  {
+    source_w: 1200,
+    source_h: 800,
+    x: 0.5,
+    y: 0.25,
+    w: 0.08,
+    h: 0.12,
+    face_id: 'face-ola',
+    person_id: 'person-ola',
+    label: 'Ola Nordmann',
+    named: true,
+    hidden: false
+  },
+  {
+    source_w: 1200,
+    source_h: 800,
+    x: 0.75,
+    y: 0.3,
+    w: 0.08,
+    h: 0.12,
+    face_id: 'face-3',
+    person_id: null,
+    label: 'Person 3',
+    named: false,
+    hidden: false
+  },
+  {
+    source_w: 1200,
+    source_h: 800,
+    x: 0.6,
+    y: 0.5,
+    w: 0.06,
+    h: 0.1,
+    face_id: 'face-hidden',
+    person_id: 'person-hidden',
+    label: 'Hidden Hilde',
+    named: true,
+    hidden: true
+  }
+];
+
+export const EVERYONE = 'Everyone 3 people in this photo';
+
+export const PERSON_3 = 'Person 3 Not named in Immich';
+
+export const PEOPLE_LOCKED = 'People Needs EoMT Small';
+
+export type GenerateBody = { kind: string; class?: string; face_id?: string };
+
+async function mockGenerate(page: Page, record: (body: GenerateBody) => void): Promise<void> {
+  let count = 0;
   await page.route('**/api/assets/*/masks/generate', (route) => {
-    classes.push((route.request().postDataJSON() as { class?: string }).class ?? '');
+    record(route.request().postDataJSON() as GenerateBody);
+    count += 1;
     return route.fulfill(
       json({
-        raster_id: `scene-${classes.length}`,
-        prob_raster_id: `scene-prob-${classes.length}`,
+        raster_id: `scene-${count}`,
+        prob_raster_id: `scene-prob-${count}`,
         width: 60,
         height: 40,
         model_id: 'eomt_s_coco',
@@ -60,5 +135,16 @@ export async function mockSceneGenerate(page: Page): Promise<string[]> {
       body: Buffer.alloc(60 * 40, 255)
     })
   );
+}
+
+export async function mockSceneGenerate(page: Page): Promise<string[]> {
+  const classes: string[] = [];
+  await mockGenerate(page, (body) => classes.push(body.class ?? ''));
   return classes;
+}
+
+export async function mockPeopleGenerate(page: Page): Promise<GenerateBody[]> {
+  const bodies: GenerateBody[] = [];
+  await mockGenerate(page, (body) => bodies.push(body));
+  return bodies;
 }

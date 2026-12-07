@@ -12,7 +12,9 @@ use crate::common::{
 };
 
 #[cfg(feature = "ml")]
-use crate::common::{empty_request, install_catalog_bytes, json_request, seed_and_wrap};
+use crate::common::{
+    empty_request, install_catalog_bytes, json_request, seed_and_wrap, segmentation_on,
+};
 #[cfg(feature = "ml")]
 use serde_json::Value;
 
@@ -342,24 +344,6 @@ async fn a_depth_map_is_rejected_when_segmentation_is_off() {
     let state = test_state(&server).await;
     let body = depth_error(state, &server).await;
     assert_eq!(body["message"], "segmentation is disabled on this server");
-}
-
-#[cfg(feature = "ml")]
-async fn segmentation_on(server: &MockServer) -> immich_edit_backend::state::AppState {
-    use immich_edit_backend::config::MlRuntimeMode;
-    use immich_edit_backend::services::ml_runtime::InferencePermits;
-    use immich_edit_backend::services::segment::SegmentService;
-
-    let mut state = test_state(server).await;
-    let mut config = (*state.config).clone();
-    config.ml_runtime = MlRuntimeMode::Cpu;
-    state.segment = SegmentService::new(
-        &config,
-        state.models.clone(),
-        state.segment.embeddings().clone(),
-        InferencePermits::new(config.ml_max_concurrency),
-    );
-    state
 }
 
 #[cfg(feature = "ml")]

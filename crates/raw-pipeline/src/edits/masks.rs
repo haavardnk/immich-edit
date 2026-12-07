@@ -169,6 +169,16 @@ pub struct GeneratedMeta {
     pub points: Vec<ClickPointMeta>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub range: Option<RangeMeta>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub person: Option<GeneratedPerson>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct GeneratedPerson {
+    pub face_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub person_id: Option<String>,
+    pub label: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -272,6 +282,7 @@ fn clamp_generated(meta: &GeneratedMeta) -> GeneratedMeta {
             max: r.min.max(r.max).clamp(0.0, 1.0),
             softness: r.softness.clamp(0.0, 1.0),
         }),
+        person: meta.person.clone(),
     }
 }
 

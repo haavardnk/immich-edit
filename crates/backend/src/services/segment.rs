@@ -4,8 +4,8 @@ use std::time::{Duration, Instant};
 use ml::model::Activation;
 use ml::runtime::SessionConfig;
 use ml::{
-    BakeParams, BoxPrompt, ClickPoint, ModelKind, SamDecoder, SamEncoder, Segmenter, bake, catalog,
-    refine_depth,
+    BakeParams, BoxPrompt, ClickPoint, ModelError, ModelKind, SamDecoder, SamEncoder, Segmenter,
+    bake, catalog, refine_depth,
 };
 use tokio::sync::Mutex;
 
@@ -13,6 +13,9 @@ use crate::config::{Config, MlRuntimeMode};
 use crate::services::embedding_cache::{EmbeddingCache, EmbeddingKey};
 use crate::services::ml_runtime::{InferencePermits, runtime_mode};
 use crate::services::model_store::{ModelStore, ModelStoreError};
+use crate::services::person_mask::PersonMaskError;
+
+mod people;
 
 #[derive(Debug, thiserror::Error)]
 pub enum SegmentServiceError {
@@ -28,6 +31,10 @@ pub enum SegmentServiceError {
     UnknownClass(String),
     #[error("{model} cannot find {class}")]
     UnsupportedClass { class: String, model: &'static str },
+    #[error("People masks need the EoMT Scene model")]
+    PeopleUnsupported,
+    #[error(transparent)]
+    Person(#[from] PersonMaskError),
     #[error("worker crashed")]
     Worker,
 }
@@ -67,6 +74,23 @@ fn class_activation(catalog_id: &str, class: &str) -> Result<Activation, Segment
         }
     })?;
     Ok(Activation::Classes { ids })
+}
+
+fn inference(err: ModelError) -> SegmentServiceError {
+    SegmentServiceError::Inference(err.to_string())
+}
+
+fn mask_result(run: ModelRun<(Vec<u8>, Vec<u8>)>, width: u32, height: u32) -> MaskResult {
+    let (bytes, prob) = run.output;
+    MaskResult {
+        bytes,
+        prob,
+        width,
+        height,
+        backend: run.backend,
+        model_id: run.model_id,
+        elapsed_ms: run.elapsed_ms,
+    }
 }
 
 fn unit_bytes(values: &[f32]) -> Vec<u8> {
@@ -185,16 +209,7 @@ impl SegmentService {
                 (bytes, unit_bytes(values))
             })
             .await?;
-        let (bytes, prob) = run.output;
-        Ok(MaskResult {
-            bytes,
-            prob,
-            width,
-            height,
-            backend: run.backend,
-            model_id: run.model_id,
-            elapsed_ms: run.elapsed_ms,
-        })
+        Ok(mask_result(run, width, height))
     }
 
     pub async fn depth(
@@ -233,15 +248,45 @@ impl SegmentService {
         F: FnOnce(&[f32], &[f32]) -> T + Send + 'static,
     {
         let catalog_id = self.ready(kind).await?;
+        let activation = match &class {
+            Some(id) => Some(class_activation(&catalog_id, id)?),
+            None => None,
+        };
+        self.run_segmenter(
+            kind,
+            catalog_id,
+            rgb8,
+            (width, height),
+            move |segmenter, rgb8| {
+                let activation = activation.unwrap_or(segmenter.spec().activation);
+                segmenter
+                    .run_with(rgb8, width, height, activation)
+                    .map(|mask| mask.values)
+            },
+            move |values, guide| Ok(finish(&values, guide)),
+        )
+        .await
+    }
+
+    async fn run_segmenter<V, T, I, F>(
+        &self,
+        kind: ModelKind,
+        catalog_id: String,
+        rgb8: Vec<u8>,
+        (width, height): (u32, u32),
+        infer: I,
+        finish: F,
+    ) -> Result<ModelRun<T>, SegmentServiceError>
+    where
+        T: Send + 'static,
+        I: FnOnce(&mut Segmenter, &[u8]) -> Result<V, ModelError> + Send + 'static,
+        F: FnOnce(V, &[f32]) -> Result<T, SegmentServiceError> + Send + 'static,
+    {
         let path = self.models.resolve_path(&catalog_id).await?;
         let spec = catalog::find(&catalog_id)
             .and_then(|entry| entry.input.image())
             .ok_or(SegmentServiceError::ModelMissing(kind.as_str()))?
             .clone();
-        let activation = match &class {
-            Some(id) => class_activation(&catalog_id, id)?,
-            None => spec.activation,
-        };
 
         let _permit = self
             .permits
@@ -265,7 +310,7 @@ impl SegmentService {
             }
             if guard.is_none() {
                 let segmenter = Segmenter::open(&path, spec, mode, &SessionConfig::default())
-                    .map_err(|e| SegmentServiceError::Inference(e.to_string()))?;
+                    .map_err(inference)?;
                 *guard = Some(Loaded {
                     catalog_id: id_for_task.clone(),
                     segmenter,
@@ -273,15 +318,12 @@ impl SegmentService {
                 });
             }
             let loaded = guard.as_mut().ok_or(SegmentServiceError::Worker)?;
-            let mask = loaded
-                .segmenter
-                .run_with(&rgb8, width, height, activation)
-                .map_err(|e| SegmentServiceError::Inference(e.to_string()))?;
+            let raw = infer(&mut loaded.segmenter, &rgb8).map_err(inference)?;
             loaded.used_at = Instant::now();
             let backend = loaded.segmenter.backend().as_str();
             drop(guard);
             let guide = luma_guide(&rgb8);
-            Ok::<(T, &'static str), SegmentServiceError>((finish(&mask.values, &guide), backend))
+            Ok::<(T, &'static str), SegmentServiceError>((finish(raw, &guide)?, backend))
         })
         .await
         .map_err(|_| SegmentServiceError::Worker)??;

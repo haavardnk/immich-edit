@@ -1,4 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { HOVER_CLOSE_MS } from '../src/lib/components/popoverTiming';
+import { restingBox } from './animations';
 import { ASSET_SUMMARY, installMocks } from './helpers';
 
 export async function openBrowse(page: Page, layout?: 'desktop' | 'touch'): Promise<void> {
@@ -51,6 +53,16 @@ export async function glideTo(page: Page, target: Locator, x = 0.5): Promise<voi
   const box = await target.boundingBox();
   if (!box) throw new Error('glide target is not visible');
   await page.mouse.move(box.x + box.width * x, box.y + box.height / 2, { steps: 8 });
+}
+
+export const PAST_HOVER_CLOSE_MS = HOVER_CLOSE_MS + 250;
+
+export async function slideTo(page: Page, from: Locator, to: Locator): Promise<void> {
+  const start = await restingBox(from);
+  const end = await restingBox(to);
+  const x = end.x + end.width / 2;
+  await page.mouse.move(x, start.y + start.height / 2, { steps: 8 });
+  await page.mouse.move(x, end.y + end.height / 2, { steps: 8 });
 }
 
 export async function openBulkEdits(page: Page): Promise<Locator> {

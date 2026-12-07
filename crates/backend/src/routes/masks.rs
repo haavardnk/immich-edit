@@ -10,10 +10,13 @@ use crate::routes::auth::AuthCtx;
 use crate::services::embedding_cache::EmbeddingKey;
 use crate::services::mask_scene::{SceneImage, combine_coverage, render_scene};
 use crate::services::render::RenderIdentity;
-use crate::services::segment::SegmentServiceError;
+use crate::services::segment::{MaskResult, SegmentServiceError};
 use crate::state::AppState;
 
+mod people;
+
 const MIN_BOX: f32 = 0.005;
+const PEOPLE_KIND: &str = "people";
 
 #[derive(Debug, Deserialize)]
 pub struct ClickPointBody {
@@ -91,6 +94,8 @@ pub struct GenerateRequest {
     pub feather: f32,
     #[serde(default)]
     pub range: Option<RangeBody>,
+    #[serde(default)]
+    pub face_id: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -182,9 +187,10 @@ pub(super) fn map_segment_err(err: SegmentServiceError) -> AppError {
         SegmentServiceError::ModelMissing(kind) => {
             AppError::BadRequest(format!("no model installed for {kind}"))
         }
-        SegmentServiceError::UnknownClass(_) | SegmentServiceError::UnsupportedClass { .. } => {
-            AppError::BadRequest(err.to_string())
-        }
+        SegmentServiceError::UnknownClass(_)
+        | SegmentServiceError::UnsupportedClass { .. }
+        | SegmentServiceError::PeopleUnsupported
+        | SegmentServiceError::Person(_) => AppError::BadRequest(err.to_string()),
         _ => AppError::internal("segmentation", &err),
     }
 }
@@ -210,6 +216,12 @@ pub async fn generate(
     Path(asset_id): Path<AssetKey>,
     Json(req): Json<GenerateRequest>,
 ) -> Result<Json<GenerateResponse>, AppError> {
+    if req.kind == PEOPLE_KIND {
+        let params = bake_params(req.grow, req.feather, None)?;
+        let result =
+            people::generate(&state, &ctx, asset_id, req.face_id.as_deref(), params).await?;
+        return Ok(Json(store_generated(&state, &ctx, result).await?));
+    }
     let kind = parse_kind(&req.kind)?;
     if kind == ModelKind::Semantic && req.class.is_none() {
         return Err(AppError::BadRequest("semantic masks need a class".into()));
@@ -240,25 +252,43 @@ pub async fn generate(
         .generate(kind, rgb8, width, height, params, req.class)
         .await
         .map_err(map_segment_err)?;
+    Ok(Json(store_generated(&state, &ctx, result).await?))
+}
 
+async fn store_generated(
+    state: &AppState,
+    ctx: &AuthCtx,
+    result: MaskResult,
+) -> Result<GenerateResponse, AppError> {
     let baked = state
         .rasters
-        .store(ctx.server_epoch, ctx.owner, &result.bytes, width, height)
+        .store(
+            ctx.server_epoch,
+            ctx.owner,
+            &result.bytes,
+            result.width,
+            result.height,
+        )
         .await?;
     let prob = state
         .rasters
-        .store(ctx.server_epoch, ctx.owner, &result.prob, width, height)
+        .store(
+            ctx.server_epoch,
+            ctx.owner,
+            &result.prob,
+            result.width,
+            result.height,
+        )
         .await?;
-
-    Ok(Json(GenerateResponse {
+    Ok(GenerateResponse {
         raster_id: baked.raster_id,
         prob_raster_id: prob.raster_id,
-        width,
-        height,
+        width: result.width,
+        height: result.height,
         model_id: result.model_id,
         backend: result.backend,
         elapsed_ms: result.elapsed_ms,
-    }))
+    })
 }
 
 pub async fn rebake(

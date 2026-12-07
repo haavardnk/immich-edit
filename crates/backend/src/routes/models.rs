@@ -9,6 +9,7 @@ use crate::config::MlRuntimeMode;
 use crate::error::AppError;
 use crate::routes::auth::{AdminCtx, AuthCtx};
 use crate::services::model_store::ModelStoreError;
+use crate::services::person_mask::person_ids;
 use crate::state::AppState;
 
 #[derive(Serialize)]
@@ -36,7 +37,7 @@ pub struct CatalogView {
 pub struct SemanticClassView {
     pub id: &'static str,
     pub name: &'static str,
-    pub group: &'static str,
+    pub group: Option<&'static str>,
     pub available: bool,
 }
 
@@ -54,6 +55,7 @@ pub struct ModelsResponse {
     pub active: BTreeMap<&'static str, String>,
     pub semantic_classes: Vec<SemanticClassView>,
     pub semantic_groups: Vec<SemanticGroupView>,
+    pub people_masks: bool,
 }
 
 #[derive(Deserialize)]
@@ -110,8 +112,9 @@ pub async fn list(
             active.insert(kind.as_str(), id);
         }
     }
-    let semantic_classes =
-        semantic_classes(active.get(ModelKind::Semantic.as_str()).map(String::as_str));
+    let scene = active.get(ModelKind::Semantic.as_str()).map(String::as_str);
+    let semantic_classes = semantic_classes(scene);
+    let people_masks = scene.and_then(person_ids).is_some();
     Ok(Json(ModelsResponse {
         runtime: state.config.ml_runtime,
         enabled: state.segment.enabled(),
@@ -125,6 +128,7 @@ pub async fn list(
                 name: g.name,
             })
             .collect(),
+        people_masks,
     }))
 }
 
@@ -138,7 +142,7 @@ fn semantic_classes(active: Option<&str>) -> Vec<SemanticClassView> {
         .map(|c| SemanticClassView {
             id: c.id,
             name: c.name,
-            group: c.group.id,
+            group: c.group.map(|g| g.id),
             available: c.available(labels),
         })
         .collect()

@@ -244,8 +244,17 @@ async fn scene_classes_follow_the_active_scene_model() {
         .iter()
         .map(|g| g["id"].as_str().unwrap())
         .collect();
-    assert_eq!(groups, ["landscape", "plants", "buildings", "people"]);
+    assert_eq!(groups, ["landscape", "plants", "buildings", "animals"]);
     assert_eq!(json["semantic_groups"][2]["name"], "Buildings & streets");
+    assert_eq!(json["semantic_groups"][3]["name"], "Animals & vehicles");
+    let person = json["semantic_classes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["id"] == "person")
+        .unwrap();
+    assert!(person["group"].is_null(), "{person}");
+    assert_eq!(json["people_masks"], false);
     let snow = json["semantic_classes"]
         .as_array()
         .unwrap()
@@ -265,9 +274,11 @@ async fn scene_classes_follow_the_active_scene_model() {
     assert!(!ids.contains(&"snow"));
     assert!(ids.contains(&"water"));
     assert_eq!(ids.len(), all - 1);
+    assert_eq!(json["people_masks"], false);
 
     install_catalog_bytes(&state, "eomt_s_coco", b"eomt").await;
     let json = list_models(state, &token).await;
     assert_eq!(json["active"]["semantic"], "eomt_s_coco");
     assert_eq!(available_ids(&json).len(), all);
+    assert_eq!(json["people_masks"], true);
 }

@@ -1,5 +1,11 @@
+use immich_edit_backend::config::MlRuntimeMode;
+use immich_edit_backend::services::ml_runtime::InferencePermits;
 use immich_edit_backend::services::model_download::Downloaded;
+use immich_edit_backend::services::segment::SegmentService;
 use immich_edit_backend::state::AppState;
+use wiremock::MockServer;
+
+use super::test_state;
 
 pub async fn install_catalog_bytes(state: &AppState, catalog_id: &str, bytes: &[u8]) {
     let entry = ml::catalog::find(catalog_id).unwrap();
@@ -16,4 +22,17 @@ pub async fn install_catalog_bytes(state: &AppState, catalog_id: &str, bytes: &[
         .install_downloaded(entry, downloaded, None)
         .await
         .unwrap();
+}
+
+pub async fn segmentation_on(server: &MockServer) -> AppState {
+    let mut state = test_state(server).await;
+    let mut config = (*state.config).clone();
+    config.ml_runtime = MlRuntimeMode::Cpu;
+    state.segment = SegmentService::new(
+        &config,
+        state.models.clone(),
+        state.segment.embeddings().clone(),
+        InferencePermits::new(config.ml_max_concurrency),
+    );
+    state
 }

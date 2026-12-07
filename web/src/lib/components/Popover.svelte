@@ -5,6 +5,7 @@
   import { on } from 'svelte/events';
   import ActionSheet from '#lib/components/sheet/ActionSheet.svelte';
   import BottomSheet from '#lib/components/sheet/BottomSheet.svelte';
+  import { HOVER_CLOSE_MS, HOVER_OPEN_MS } from '#lib/components/popoverTiming.ts';
   import { providePickerHost } from '#lib/components/sheet/pickerHost.ts';
   import { presence } from '#lib/components/sheet/presence.svelte.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
@@ -17,8 +18,6 @@
   type Align = 'start' | 'end' | 'center';
   type Appearance = 'menu' | 'panel' | 'control';
 
-  const HOVER_OPEN_MS = 150;
-  const HOVER_CLOSE_MS = 150;
   const NAVIGATION_KEYS = new Set([
     'ArrowUp',
     'ArrowDown',

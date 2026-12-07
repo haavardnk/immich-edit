@@ -35,7 +35,7 @@ test.describe('touch mask layers on a phone', { tag: ['@touch', '@phone'] }, () 
       'Subject',
       'Background',
       'Sky',
-      'Depth',
+      'Depth Needs a model download',
       'Click to select',
       'Box select',
       'Linear gradient',
@@ -45,7 +45,7 @@ test.describe('touch mask layers on a phone', { tag: ['@touch', '@phone'] }, () 
       'Luminance range',
       'Color range'
     ]);
-    await expect(dialog.getByRole('button', { name: 'Depth' })).toContainText(
+    await expect(dialog.getByRole('button', { name: /^Depth/ })).toContainText(
       'Needs a model download'
     );
     await dialog.getByRole('button', { name: 'Cancel' }).tap();

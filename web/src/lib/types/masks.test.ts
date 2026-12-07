@@ -16,27 +16,27 @@ import type { ManualTool } from './masks';
 const GROUPS = [
   { id: 'landscape', name: 'Landscape' },
   { id: 'plants', name: 'Plants' },
-  { id: 'people', name: 'People, animals & vehicles' }
+  { id: 'animals', name: 'Animals & vehicles' }
 ];
 
 const CLASSES = [
   { id: 'sky', name: 'Sky', group: 'landscape', available: true },
   { id: 'water', name: 'Water', group: 'landscape', available: true },
-  { id: 'person', name: 'People', group: 'people', available: true },
-  { id: 'animals', name: 'Animals', group: 'people', available: true }
+  { id: 'person', name: 'People', group: null, available: true },
+  { id: 'animals', name: 'Animals', group: 'animals', available: true }
 ];
 
 describe('visibleSceneGroups', () => {
   it.each([
     {
       kinds: ['sky'],
-      expected: { landscape: ['water'], people: ['person', 'animals'] }
+      expected: { landscape: ['water'], animals: ['animals'] }
     },
     {
       kinds: ['semantic'],
-      expected: { landscape: ['sky', 'water'], people: ['person', 'animals'] }
+      expected: { landscape: ['sky', 'water'], animals: ['animals'] }
     }
-  ])('hides $kinds duplicates and groups without classes', ({ kinds, expected }) => {
+  ])('hides $kinds duplicates and classes without a group', ({ kinds, expected }) => {
     const available = kinds.map((kind) => ({ kind: kind as MaskKind }));
     const groups = visibleSceneGroups(GROUPS, CLASSES, available);
     expect(Object.fromEntries(groups.map((g) => [g.id, g.classes.map((c) => c.id)]))).toEqual(
