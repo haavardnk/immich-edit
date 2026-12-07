@@ -1,9 +1,23 @@
-import type { MaskKind, SemanticClass, SemanticGroup } from '#lib/api/masks.ts';
+import type {
+  MaskKind,
+  MaskPart,
+  PartGroup,
+  SemanticClass,
+  SemanticGroup
+} from '#lib/api/masks.ts';
 import { listModels, type ModelKind } from '#lib/api/models.ts';
-import { visibleSceneGroups } from '#lib/types/masks.ts';
+import { groupParts, visibleSceneGroups } from '#lib/types/masks.ts';
+
+const MASK_KINDS: readonly string[] = [
+  'subject',
+  'sky',
+  'depth',
+  'semantic',
+  'click'
+] satisfies MaskKind[];
 
 function isMaskKind(kind: ModelKind): kind is MaskKind {
-  return kind !== 'denoise';
+  return MASK_KINDS.includes(kind);
 }
 
 class MaskModelsState {
@@ -13,7 +27,16 @@ class MaskModelsState {
   classNames = $derived(new Map(this.semanticClasses.map((c) => [c.id, c.name])));
   sceneGroups = $derived(visibleSceneGroups(this.semanticGroups, this.semanticClasses, this.kinds));
   peopleMasks = $state(false);
+  parts = $state<MaskPart[]>([]);
+  partGroups = $state<PartGroup[]>([]);
+  partsMasks = $state(false);
+  partsAvailable = $state(false);
+  partNames = $derived(new Map(this.parts.map((p) => [p.id, p.name])));
+  names = $derived({ classes: this.classNames, parts: this.partNames });
+  personParts = $derived(this.partsMasks ? groupParts(this.partGroups, this.parts) : []);
+  peopleAccess = $derived({ people: this.peopleMasks, parts: this.personParts.length > 0 });
   enabled = $state(false);
+  partsOffered = $derived(this.enabled && this.partsAvailable && !this.partsMasks);
   failed = $state(false);
 
   get unavailable(): string | null {
@@ -36,6 +59,10 @@ class MaskModelsState {
       this.semanticClasses = models.semantic_classes ?? [];
       this.semanticGroups = models.semantic_groups ?? [];
       this.peopleMasks = models.enabled && models.people_masks === true;
+      this.parts = models.parts ?? [];
+      this.partGroups = models.part_groups ?? [];
+      this.partsMasks = models.enabled && models.parts_masks === true;
+      this.partsAvailable = models.parts_available === true;
       this.kinds = models.enabled
         ? [...new Set(models.models.map((m) => m.kind).filter(isMaskKind))].map((kind) => ({
             kind,
@@ -49,6 +76,10 @@ class MaskModelsState {
       this.semanticClasses = [];
       this.semanticGroups = [];
       this.peopleMasks = false;
+      this.parts = [];
+      this.partGroups = [];
+      this.partsMasks = false;
+      this.partsAvailable = false;
     }
   };
 }

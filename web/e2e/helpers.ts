@@ -677,7 +677,11 @@ export async function installMocks(
           active: {},
           semantic_classes: [],
           semantic_groups: [],
-          people_masks: false
+          people_masks: false,
+          parts_masks: false,
+          parts_available: false,
+          parts: [],
+          part_groups: []
         })
       );
     }

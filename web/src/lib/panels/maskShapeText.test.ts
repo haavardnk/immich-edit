@@ -1,7 +1,11 @@
 import type { MaskLayer } from '#lib/types/edits.ts';
 import { defaultLinear, makeComponent } from '#lib/types/masks.ts';
 import { describe, expect, it } from 'vitest';
-import { shapeLabels, shapeSubtitle } from './maskShapeText';
+import { shapeLabels, shapeSubtitle, type MaskNames } from './maskShapeText';
+
+function names(classes: [string, string][] = [], parts: [string, string][] = []): MaskNames {
+  return { classes: new Map(classes), parts: new Map(parts) };
+}
 
 describe('shapeSubtitle', () => {
   it('describes a gradient by its feather and a hidden shape as hidden', () => {
@@ -44,7 +48,7 @@ describe('shapeLabels', () => {
     const layer = {
       components: [scene('earth'), scene('earth'), scene('gone'), scene()]
     } as unknown as MaskLayer;
-    expect(shapeLabels(layer, new Map([['earth', 'Ground']]))).toEqual([
+    expect(shapeLabels(layer, names([['earth', 'Ground']]))).toEqual([
       'Scene · Ground 1',
       'Scene · Ground 2',
       'Scene · gone',
@@ -68,11 +72,42 @@ describe('shapeLabels', () => {
     const layer = {
       components: [people('Hanne Kristiansen'), people('Person 3'), people(), people('Person 3')]
     } as unknown as MaskLayer;
-    expect(shapeLabels(layer, new Map())).toEqual([
+    expect(shapeLabels(layer, names())).toEqual([
       'People · Hanne Kristiansen',
       'People · Person 3 1',
       'People',
       'People · Person 3 2'
     ]);
+  });
+
+  it('names a part by the part, then the person it belongs to', () => {
+    const brush = makeComponent({ kind: 'brush', raster_id: 'r' });
+    const part = (maskClass: string, label?: string) => ({
+      ...brush,
+      generated: {
+        model_id: 'sam3_parts',
+        kind: 'parts',
+        prob_raster_id: 'p',
+        grow: 0,
+        feather: 0,
+        class: maskClass,
+        ...(label ? { person: { face_id: label, person_id: null, label } } : {})
+      }
+    });
+    const layer = {
+      components: [part('lips', 'Hanne Kristiansen'), part('lips'), part('shoes')]
+    } as unknown as MaskLayer;
+    expect(
+      shapeLabels(
+        layer,
+        names(
+          [['lips', 'Scene lips']],
+          [
+            ['lips', 'Lips'],
+            ['shoes', 'Shoes']
+          ]
+        )
+      )
+    ).toEqual(['Lips · Hanne Kristiansen', 'Lips', 'Shoes']);
   });
 });

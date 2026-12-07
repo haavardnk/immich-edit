@@ -164,7 +164,7 @@ mod tests {
     #[tokio::test]
     async fn an_insecure_extra_file_is_refused_before_any_download() {
         let dir = tempfile::tempdir().unwrap();
-        let mut entry = catalog::find("sam2_tiny").unwrap().clone();
+        let mut entry = catalog::find("sam3_parts").unwrap().clone();
         entry.url = "https://127.0.0.1:1/never-fetched.onnx";
         entry.extra = &[ml::CatalogFile {
             url: "http://127.0.0.1/decoder.onnx",

@@ -1,6 +1,7 @@
 use crate::common::*;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
+use immich_edit_backend::config::MlRuntimeMode;
 use immich_edit_backend::state::AppState;
 use tower::ServiceExt;
 use wiremock::MockServer;
@@ -64,14 +65,146 @@ async fn models_list_reports_catalog_and_install_state() {
     assert_eq!(birefnet["file_count"], 1);
     let sam2 = models.iter().find(|m| m["id"] == "sam2_tiny").unwrap();
     assert_eq!(sam2["file_count"], 2);
-    for model in models {
+    for model in models.iter().filter(|m| m["id"] != "sam3_parts") {
         assert!(model["licence_terms"].is_null(), "{}", model["id"]);
     }
 
     let ormbg = models.iter().find(|m| m["id"] == "ormbg").unwrap();
     assert_eq!(ormbg["tier"], "alternative");
 
+    let sam3 = models.iter().find(|m| m["id"] == "sam3_parts").unwrap();
+    assert_eq!(sam3["name"], "SAM 3");
+    assert_eq!(sam3["kind"], "parts");
+    assert_eq!(sam3["tier"], "optional");
+    assert_eq!(sam3["license"], "SAM License");
+    assert_eq!(sam3["source"], "jessolmstead/greycard-sam3");
+    assert_eq!(sam3["requires_acceptance"], true);
+    assert_eq!(sam3["gpu_only"], true);
+    assert_eq!(
+        sam3["licence_url"],
+        "https://huggingface.co/jessolmstead/greycard-sam3/blob/1e8b05a723c0dfa07b932c6748c75dd77b7cbaa3/LICENSE"
+    );
+    assert_eq!(sam3["size_bytes"], 908_762_234u64 + 129_854_990 + 524_962);
+    assert_eq!(sam3["input_edge"], 1008);
+    assert_eq!(sam3["file_count"], 3);
+    assert_eq!(
+        sam3["licence_terms"],
+        "This model is under Meta's SAM License, not an open-source licence. Whoever downloads it agrees to its terms, including trade-control and sanctions rules."
+    );
+
     assert_eq!(json["active"].as_object().unwrap().len(), 0);
+    assert_eq!(json["parts_masks"], false);
+}
+
+#[tokio::test]
+async fn parts_are_listed_in_menu_order() {
+    let server = MockServer::start().await;
+    mock_ping_ok(&server).await;
+    let state = test_state(&server).await;
+    let token = seed_session(&server, &state).await;
+    let json = list_models(state, &token).await;
+
+    let groups: Vec<(&str, &str)> = json["part_groups"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|g| (g["id"].as_str().unwrap(), g["name"].as_str().unwrap()))
+        .collect();
+    assert_eq!(
+        groups,
+        [("face", "Face"), ("body", "Body"), ("clothing", "Clothing")]
+    );
+    let parts: Vec<(&str, &str, &str)> = json["parts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| {
+            (
+                p["id"].as_str().unwrap(),
+                p["name"].as_str().unwrap(),
+                p["group"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        parts,
+        [
+            ("face", "Face", "face"),
+            ("face_skin", "Face skin", "face"),
+            ("eyes", "Eyes", "face"),
+            ("iris", "Iris", "face"),
+            ("eyebrows", "Eyebrows", "face"),
+            ("lips", "Lips", "face"),
+            ("teeth", "Teeth", "face"),
+            ("mouth", "Mouth", "face"),
+            ("skin", "Skin", "body"),
+            ("hair", "Hair", "body"),
+            ("hands", "Hands", "body"),
+            ("clothing", "All clothing", "clothing"),
+            ("upper_clothing", "Upper body", "clothing"),
+            ("lower_clothing", "Lower body", "clothing"),
+            ("shoes", "Shoes", "clothing"),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn parts_masks_need_the_model_and_a_runtime_that_can_use_the_gpu() {
+    for (mode, installed, want, available) in [
+        (MlRuntimeMode::Auto, false, false, true),
+        (MlRuntimeMode::Gpu, false, false, true),
+        (MlRuntimeMode::Auto, true, true, true),
+        (MlRuntimeMode::Gpu, true, true, true),
+        (MlRuntimeMode::Cpu, false, false, false),
+        (MlRuntimeMode::Cpu, true, false, false),
+        (MlRuntimeMode::Off, true, false, false),
+    ] {
+        let server = MockServer::start().await;
+        mock_ping_ok(&server).await;
+        let state = segmentation_with(&server, mode).await;
+        if installed {
+            install_catalog_bytes(&state, "sam3_parts", b"sam3").await;
+        }
+        let token = seed_session(&server, &state).await;
+        let json = list_models(state, &token).await;
+        assert_eq!(json["parts_masks"], want, "{mode:?} installed {installed}");
+        assert_eq!(
+            json["parts_available"], available,
+            "{mode:?} installed {installed}"
+        );
+        let active = json["active"]["parts"].as_str();
+        assert_eq!(active, installed.then_some("sam3_parts"), "{mode:?}");
+    }
+}
+
+#[tokio::test]
+async fn a_failed_gpu_open_hides_parts_masks_until_the_model_is_reinstalled() {
+    let server = MockServer::start().await;
+    mock_ping_ok(&server).await;
+    let state = segmentation_with(&server, MlRuntimeMode::Auto).await;
+    install_catalog_bytes(&state, "sam3_parts", b"sam3").await;
+    let token = seed_session(&server, &state).await;
+    let install = state
+        .models
+        .find_by_catalog("sam3_parts")
+        .await
+        .unwrap()
+        .unwrap()
+        .id;
+
+    state.segment.parts_gpu().record(&install, true);
+    assert_eq!(
+        list_models(state.clone(), &token).await["parts_masks"],
+        true
+    );
+    state.segment.parts_gpu().record(&install, false);
+    let json = list_models(state.clone(), &token).await;
+    assert_eq!(json["parts_masks"], false);
+    assert_eq!(json["parts_available"], false);
+
+    state.models.remove("sam3_parts").await.unwrap();
+    install_catalog_bytes(&state, "sam3_parts", b"sam3").await;
+    assert_eq!(list_models(state, &token).await["parts_masks"], true);
 }
 
 #[tokio::test]

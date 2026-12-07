@@ -39,7 +39,7 @@
 
   const active = $derived(editor.activeLayer());
   const activeComp = $derived(editor.activeMaskComponent());
-  const labels = $derived(shapeLabels(active, maskModels.classNames));
+  const labels = $derived(shapeLabels(active, maskModels.names));
   const pending = $derived(clickPending());
   const draft = $derived(editor.polygonDraft);
   const adjusted = $derived(active ? !maskedEditsIsZero(active.edits) : false);

@@ -23,13 +23,37 @@ export const SCENE_CLASSES = [
   { id: 'vehicles', name: 'Vehicles', group: 'animals', available: true }
 ];
 
+export const PART_GROUPS = [
+  { id: 'face', name: 'Face' },
+  { id: 'body', name: 'Body' },
+  { id: 'clothing', name: 'Clothing' }
+];
+
+export const PARTS = [
+  { id: 'face', name: 'Face', group: 'face' },
+  { id: 'face_skin', name: 'Face skin', group: 'face' },
+  { id: 'eyes', name: 'Eyes', group: 'face' },
+  { id: 'iris', name: 'Iris', group: 'face' },
+  { id: 'eyebrows', name: 'Eyebrows', group: 'face' },
+  { id: 'lips', name: 'Lips', group: 'face' },
+  { id: 'teeth', name: 'Teeth', group: 'face' },
+  { id: 'mouth', name: 'Mouth', group: 'face' },
+  { id: 'skin', name: 'Skin', group: 'body' },
+  { id: 'hair', name: 'Hair', group: 'body' },
+  { id: 'hands', name: 'Hands', group: 'body' },
+  { id: 'clothing', name: 'All clothing', group: 'clothing' },
+  { id: 'upper_clothing', name: 'Upper body', group: 'clothing' },
+  { id: 'lower_clothing', name: 'Lower body', group: 'clothing' },
+  { id: 'shoes', name: 'Shoes', group: 'clothing' }
+];
+
 export const LICENCE_URL = 'https://huggingface.co/jessolmstead/greycard-sam3/blob/main/LICENSE';
 
 export const SAM3_PARTS_MODEL = {
   id: 'sam3_parts',
-  name: 'SAM 3 Parts',
+  name: 'SAM 3',
   kind: 'parts',
-  tier: 'recommended',
+  tier: 'optional',
   license: 'SAM License',
   licence_url: LICENCE_URL as string | null,
   licence_terms:
@@ -63,7 +87,27 @@ export const SCENE_CATALOG = {
   active: { subject: 'ormbg', sky: 'skyseg', semantic: 'eomt_s_coco' },
   semantic_classes: SCENE_CLASSES,
   semantic_groups: SCENE_GROUPS,
-  people_masks: true
+  people_masks: true,
+  parts_masks: false,
+  parts_available: false,
+  parts: PARTS,
+  part_groups: PART_GROUPS
+};
+
+export const OFFER_CATALOG = {
+  ...SCENE_CATALOG,
+  runtime: 'gpu',
+  models: [...SCENE_CATALOG.models, { id: 'sam3_parts', kind: 'parts', installed: false }],
+  parts_available: true
+};
+
+export const PARTS_CATALOG = {
+  ...SCENE_CATALOG,
+  runtime: 'gpu',
+  models: [...SCENE_CATALOG.models, { id: 'sam3_parts', kind: 'parts', installed: true }],
+  active: { ...SCENE_CATALOG.active, parts: 'sam3_parts' },
+  parts_masks: true,
+  parts_available: true
 };
 
 export const SEGFORMER_CATALOG = {
@@ -131,11 +175,25 @@ export const PEOPLE_FACES = [
   }
 ];
 
+export const SEGFORMER_PARTS_CATALOG = {
+  ...SEGFORMER_CATALOG,
+  runtime: 'gpu',
+  models: [...SEGFORMER_CATALOG.models, { id: 'sam3_parts', kind: 'parts', installed: true }],
+  active: { ...SEGFORMER_CATALOG.active, parts: 'sam3_parts' },
+  parts_masks: true,
+  parts_available: true
+};
+
 export const EVERYONE = 'Everyone 3 people in this photo';
 
 export const PERSON_3 = 'Person 3 Not named in Immich';
 
 export const PEOPLE_LOCKED = 'People Needs EoMT Small';
+
+export const PARTS_OFFER = 'Face and body Needs a model download';
+
+export const PARTS_TOAST =
+  'Face and body masks need SAM 3. Ask an administrator to download it in Settings.';
 
 export type GenerateBody = { kind: string; class?: string; face_id?: string };
 

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { ASSET_ID, json, type InstallOpts } from './helpers';
+import { ASSET_ID, json, SESSION_USER, type InstallOpts } from './helpers';
 import { mockLibrary } from './touchShell';
 
 export const MASK_MODELS = [
@@ -16,16 +16,26 @@ const MASK_CATALOG = {
   active: {},
   semantic_classes: [],
   semantic_groups: [],
-  people_masks: false
+  people_masks: false,
+  parts_masks: false,
+  parts_available: false,
+  parts: [],
+  part_groups: []
 };
 
 export async function openMasks(
   page: Page,
   opts: InstallOpts = {},
-  catalog: object = MASK_CATALOG
+  catalog: object = MASK_CATALOG,
+  { isAdmin = true }: { isAdmin?: boolean } = {}
 ): Promise<void> {
   await mockLibrary(page, opts);
   await page.route('**/api/masks/models', (route) => route.fulfill(json(catalog)));
+  if (!isAdmin) {
+    await page.route('**/api/auth/me', (route) =>
+      route.fulfill(json({ ...SESSION_USER, is_admin: false }))
+    );
+  }
   await page.goto(`/assets/${ASSET_ID}`);
   await expect(page.locator('html')).toHaveAttribute('data-layout', 'touch');
   await modes(page).getByRole('tab', { name: 'Masks' }).tap();

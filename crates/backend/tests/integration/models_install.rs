@@ -2,6 +2,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use axum::http::StatusCode;
+use immich_edit_backend::config::MlRuntimeMode;
 use immich_edit_backend::services::model_store::ModelStore;
 use immich_edit_backend::state::AppState;
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
@@ -9,11 +10,11 @@ use tower::ServiceExt;
 use wiremock::MockServer;
 
 use crate::common::{
-    empty_request, install_catalog_files, json_request, router, seed_session, test_state,
-    with_staged_downloads, wrap_auth,
+    body_json, empty_request, install_catalog_files, json_request, router, seed_session,
+    segmentation_with, test_state, test_user_id, with_staged_downloads, wrap_auth,
 };
 
-const SAM2: &str = "/api/admin/models/sam2_tiny";
+const SAM3: &str = "/api/admin/models/sam3_parts";
 
 async fn admin_app(server: &MockServer, state: AppState) -> axum::Router {
     let token = seed_session(server, &state).await;
@@ -38,72 +39,152 @@ fn blobs(state: &AppState, meta_hashes: &[String]) -> Vec<PathBuf> {
 }
 
 #[tokio::test]
-async fn a_queued_install_stores_and_removes_every_file() {
+async fn a_gpu_only_model_is_refused_on_a_runtime_without_a_gpu_before_the_licence() {
+    for mode in [MlRuntimeMode::Cpu, MlRuntimeMode::Off] {
+        let server = MockServer::start().await;
+        let state = with_staged_downloads(segmentation_with(&server, mode).await, &[b"never"]);
+        let app = admin_app(&server, state.clone()).await;
+        for request in [
+            empty_request("POST", SAM3),
+            json_request("POST", SAM3, serde_json::json!({ "accept_licence": true })),
+        ] {
+            let resp = app.clone().oneshot(request).await.unwrap();
+            assert_eq!(resp.status(), StatusCode::BAD_REQUEST, "{mode:?}");
+            assert_eq!(body_json(resp).await["message"], "this model needs a GPU");
+        }
+        assert!(state.installs.snapshot().is_empty());
+        let other = app
+            .oneshot(empty_request("POST", "/api/admin/models/ormbg"))
+            .await
+            .unwrap();
+        assert_eq!(other.status(), StatusCode::ACCEPTED, "{mode:?}");
+    }
+}
+
+#[tokio::test]
+async fn a_licence_model_is_not_queued_without_acceptance() {
     let server = MockServer::start().await;
-    let state = with_staged_downloads(test_state(&server).await, &[b"encoder", b"decoder"]);
+    let state = with_staged_downloads(
+        segmentation_with(&server, MlRuntimeMode::Auto).await,
+        &[b"never"],
+    );
+    let app = admin_app(&server, state.clone()).await;
+
+    for request in [
+        empty_request("POST", SAM3),
+        json_request("POST", SAM3, serde_json::json!({})),
+        json_request("POST", SAM3, serde_json::json!({ "accept_licence": false })),
+    ] {
+        let resp = app.clone().oneshot(request).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(
+            body_json(resp).await["message"],
+            "accept the model licence first"
+        );
+    }
+    assert!(state.installs.snapshot().is_empty());
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert!(
+        state
+            .models
+            .find_by_catalog("sam3_parts")
+            .await
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[tokio::test]
+async fn an_accepted_licence_is_stored_with_every_file_of_the_install() {
+    let server = MockServer::start().await;
+    let state = with_staged_downloads(
+        segmentation_with(&server, MlRuntimeMode::Gpu).await,
+        &[b"encoder", b"decoder", b"phrases"],
+    );
     let app = admin_app(&server, state.clone()).await;
 
     let resp = app
         .clone()
-        .oneshot(empty_request("POST", SAM2))
+        .oneshot(json_request(
+            "POST",
+            SAM3,
+            serde_json::json!({ "accept_licence": true }),
+        ))
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::ACCEPTED);
-    assert!(installed(&state, "sam2_tiny").await);
+    assert_eq!(body_json(resp).await["installing"], true);
+    assert!(installed(&state, "sam3_parts").await);
 
     let meta = state
         .models
-        .find_by_catalog("sam2_tiny")
+        .find_by_catalog("sam3_parts")
         .await
         .unwrap()
         .unwrap();
-    let paths = state.models.resolve_paths("sam2_tiny").await.unwrap();
+    let licence = meta.licence.clone().unwrap();
+    assert_eq!(licence.by, test_user_id().to_string());
+    assert!(chrono::DateTime::parse_from_rfc3339(&licence.at).is_ok());
+    assert_eq!(meta.extra_hashes.len(), 2);
+
+    let paths = state.models.resolve_paths("sam3_parts").await.unwrap();
     assert_eq!(std::fs::read(&paths.model).unwrap(), b"encoder");
     assert_eq!(std::fs::read(&paths.extra[0]).unwrap(), b"decoder");
+    assert_eq!(std::fs::read(&paths.extra[1]).unwrap(), b"phrases");
+
+    let again = app
+        .clone()
+        .oneshot(json_request(
+            "POST",
+            SAM3,
+            serde_json::json!({ "accept_licence": true }),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(again.status(), StatusCode::OK);
+    assert_eq!(body_json(again).await["installed"], true);
 
     let files: Vec<String> = std::iter::once(meta.content_hash.clone())
         .chain(meta.extra_hashes.clone())
         .collect();
-    let removed = app.oneshot(empty_request("DELETE", SAM2)).await.unwrap();
+    state.segment.parts_gpu().record(&meta.id, false);
+    let removed = app.oneshot(empty_request("DELETE", SAM3)).await.unwrap();
     assert_eq!(removed.status(), StatusCode::NO_CONTENT);
+    assert_eq!(state.segment.parts_gpu().usable(&meta.id), None);
     for blob in blobs(&state, &files) {
         assert!(!blob.exists(), "{}", blob.display());
     }
 }
 
 #[tokio::test]
-async fn other_models_install_with_or_without_a_body_and_no_licence_record() {
-    for body in [None, Some(serde_json::json!({ "accept_licence": true }))] {
-        let server = MockServer::start().await;
-        let state = with_staged_downloads(test_state(&server).await, &[b"ormbg"]);
-        let app = admin_app(&server, state.clone()).await;
-        let uri = "/api/admin/models/ormbg";
-        let request = match &body {
-            Some(body) => json_request("POST", uri, body.clone()),
-            None => empty_request("POST", uri),
-        };
-        let resp = app.oneshot(request).await.unwrap();
-        assert_eq!(resp.status(), StatusCode::ACCEPTED, "{body:?}");
-        assert!(installed(&state, "ormbg").await);
-        let meta = state
-            .models
-            .find_by_catalog("ormbg")
-            .await
-            .unwrap()
-            .unwrap();
-        assert!(meta.licence.is_none());
-        assert!(meta.extra_hashes.is_empty());
-    }
+async fn other_models_install_without_a_body_or_a_licence_record() {
+    let server = MockServer::start().await;
+    let state = with_staged_downloads(test_state(&server).await, &[b"ormbg"]);
+    let app = admin_app(&server, state.clone()).await;
+    let resp = app
+        .oneshot(empty_request("POST", "/api/admin/models/ormbg"))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::ACCEPTED);
+    assert!(installed(&state, "ormbg").await);
+    let meta = state
+        .models
+        .find_by_catalog("ormbg")
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(meta.licence.is_none());
+    assert!(meta.extra_hashes.is_empty());
 }
 
 #[tokio::test]
 async fn a_retired_multi_file_install_is_pruned_with_every_file() {
     let server = MockServer::start().await;
     let state = test_state(&server).await;
-    install_catalog_files(&state, "sam2_tiny", &[b"encoder", b"decoder"]).await;
+    install_catalog_files(&state, "sam3_parts", &[b"encoder", b"decoder", b"phrases"]).await;
     let meta = state
         .models
-        .find_by_catalog("sam2_tiny")
+        .find_by_catalog("sam3_parts")
         .await
         .unwrap()
         .unwrap();
@@ -112,14 +193,14 @@ async fn a_retired_multi_file_install_is_pruned_with_every_file() {
         .collect();
     assert!(blobs(&state, &files).iter().all(|b| b.exists()));
 
-    sqlx::query("UPDATE models SET catalog_id = 'sam2_retired' WHERE id = ?")
+    sqlx::query("UPDATE models SET catalog_id = 'sam3_retired' WHERE id = ?")
         .bind(&meta.id)
         .execute(&state.edits.pool())
         .await
         .unwrap();
     assert_eq!(
         state.models.prune_retired().await.unwrap(),
-        ["sam2_retired"]
+        ["sam3_retired"]
     );
     assert!(blobs(&state, &files).iter().all(|b| !b.exists()));
 }

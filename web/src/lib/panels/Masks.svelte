@@ -42,7 +42,7 @@
   );
   const cap = $derived(editor.maskCapacityFor(editor.activeLayerId));
   const shapeLimit = $derived(shapeLimitText(cap));
-  const compLabels = $derived(shapeLabels(active, maskModels.classNames));
+  const compLabels = $derived(shapeLabels(active, maskModels.names));
   const refineOpen = $derived(
     active
       ? (editor.maskRefineOpen[active.id] ??

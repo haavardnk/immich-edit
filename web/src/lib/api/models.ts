@@ -1,13 +1,13 @@
 import { getJson, sendJson, url } from './client';
-import type { MaskKind, SemanticClass, SemanticGroup } from './masks';
+import type { MaskKind, MaskPart, PartGroup, SemanticClass, SemanticGroup } from './masks';
 
-export type ModelKind = MaskKind | 'denoise';
+export type ModelKind = MaskKind | 'parts' | 'denoise';
 
 export interface Model {
   id: string;
   name: string;
   kind: ModelKind;
-  tier: 'recommended' | 'alternative' | 'low_memory';
+  tier: 'recommended' | 'optional' | 'alternative' | 'low_memory';
   license: string;
   licence_url: string | null;
   licence_terms: string | null;
@@ -36,6 +36,10 @@ export interface ModelsResponse {
   semantic_classes: SemanticClass[];
   semantic_groups: SemanticGroup[];
   people_masks: boolean;
+  parts_masks: boolean;
+  parts_available: boolean;
+  parts: MaskPart[];
+  part_groups: PartGroup[];
 }
 
 export function listModels(): Promise<ModelsResponse> {

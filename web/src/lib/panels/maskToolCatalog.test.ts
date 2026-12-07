@@ -18,7 +18,7 @@ describe('aiTools', () => {
         { kind: 'sky', installed: true },
         { kind: 'subject', installed: true }
       ],
-      true
+      { people: true, parts: false }
     );
     expect(tools.map((tool) => tool.label)).toEqual([
       'Subject',
@@ -84,15 +84,34 @@ describe('aiTools', () => {
       }
     }
   ])('People $name', ({ installed, peopleMasks, expected }) => {
-    const people = aiTools([{ kind: 'semantic', installed }], peopleMasks).find(
-      (tool) => tool.id === 'people'
-    );
+    const people = aiTools([{ kind: 'semantic', installed }], {
+      people: peopleMasks,
+      parts: false
+    }).find((tool) => tool.id === 'people');
     expect(people).toMatchObject(expected);
   });
 
   it('leaves People out without a Scene model', () => {
-    const ids = aiTools([{ kind: 'subject', installed: true }], true).map((tool) => tool.id);
+    const ids = aiTools([{ kind: 'subject', installed: true }], { people: true, parts: false }).map(
+      (tool) => tool.id
+    );
     expect(ids).not.toContain('people');
+  });
+
+  it.each([
+    { name: 'on SegFormer', kinds: [{ kind: 'semantic' as const, installed: true }] },
+    { name: 'without a Scene model', kinds: [{ kind: 'subject' as const, installed: true }] }
+  ])('opens People for parts $name', ({ kinds }) => {
+    const people = aiTools(kinds, { people: false, parts: true }).find(
+      (tool) => tool.id === 'people'
+    );
+    expect(people).toMatchObject({
+      installed: true,
+      submenu: 'people',
+      locked: null,
+      name: 'People',
+      pick: { kind: 'people' }
+    });
   });
 });
 

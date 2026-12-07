@@ -13,10 +13,12 @@ use crate::services::render::RenderIdentity;
 use crate::services::segment::{MaskResult, SegmentServiceError};
 use crate::state::AppState;
 
+mod parts;
 mod people;
 
 const MIN_BOX: f32 = 0.005;
 const PEOPLE_KIND: &str = "people";
+const PARTS_KIND: &str = "parts";
 
 #[derive(Debug, Deserialize)]
 pub struct ClickPointBody {
@@ -190,7 +192,9 @@ pub(super) fn map_segment_err(err: SegmentServiceError) -> AppError {
         SegmentServiceError::UnknownClass(_)
         | SegmentServiceError::UnsupportedClass { .. }
         | SegmentServiceError::PeopleUnsupported
-        | SegmentServiceError::Person(_) => AppError::BadRequest(err.to_string()),
+        | SegmentServiceError::Person(_)
+        | SegmentServiceError::NeedsGpu(_)
+        | SegmentServiceError::Part(_) => AppError::BadRequest(err.to_string()),
         _ => AppError::internal("segmentation", &err),
     }
 }
@@ -220,6 +224,19 @@ pub async fn generate(
         let params = bake_params(req.grow, req.feather, None)?;
         let result =
             people::generate(&state, &ctx, asset_id, req.face_id.as_deref(), params).await?;
+        return Ok(Json(store_generated(&state, &ctx, result).await?));
+    }
+    if req.kind == PARTS_KIND {
+        let params = bake_params(req.grow, req.feather, None)?;
+        let result = parts::generate(
+            &state,
+            &ctx,
+            asset_id,
+            req.class.as_deref(),
+            req.face_id.as_deref(),
+            params,
+        )
+        .await?;
         return Ok(Json(store_generated(&state, &ctx, result).await?));
     }
     let kind = parse_kind(&req.kind)?;

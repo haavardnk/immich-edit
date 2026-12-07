@@ -1,4 +1,4 @@
-import type { MaskComponent, MaskLayer } from '#lib/types/edits.ts';
+import type { GeneratedMeta, MaskComponent, MaskLayer } from '#lib/types/edits.ts';
 import { generatedLabel, kindLabel, numberRepeats } from '#lib/types/masks.ts';
 import { countOf } from '#lib/utils/plural.ts';
 
@@ -29,19 +29,28 @@ export function shapeSubtitle(comp: MaskComponent): string {
   return parts.join(' · ');
 }
 
-export function shapeLabels(
-  layer: MaskLayer | null,
-  classNames: ReadonlyMap<string, string>
-): string[] {
+export interface MaskNames {
+  classes: ReadonlyMap<string, string>;
+  parts: ReadonlyMap<string, string>;
+}
+
+function generatedText(generated: GeneratedMeta, names: MaskNames): string {
+  const person = generated.person;
+  const maskClass = generated.class;
+  if (generated.kind === 'parts' && maskClass) {
+    const part = names.parts.get(maskClass) ?? maskClass;
+    return person ? `${part} · ${person.label}` : part;
+  }
+  const label = generatedLabel(generated.kind);
+  if (person) return `${label} · ${person.label}`;
+  return maskClass ? `${label} · ${names.classes.get(maskClass) ?? maskClass}` : label;
+}
+
+export function shapeLabels(layer: MaskLayer | null, names: MaskNames): string[] {
   if (!layer) return [];
   return numberRepeats(
-    layer.components.map((c) => {
-      if (!c.generated) return kindLabel(c.kind);
-      const label = generatedLabel(c.generated.kind);
-      const person = c.generated.person;
-      if (person) return `${label} · ${person.label}`;
-      const maskClass = c.generated.class;
-      return maskClass ? `${label} · ${classNames.get(maskClass) ?? maskClass}` : label;
-    })
+    layer.components.map((c) =>
+      c.generated ? generatedText(c.generated, names) : kindLabel(c.kind)
+    )
   );
 }

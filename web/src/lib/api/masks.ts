@@ -2,7 +2,7 @@ import { sendJson, url } from './client';
 
 export type MaskKind = 'subject' | 'sky' | 'depth' | 'semantic' | 'click';
 
-export type GenerateKind = MaskKind | 'people';
+export type GenerateKind = MaskKind | 'people' | 'parts';
 
 export interface SemanticClass {
   id: string;
@@ -12,6 +12,17 @@ export interface SemanticClass {
 }
 
 export interface SemanticGroup {
+  id: string;
+  name: string;
+}
+
+export interface MaskPart {
+  id: string;
+  name: string;
+  group: string;
+}
+
+export interface PartGroup {
   id: string;
   name: string;
 }

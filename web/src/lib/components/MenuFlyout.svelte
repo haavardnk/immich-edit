@@ -5,6 +5,7 @@
   import { parentFlyout, provideFlyoutHold } from '#lib/components/menuFlyoutHold.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
   import { firstFocusable } from '#lib/utils/focusable.ts';
+  import { isTruncated } from '#lib/utils/truncation.ts';
   import { Icon } from '@immich/ui';
   import { mdiChevronRight } from '@mdi/js';
   import { mergeProps } from 'bits-ui';
@@ -27,11 +28,13 @@
     anchor = 'right',
     contentClass,
     customAnchor,
+    rowContent,
+    truncationTooltip,
     children
   }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    icon: string;
+    icon?: string;
     label: string;
     title?: string;
     subtitle?: string;
@@ -43,11 +46,14 @@
     anchor?: 'right' | 'left';
     contentClass: string;
     customAnchor?: HTMLElement | null;
+    rowContent?: Snippet;
+    truncationTooltip?: string;
     children: Snippet;
   } = $props();
 
   let row = $state<HTMLElement | null>(null);
   let content = $state<HTMLElement | null>(null);
+  let truncated = $state(false);
   let held = 0;
 
   const parent = parentFlyout();
@@ -71,6 +77,12 @@
   function change(next: boolean): void {
     if (next || held === 0) onOpenChange(next);
   }
+
+  function measure(event: Event): void {
+    if (event.currentTarget instanceof Element) truncated = isTruncated(event.currentTarget);
+  }
+
+  const measuring = { onpointerenter: measure, onfocus: measure };
 
   const rowProps = {
     onclick: () => requestAnimationFrame(() => open && focusInside()),
@@ -154,19 +166,22 @@
     {contentClass}
     {customAnchor}
     hover={!disabled}
+    tooltip={truncationTooltip}
+    tooltipDisabled={!truncated}
     bind:content
     onCloseAutoFocus={closeFocus}
     onInteractOutside={outside}
   >
     {#snippet trigger(props)}
       <MenuRow
-        {...mergeProps(props, rowProps)}
-        {icon}
-        {label}
+        {...mergeProps(measuring, props, rowProps)}
+        icon={rowContent ? undefined : icon}
+        label={rowContent ? undefined : label}
         aria-label={label}
         pressed={open}
         {disabled}
       >
+        {@render rowContent?.()}
         {@render chevron()}
       </MenuRow>
     {/snippet}

@@ -15,13 +15,15 @@
     type AiSubmenu,
     type ToolPick
   } from '#lib/panels/maskToolCatalog.ts';
-  import type { SceneGroup } from '#lib/types/masks.ts';
+  import type { PartsGroup, SceneGroup } from '#lib/types/masks.ts';
   import { keysFor } from '#lib/shortcuts/labels.ts';
 
   let {
     aiKinds,
     sceneGroups = [],
     peopleMasks = false,
+    parts = [],
+    offerParts = false,
     assetId = null,
     faces = [],
     aiUnavailable = null,
@@ -32,6 +34,8 @@
     aiKinds: { kind: MaskKind; installed: boolean }[];
     sceneGroups?: SceneGroup[];
     peopleMasks?: boolean;
+    parts?: PartsGroup[];
+    offerParts?: boolean;
     assetId?: string | null;
     faces?: AssetFace[];
     aiUnavailable?: string | null;
@@ -43,7 +47,7 @@
   let submenuOpen = $state<AiSubmenu | null>(null);
   let groupOpen = $state<string | null>(null);
 
-  const tools = $derived(aiTools(aiKinds, peopleMasks));
+  const tools = $derived(aiTools(aiKinds, { people: peopleMasks, parts: parts.length > 0 }));
 
   function submenuChange(id: AiSubmenu): (next: boolean) => void {
     return (next) => {
@@ -77,7 +81,16 @@
           contentClass="flex w-60 flex-col py-1"
         >
           <div class="flex max-h-[28rem] flex-col overflow-y-auto" data-people-list>
-            <MaskPeopleRows {assetId} {faces} {busy} {onpick} />
+            <MaskPeopleRows
+              {assetId}
+              {faces}
+              {busy}
+              {peopleMasks}
+              {parts}
+              {offerParts}
+              {onpick}
+              {ondismiss}
+            />
           </div>
         </MenuFlyout>
       {:else if entry.submenu === 'scene'}

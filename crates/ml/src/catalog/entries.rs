@@ -276,6 +276,45 @@ pub const CATALOG: &[CatalogEntry] = &[
         },
     },
     CatalogEntry {
+        id: "sam3_parts",
+        name: "SAM 3",
+        kind: ModelKind::Parts,
+        tier: Tier::Optional,
+        url: "https://huggingface.co/jessolmstead/greycard-sam3/resolve/1e8b05a723c0dfa07b932c6748c75dd77b7cbaa3/sam3_image_encoder_fp16.onnx",
+        sha256: "dd4733a6882264d0ab00599acd6ece3dd700f9b61b7976369b956ce41d88c23d",
+        size_bytes: 908_762_234,
+        extra: &[
+            CatalogFile {
+                url: "https://huggingface.co/jessolmstead/greycard-sam3/resolve/1e8b05a723c0dfa07b932c6748c75dd77b7cbaa3/sam3_decoder.onnx",
+                sha256: "7c205232b0698d532731fd5fa206cdea694717de69c0d8e88997a14027425564",
+                size_bytes: 129_854_990,
+            },
+            CatalogFile {
+                url: "https://huggingface.co/jessolmstead/greycard-sam3/resolve/1e8b05a723c0dfa07b932c6748c75dd77b7cbaa3/sam3_presets.bin",
+                sha256: "a1c205ef7e4374a6a9072928339d957eb78f78efa01b5cf170fe0f6ff92d6917",
+                size_bytes: 524_962,
+            },
+        ],
+        licence_url: Some(
+            "https://huggingface.co/jessolmstead/greycard-sam3/blob/1e8b05a723c0dfa07b932c6748c75dd77b7cbaa3/LICENSE",
+        ),
+        requires_acceptance: true,
+        licence_terms: Some(
+            "This model is under Meta's SAM License, not an open-source licence. Whoever downloads it agrees to its terms, including trade-control and sanctions rules.",
+        ),
+        gpu_only: true,
+        license: "SAM License",
+        source: "jessolmstead/greycard-sam3",
+        notes: "Masks faces, skin, hair, eyes, lips, teeth, hands and clothing for everyone or one person.",
+        input: ModelInput::Image(ModelSpec::SAM3),
+        cost: Cost {
+            gpu_ms: 1320,
+            gpu_mb: 2460,
+            cpu_ms: 8900,
+            cpu_mb: 7500,
+        },
+    },
+    CatalogEntry {
         id: "nind_utnet",
         name: "NIND UtNet",
         kind: ModelKind::Denoise,

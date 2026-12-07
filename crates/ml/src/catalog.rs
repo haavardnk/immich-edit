@@ -1,9 +1,13 @@
 mod entries;
+mod parts;
 mod semantic;
 
 use crate::model::{ModelInput, ModelKind};
 
 pub use entries::CATALOG;
+pub use parts::{
+    FACE_PHRASE, PART_GROUPS, PARTS, PERSON_PHRASE, Part, PartGroup, PartRegion, part,
+};
 pub use semantic::{
     SEMANTIC_CLASSES, SEMANTIC_GROUPS, SemanticClass, SemanticGroup, semantic_class, semantic_ids,
 };
@@ -11,8 +15,15 @@ pub use semantic::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tier {
     Recommended,
+    Optional,
     Alternative,
     LowMemory,
+}
+
+impl Tier {
+    pub fn is_default(self) -> bool {
+        matches!(self, Tier::Recommended | Tier::Optional)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -67,6 +78,7 @@ pub const KINDS: &[ModelKind] = &[
     ModelKind::Depth,
     ModelKind::Semantic,
     ModelKind::Click,
+    ModelKind::Parts,
     ModelKind::Denoise,
 ];
 
@@ -79,7 +91,7 @@ pub fn for_kind(kind: ModelKind) -> impl Iterator<Item = &'static CatalogEntry> 
 }
 
 pub fn default_for(kind: ModelKind) -> Option<&'static CatalogEntry> {
-    for_kind(kind).find(|e| e.tier == Tier::Recommended)
+    for_kind(kind).find(|e| e.tier.is_default())
 }
 
 #[cfg(test)]
@@ -96,12 +108,10 @@ mod tests {
     }
 
     #[test]
-    fn every_kind_has_exactly_one_recommended() {
+    fn every_kind_has_exactly_one_default() {
         for kind in KINDS {
-            let n = for_kind(*kind)
-                .filter(|e| e.tier == Tier::Recommended)
-                .count();
-            assert_eq!(n, 1, "{} has {n} recommended entries", kind.as_str());
+            let n = for_kind(*kind).filter(|e| e.tier.is_default()).count();
+            assert_eq!(n, 1, "{} has {n} default entries", kind.as_str());
         }
     }
 
@@ -143,6 +153,19 @@ mod tests {
                 );
             }
         }
+        let sam3 = find("sam3_parts").unwrap();
+        assert_eq!(sam3.kind, ModelKind::Parts);
+        assert_eq!(sam3.tier, Tier::Optional);
+        assert!(sam3.requires_acceptance && sam3.gpu_only);
+        assert_eq!(sam3.extra.len(), 2);
+        assert_eq!(sam3.file_count(), 3);
+        assert_eq!(sam3.total_bytes(), 908_762_234 + 129_854_990 + 524_962);
+        assert!(
+            CATALOG
+                .iter()
+                .filter(|e| e.id != "sam3_parts")
+                .all(|e| !e.requires_acceptance && !e.gpu_only)
+        );
     }
 
     #[test]

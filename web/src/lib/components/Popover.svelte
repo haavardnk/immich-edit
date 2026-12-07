@@ -45,6 +45,7 @@
     title,
     subtitle,
     tooltip,
+    tooltipDisabled,
     customAnchor,
     hover = false,
     content = $bindable(null),
@@ -66,6 +67,7 @@
     title?: string;
     subtitle?: string;
     tooltip?: string;
+    tooltipDisabled?: boolean;
     customAnchor?: HTMLElement | null;
     hover?: boolean;
     content?: HTMLElement | null;
@@ -137,6 +139,7 @@
 {#snippet tooltipTrigger(props: Record<string, unknown>)}
   <Tooltip
     text={tooltip}
+    disabled={tooltipDisabled}
     bind:open={() => tooltipOpen && !open, (next) => (tooltipOpen = next && !open)}
   >
     {#snippet child({ props: tooltipProps })}

@@ -1,7 +1,9 @@
 <script lang="ts">
   import { lockedAria } from '#lib/actions/lockedAria.ts';
+  import type { AssetFace } from '#lib/api/faces.ts';
   import MenuRow from '#lib/components/MenuRow.svelte';
   import MaskPeopleRows from '#lib/components/editor/MaskPeopleRows.svelte';
+  import MaskPersonParts from '#lib/components/editor/MaskPersonParts.svelte';
   import ActionSheet from '#lib/components/sheet/ActionSheet.svelte';
   import { push, type PushDirection } from '#lib/motion/push.ts';
   import {
@@ -14,6 +16,7 @@
     type ToolPick
   } from '#lib/panels/maskToolCatalog.ts';
   import { loadPeople } from '#lib/panels/maskPanel.svelte.ts';
+  import { scopeLabel } from '#lib/panels/maskParts.ts';
   import { runPick, type MaskTarget } from '#lib/panels/maskTools.ts';
   import { editor } from '#lib/stores/editor.svelte.ts';
   import { maskModels } from '#lib/stores/maskModels.svelte.ts';
@@ -27,6 +30,7 @@
   type Page =
     | { view: 'tools' }
     | { view: 'people' }
+    | { view: 'person'; face: AssetFace | null }
     | { view: 'groups' }
     | { view: 'classes'; group: string };
 
@@ -57,7 +61,7 @@
     if (shown.mode === 'intersect') return 'Pick a tool. Only the overlap stays.';
     return 'Pick a tool. Its area joins the mask.';
   });
-  const tools = $derived(aiTools(maskModels.kinds, maskModels.peopleMasks));
+  const tools = $derived(aiTools(maskModels.kinds, maskModels.peopleAccess));
   const faces = $derived(photoFaces.of(editor.assetId) ?? []);
   const group = $derived.by(() => {
     if (page.view !== 'classes') return null;
@@ -180,7 +184,7 @@
   {title}
 >
   <div
-    class="flex flex-col items-center gap-0.5 border-b border-hairline px-4 pt-3.5 pb-3 text-center"
+    class="sticky top-0 z-10 flex flex-col items-center gap-0.5 border-b border-hairline bg-light-100 px-4 pt-3.5 pb-3 text-center"
   >
     <span class="text-body font-semibold" aria-hidden="true">{title}</span>
     <span class="text-label text-dark/65">{subtitle}</span>
@@ -217,6 +221,30 @@
         <MaskPeopleRows
           assetId={editor.assetId}
           {faces}
+          busy={editor.maskGenerating}
+          peopleMasks={maskModels.peopleMasks}
+          parts={maskModels.personParts}
+          offerParts={maskModels.partsOffered}
+          onpick={pick}
+          onopen={(face) => go({ view: 'person', face }, 'forward')}
+        />
+      </div>
+    {:else if page.view === 'person'}
+      {@const scope = scopeLabel(page.face)}
+      <div class="flex flex-col">
+        <MenuRow
+          icon={mdiChevronLeft}
+          label={scope}
+          aria-label="Back to {scope}"
+          class={back}
+          data-menu-stay
+          onclick={() => go({ view: 'people' }, 'back')}
+        />
+        <MaskPersonParts
+          assetId={editor.assetId}
+          face={page.face}
+          peopleMasks={maskModels.peopleMasks}
+          parts={maskModels.personParts}
           busy={editor.maskGenerating}
           onpick={pick}
         />
