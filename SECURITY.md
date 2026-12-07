@@ -22,6 +22,12 @@ Please include:
 
 Please give me time to fix the issue before publishing details. I will publish a fix and advisory once a patched release is available.
 
+## Fuzzing
+
+Every parser of bytes a user can supply (photos, DCP profiles, LUTs, watermarks and edit
+manifests) has a fuzz target under [`fuzz/`](fuzz), run weekly in CI. See
+[Development](contributing/development.md#fuzz-the-parsers).
+
 ## Dependency audit exceptions
 
 `cargo deny check advisories` runs in CI and a few advisories are excluded from it. The

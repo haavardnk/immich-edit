@@ -1,0 +1,98 @@
+name: Fuzz
+
+on:
+  schedule:
+    - cron: '0 3 * * 0'
+  pull_request:
+    branches: [main, 'feat/**']
+    paths:
+      - 'fuzz/**'
+      - 'crates/raw-pipeline/**'
+      - 'crates/raw-pipeline-testkit/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/fuzz.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    container: rust:1.100-trixie
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      issues: write
+    defaults:
+      run:
+        working-directory: fuzz
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Linux deps
+        working-directory: .
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            nasm cmake ninja-build pkg-config libclang-dev \
+            libturbojpeg0-dev libheif-dev libheif-plugins-all \
+            libimage-exiftool-perl gh
+      - run: rustup toolchain install
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-fuzz@0.13.2
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: fuzz
+          save-if: ${{ github.event_name != 'pull_request' }}
+      - run: cargo fmt --check
+      - run: |
+          cargo fuzz build -O --target "$(rustc -vV | sed -n 's/^host: //p')"
+      - name: Restore the corpus
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/restore@v6
+        with:
+          path: fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+          restore-keys: fuzz-corpus-
+      - name: Fuzz every target
+        if: github.event_name != 'pull_request'
+        env:
+          FUZZ_PARALLEL: '3'
+        run: ./run.sh 600 cube_lut dcp denoise_wire dng_opcodes edit_manifest exif source_wire watermark_png
+      - name: Save the corpus
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/cache/save@v6
+        with:
+          path: fuzz/corpus
+          key: fuzz-corpus-${{ github.run_id }}
+      - name: Upload crashes and logs
+        if: failure() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-findings
+          path: |
+            fuzz/artifacts
+            fuzz/logs
+          retention-days: 30
+      - name: Open a fuzzing issue
+        if: failure() && github.event_name != 'pull_request' && hashFiles('fuzz/artifacts/**') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          title="Fuzzing found a crash"
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq length)
+          if [ "$open" = "0" ]; then
+            gh issue create --title "$title" --body "See $RUN_URL and its fuzz-findings artifact."
+          fi
