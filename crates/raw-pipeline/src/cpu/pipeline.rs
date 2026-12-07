@@ -149,7 +149,14 @@ pub(super) fn prepare(
         scratch: OpScratch::default(),
     };
     let exact_preview =
-        crate::geom::exact_preview_dims(frame.meta.orientation, &edits, src_dims, options.max_edge);
+        crate::geom::exact_preview_dims(frame.meta.orientation, &edits, src_dims, options.max_edge)
+            .map(|(w, h)| {
+                if frame.meta.orientation.0 {
+                    (h, w)
+                } else {
+                    (w, h)
+                }
+            });
     Ok(Prepared {
         edits,
         ctx,
