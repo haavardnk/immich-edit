@@ -68,6 +68,7 @@ window opens on the app's default settings with **No preset**.
 
 Choose **Export with several presets** to tick more than one and export with all of them at once —
 each destination runs as a persistent background job with progress, retry for failed photos, and
-optional browser completion notifications. A toast follows each job, from a selection or from the
-editor; **Details** opens it in **Jobs**, which never opens by itself. A preset that replaces the
-original runs on its own, not beside another upload preset.
+optional browser completion notifications. A job exports each photo with the edits it had when the
+job started; later edits wait for the next export. A toast follows each job, from a selection or
+from the editor; **Details** opens it in **Jobs**, which never opens by itself. A preset that
+replaces the original runs on its own, not beside another upload preset.

@@ -1,5 +1,3 @@
-use raw_pipeline::edit_manifest::EditManifest;
-use raw_pipeline::edits::Edits;
 use serde::Deserialize;
 use std::collections::HashSet;
 use std::future::Future;
@@ -40,8 +38,6 @@ pub struct ExportJobParams {
     pub on_conflict: ConflictPolicy,
     #[serde(default, rename = "filename_suffix")]
     legacy_suffix: Option<String>,
-    #[serde(default)]
-    pub manifest: Option<EditManifest>,
 }
 
 impl ExportJobParams {
@@ -128,18 +124,6 @@ impl JobExecutor for BatchExecutor {
     }
 }
 
-async fn job_edits(
-    state: &AppState,
-    owner: Uuid,
-    params: &ExportJobParams,
-    asset_id: AssetKey,
-) -> Result<Edits, JobItemError> {
-    match &params.manifest {
-        Some(manifest) => Ok(manifest.to_edits()),
-        None => Ok(state.edits.get_edits_or_default(owner, asset_id).await?),
-    }
-}
-
 pub async fn job_immich(state: &AppState, job: &JobRecord) -> Result<ImmichClient, JobItemError> {
     let (cred, kind) = state
         .jobs
@@ -181,7 +165,7 @@ async fn run_immich_item(
         params,
         seq,
     } = item_export(job, item)?;
-    let edits = job_edits(state, job.user_id, &params, asset_id).await?;
+    let edits = state.jobs.pinned_edits(job.id, asset_id).await?;
     let body = ExportToImmichBody {
         edits: edits.clamped(),
         params: params.params,
@@ -224,7 +208,7 @@ async fn run_zip_item(
         params,
         seq,
     } = item_export(job, item)?;
-    let edits = job_edits(state, job.user_id, &params, asset_id).await?;
+    let edits = state.jobs.pinned_edits(job.id, asset_id).await?;
     let template = NameTemplate::parse(params.params.filename_template.as_deref())?;
     let original = immich.asset(asset_id.source()).await?;
     let rendered = render_export(

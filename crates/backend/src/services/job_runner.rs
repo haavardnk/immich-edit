@@ -224,6 +224,7 @@ mod tests {
                 ],
                 cred: b"test-key",
                 auth_kind: crate::services::auth_store::AuthKind::ApiKey,
+                pin_edits: false,
             })
             .await
             .unwrap();

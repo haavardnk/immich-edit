@@ -8,6 +8,7 @@ use uuid::fmt::Hyphenated;
 
 mod cancel;
 mod credentials;
+mod edit_pins;
 mod eta;
 mod finalize;
 mod retry;
@@ -116,6 +117,7 @@ pub struct NewJob<'a> {
     pub items: &'a [NewJobItem],
     pub cred: &'a [u8],
     pub auth_kind: AuthKind,
+    pub pin_edits: bool,
 }
 
 #[derive(Clone)]
@@ -154,6 +156,7 @@ impl JobStore {
             items,
             cred,
             auth_kind,
+            pin_edits,
         } = job;
         let id = Uuid::new_v4();
         let now = Utc::now().to_rfc3339();
@@ -196,6 +199,9 @@ impl JobStore {
             .bind(&now)
             .execute(&mut *tx)
             .await?;
+        }
+        if pin_edits {
+            edit_pins::pin_edits(&mut tx, id, owner).await?;
         }
         tx.commit().await?;
 
@@ -364,6 +370,7 @@ mod tests {
                 items,
                 cred: b"test-key",
                 auth_kind: AuthKind::ApiKey,
+                pin_edits: false,
             })
             .await
             .unwrap()
