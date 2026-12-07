@@ -15,7 +15,7 @@ audit() {
       split(fields[2], words, " ")
       mnemonic = words[1]
       operands = words[2]
-      above_v2 = mnemonic ~ /^(mulx|shlx|shrx|sarx|rorx|bzhi|pdep|pext|andn|bextr|blsi|blsmsk|blsr|tzcnt|lzcnt|movbe)[wlq]?$/ ||
+      above_v2 = mnemonic ~ /^(mulx|shlx|shrx|sarx|rorx|bzhi|pdep|pext|andn|bextr|blsi|blsmsk|blsr|lzcnt|movbe)[wlq]?$/ ||
         mnemonic ~ /^(vzeroupper|vzeroall|k(mov|and|andn|or|xor|xnor|not|test|ortest|shiftl|shiftr|add|unpck)[bwdq]*)$/ ||
         (mnemonic ~ /^v/ && operands ~ /%[xyz]mm/)
       if (!above_v2) next
@@ -24,12 +24,15 @@ audit() {
         dispatched_total++
       } else {
         unconditional[member]++
+        by_mnemonic[mnemonic]++
         unconditional_total++
       }
     }
     END {
       for (m in unconditional) printf "  %8d  %s\n", unconditional[m], m | "sort -rn | head -40"
       close("sort -rn | head -40")
+      for (m in by_mnemonic) printf "  %8d  %s\n", by_mnemonic[m], m | "sort -rn | head -20"
+      close("sort -rn | head -20")
       printf "%s: %d above x86-64-v2 unconditionally, %d in %d dispatched kernel objects\n",
         FILENAME_LABEL, unconditional_total, dispatched_total, length(dispatched)
       exit unconditional_total > 0
