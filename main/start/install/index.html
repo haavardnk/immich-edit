@@ -60,10 +60,10 @@
 <ul>
 <li>Running Immich server reachable from the container</li>
 <li>Docker Engine with <code dir="auto">docker compose</code></li>
-<li>An <code dir="auto">amd64</code> CPU with AVX2 (<code dir="auto">x86-64-v3</code>): Intel Core from 2013 (Haswell) on, Intel N100 and N150,
-or any AMD Ryzen. Many Celeron and Pentium chips made before 2022 lack AVX2, including the J4125
-and N5105 common in NAS boxes. <code dir="auto">grep -m1 -o avx2 /proc/cpuinfo</code> prints <code dir="auto">avx2</code> on a supported
-host. On <code dir="auto">arm64</code>, any 64-bit ARM CPU works.</li>
+<li>An <code dir="auto">amd64</code> CPU with SSE4.2 (<code dir="auto">x86-64-v2</code>): Intel Core from 2008 (Nehalem) on, Intel Celeron and
+Pentium from 2013 (Silvermont) on, including the J4125 and N5105 common in NAS boxes, or AMD from
+the FX series (2011) on. <code dir="auto">grep -m1 -o sse4_2 /proc/cpuinfo</code> prints <code dir="auto">sse4_2</code> on a supported host.
+On <code dir="auto">arm64</code>, any 64-bit ARM CPU works.</li>
 <li>8 GB RAM recommended for RAW rendering and optional AI models</li>
 <li>Browser on desktop, tablet, or phone (WebGPU enables local previews over HTTPS or <code dir="auto">localhost</code>)</li>
 </ul>
