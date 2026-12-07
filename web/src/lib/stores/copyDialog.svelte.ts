@@ -5,31 +5,24 @@ import {
   DEFAULT_COPY_SELECTION,
   selectedTools,
   selectionOf,
-  withTools,
   type CopySelection,
   type CopyTool
 } from '#lib/editor/copyTools.ts';
+import { ToolSelection } from '#lib/editor/toolSelection.svelte.ts';
 
 export type CopyDialogMode = 'copy' | 'paste';
 
 class CopyDialogStore {
   open = $state(false);
   mode = $state<CopyDialogMode>('copy');
-  selection = $state<CopySelection>({ ...DEFAULT_COPY_SELECTION });
-  pasteSelection = $state<CopySelection>(selectionOf([]));
-  available = $state.raw<readonly CopyTool[]>(COPY_TOOLS);
-  source = $state.raw<Edits | null>(null);
+  readonly copying = new ToolSelection(DEFAULT_COPY_SELECTION, COPY_TOOLS);
+  readonly pasting = new ToolSelection(selectionOf([]), []);
   sourceName = $state<string | null>(null);
-  touched = $state<CopyTool | null>(null);
   private onCopied: (() => void) | null = null;
   private onPaste: ((tools: CopySelection) => void) | null = null;
 
-  get checked(): CopySelection {
-    return this.mode === 'paste' ? this.pasteSelection : this.selection;
-  }
-
-  get count(): number {
-    return selectedTools(this.checked).length;
+  get tools(): ToolSelection {
+    return this.mode === 'paste' ? this.pasting : this.copying;
   }
 
   show = (
@@ -39,10 +32,8 @@ class CopyDialogStore {
     touched: CopyTool | null = null
   ): void => {
     this.mode = 'copy';
-    this.available = COPY_TOOLS;
-    this.source = structuredClone(edits) as Edits;
+    this.copying.offer(COPY_TOOLS, structuredClone(edits) as Edits, touched);
     this.sourceName = sourceName;
-    this.touched = touched;
     this.onCopied = onCopied ?? null;
     this.onPaste = null;
     this.open = true;
@@ -54,39 +45,25 @@ class CopyDialogStore {
     sourceName: string | null = null
   ): void => {
     this.mode = 'paste';
-    this.available = selectedTools(payload.tools);
-    this.pasteSelection = { ...payload.tools };
-    this.source = payload.edits;
+    this.pasting.checked = { ...payload.tools };
+    this.pasting.offer(selectedTools(payload.tools), payload.edits, payload.touched);
     this.sourceName = sourceName;
-    this.touched = payload.touched;
     this.onPaste = onPaste;
     this.onCopied = null;
     this.open = true;
   };
 
-  setTools = (tools: readonly CopyTool[], value: boolean): void => {
-    const shown = tools.filter((tool) => this.available.includes(tool));
-    this.update(withTools(this.checked, shown, value));
-  };
-
-  setAll = (value: boolean): void => {
-    this.setTools(this.available, value);
-  };
-
-  pickOnly = (tools: readonly CopyTool[]): void => {
-    this.update(selectionOf(tools.filter((tool) => this.available.includes(tool))));
-  };
-
   confirm = (): void => {
-    if (!this.source || this.count === 0) return;
+    const tools = this.tools;
+    if (!tools.source || tools.count === 0) return;
     if (this.mode === 'paste') {
       const onPaste = this.onPaste;
-      const tools = { ...this.pasteSelection };
+      const checked = { ...tools.checked };
       this.close();
-      onPaste?.(tools);
+      onPaste?.(checked);
       return;
     }
-    clipboard.copy(this.source, this.selection, this.sourceName, this.touched);
+    clipboard.copy(tools.source, tools.checked, this.sourceName, tools.touched);
     const onCopied = this.onCopied;
     this.close();
     onCopied?.();
@@ -96,14 +73,10 @@ class CopyDialogStore {
     this.close();
   };
 
-  private update(next: CopySelection): void {
-    if (this.mode === 'paste') this.pasteSelection = next;
-    else this.selection = next;
-  }
-
   private close(): void {
     this.open = false;
-    this.source = null;
+    this.copying.source = null;
+    this.pasting.source = null;
     this.onCopied = null;
     this.onPaste = null;
   }

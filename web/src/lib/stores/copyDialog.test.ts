@@ -12,27 +12,27 @@ import { copyDialog } from './copyDialog.svelte';
 
 afterEach(() => {
   copyDialog.cancel();
-  copyDialog.selection = { ...DEFAULT_COPY_SELECTION };
+  copyDialog.copying.checked = { ...DEFAULT_COPY_SELECTION };
   clipboard.clear();
 });
 
-describe('copyDialog tool setters', () => {
+describe('copy tool selection', () => {
   it('sets tools without touching the others', () => {
-    copyDialog.setAll(false);
-    copyDialog.setTools(['masks', 'hsl'], true);
-    expect(selectedTools(copyDialog.selection)).toEqual(['hsl', 'masks']);
+    copyDialog.tools.setAll(false);
+    copyDialog.tools.setTools(['masks', 'hsl'], true);
+    expect(selectedTools(copyDialog.copying.checked)).toEqual(['hsl', 'masks']);
   });
 
   it('sets every tool at once', () => {
-    copyDialog.setAll(true);
-    expect(copyDialog.selection).toEqual(selectionOf(COPY_TOOLS));
-    copyDialog.setAll(false);
-    expect(copyDialog.count).toBe(0);
+    copyDialog.tools.setAll(true);
+    expect(copyDialog.copying.checked).toEqual(selectionOf(COPY_TOOLS));
+    copyDialog.tools.setAll(false);
+    expect(copyDialog.tools.count).toBe(0);
   });
 
   it('picks exactly the given tools', () => {
-    copyDialog.pickOnly(['curves']);
-    expect(selectedTools(copyDialog.selection)).toEqual(['curves']);
+    copyDialog.tools.pickOnly(['curves']);
+    expect(selectedTools(copyDialog.copying.checked)).toEqual(['curves']);
   });
 });
 
@@ -54,7 +54,7 @@ describe('copyDialog copy', () => {
 
   it('does not copy with nothing checked', () => {
     copyDialog.show(neutralEdits());
-    copyDialog.setAll(false);
+    copyDialog.tools.setAll(false);
     copyDialog.confirm();
     expect(clipboard.has).toBe(false);
     expect(copyDialog.open).toBe(true);
@@ -62,10 +62,10 @@ describe('copyDialog copy', () => {
 
   it('keeps the choice for the next copy', () => {
     copyDialog.show(neutralEdits());
-    copyDialog.pickOnly(['hsl']);
+    copyDialog.tools.pickOnly(['hsl']);
     copyDialog.confirm();
     copyDialog.show(neutralEdits());
-    expect(selectedTools(copyDialog.checked)).toEqual(['hsl']);
+    expect(selectedTools(copyDialog.tools.checked)).toEqual(['hsl']);
   });
 });
 
@@ -77,15 +77,15 @@ describe('copyDialog paste only', () => {
     const onPaste = vi.fn();
 
     copyDialog.showPaste(snap, onPaste, clipboard.source);
-    expect(copyDialog.available).toEqual(['curves', 'hsl', 'masks']);
-    expect(copyDialog.touched).toBe('hsl');
+    expect(copyDialog.tools.available).toEqual(['curves', 'hsl', 'masks']);
+    expect(copyDialog.tools.touched).toBe('hsl');
 
-    copyDialog.setAll(true);
-    copyDialog.setTools(['curves', 'grain'], false);
+    copyDialog.tools.setAll(true);
+    copyDialog.tools.setTools(['curves', 'grain'], false);
     copyDialog.confirm();
 
     expect(onPaste).toHaveBeenCalledWith(selectionOf(['hsl', 'masks']));
     expect(copyDialog.open).toBe(false);
-    expect(selectedTools(copyDialog.selection)).toEqual(DEVELOP_TOOLS);
+    expect(selectedTools(copyDialog.copying.checked)).toEqual(DEVELOP_TOOLS);
   });
 });

@@ -94,7 +94,7 @@ describe('develop feedback', () => {
   it('names the tool the newest step changed when copying', () => {
     const after = edited();
     copyEdits(context(after), { before: neutralEdits(), after });
-    expect(copyDialog.touched).toBe('tone');
+    expect(copyDialog.tools.touched).toBe('tone');
   });
 
   it('pastes only the tools checked in the paste dialog as one step', async () => {
@@ -105,7 +105,7 @@ describe('develop feedback', () => {
 
     pasteOnly(ctx);
     expect(copyDialog.mode).toBe('paste');
-    copyDialog.pickOnly(['grain']);
+    copyDialog.tools.pickOnly(['grain']);
     copyDialog.confirm();
     await vi.waitFor(() => expect(ctx.onCommit).toHaveBeenCalledWith('Paste'));
 

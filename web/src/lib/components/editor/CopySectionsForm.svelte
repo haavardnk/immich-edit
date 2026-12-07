@@ -15,26 +15,28 @@
     toolsState,
     type CopyToolRow as Row
   } from '#lib/editor/copyTools.ts';
-  import { copyDialog } from '#lib/stores/copyDialog.svelte.ts';
+  import type { ToolSelection } from '#lib/editor/toolSelection.svelte.ts';
 
-  const hints: CopyHints = $derived(copyHints(copyDialog.source, copyDialog.touched));
-  const develop = $derived(visibleRows(DEVELOP_ROWS, copyDialog.available));
-  const photo = $derived(visibleRows(PHOTO_ROWS, copyDialog.available));
+  let { tools, lastTouched = true }: { tools: ToolSelection; lastTouched?: boolean } = $props();
+
+  const hints: CopyHints = $derived(copyHints(tools.source, tools.touched));
+  const develop = $derived(visibleRows(DEVELOP_ROWS, tools.available));
+  const photo = $derived(visibleRows(PHOTO_ROWS, tools.available));
   const columns = $derived(splitColumns(develop, photo));
   const developTools = $derived(develop.flatMap((row) => row.tools));
-  const developOn = $derived(developTools.filter((tool) => copyDialog.checked[tool]).length);
+  const developOn = $derived(developTools.filter((tool) => tools.checked[tool]).length);
 </script>
 
 {#snippet toolRow(row: Row, depth: number)}
   {@const note = rowNote(row, hints, depth > 1)}
   <CopyToolRow
     label={row.label}
-    state={toolsState(copyDialog.checked, row.tools)}
+    state={toolsState(tools.checked, row.tools)}
     {depth}
     {note}
     muted={note === 'not modified'}
     dot={rowDot(row, hints, depth > 1)}
-    onChange={(on) => copyDialog.setTools(row.tools, on)}
+    onChange={(on) => tools.setTools(row.tools, on)}
   />
   {#each row.children as child (child.key)}
     {@render toolRow(child, depth + 1)}
@@ -42,16 +44,16 @@
 {/snippet}
 
 <div class="@container flex flex-col gap-3 touch:gap-2">
-  <CopyQuickPicks {hints} />
+  <CopyQuickPicks {tools} {hints} {lastTouched} />
   <div class="grid grid-cols-1 gap-x-8 @min-[640px]:grid-cols-2">
     <div class="flex flex-col">
       {#if develop.length > 0}
         <CopyToolRow
           label="Develop"
           strong
-          state={toolsState(copyDialog.checked, developTools)}
+          state={toolsState(tools.checked, developTools)}
           note="{developOn} of {developTools.length}"
-          onChange={(on) => copyDialog.setTools(developTools, on)}
+          onChange={(on) => tools.setTools(developTools, on)}
         />
       {/if}
       {#each columns[0] as row (row.key)}

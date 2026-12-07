@@ -20,13 +20,13 @@ beforeEach(() => {
 
 afterEach(() => {
   copyDialog.cancel();
-  copyDialog.selection = { ...DEFAULT_COPY_SELECTION };
+  copyDialog.copying.checked = { ...DEFAULT_COPY_SELECTION };
 });
 
 describe('CopySectionsForm layout parity', () => {
   it('exposes the same controls standalone and in the copy dialog', async () => {
     const found = await layoutControls([
-      layout('body', CopySectionsForm, {}),
+      layout('body', CopySectionsForm, { tools: copyDialog.tools }),
       layout(
         'dialog',
         CopyDialog,
@@ -48,8 +48,8 @@ describe('CopySectionsForm layout parity', () => {
 
   it('exposes the form and its actions together in the copy dialog', async () => {
     const found = await layoutControls([
-      layout('form', CopySectionsForm, {}),
-      layout('actions', CopySectionsActions, {}),
+      layout('form', CopySectionsForm, { tools: copyDialog.tools }),
+      layout('actions', CopySectionsActions, { tools: copyDialog.tools }),
       layout(
         'dialog',
         CopyDialog,
@@ -66,7 +66,9 @@ describe('CopySectionsForm layout parity', () => {
       { edits: neutralEdits(), tools: selectionOf(['hsl', 'vignette']), touched: null },
       () => undefined
     );
-    const found = await layoutControls([layout('form', CopySectionsForm, {})]);
+    const found = await layoutControls([
+      layout('form', CopySectionsForm, { tools: copyDialog.tools })
+    ]);
     expect(found.form.filter((control) => control.role === 'checkbox').map((c) => c.name)).toEqual([
       'Develop',
       'Effects',
