@@ -7,6 +7,7 @@ import {
   kindLabel,
   licenceSummary,
   licenceTitle,
+  modelDetail,
   needsGpu,
   needsLicence,
   recommendedDownloads,
@@ -110,6 +111,26 @@ describe('kind descriptions', () => {
     ['low_memory', null]
   ] as const)('badges the %s tier as %s', (tier, expected) => {
     expect(tierBadge(entry('x', { tier }))).toBe(expected);
+  });
+});
+
+describe('model detail', () => {
+  it.each([
+    [
+      { gpu_mb: 400, gpu_ms: 500, cpu_ms: 4000 },
+      '100 MB · 400 MB VRAM · ~500 ms GPU · ~4.0 s CPU · MIT'
+    ],
+    [{ gpu_mb: 400, gpu_ms: 500, cpu_ms: 0 }, '100 MB · 400 MB VRAM · ~500 ms GPU · MIT'],
+    [
+      { gpu_mb: 2460, gpu_ms: 1320, cpu_ms: 8900, gpu_only: true },
+      '100 MB · 2.5 GB VRAM · ~1.3 s GPU · MIT'
+    ],
+    [
+      { kind: 'denoise', input_edge: 512, gpu_mb: 1000, gpu_ms: 80, cpu_ms: 900 },
+      '100 MB · 1.0 GB VRAM · ~80 ms GPU · ~900 ms CPU per 512 px tile · MIT'
+    ]
+  ] as const)('reads %o as %s', (patch, expected) => {
+    expect(modelDetail(entry('x', patch))).toBe(expected);
   });
 });
 
