@@ -188,6 +188,10 @@ pub struct PersonSummary {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AssetFace {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub person: Option<PersonSummary>,
     #[serde(rename = "imageWidth", default)]
     pub image_width: u32,
     #[serde(rename = "imageHeight", default)]
