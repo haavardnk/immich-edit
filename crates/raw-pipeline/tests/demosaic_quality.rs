@@ -1,18 +1,18 @@
 use std::f32::consts::PI;
 
-use raw_pipeline::cpu::demosaic::malvar_he_cutler;
-use raw_pipeline_testkit::demosaic::{BAYER_METHODS, BayerDemosaic, Score, mosaic, score};
+use raw_pipeline_testkit::demosaic::{BAYER_METHODS, Method, Score, mosaic, score};
 
 const EDGE: usize = 192;
 const SUPERSAMPLE: usize = 4;
 const RED: [f32; 3] = [0.6, 0.08, 0.04];
 const BLUE: [f32; 3] = [0.04, 0.16, 0.5];
 const CFA_PHASES: [&str; 4] = ["RGGB", "BGGR", "GRBG", "GBRG"];
+const CAMERA_GAINS: [f32; 3] = [2.0, 1.0, 1.5];
 
 struct Reference {
     name: &'static str,
     rgb: Vec<f32>,
-    mhc_floor: Score,
+    floor: Score,
 }
 
 fn render(shade: impl Fn(f32, f32) -> [f32; 3]) -> Vec<f32> {
@@ -70,47 +70,52 @@ fn references() -> [Reference; 3] {
         Reference {
             name: "zone plate",
             rgb: zone_plate(),
-            mhc_floor: Score {
-                cpsnr: 30.2,
-                delta_e: 4.5,
-                zipper: 0.535,
+            floor: Score {
+                cpsnr: 32.1,
+                delta_e: 3.12,
+                zipper: 0.152,
             },
         },
         Reference {
             name: "colour disc",
             rgb: colour_disc(),
-            mhc_floor: Score {
-                cpsnr: 30.3,
-                delta_e: 0.63,
-                zipper: 0.065,
+            floor: Score {
+                cpsnr: 36.9,
+                delta_e: 0.24,
+                zipper: 0.044,
             },
         },
         Reference {
             name: "chroma grating",
             rgb: chroma_grating(),
-            mhc_floor: Score {
-                cpsnr: 18.4,
-                delta_e: 10.9,
-                zipper: 0.675,
+            floor: Score {
+                cpsnr: 30.6,
+                delta_e: 2.3,
+                zipper: 0.235,
             },
         },
     ]
 }
 
-fn mean_score(rgb: &[f32], method: BayerDemosaic) -> Score {
+fn mean_score(rgb: &[f32], method: Method) -> Score {
     let scores = CFA_PHASES.map(|cfa| {
-        score(
-            rgb,
-            &method(&mosaic(rgb, EDGE, cfa), EDGE, EDGE, cfa),
-            EDGE,
-            EDGE,
-        )
+        let camera = Vec::from_fn(rgb.len(), |i| rgb[i] / CAMERA_GAINS[i % 3]);
+        let out = method(&mosaic(&camera, EDGE, cfa), (EDGE, EDGE), cfa, CAMERA_GAINS);
+        let out = Vec::from_fn(out.len(), |i| out[i] * CAMERA_GAINS[i % 3]);
+        score(rgb, &out, EDGE, EDGE)
     });
     let n = scores.len() as f64;
     Score {
         cpsnr: scores.iter().map(|s| s.cpsnr).sum::<f64>() / n,
         delta_e: scores.iter().map(|s| s.delta_e).sum::<f64>() / n,
         zipper: scores.iter().map(|s| s.zipper).sum::<f64>() / n,
+    }
+}
+
+fn method_named(wanted: &str) -> Method {
+    match BAYER_METHODS.iter().find(|(name, _)| *name == wanted) {
+        Some(&(_, method)) => method,
+        None => panic!("no demosaic method {wanted}"),
     }
 }
 
@@ -138,7 +143,7 @@ fn mosaic_keeps_one_channel_per_photosite() {
 }
 
 #[test]
-fn mhc_holds_its_quality_on_synthetic_references() {
+fn rcd_holds_its_quality_on_synthetic_references() {
     for reference in references() {
         for (name, method) in BAYER_METHODS {
             let got = mean_score(&reference.rgb, method);
@@ -147,10 +152,10 @@ fn mhc_holds_its_quality_on_synthetic_references() {
                 reference.name, got.cpsnr, got.delta_e, got.zipper
             );
         }
-        let mhc = mean_score(&reference.rgb, malvar_he_cutler);
-        let floor = reference.mhc_floor;
-        if mhc.cpsnr < floor.cpsnr || mhc.delta_e > floor.delta_e || mhc.zipper > floor.zipper {
-            panic!("{}: mhc scored {mhc:?}, floor {floor:?}", reference.name);
+        let rcd = mean_score(&reference.rgb, method_named("rcd"));
+        let floor = reference.floor;
+        if rcd.cpsnr < floor.cpsnr || rcd.delta_e > floor.delta_e || rcd.zipper > floor.zipper {
+            panic!("{}: rcd scored {rcd:?}, floor {floor:?}", reference.name);
         }
     }
 }

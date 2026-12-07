@@ -198,22 +198,23 @@ fn gpu_16bit_dcp_finish_writes_16_bit() {
 }
 
 #[test]
-fn gpu_demosaic_matches_cpu_mhc() {
+fn gpu_demosaic_matches_cpu() {
     let Some(renderer) = try_renderer() else {
         return;
     };
     let opts = rgb8_opts(96);
 
-    let patterns: &[(&str, usize, usize)] = &[
-        ("RGGB", 96, 64),
-        ("BGGR", 88, 60),
-        ("GRBG", 80, 56),
-        ("GBRG", 72, 52),
+    let cases: &[(&str, usize, usize, [f32; 4])] = &[
+        ("RGGB", 96, 64, [1.0; 4]),
+        ("BGGR", 88, 60, [1.0; 4]),
+        ("GRBG", 80, 56, [2.1, 1.0, 1.6, 1.0]),
+        ("GBRG", 72, 52, [1.8, 1.0, 2.4, 1.0]),
     ];
 
     let mut ledger = ParityLedger::new("demosaic");
-    for (cfa, w, h) in patterns {
-        let frame = synthetic_bayer_frame(*w, *h, cfa);
+    for (cfa, w, h, wb) in cases {
+        let mut frame = synthetic_bayer_frame(*w, *h, cfa);
+        frame.meta.wb_coeffs = *wb;
         let cpu = raw_pipeline::cpu::render(&frame, &Edits::default(), &opts).unwrap();
         let gpu = renderer.render(&frame, &Edits::default(), &opts).unwrap();
         require_same_dims(cfa, &cpu, &gpu);

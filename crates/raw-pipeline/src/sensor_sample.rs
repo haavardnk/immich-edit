@@ -3,7 +3,7 @@ use crate::frame::{FrameId, FrameMeta, OrientFlips, RawFrame};
 use crate::geom::GeometryTransform;
 
 pub(crate) const SAMPLE_TARGET: usize = 200_000;
-const PATCH_MARGIN: usize = 8;
+const PATCH_MARGIN: usize = crate::cpu::demosaic::RCD_BORDER;
 
 pub(crate) fn camera_wb_coeffs(raw: [f32; 4]) -> [f32; 3] {
     if raw[0] == 0.0 && raw[1] == 0.0 && raw[2] == 0.0 {
@@ -191,7 +191,13 @@ pub(crate) fn demosaic_patch(
         .collect();
     let data = match xtrans {
         Some(pattern) => crate::cpu::demosaic::xtrans(&mosaic, w, h, &pattern),
-        None => crate::cpu::demosaic::malvar_he_cutler(&mosaic, w, h, &frame.cfa_pattern),
+        None => crate::cpu::demosaic::rcd(
+            &mosaic,
+            w,
+            h,
+            &frame.cfa_pattern,
+            camera_wb_coeffs(frame.meta.wb_coeffs),
+        ),
     };
     let patch = RawFrame {
         meta: FrameMeta {

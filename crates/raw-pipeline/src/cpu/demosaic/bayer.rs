@@ -34,14 +34,7 @@ pub(super) fn parse_cfa(cfa_pattern: &str) -> [u8; 4] {
 }
 
 #[inline]
-pub(super) fn bilinear_pixel(
-    data: &[f32],
-    w: usize,
-    h: usize,
-    cfa: &[u8; 4],
-    x: usize,
-    y: usize,
-) -> [f32; 3] {
+fn bilinear_pixel(data: &[f32], w: usize, h: usize, cfa: &[u8; 4], x: usize, y: usize) -> [f32; 3] {
     let own_ch = cfa_channel(cfa, x, y);
     let mut rgb = [0.0f32; 3];
     rgb[own_ch] = data[y * w + x];

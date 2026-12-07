@@ -80,7 +80,7 @@ fn demosaic_report() {
                 let camera = scaled(&image.rgb, gains.map(|g| 1.0 / g));
                 let raw = mosaic(&camera, image.w, CFA);
                 let start = Instant::now();
-                let out = method(&raw, image.w, image.h, CFA);
+                let out = method(&raw, (image.w, image.h), CFA, gains);
                 let time = start.elapsed();
                 let out = scaled(&out, gains);
                 totals.add(

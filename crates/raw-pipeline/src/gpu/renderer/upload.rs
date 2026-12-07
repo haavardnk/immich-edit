@@ -8,13 +8,15 @@ use wgpu::{
     WriteOnly,
 };
 
+use crate::cpu::demosaic::RCD_BORDER;
 use crate::frame::RawFrame;
 use crate::gpu::dispatch::{bind_group, buf, dispatch_2d, tex};
 use crate::gpu::helpers::{
-    DemosaicParams, SuperpixelParams, XtransParams, cfa_to_indices, mip_count, xtrans_to_indices,
+    RcdParams, SuperpixelParams, XtransParams, cfa_to_indices, mip_count, xtrans_to_indices,
 };
 use crate::gpu::limits::{check_storage_buffer, check_texture};
 use crate::gpu::texture::{STORAGE_SAMPLED, mip_view, texture_2d, write_texture_2d};
+use crate::sensor_sample::camera_wb_coeffs;
 use crate::tile::Rect;
 use crate::{PipelineError, PipelineResult};
 
@@ -248,18 +250,29 @@ impl GpuRenderer {
         }
         let device = &self.ctx.device;
         let queue = &self.ctx.queue;
-
         let uniform_buf = self.uniform(
-            &DemosaicParams {
+            &RcdParams {
                 size: [w, h],
                 _pad: [0, 0],
                 cfa: cfa_to_indices(&frame.cfa_pattern),
+                gains: camera_wb_coeffs(frame.meta.wb_coeffs),
+                _pad_end: 0.0,
             },
-            "demosaic-uniform",
+            "rcd-uniform",
         );
-
         let raw_buf = mosaic_buffer(device, queue, "raw-storage", data)?;
-
+        let border = RCD_BORDER as u32;
+        let padded = (w + 2 * border, h + 2 * border);
+        let plane_bytes = u64::from(padded.0) * u64::from(padded.1) * 4;
+        check_storage_buffer(&device.limits(), "rcd plane", plane_bytes)?;
+        let planes = ["rcd-cfa", "rcd-vh", "rcd-pq", "rcd-green", "rcd-chroma"].map(|label| {
+            device.create_buffer(&BufferDescriptor {
+                label: Some(label),
+                size: plane_bytes,
+                usage: BufferUsages::STORAGE,
+                mapped_at_creation: false,
+            })
+        });
         let texture = texture_2d(
             device,
             "linear-cached",
@@ -269,21 +282,40 @@ impl GpuRenderer {
             SENSOR_USAGE,
         );
         let view = mip_view(&texture, 0);
-
+        let rcd = &self.passes.sensor_stage.demosaic.rcd;
         let bind = bind_group(
             device,
-            "demosaic-bg",
-            &self.passes.sensor_stage.demosaic.layout,
-            &[uniform_buf.as_entire_binding(), buf(&raw_buf), tex(&view)],
+            "rcd-bg",
+            &rcd.layout,
+            &[
+                uniform_buf.as_entire_binding(),
+                buf(&raw_buf),
+                buf(&planes[0]),
+                buf(&planes[1]),
+                buf(&planes[2]),
+                buf(&planes[3]),
+                buf(&planes[4]),
+                tex(&view),
+            ],
         );
-
         let mut encoder = device.create_command_encoder(&CommandEncoderDescriptor {
-            label: Some("demosaic-enc"),
+            label: Some("rcd-enc"),
         });
+        let [pad, directions, green, chroma, output] = &rcd.stages;
+        for stage in [pad, directions, green, chroma] {
+            dispatch_2d(
+                &mut encoder,
+                "rcd-pass",
+                stage,
+                &bind,
+                padded.0.div_ceil(16),
+                padded.1.div_ceil(16),
+            );
+        }
         dispatch_2d(
             &mut encoder,
-            "demosaic-pass",
-            &self.passes.sensor_stage.demosaic.pipeline,
+            "rcd-output",
+            output,
             &bind,
             w.div_ceil(16),
             h.div_ceil(16),

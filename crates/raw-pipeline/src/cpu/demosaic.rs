@@ -1,9 +1,9 @@
 mod bayer;
-mod mhc;
+mod rcd;
 mod superpixel;
 mod xtrans;
 
 pub use bayer::bilinear;
-pub use mhc::malvar_he_cutler;
+pub use rcd::{BORDER as RCD_BORDER, rcd};
 pub use superpixel::superpixel;
 pub use xtrans::{parse_xtrans, xtrans};

@@ -1,9 +1,11 @@
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
-pub(super) struct DemosaicParams {
+pub(super) struct RcdParams {
     pub size: [u32; 2],
     pub _pad: [u32; 2],
     pub cfa: [u32; 4],
+    pub gains: [f32; 3],
+    pub _pad_end: f32,
 }
 
 pub(super) fn round_up_256(v: u32) -> u32 {
