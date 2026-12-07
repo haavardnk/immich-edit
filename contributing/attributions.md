@@ -29,6 +29,11 @@ recorded in the notice. They are distributed under GPL-3.0-or-later. Some profil
 public domain; each profile keeps its copyright in its own `ProfileCopyright` tag. A weekly
 workflow opens a pull request when RawTherapee publishes new or changed profiles.
 
+Profiles for cameras RawTherapee does not cover are generated with
+[DCamProf](https://github.com/Beep6581/dcamprof) from the measured spectral sensitivities in
+[rawtoaces-data](https://github.com/AcademySoftwareFoundation/rawtoaces-data), distributed under
+the Apache License 2.0. The same weekly workflow regenerates them when that data changes.
+
 See the
 [full profile notice](https://github.com/haavardnk/immich-edit/blob/main/crates/backend/assets/dcp/NOTICE.md).
 
