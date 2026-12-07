@@ -71,8 +71,6 @@ refuse it. Videos cannot be edited or exported.
 | macOS native | Metal, CPU fallback | WebGPU, CPU fallback |
 | macOS Docker | Software rasterizer (`llvmpipe`), CPU fallback | CPU only |
 
-The `amd64` image needs an AVX2 CPU; see [Requirements](../start/install.md#requirements).
-
 Desktop, tablet, and phone viewports are all supported. Browsers with WebGPU (current Chromium,
 Edge, Safari) draw local previews over HTTPS or `localhost`; other browsers and plain HTTP fall back
 to server previews seamlessly.
