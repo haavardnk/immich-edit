@@ -514,3 +514,22 @@ fn a_generated_depth_map_survives_with_the_blur_off() {
         panic!("depth map lost: {:?}", manifest.to_edits().lens_blur);
     }
 }
+
+#[test]
+fn edits_survive_a_save_as_json_text() {
+    let edits = Edits {
+        basic: BasicEdits {
+            exposure_ev: 1.4000000000000001,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let text = serde_json::to_string(&EditManifest::from_edits(&edits)).unwrap();
+    let reloaded: EditManifest = serde_json::from_str(&text).unwrap();
+    if reloaded.to_edits() != edits {
+        panic!(
+            "{text} reloaded as {:?}",
+            reloaded.to_edits().basic.exposure_ev
+        );
+    }
+}
