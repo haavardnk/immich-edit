@@ -43,27 +43,27 @@ impl Drop for Downloaded {
     }
 }
 
-pub async fn fetch_catalog_model(
-    entry: &CatalogEntry,
-    dir: &Path,
-    progress: &AtomicU64,
-) -> Result<Downloaded, DownloadError> {
-    require_https(entry.url)?;
-    download_to_file(entry.url, entry.size_bytes, dir, progress).await
+#[derive(Debug)]
+pub struct FetchedFiles {
+    pub model: Downloaded,
+    pub extra: Vec<Downloaded>,
 }
 
-pub async fn fetch_catalog_aux(
+pub async fn fetch_catalog_files(
     entry: &CatalogEntry,
     dir: &Path,
     progress: &AtomicU64,
-) -> Result<Option<Downloaded>, DownloadError> {
-    let Some(aux) = &entry.aux else {
-        return Ok(None);
-    };
-    require_https(aux.url)?;
-    download_to_file(aux.url, aux.size_bytes, dir, progress)
-        .await
-        .map(Some)
+) -> Result<FetchedFiles, DownloadError> {
+    require_https(entry.url)?;
+    for file in entry.extra {
+        require_https(file.url)?;
+    }
+    let model = download_to_file(entry.url, entry.size_bytes, dir, progress).await?;
+    let mut extra = Vec::with_capacity(entry.extra.len());
+    for file in entry.extra {
+        extra.push(download_to_file(file.url, file.size_bytes, dir, progress).await?);
+    }
+    Ok(FetchedFiles { model, extra })
 }
 
 fn require_https(url: &str) -> Result<(), DownloadError> {
@@ -155,18 +155,36 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut entry = catalog::find("ormbg").unwrap().clone();
         entry.url = "http://127.0.0.1/model.onnx";
-        let err = fetch_catalog_model(&entry, dir.path(), &AtomicU64::new(0))
+        let err = fetch_catalog_files(&entry, dir.path(), &AtomicU64::new(0))
             .await
             .unwrap_err();
         assert!(matches!(err, DownloadError::InsecureUrl));
     }
 
     #[tokio::test]
+    async fn an_insecure_extra_file_is_refused_before_any_download() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut entry = catalog::find("sam2_tiny").unwrap().clone();
+        entry.url = "https://127.0.0.1:1/never-fetched.onnx";
+        entry.extra = &[ml::CatalogFile {
+            url: "http://127.0.0.1/decoder.onnx",
+            sha256: "",
+            size_bytes: 1,
+        }];
+        let progress = AtomicU64::new(0);
+        let err = fetch_catalog_files(&entry, dir.path(), &progress)
+            .await
+            .unwrap_err();
+        assert!(matches!(err, DownloadError::InsecureUrl));
+        assert_eq!(progress.load(Ordering::Relaxed), 0);
+    }
+
+    #[tokio::test]
     async fn every_catalog_url_is_https() {
         for entry in catalog::CATALOG {
             assert!(entry.url.starts_with("https://"), "{}", entry.id);
-            if let Some(aux) = &entry.aux {
-                assert!(aux.url.starts_with("https://"), "{} aux", entry.id);
+            for file in entry.extra {
+                assert!(file.url.starts_with("https://"), "{} extra", entry.id);
             }
         }
     }

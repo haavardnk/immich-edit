@@ -39,7 +39,7 @@ pub struct CatalogEntry {
     pub url: &'static str,
     pub sha256: &'static str,
     pub size_bytes: u64,
-    pub aux: Option<CatalogFile>,
+    pub extra: &'static [CatalogFile],
     pub license: &'static str,
     pub source: &'static str,
     pub notes: &'static str,
@@ -49,7 +49,7 @@ pub struct CatalogEntry {
 
 impl CatalogEntry {
     pub fn total_bytes(&self) -> u64 {
-        self.size_bytes + self.aux.as_ref().map_or(0, |a| a.size_bytes)
+        self.size_bytes + self.extra.iter().map(|f| f.size_bytes).sum::<u64>()
     }
 }
 
@@ -104,17 +104,22 @@ mod tests {
             assert!(e.sha256.chars().all(|c| c.is_ascii_hexdigit()), "{}", e.id);
             assert!(e.size_bytes > 0, "{}", e.id);
             assert!(e.url.starts_with("https://"), "{}", e.id);
-            if let Some(aux) = &e.aux {
-                assert_eq!(aux.sha256.len(), 64, "{} aux", e.id);
+            for (i, file) in e.extra.iter().enumerate() {
+                assert_eq!(file.sha256.len(), 64, "{} extra {i}", e.id);
                 assert!(
-                    aux.sha256.chars().all(|c| c.is_ascii_hexdigit()),
-                    "{} aux",
+                    file.sha256.chars().all(|c| c.is_ascii_hexdigit()),
+                    "{} extra {i}",
                     e.id
                 );
-                assert!(aux.size_bytes > 0, "{} aux", e.id);
-                assert!(aux.url.starts_with("https://"), "{} aux", e.id);
-                assert_ne!(aux.sha256, e.sha256, "{} aux", e.id);
+                assert!(file.size_bytes > 0, "{} extra {i}", e.id);
+                assert!(file.url.starts_with("https://"), "{} extra {i}", e.id);
             }
+            let mut hashes: Vec<&str> = std::iter::once(e.sha256)
+                .chain(e.extra.iter().map(|f| f.sha256))
+                .collect();
+            hashes.sort_unstable();
+            hashes.dedup();
+            assert_eq!(hashes.len(), e.extra.len() + 1, "{} repeats a file", e.id);
         }
     }
 

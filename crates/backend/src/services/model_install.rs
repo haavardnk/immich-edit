@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::future::Future;
-use std::path::Path;
+use std::path::PathBuf;
+use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -8,9 +9,7 @@ use ml::CatalogEntry;
 use tokio::sync::Semaphore;
 use tokio_util::sync::CancellationToken;
 
-use crate::services::model_download::{
-    DownloadError, Downloaded, fetch_catalog_aux, fetch_catalog_model,
-};
+use crate::services::model_download::{DownloadError, FetchedFiles, fetch_catalog_files};
 use crate::services::model_store::{ModelStore, ModelStoreError};
 use crate::telemetry::ErrorChain;
 
@@ -34,11 +33,34 @@ struct Started {
     cancel: CancellationToken,
 }
 
-type Fetched = (Downloaded, Option<Downloaded>);
+pub type FetchFuture = Pin<Box<dyn Future<Output = Result<FetchedFiles, DownloadError>> + Send>>;
+
+pub trait ModelFetcher: Send + Sync {
+    fn fetch(
+        &self,
+        entry: &'static CatalogEntry,
+        dir: PathBuf,
+        received: Arc<AtomicU64>,
+    ) -> FetchFuture;
+}
+
+struct CatalogFetcher;
+
+impl ModelFetcher for CatalogFetcher {
+    fn fetch(
+        &self,
+        entry: &'static CatalogEntry,
+        dir: PathBuf,
+        received: Arc<AtomicU64>,
+    ) -> FetchFuture {
+        Box::pin(async move { fetch_catalog_files(entry, &dir, &received).await })
+    }
+}
 
 #[derive(Clone)]
 pub struct ModelInstaller {
     store: ModelStore,
+    fetcher: Arc<dyn ModelFetcher>,
     installs: Arc<Mutex<HashMap<&'static str, Install>>>,
     permits: Arc<Semaphore>,
     generations: Arc<AtomicU64>,
@@ -46,8 +68,13 @@ pub struct ModelInstaller {
 
 impl ModelInstaller {
     pub fn new(store: ModelStore) -> Self {
+        Self::with_fetcher(store, Arc::new(CatalogFetcher))
+    }
+
+    pub fn with_fetcher(store: ModelStore, fetcher: Arc<dyn ModelFetcher>) -> Self {
         Self {
             store,
+            fetcher,
             installs: Arc::new(Mutex::new(HashMap::new())),
             permits: Arc::new(Semaphore::new(1)),
             generations: Arc::new(AtomicU64::new(0)),
@@ -59,9 +86,9 @@ impl ModelInstaller {
             return;
         };
         let installer = self.clone();
+        let dir = self.store.dir().to_path_buf();
+        let fetch = self.fetcher.fetch(entry, dir, started.received.clone());
         tokio::spawn(async move {
-            let dir = installer.store.dir().to_path_buf();
-            let fetch = fetch_both(entry, &dir, &started.received);
             installer
                 .run(entry, started.generation, started.cancel.clone(), fetch)
                 .await;
@@ -123,7 +150,7 @@ impl ModelInstaller {
         entry: &'static CatalogEntry,
         generation: u64,
         cancel: CancellationToken,
-        fetch: impl Future<Output = Result<Fetched, DownloadError>>,
+        fetch: impl Future<Output = Result<FetchedFiles, DownloadError>>,
     ) {
         let _permit = tokio::select! {
             () = cancel.cancelled() => return,
@@ -147,9 +174,9 @@ impl ModelInstaller {
                 }
                 Err(download_message(&e))
             }
-            Ok((model, aux)) => self
+            Ok(files) => self
                 .store
-                .install_downloaded(entry, model, aux)
+                .install_downloaded(entry, files)
                 .await
                 .map_err(|e| {
                     tracing::error!(model = entry.id, error = %ErrorChain(&e), "model install rejected");
@@ -176,16 +203,6 @@ impl ModelInstaller {
             }
         }
     }
-}
-
-async fn fetch_both(
-    entry: &CatalogEntry,
-    dir: &Path,
-    received: &AtomicU64,
-) -> Result<Fetched, DownloadError> {
-    let model = fetch_catalog_model(entry, dir, received).await?;
-    let aux = fetch_catalog_aux(entry, dir, received).await?;
-    Ok((model, aux))
 }
 
 fn download_message(err: &DownloadError) -> String {
@@ -224,16 +241,13 @@ mod tests {
         let (installer, _dir) = installer().await;
         let mut entry = catalog::find("sam2_tiny").unwrap().clone();
         entry.url = "http://example.invalid/encoder.onnx";
-        if let Some(aux) = &mut entry.aux {
-            aux.url = "http://example.invalid/decoder.onnx";
-        }
         let entry = Box::leak(Box::new(entry));
 
         assert!(installer.snapshot().is_empty());
         installer.start(entry);
         assert_eq!(
             installer.snapshot().get(entry.id).unwrap().total,
-            entry.size_bytes + entry.aux.as_ref().unwrap().size_bytes
+            134_261_315 + 20_640_886
         );
 
         let mut error = None;
