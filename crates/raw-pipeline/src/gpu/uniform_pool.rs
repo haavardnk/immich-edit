@@ -2,10 +2,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use parking_lot::Mutex;
-use wgpu::{
-    BindingResource, Buffer, BufferUsages, Device, Queue,
-    util::{BufferInitDescriptor, DeviceExt},
-};
+use wgpu::{BindingResource, Buffer, BufferUsages, Device, Queue};
+
+use super::buffer::upload_buffer;
 
 pub struct UniformPool {
     free: Mutex<HashMap<u64, Vec<Arc<Buffer>>>>,
@@ -37,11 +36,13 @@ impl UniformPool {
                 queue.write_buffer(&b, 0, contents);
                 b
             }
-            None => Arc::new(device.create_buffer_init(&BufferInitDescriptor {
-                label: Some(label),
+            None => Arc::new(upload_buffer(
+                device,
+                queue,
+                label,
                 contents,
-                usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-            })),
+                BufferUsages::UNIFORM,
+            )),
         };
         PooledUniform {
             buffer: Some(buffer),

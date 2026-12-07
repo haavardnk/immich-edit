@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 
-use wgpu::util::{BufferInitDescriptor, DeviceExt};
 use wgpu::{
     BufferUsages, CommandEncoder, Extent3d, TextureFormat, TextureUsages, TextureView,
     TextureViewDescriptor,
@@ -12,6 +11,7 @@ use super::display::OutputShape;
 use super::geometry::ProcessGeom;
 use crate::cpu::masked::LayerEval;
 use crate::edits::{Edits, MaskComponentKind, MaskLayer};
+use crate::gpu::buffer::upload_buffer;
 use crate::gpu::dispatch::{bind_group, buf, dispatch_2d, samp, tex};
 use crate::gpu::passes::mask_weight::{
     ATLAS_DIM, ATLAS_LAYERS, COMPONENT_BYTES, MaskWeightParams, pack_layer_eval,
@@ -205,31 +205,37 @@ impl GpuRenderer {
         let out_dims = shape.dims();
         let (comp_bytes, n_components, poly_bytes) = pack_layer_eval(job.eval, job.slot_map);
         let params = mask_weight_params(edits, geom, shape, job.eval, n_components);
-        let params_buf = device.create_buffer_init(&BufferInitDescriptor {
-            label: Some(job.labels.uniform),
-            contents: bytemuck::bytes_of(&params),
-            usage: BufferUsages::UNIFORM,
-        });
+        let params_buf = upload_buffer(
+            device,
+            &self.ctx.queue,
+            job.labels.uniform,
+            bytemuck::bytes_of(&params),
+            BufferUsages::UNIFORM,
+        );
         let comp_buf_bytes = if comp_bytes.is_empty() {
             vec![0u8; COMPONENT_BYTES]
         } else {
             comp_bytes
         };
-        let comp_buf = device.create_buffer_init(&BufferInitDescriptor {
-            label: Some(job.labels.comps),
-            contents: &comp_buf_bytes,
-            usage: BufferUsages::STORAGE,
-        });
+        let comp_buf = upload_buffer(
+            device,
+            &self.ctx.queue,
+            job.labels.comps,
+            &comp_buf_bytes,
+            BufferUsages::STORAGE,
+        );
         let poly_buf_bytes = if poly_bytes.is_empty() {
             vec![0u8; 8]
         } else {
             poly_bytes
         };
-        let poly_buf = device.create_buffer_init(&BufferInitDescriptor {
-            label: Some(job.labels.poly),
-            contents: &poly_buf_bytes,
-            usage: BufferUsages::STORAGE,
-        });
+        let poly_buf = upload_buffer(
+            device,
+            &self.ctx.queue,
+            job.labels.poly,
+            &poly_buf_bytes,
+            BufferUsages::STORAGE,
+        );
         let bind = bind_group(
             device,
             job.labels.bind,

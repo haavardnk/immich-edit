@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use wgpu::util::{BufferInitDescriptor, DeviceExt};
 use wgpu::{
     BufferUsages, CommandEncoder, CommandEncoderDescriptor, Texture, TextureUsages, TextureView,
 };
@@ -8,6 +7,7 @@ use wgpu::{
 use crate::PipelineResult;
 use crate::edits::{Edits, RetouchMode, RetouchStroke};
 use crate::frame::OrientFlips;
+use crate::gpu::buffer::upload_buffer;
 use crate::gpu::dispatch::{Region, bind_group, copy_region, dispatch_2d, tex};
 use crate::gpu::helpers::mip_count;
 use crate::gpu::passes::retouch::RetouchParams;
@@ -65,11 +65,13 @@ impl GpuRenderer {
             let heal = matches!(stroke.mode, RetouchMode::Heal);
 
             let pts: Vec<f32> = geom.points.iter().flat_map(|p| [p.0, p.1]).collect();
-            let pts_buf = device.create_buffer_init(&BufferInitDescriptor {
-                label: Some("retouch-points"),
-                contents: bytemuck::cast_slice(&pts),
-                usage: BufferUsages::STORAGE,
-            });
+            let pts_buf = upload_buffer(
+                device,
+                queue,
+                "retouch-points",
+                bytemuck::cast_slice(&pts),
+                BufferUsages::STORAGE,
+            );
 
             let make_patch = |label: &'static str, levels: u32| {
                 texture_2d(

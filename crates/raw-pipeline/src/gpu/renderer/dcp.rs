@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use wgpu::util::{BufferInitDescriptor, DeviceExt};
 use wgpu::{BufferUsages, CommandEncoder, Texture, TextureUsages, TextureView};
 
 use crate::dcp::{HsvEncoding, HueSatMap, ToneCurve};
+use crate::gpu::buffer::upload_buffer;
 use crate::gpu::dispatch::{bind_group, buf, copy_texture, dispatch_2d, tex};
 use crate::gpu::display_depth::DisplayDepth;
 use crate::gpu::passes::dcp_huesat::{DcpHueSatParams, huesat_table_view, upload_huesat_table};
@@ -116,11 +116,13 @@ impl GpuRenderer {
         let src_view = full_view(post_lin);
         let table_view = huesat_table_view(&self.get_or_upload_huesat_texture(map));
         let dst_view = full_view(&scratch);
-        let ub = device.create_buffer_init(&BufferInitDescriptor {
-            label: Some("dcp-huesat-uniform"),
-            contents: bytemuck::bytes_of(&uniform),
-            usage: BufferUsages::UNIFORM,
-        });
+        let ub = upload_buffer(
+            device,
+            &self.ctx.queue,
+            "dcp-huesat-uniform",
+            bytemuck::bytes_of(&uniform),
+            BufferUsages::UNIFORM,
+        );
         let bg = bind_group(
             device,
             "dcp-huesat-bg",

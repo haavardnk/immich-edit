@@ -1,9 +1,9 @@
-use wgpu::util::{BufferInitDescriptor, DeviceExt};
 use wgpu::{BufferUsages, CommandEncoder, TextureFormat, TextureView};
 
 use super::Retained;
 use super::stage::MaskStage;
 use crate::cpu::masked::{SELECTOR_EPS, SelectorTaps};
+use crate::gpu::buffer::upload_buffer;
 use crate::gpu::dispatch::{bind_group, dispatch_2d, tex};
 use crate::gpu::passes::mask_selector::MaskSelectorParams;
 use crate::gpu::renderer::uniform::build_process_uniform;
@@ -180,11 +180,13 @@ impl GpuRenderer {
             eps: SELECTOR_EPS,
             _pad: [0; 3],
         };
-        let params_buf = device.create_buffer_init(&BufferInitDescriptor {
-            label: Some("mask-selector-uniform"),
-            contents: bytemuck::bytes_of(&params),
-            usage: BufferUsages::UNIFORM,
-        });
+        let params_buf = upload_buffer(
+            device,
+            &self.ctx.queue,
+            "mask-selector-uniform",
+            bytemuck::bytes_of(&params),
+            BufferUsages::UNIFORM,
+        );
         let [a, b, guide] = step.inputs;
         let [out_a, out_b, out_full] = step.outputs;
         let bind = bind_group(

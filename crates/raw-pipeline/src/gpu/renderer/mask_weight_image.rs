@@ -1,10 +1,10 @@
 use wgpu::BufferUsages;
 use wgpu::CommandEncoder;
 use wgpu::TextureFormat;
-use wgpu::util::{BufferInitDescriptor, DeviceExt};
 
 use super::GpuRenderer;
 use super::masks::Retained;
+use crate::gpu::buffer::upload_buffer;
 use crate::gpu::dispatch::{bind_group, dispatch_2d, tex};
 use crate::gpu::texture::full_view;
 use crate::gpu::texture_pool::PooledTexture;
@@ -19,11 +19,13 @@ impl GpuRenderer {
     ) -> PooledTexture {
         let device = &self.ctx.device;
         let params = crate::gpu::passes::mask_weight_image::pack_params(out_dims.0, out_dims.1);
-        let params_buf = device.create_buffer_init(&BufferInitDescriptor {
-            label: Some("mask-weight-image-uniform"),
-            contents: bytemuck::bytes_of(&params),
-            usage: BufferUsages::UNIFORM,
-        });
+        let params_buf = upload_buffer(
+            device,
+            &self.ctx.queue,
+            "mask-weight-image-uniform",
+            bytemuck::bytes_of(&params),
+            BufferUsages::UNIFORM,
+        );
         let image = self.mask_texture(TextureFormat::Rgba8Unorm, out_dims, "mask-weight-image");
         let weight_view = full_view(&weight);
         let dst_view = full_view(&image);
