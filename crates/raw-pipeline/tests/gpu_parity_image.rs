@@ -279,12 +279,33 @@ fn gpu_previews_match_cpu_at_odd_output_sizes() {
             (" portrait", (true, false, true)),
         ] {
             frame.meta.orientation = orientation;
-            for edge in [383, 701, 1024] {
-                let opts = rgb8_opts(edge);
-                let cpu = raw_pipeline::cpu::render(&frame, &Edits::default(), &opts).unwrap();
-                let gpu = renderer.render(&frame, &Edits::default(), &opts).unwrap();
-                require_same_dims(name, &cpu, &gpu);
-                ledger.check(&format!("{name}{turn}@{edge}"), &cpu.bytes, &gpu.bytes, 0.5);
+            for (cut, crop) in [
+                ("", None),
+                (
+                    " cropped",
+                    Some(CropRect {
+                        x: 0.1,
+                        y: 0.2,
+                        w: 0.7,
+                        h: 0.55,
+                    }),
+                ),
+            ] {
+                let edits = Edits {
+                    geometry: GeometryEdits {
+                        crop,
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                };
+                for edge in [383, 701, 1024] {
+                    let opts = rgb8_opts(edge);
+                    let cpu = raw_pipeline::cpu::render(&frame, &edits, &opts).unwrap();
+                    let gpu = renderer.render(&frame, &edits, &opts).unwrap();
+                    require_same_dims(name, &cpu, &gpu);
+                    let label = format!("{name}{turn}{cut}@{edge}");
+                    ledger.check(&label, &cpu.bytes, &gpu.bytes, 0.5);
+                }
             }
         }
     }

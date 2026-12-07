@@ -21,7 +21,7 @@ fn preview_ratio_cases() {
 }
 
 #[test]
-fn a_straight_preview_downsamples_to_the_output_size() {
+fn an_axis_aligned_preview_downsamples_to_the_output_size() {
     let mut edits = crate::edits::Edits::default();
     let upright = (false, false, false);
     assert_eq!(
@@ -41,7 +41,35 @@ fn a_straight_preview_downsamples_to_the_output_size() {
         exact_preview_dims(upright, &edits, (1026, 768), 384),
         Some((384, 287))
     );
+    edits.geometry.crop = Some(crate::edits::CropRect {
+        x: 0.25,
+        y: 0.0,
+        w: 0.5,
+        h: 1.0,
+    });
+    assert_eq!(
+        display_out_dims(upright, &edits, (1026, 768), 384),
+        (144, 384)
+    );
+    assert_eq!(
+        exact_preview_dims(upright, &edits, (1026, 768), 384),
+        Some((384, 288))
+    );
     edits.geometry.rotate = 0;
+    edits.geometry.crop = Some(crate::edits::CropRect {
+        x: 0.0,
+        y: 0.0,
+        w: 1.0,
+        h: 0.5,
+    });
+    assert_eq!(
+        display_out_dims(upright, &edits, (4386, 2920), 512),
+        (512, 170)
+    );
+    assert_eq!(
+        exact_preview_dims(upright, &edits, (4386, 2920), 512),
+        Some((512, 340))
+    );
     edits.geometry.rotate_angle = 2.0;
     assert_eq!(exact_preview_dims(upright, &edits, (1026, 768), 384), None);
 
