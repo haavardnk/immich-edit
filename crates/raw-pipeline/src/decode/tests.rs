@@ -256,3 +256,18 @@ fn a_frame_over_the_memory_budget_is_refused_before_it_is_built() {
     let png = encode_png8(image, PngCompression::Fast, OutputColorSpace::SRgb, None).unwrap();
     admits_exactly("png", &png, Develop::Fast);
 }
+
+#[test]
+fn a_bitmap_header_over_the_memory_budget_is_refused_before_decoding() {
+    let mut bytes = Vec::new();
+    let mut encoder = png::Encoder::new(&mut bytes, 30_000, 30_000);
+    encoder.set_color(png::ColorType::Rgb);
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_chunk(png::chunk::IDAT, &[0x78, 0x9c]).unwrap();
+    drop(writer);
+    match super::decode_within(&bytes, Develop::Fast, Some(64 << 20)) {
+        Err(PipelineError::OverBudget(_)) => {}
+        Err(e) => panic!("refused with the wrong error: {e}"),
+        Ok(_) => panic!("a header-only PNG decoded"),
+    }
+}

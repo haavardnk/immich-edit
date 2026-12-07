@@ -141,10 +141,6 @@ impl Bitmap {
         }
     }
 
-    fn frame_bytes(&self) -> u64 {
-        (self.width * self.height * 3 * size_of::<f32>()) as u64
-    }
-
     pub(super) fn into_frame(self, exif: Option<crate::metadata::Tags>) -> RawFrame {
         let (data, bps) = match self.pixels {
             Pixels::Rgb8(rgb) => (linear_from_rgb8(&rgb), 8),
@@ -178,17 +174,27 @@ impl Bitmap {
     }
 }
 
+type Admit<'a> = &'a dyn Fn(usize, usize) -> crate::PipelineResult<()>;
+
+fn frame_bytes(width: usize, height: usize) -> u64 {
+    (width as u64)
+        .saturating_mul(height as u64)
+        .saturating_mul(3 * size_of::<f32>() as u64)
+}
+
 pub(super) fn decode_image(
     data: &[u8],
     exif: Option<crate::metadata::Tags>,
     budget: Option<u64>,
 ) -> crate::PipelineResult<RawFrame> {
+    let admit =
+        |width: usize, height: usize| super::admit_frame(frame_bytes(width, height), budget);
     let bitmap = match sniff_format(data) {
-        Some(InputFormat::Jpeg) => decode_jpeg(data),
-        Some(InputFormat::Png) => decode_png(data),
-        Some(InputFormat::Tiff) => decode_tiff(data),
+        Some(InputFormat::Jpeg) => decode_jpeg(data, &admit),
+        Some(InputFormat::Png) => decode_png(data, &admit),
+        Some(InputFormat::Tiff) => decode_tiff(data, &admit),
         Some(InputFormat::Webp) => decode_webp(data),
-        Some(InputFormat::Heif) => decode_heif(data),
+        Some(InputFormat::Heif) => decode_heif(data, &admit),
         Some(InputFormat::Jxl) => decode_jxl(data),
         Some(InputFormat::Gif | InputFormat::Bmp) => decode_via_image_crate(data),
         None => Err(PipelineError::Unsupported(format!(
@@ -196,7 +202,7 @@ pub(super) fn decode_image(
             format_hint(data)
         ))),
     }?;
-    super::admit_frame(bitmap.frame_bytes(), budget)?;
+    admit(bitmap.width, bitmap.height)?;
     Ok(bitmap.into_frame(exif))
 }
 
@@ -235,7 +241,7 @@ fn identity_xyz_to_cam() -> [[f32; 3]; 4] {
     ]
 }
 
-fn decode_jpeg(data: &[u8]) -> crate::PipelineResult<Bitmap> {
+fn decode_jpeg(data: &[u8], admit: Admit) -> crate::PipelineResult<Bitmap> {
     let mut decompressor = turbojpeg::Decompressor::new()
         .map_err(|e| PipelineError::Decode(format!("jpeg init: {e}")))?;
     let header = decompressor
@@ -243,6 +249,7 @@ fn decode_jpeg(data: &[u8]) -> crate::PipelineResult<Bitmap> {
         .map_err(|e| PipelineError::Decode(format!("jpeg header: {e}")))?;
     let width = header.width;
     let height = header.height;
+    admit(width, height)?;
     let mut rgb_buf = vec![0u8; width * height * 3];
     let image = turbojpeg::Image {
         pixels: rgb_buf.as_mut_slice(),
@@ -257,13 +264,14 @@ fn decode_jpeg(data: &[u8]) -> crate::PipelineResult<Bitmap> {
     Ok(Bitmap::rgb8(rgb_buf, width, height))
 }
 
-fn decode_png(data: &[u8]) -> crate::PipelineResult<Bitmap> {
+fn decode_png(data: &[u8], admit: Admit) -> crate::PipelineResult<Bitmap> {
     let mut decoder = png::Decoder::new(std::io::Cursor::new(data));
     decoder.set_transformations(png::Transformations::EXPAND);
     let mut reader = decoder
         .read_info()
         .map_err(|e| PipelineError::Decode(format!("png: {e}")))?;
     let info = reader.info().clone();
+    admit(info.width as usize, info.height as usize)?;
     let (color_type, bit_depth) = reader.output_color_type();
     let mut buf = vec![0u8; reader.output_buffer_size().unwrap_or(0)];
     let frame = reader
@@ -323,7 +331,7 @@ fn decode_png(data: &[u8]) -> crate::PipelineResult<Bitmap> {
     }
 }
 
-fn decode_tiff(data: &[u8]) -> crate::PipelineResult<Bitmap> {
+fn decode_tiff(data: &[u8], admit: Admit) -> crate::PipelineResult<Bitmap> {
     use tiff::decoder::DecodingResult;
     let mut decoder = tiff::decoder::Decoder::new(std::io::Cursor::new(data))
         .map_err(|e| PipelineError::Decode(format!("tiff: {e}")))?;
@@ -332,6 +340,7 @@ fn decode_tiff(data: &[u8]) -> crate::PipelineResult<Bitmap> {
         .map_err(|e| PipelineError::Decode(format!("tiff dims: {e}")))?;
     let width = w as usize;
     let height = h as usize;
+    admit(width, height)?;
     let colortype = decoder
         .colortype()
         .map_err(|e| PipelineError::Decode(format!("tiff colortype: {e}")))?;
@@ -376,7 +385,7 @@ fn decode_webp(data: &[u8]) -> crate::PipelineResult<Bitmap> {
     Ok(Bitmap::rgb8(rgb, width, height))
 }
 
-fn decode_heif(data: &[u8]) -> crate::PipelineResult<Bitmap> {
+fn decode_heif(data: &[u8], admit: Admit) -> crate::PipelineResult<Bitmap> {
     use libheif_rs::{ColorSpace, HeifContext, HeifErrorCode, LibHeif, RgbChroma};
     let lib_heif = LibHeif::new();
     let ctx = HeifContext::read_from_bytes(data)
@@ -384,6 +393,7 @@ fn decode_heif(data: &[u8]) -> crate::PipelineResult<Bitmap> {
     let handle = ctx
         .primary_image_handle()
         .map_err(|e| PipelineError::Decode(format!("heif handle: {e}")))?;
+    admit(handle.width() as usize, handle.height() as usize)?;
     let image = lib_heif
         .decode(&handle, ColorSpace::Rgb(RgbChroma::Rgb), None)
         .map_err(|e| {
