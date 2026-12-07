@@ -154,10 +154,25 @@ jobs:
       - run: npm run test:unit
         working-directory: web
 
+  playwright-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.lock.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: web/package-lock.json
+          sparse-checkout-cone-mode: false
+      - id: lock
+        run: echo "version=$(jq -r '.packages["node_modules/playwright-core"].version' web/package-lock.json)" >> "$GITHUB_OUTPUT"
+
   web-e2e-shard:
     name: web-e2e-shard (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    needs: wasm
+    needs: [wasm, playwright-version]
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-resolute
+      options: --user 1001
     strategy:
       fail-fast: false
       matrix:
@@ -174,8 +189,6 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci
-        working-directory: web
-      - run: npx playwright install --with-deps chromium webkit
         working-directory: web
       - run: xvfb-run -a npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         working-directory: web
