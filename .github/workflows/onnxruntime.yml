@@ -1,0 +1,84 @@
+name: ONNX Runtime
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: ONNX Runtime version
+        required: true
+        default: 1.31.0
+      commit:
+        description: Upstream commit of that version
+        required: true
+        default: 402979ac1bef89dcd55add41eaa7277c407599eb
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_REPO: https://github.com/pykeio/onnxruntime.git
+  ARTIFACTS_REPO: pykeio/ort-artifacts
+  ARTIFACTS_REF: a756c60595a74b4dc286b89bcdf81a76f43df8fd
+  VERSION: ${{ inputs.version }}
+  COMMIT: ${{ inputs.commit }}
+  TAG: onnxruntime-${{ inputs.version }}-x86-64-v2
+  ASSET: onnxruntime-${{ inputs.version }}-x86_64-linux-x86-64-v2.tar.xz
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions:
+      contents: write
+    steps:
+      - name: Require a new tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::Release $TAG already exists"
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ env.ARTIFACTS_REPO }}
+          ref: ${{ env.ARTIFACTS_REF }}
+          path: ort-artifacts
+      - name: Free disk space
+        run: |
+          sudo rm -rf /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/lib/android
+          sudo docker image prune --all --force
+      - name: Fetch source
+        working-directory: ort-artifacts
+        run: |
+          git clone --depth 1 --branch "v$VERSION" "$SOURCE_REPO" onnxruntime
+          test "$(git -C onnxruntime rev-parse HEAD)" = "$COMMIT"
+          git -C onnxruntime switch -c "rel-$VERSION"
+          git -C onnxruntime submodule update --init --recursive
+          git apply "$GITHUB_WORKSPACE/crates/ml/onnxruntime/x86-64-v2.patch"
+      - uses: egor-tensin/setup-clang@v2.3
+        with:
+          version: 21
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Build
+        working-directory: ort-artifacts
+        run: deno run -A src/build.ts -v "$VERSION" -s --webgpu -N
+      - name: Audit
+        run: crates/ml/onnxruntime/audit.sh ort-artifacts/artifact/onnxruntime/lib
+      - name: Package
+        run: |
+          tar -C ort-artifacts/artifact/onnxruntime/lib -I 'xz -T0' -cf "$ASSET" libonnxruntime.a libwebgpu_dawn.so
+          sha256sum "$ASSET" | tee "$ASSET.sha256"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" "$ASSET" "$ASSET.sha256" \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --prerelease \
+            --latest=false \
+            --notes "ONNX Runtime $VERSION ($COMMIT) with WebGPU for x86_64 Linux, built for x86-64-v2 by $ARTIFACTS_REPO@$ARTIFACTS_REF and crates/ml/onnxruntime/x86-64-v2.patch. Build tooling for the amd64 image, not an immich-edit release."
