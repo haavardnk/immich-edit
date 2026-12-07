@@ -1,40 +1,35 @@
-import type { ApplyPresetOptions } from '#lib/api/jobs.ts';
-import { LOOK_AMOUNT_FULL, withLookAmount } from '#lib/edits/lookAmount.ts';
+import { applyCopyTools, type CopySelection } from '#lib/editor/copyTools.ts';
+import { withLookAmount } from '#lib/edits/lookAmount.ts';
 import { manifestToEdits } from '#lib/edits/manifest.ts';
-import type { EditManifest, Edits } from '#lib/types/edits.ts';
-import { geometryIsIdentity } from '#lib/types/edits/geometry.ts';
+import type { EditManifest, Edits, LensEdits } from '#lib/types/edits.ts';
 
-export function defaultApplyOptions(): ApplyPresetOptions {
-  return { includeGeometry: false, includeMasks: false, amount: LOOK_AMOUNT_FULL };
-}
-
-export interface PresetPreview {
+export interface PresetLook {
+  id: string;
+  name: string;
   manifest: EditManifest;
-  opts: ApplyPresetOptions;
+  tools: CopySelection;
 }
 
-export function presetEdits(current: Edits, { manifest, opts }: PresetPreview): Edits {
-  const incoming = withLookAmount(manifestToEdits(manifest), opts.amount);
-  return {
-    basic: incoming.basic,
-    tone: incoming.tone,
-    color: incoming.color,
-    detail: incoming.detail,
-    effects: incoming.effects,
-    lens: incoming.lens,
-    geometry: opts.includeGeometry ? incoming.geometry : current.geometry,
-    masks: opts.includeMasks ? incoming.masks : current.masks,
-    retouch: current.retouch,
-    lens_blur: current.lens_blur
-  };
+export interface PresetFit {
+  profile: boolean;
+  lens(lens: LensEdits): LensEdits;
 }
 
-export interface PresetCarries {
-  geometry: boolean;
-  masks: boolean;
+export function presetProfileId(look: PresetLook): string | null {
+  if (!look.tools.dcp) return null;
+  const dcp = manifestToEdits(look.manifest).color.dcp;
+  return dcp.mode === 'profile' && dcp.profile_id ? dcp.profile_id : null;
 }
 
-export function presetCarries(manifest: EditManifest): PresetCarries {
-  const edits = manifestToEdits(manifest);
-  return { geometry: !geometryIsIdentity(edits.geometry), masks: edits.masks.length > 0 };
+export function presetEdits(
+  current: Edits,
+  look: PresetLook,
+  amount: number,
+  fit: PresetFit
+): Edits {
+  const incoming = withLookAmount(manifestToEdits(look.manifest), amount);
+  const tools = { ...look.tools, retouch: false, dcp: look.tools.dcp && fit.profile };
+  const merged = applyCopyTools(current, incoming, tools);
+  if (tools.lens) merged.lens = fit.lens(merged.lens);
+  return merged;
 }

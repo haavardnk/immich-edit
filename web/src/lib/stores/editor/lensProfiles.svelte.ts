@@ -108,6 +108,21 @@ export class LensProfiles {
     if (id && name !== null) this.ensurePick(id, name).catch(() => undefined);
   }
 
+  refitNow(lens: LensEdits): LensEdits {
+    const name = lens.profile_lens;
+    const match = name === null ? this.auto : (this.picks[name] ?? null);
+    const next = { ...lens, profile_lens: match?.picked ? name : null };
+    applyCoefficients(next, match?.edits ?? NO_COEFFICIENTS);
+    return next;
+  }
+
+  refit = async (lens: LensEdits): Promise<LensEdits> => {
+    const id = this.ctx.assetId;
+    const name = lens.profile_lens;
+    if (id && name !== null) await this.ensurePick(id, name).catch(() => undefined);
+    return this.refitNow(lens);
+  };
+
   loadActiveCoefficients(): void {
     const coefficients = this.active?.edits;
     if (coefficients) applyCoefficients(this.ctx.edits.lens, coefficients);

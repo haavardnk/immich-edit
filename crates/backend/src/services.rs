@@ -22,6 +22,7 @@ pub mod instance_store;
 pub mod job_runner;
 pub mod job_store;
 pub mod keyed_lock;
+pub mod lens_refit;
 pub mod login_limiter;
 pub mod login_session;
 pub mod lut_store;
@@ -45,6 +46,7 @@ pub mod part_mask;
 pub mod paste_edits;
 #[cfg(feature = "ml")]
 pub mod person_mask;
+pub mod preset_merge;
 pub mod preview_meta;
 pub mod preview_scopes;
 pub mod purge;

@@ -240,26 +240,15 @@ export function createZipPresetsJob(
   return createExportJob(JOB_KINDS.downloadZip, assetIds, variantParams(variants, baseParams));
 }
 
-export interface ApplyPresetOptions {
-  includeGeometry: boolean;
-  includeMasks: boolean;
-  amount: number;
-}
-
 export function createApplyPresetJob(
   assetIds: string[],
   presetId: string,
-  opts: ApplyPresetOptions
+  amount: number
 ): Promise<Job> {
   return sendJson('POST', '/api/jobs', {
     kind: JOB_KINDS.applyPreset,
     asset_ids: assetIds,
-    params: {
-      preset_id: presetId,
-      include_geometry: opts.includeGeometry,
-      include_masks: opts.includeMasks,
-      amount: opts.amount
-    }
+    params: { preset_id: presetId, amount }
   });
 }
 

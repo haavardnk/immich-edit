@@ -157,3 +157,29 @@ describe('LensProfiles', () => {
     expect(profiles.choices).toBeNull();
   });
 });
+
+describe('LensProfiles refit', () => {
+  beforeEach(() => {
+    mocks.getLensProfile.mockReset();
+  });
+
+  it("keeps a lens pick that fits this photo with this photo's coefficients", async () => {
+    mocks.getLensProfile.mockResolvedValue(match(SIGMA, 0.07, true));
+    const { profiles } = setup();
+    const lens = { ...neutralEdits().lens, profile_lens: SIGMA, k1: 0.5 };
+    const fitted = await profiles.refit(lens);
+    expect(mocks.getLensProfile).toHaveBeenCalledWith('a1', SIGMA);
+    expect(fitted.profile_lens).toBe(SIGMA);
+    expect(fitted.k1).toBe(0.07);
+  });
+
+  it("drops a pick that does not fit and takes this photo's automatic profile", async () => {
+    mocks.getLensProfile.mockResolvedValue(AUTO);
+    const { profiles } = setup();
+    const lens = { ...neutralEdits().lens, profile_lens: SIGMA, k1: 0.5 };
+    const fitted = await profiles.refit(lens);
+    expect(fitted.profile_lens).toBeNull();
+    expect(fitted.k1).toBe(0.01);
+    expect(fitted.ca_red_scale_x10000).toBe(4);
+  });
+});

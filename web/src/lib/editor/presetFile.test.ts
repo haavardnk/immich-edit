@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Preset } from '#lib/api/presets.ts';
+import { DEFAULT_PRESET_SELECTION, selectionOf } from '#lib/editor/copyTools.ts';
 import {
   importSummary,
   newPresets,
@@ -14,6 +15,7 @@ function preset(name: string, group_name: string | null = null): Preset {
     name,
     group_name,
     manifest: { schema_version: 3, ops: { basic: { contrast: 20 } } },
+    tools: DEFAULT_PRESET_SELECTION,
     favorite: true,
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z'
@@ -21,13 +23,18 @@ function preset(name: string, group_name: string | null = null): Preset {
 }
 
 describe('preset files', () => {
-  it('round-trips names, groups and manifests without ids or favourites', () => {
+  it('round-trips names, groups, manifests and tools without ids or favourites', () => {
     const list = [preset('Warm', 'Film'), preset('Cool')];
     const text = presetFileJson(list);
     expect(text).not.toContain('id-Warm');
     expect(text).not.toContain('favorite');
     expect(parsePresetFile(text)).toEqual(
-      list.map((p) => ({ name: p.name, group_name: p.group_name, manifest: p.manifest }))
+      list.map((p) => ({
+        name: p.name,
+        group_name: p.group_name,
+        manifest: p.manifest,
+        tools: p.tools
+      }))
     );
   });
 
@@ -35,8 +42,8 @@ describe('preset files', () => {
     ['not json', 'Not a JSON file'],
     ['{"kind":"other","version":1,"presets":[]}', 'Not an immich-edit preset file'],
     [
-      '{"kind":"immich-edit-presets","version":2,"presets":[]}',
-      'Unsupported preset file version 2'
+      '{"kind":"immich-edit-presets","version":3,"presets":[]}',
+      'Unsupported preset file version 3'
     ],
     ['{"kind":"immich-edit-presets","version":1}', 'Preset file has no presets'],
     [
@@ -59,6 +66,28 @@ describe('preset files', () => {
     const text =
       '{"kind":"immich-edit-presets","version":1,"presets":[{"name":" Warm ","group_name":" ","manifest":{"schema_version":3,"ops":{}}}]}';
     expect(parsePresetFile(text)[0]).toMatchObject({ name: 'Warm', group_name: null });
+  });
+
+  it('gives presets from a first-version file the look tools without camera, light or lens', () => {
+    const text =
+      '{"kind":"immich-edit-presets","version":1,"presets":[{"name":"Old","manifest":{"schema_version":3,"ops":{}}}]}';
+    const [old] = parsePresetFile(text);
+    expect(old?.tools).toEqual({ ...DEFAULT_PRESET_SELECTION, lens_blur: false });
+  });
+
+  it('drops retouch and unknown keys from the tools a file names', () => {
+    const text = JSON.stringify({
+      kind: 'immich-edit-presets',
+      version: 2,
+      presets: [
+        {
+          name: 'New',
+          manifest: { schema_version: 3, ops: {} },
+          tools: { hsl: true, retouch: true, shadows: true }
+        }
+      ]
+    });
+    expect(parsePresetFile(text)[0]?.tools).toEqual(selectionOf(['hsl']));
   });
 
   it('skips names already in the library and repeated in the file', () => {

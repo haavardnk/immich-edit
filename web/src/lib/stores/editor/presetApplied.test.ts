@@ -1,5 +1,7 @@
-import { presetEdits } from '#lib/edits/applyPreset.ts';
+import { DEFAULT_PRESET_SELECTION, selectionOf } from '#lib/editor/copyTools.ts';
+import { presetEdits, type PresetLook } from '#lib/edits/applyPreset.ts';
 import { editsToManifest } from '#lib/edits/manifest.ts';
+import { exif } from '#lib/testing/assets.ts';
 import type { AssetDetail } from '#lib/types/asset.ts';
 import { neutralEdits, type EditRecord, type Edits } from '#lib/types/edits.ts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,6 +23,17 @@ vi.mock('#lib/api/edits.ts', () => ({
   autoEdits: vi.fn()
 }));
 vi.mock('#lib/api/lensProfile.ts', () => ({ getLensProfile: vi.fn(() => Promise.resolve(null)) }));
+vi.mock('#lib/api/dcp.ts', () => ({
+  listDcps: vi.fn(() =>
+    Promise.resolve([
+      { id: 'nikon-d70', name: 'D70', camera_model: 'NIKON D70' },
+      { id: 'sony-a7iv', name: 'A7 IV', camera_model: 'SONY ILCE-7M4' }
+    ])
+  ),
+  matchDcp: vi.fn(() =>
+    Promise.resolve({ id: 'sony-a7iv', name: 'A7 IV', camera_model: 'SONY ILCE-7M4' })
+  )
+}));
 vi.mock('#lib/api/preview.ts', async (original) => ({
   ...(await original<typeof import('#lib/api/preview.ts')>()),
   livePreview: mocks.livePreview
@@ -39,7 +52,7 @@ function asset(): AssetDetail {
     updatedAt: null,
     checksum: null,
     isFavorite: false,
-    exifInfo: null,
+    exifInfo: exif({ make: 'SONY', model: 'ILCE-7M4' }),
     tags: []
   };
 }
@@ -69,9 +82,27 @@ function look(): Edits {
   return edits;
 }
 
-const PORTRA = { id: 'portra', name: 'Portra', manifest: editsToManifest(look()) };
+const PORTRA: PresetLook = {
+  id: 'portra',
+  name: 'Portra',
+  manifest: editsToManifest(look()),
+  tools: DEFAULT_PRESET_SELECTION
+};
 
-const FULL = { includeGeometry: false, includeMasks: false, amount: 100 };
+const FULL = 100;
+
+const IDENTITY_FIT = { profile: true, lens: (lens: Edits['lens']) => lens };
+
+function profiled(profileId: string): PresetLook {
+  const edits = look();
+  edits.color.dcp = { ...edits.color.dcp, mode: 'profile', profile_id: profileId };
+  return {
+    id: profileId,
+    name: 'Film',
+    manifest: editsToManifest(edits),
+    tools: selectionOf(['tone', 'dcp'])
+  };
+}
 
 function actions(): unknown[] {
   return mocks.putEdits.mock.calls.map((call) => call[3]);
@@ -109,9 +140,9 @@ describe('applied preset', () => {
     await editor.applyPreset(PORTRA, FULL);
     expect(editor.edits.basic.contrast).toBe(40);
 
-    editor.presetApplied.adjust({ amount: 50 });
+    editor.presetApplied.adjust(50);
     expect(editor.edits.basic.contrast).toBe(20);
-    editor.presetApplied.adjust({ amount: 65 });
+    editor.presetApplied.adjust(65);
     expect(editor.edits.basic.contrast).toBe(26);
     expect(editor.presetApplied.current?.amount).toBe(65);
     expect(mocks.putEdits).toHaveBeenCalledTimes(1);
@@ -127,18 +158,25 @@ describe('applied preset', () => {
     expect(editor.canUndo).toBe(false);
   });
 
-  it('changes what the preset includes and removes it as one step', async () => {
+  it('removes the applied preset as one step', async () => {
     await editor.applyPreset(PORTRA, FULL);
-    editor.presetApplied.adjust({ includeMasks: true });
-    expect(editor.presetApplied.current?.includeMasks).toBe(true);
-    await editor.presetApplied.commitBlend();
-
     await editor.presetApplied.remove();
     expect(editor.edits.basic.contrast).toBe(0);
     expect(editor.presetApplied.current).toBeNull();
     expect(actions().at(-1)).toBe('Remove preset: Portra');
     editor.undo();
     expect(editor.edits.basic.contrast).toBe(40);
+  });
+
+  it("keeps the photo's camera profile when the preset's is for another camera", async () => {
+    await editor.applyPreset(profiled('nikon-d70'), FULL);
+    expect(editor.edits.color.dcp.mode).toBe('auto');
+    expect(editor.edits.basic.contrast).toBe(40);
+    expect(editor.presetApplied.current?.keptCamera).toBe('NIKON D70');
+
+    await editor.applyPreset(profiled('sony-a7iv'), FULL);
+    expect(editor.edits.color.dcp.profile_id).toBe('sony-a7iv');
+    expect(editor.presetApplied.current?.keptCamera).toBeNull();
   });
 
   it('stays cleared after an undo and redo', async () => {
@@ -148,7 +186,7 @@ describe('applied preset', () => {
     editor.redo();
     expect(editor.edits.basic.contrast).toBe(40);
     expect(editor.presetApplied.current).toBeNull();
-    editor.presetApplied.adjust({ amount: 10 });
+    editor.presetApplied.adjust(10);
     expect(editor.edits.basic.contrast).toBe(40);
   });
 
@@ -163,12 +201,12 @@ describe('applied preset', () => {
   });
 
   it('does not arm when the preset equals the step already on top', async () => {
-    editor.edits = presetEdits(before(), { manifest: PORTRA.manifest, opts: FULL });
+    editor.edits = presetEdits(before(), PORTRA, FULL, IDENTITY_FIT);
     await editor.onCommit('Paste');
 
     await editor.applyPreset(PORTRA, FULL);
     expect(editor.presetApplied.current).toBeNull();
-    editor.presetApplied.adjust({ amount: 50 });
+    editor.presetApplied.adjust(50);
     await editor.presetApplied.commitBlend();
     expect(editor.edits.basic.contrast).toBe(40);
 
@@ -193,6 +231,9 @@ describe('applied preset amend guard', () => {
       replaceStep: vi.fn((id: number) => id === steps.topStep)
     };
     const ctx = {
+      assetId: 'asset-1',
+      cameraProfiles: editor.cameraProfiles,
+      lensProfiles: editor.lensProfiles,
       initialised: true,
       edits: before(),
       onLive: () => undefined,
@@ -215,7 +256,7 @@ describe('applied preset amend guard', () => {
   it('replaces the step the preset pushed while it is still on top', async () => {
     const { applied, steps, saves } = harness();
     await applied.apply(PORTRA, FULL);
-    applied.adjust({ amount: 50 });
+    applied.adjust(50);
     await applied.commitBlend();
     expect(steps.replaceStep).toHaveBeenCalledWith(2, expect.anything());
     expect(saves).toEqual(['Preset: Portra (50%)']);
@@ -225,7 +266,7 @@ describe('applied preset amend guard', () => {
     const { applied, steps, commits, saves } = harness();
     await applied.apply(PORTRA, FULL);
     steps.topStep = 7;
-    applied.adjust({ amount: 50 });
+    applied.adjust(50);
     await applied.commitBlend();
     expect(saves).toEqual([]);
     expect(commits).toEqual(['Preset: Portra', 'Preset: Portra (50%)']);

@@ -65,6 +65,7 @@ mod people_masks;
 mod places;
 mod playback;
 mod preferences;
+mod preset_apply;
 mod presets;
 mod preview;
 mod rasters;

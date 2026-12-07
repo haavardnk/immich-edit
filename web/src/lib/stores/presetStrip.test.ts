@@ -1,4 +1,5 @@
 import type { Preset } from '#lib/api/presets.ts';
+import { DEFAULT_PRESET_SELECTION } from '#lib/editor/copyTools.ts';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const stores = vi.hoisted(() => ({
@@ -7,8 +8,14 @@ const stores = vi.hoisted(() => ({
     previewPreset: vi.fn(),
     endPresetPreview: vi.fn(),
     applyPreset: vi.fn(() => Promise.resolve()),
+    cameraProfiles: { ready: vi.fn(() => Promise.resolve()) },
     presetApplied: {
-      current: null as { id: string; name: string; amount: number } | null,
+      current: null as {
+        id: string;
+        name: string;
+        amount: number;
+        keptCamera: string | null;
+      } | null,
       adjust: vi.fn(),
       remove: vi.fn(() => Promise.resolve()),
       commitBlend: vi.fn(() => Promise.resolve())
@@ -28,6 +35,7 @@ function preset(id: string, name: string, group_name: string | null, favorite = 
     name,
     group_name,
     manifest: { schema_version: 1, ops: {} },
+    tools: DEFAULT_PRESET_SELECTION,
     favorite,
     created_at: '2024-01-01T00:00:00Z',
     updated_at: '2024-01-01T00:00:00Z'
@@ -43,7 +51,7 @@ describe('presetStrip', () => {
   beforeEach(() => {
     presets.presets = [LOOSE, PORTRA, MONO];
     presetStrip.pick(ALL_PRESETS);
-    presetStrip.applyOptions = { includeGeometry: false, includeMasks: false, amount: 100 };
+    presetStrip.pendingAmount = 100;
     stores.editor.editsPreview = null;
     stores.editor.presetApplied.current = null;
     vi.clearAllMocks();
@@ -107,10 +115,7 @@ describe('presetStrip', () => {
 
   it('names a held preview in the pill until the preview ends', () => {
     presetStrip.preview(PORTRA, true);
-    expect(stores.editor.previewPreset).toHaveBeenCalledWith({
-      manifest: PORTRA.manifest,
-      opts: presetStrip.applyOptions
-    });
+    expect(stores.editor.previewPreset).toHaveBeenCalledWith(PORTRA, 100);
     expect(presetStrip.pill).toBeNull();
     stores.editor.editsPreview = { owner: 'preset' };
     expect(presetStrip.pill).toEqual({
@@ -125,33 +130,39 @@ describe('presetStrip', () => {
   });
 
   it('applies with the current options and returns Amount to 100% for the next apply', () => {
-    presetStrip.applyOptions.amount = 80;
+    presetStrip.pendingAmount = 80;
     presetStrip.preview(MONO);
     stores.editor.editsPreview = { owner: 'preset' };
     expect(presetStrip.pill?.tail).toBe('');
     presetStrip.apply(MONO);
-    expect(stores.editor.applyPreset).toHaveBeenCalledWith(MONO, {
-      includeGeometry: false,
-      includeMasks: false,
-      amount: 80
-    });
-    expect(presetStrip.applyOptions.amount).toBe(100);
+    expect(stores.editor.applyPreset).toHaveBeenCalledWith(MONO, 80);
+    expect(presetStrip.pendingAmount).toBe(100);
     expect(presetStrip.pill).toBeNull();
   });
 
   it('previews and applies the next preset at the live amount', () => {
-    stores.editor.presetApplied.current = { id: '2', name: 'Portra', amount: 65 };
+    stores.editor.presetApplied.current = { id: '2', name: 'Portra', amount: 65, keptCamera: null };
     presetStrip.preview(MONO);
-    expect(stores.editor.previewPreset).toHaveBeenCalledWith({
-      manifest: MONO.manifest,
-      opts: { includeGeometry: false, includeMasks: false, amount: 65 }
-    });
+    expect(stores.editor.previewPreset).toHaveBeenCalledWith(MONO, 65);
     presetStrip.apply(MONO);
-    expect(stores.editor.applyPreset).toHaveBeenCalledWith(MONO, {
-      includeGeometry: false,
-      includeMasks: false,
-      amount: 65
-    });
+    expect(stores.editor.applyPreset).toHaveBeenCalledWith(MONO, 65);
+  });
+
+  it("says when the applied preset kept the photo's camera profile", () => {
+    stores.editor.presetApplied.current = {
+      id: '2',
+      name: 'Portra',
+      amount: 100,
+      keptCamera: 'SONY ILCE-7M4'
+    };
+    expect(presetStrip.keptNote).toBe("Camera profile kept: Portra's is for SONY ILCE-7M4.");
+    stores.editor.presetApplied.current = {
+      id: '2',
+      name: 'Portra',
+      amount: 100,
+      keptCamera: null
+    };
+    expect(presetStrip.keptNote).toBeNull();
   });
 
   it('sets the amount for the next apply while nothing is applied', () => {

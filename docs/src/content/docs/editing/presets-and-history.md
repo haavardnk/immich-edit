@@ -11,7 +11,13 @@ reuse looks across shoots.
 Open **Presets** to browse saved looks as a thumbnail strip. Hover a preset (desktop) to preview it
 on the current photo before applying.
 
-- **Save preset**: store the current photo's edits under a name, choosing which sections to include.
+- **Save preset**: store the current photo's edits under a name and tick the tools the preset
+  carries. **Camera Profile**, **White Balance**, **Lens Corrections**, **Geometry & crop** and
+  **Masks** start unticked, since they belong to the camera, light and lens of one photo.
+  **Edit…** on a preset changes its name, group and tools.
+- Applying a preset changes only the tools it carries. A camera profile picked for one camera
+  applies only to photos from that camera; other photos keep their own, and the preset says so.
+  Lens corrections are fitted to each photo's lens.
 - **Amount**: scale an applied preset from 0% to 200% to dial a look back or push it further.
 - **Import / Export**: back up or share presets as JSON files.
 - **Batch apply**: apply any preset to a multi-photo selection from the grid.

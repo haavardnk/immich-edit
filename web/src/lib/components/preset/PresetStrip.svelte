@@ -58,10 +58,9 @@
     style:height="{ui.filmstripHeight}px"
   >
     <PresetApplyOptions
-      bind:options={presetStrip.applyOptions}
-      inline
       amount={presetStrip.amount}
       note={presetStrip.live ? `Blending ${presetStrip.live.name}` : null}
+      kept={presetStrip.keptNote}
       onamount={presetStrip.setAmount}
       onamountcommit={presetStrip.commitAmount}
     />

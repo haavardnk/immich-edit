@@ -3,11 +3,19 @@ use raw_pipeline::edit_manifest::EditManifest;
 use uuid::Uuid;
 
 use super::*;
+use crate::services::edit_merge::MergeSections;
+
+pub struct PresetWrite<'a> {
+    pub name: &'a str,
+    pub group_name: Option<&'a str>,
+    pub manifest: &'a EditManifest,
+    pub tools: MergeSections,
+}
 
 impl EditsStore {
     pub async fn list_presets(&self, owner: Uuid) -> Result<Vec<PresetRecord>, EditsStoreError> {
         Ok(sqlx::query_as::<_, PresetRecord>(
-            "SELECT id, name, group_name, manifest_json, created_at, updated_at, favorite \
+            "SELECT id, name, group_name, manifest_json, tools_json, created_at, updated_at, favorite \
              FROM presets WHERE user_id = ?1 ORDER BY group_name IS NULL, group_name, name",
         )
         .bind(owner.to_string())
@@ -21,7 +29,7 @@ impl EditsStore {
         id: Uuid,
     ) -> Result<Option<PresetRecord>, EditsStoreError> {
         Ok(sqlx::query_as::<_, PresetRecord>(
-            "SELECT id, name, group_name, manifest_json, created_at, updated_at, favorite \
+            "SELECT id, name, group_name, manifest_json, tools_json, created_at, updated_at, favorite \
              FROM presets WHERE user_id = ?2 AND id = ?1",
         )
         .bind(id.to_string())
@@ -33,31 +41,32 @@ impl EditsStore {
     pub async fn create_preset(
         &self,
         owner: Uuid,
-        name: &str,
-        group_name: Option<&str>,
-        manifest: &EditManifest,
+        write: &PresetWrite<'_>,
     ) -> Result<PresetRecord, EditsStoreError> {
         let id = Uuid::new_v4();
         let now = Utc::now().to_rfc3339();
-        let manifest_json = serde_json::to_string(manifest)?;
+        let manifest_json = serde_json::to_string(write.manifest)?;
+        let tools_json = serde_json::to_string(&write.tools)?;
         sqlx::query(
-            "INSERT INTO presets (id, name, group_name, manifest_json, schema_version, \
-             created_at, updated_at, user_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6, ?7)",
+            "INSERT INTO presets (id, name, group_name, manifest_json, tools_json, schema_version, \
+             created_at, updated_at, user_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8)",
         )
         .bind(id.to_string())
-        .bind(name)
-        .bind(group_name)
+        .bind(write.name)
+        .bind(write.group_name)
         .bind(&manifest_json)
-        .bind(manifest.schema_version as i64)
+        .bind(&tools_json)
+        .bind(write.manifest.schema_version as i64)
         .bind(&now)
         .bind(owner.to_string())
         .execute(&self.pool)
         .await?;
         Ok(PresetRecord {
             id,
-            name: name.to_string(),
-            group_name: group_name.map(str::to_string),
-            manifest: manifest.clone(),
+            name: write.name.to_string(),
+            group_name: write.group_name.map(str::to_string),
+            manifest: write.manifest.clone(),
+            tools: write.tools,
             created_at: now.clone(),
             updated_at: now,
             favorite: false,
@@ -68,21 +77,21 @@ impl EditsStore {
         &self,
         owner: Uuid,
         id: Uuid,
-        name: &str,
-        group_name: Option<&str>,
-        manifest: &EditManifest,
+        write: &PresetWrite<'_>,
     ) -> Result<Option<PresetRecord>, EditsStoreError> {
         let now = Utc::now().to_rfc3339();
-        let manifest_json = serde_json::to_string(manifest)?;
+        let manifest_json = serde_json::to_string(write.manifest)?;
+        let tools_json = serde_json::to_string(&write.tools)?;
         let res = sqlx::query(
-            "UPDATE presets SET name = ?2, group_name = ?3, manifest_json = ?4, \
-             schema_version = ?5, updated_at = ?6 WHERE user_id = ?7 AND id = ?1",
+            "UPDATE presets SET name = ?2, group_name = ?3, manifest_json = ?4, tools_json = ?5, \
+             schema_version = ?6, updated_at = ?7 WHERE user_id = ?8 AND id = ?1",
         )
         .bind(id.to_string())
-        .bind(name)
-        .bind(group_name)
+        .bind(write.name)
+        .bind(write.group_name)
         .bind(&manifest_json)
-        .bind(manifest.schema_version as i64)
+        .bind(&tools_json)
+        .bind(write.manifest.schema_version as i64)
         .bind(&now)
         .bind(owner.to_string())
         .execute(&self.pool)

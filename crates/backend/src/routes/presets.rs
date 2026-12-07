@@ -7,6 +7,7 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use raw_pipeline::CancelTracker;
 use raw_pipeline::edit_manifest::EditManifest;
+use raw_pipeline::edits::LOOK_AMOUNT_FULL;
 use raw_pipeline::frame::{JpegSubsampling, OutputFormat, RenderOptions};
 use serde::Deserialize;
 use uuid::Uuid;
@@ -15,8 +16,9 @@ use crate::asset_key::AssetKey;
 use crate::error::AppError;
 use crate::routes::auth::AuthCtx;
 use crate::routes::headers::{self, attach_validators, etag_matches};
-use crate::services::edit_merge::{MergeSections, merge_edits};
-use crate::services::edits_store::PresetRecord;
+use crate::services::edit_merge::MergeSections;
+use crate::services::edits_store::{PresetRecord, PresetWrite};
+use crate::services::preset_merge::{PresetTarget, merge_preset};
 use crate::services::render::RenderIdentity;
 use crate::services::render_queue::{RenderPriority, cancel_on_drop};
 use crate::state::AppState;
@@ -39,6 +41,8 @@ pub struct PresetBody {
     #[serde(default)]
     pub group_name: Option<String>,
     pub manifest: EditManifest,
+    #[serde(default = "MergeSections::preset_default")]
+    pub tools: MergeSections,
 }
 
 #[derive(Debug, Deserialize)]
@@ -50,6 +54,18 @@ struct ParsedPreset {
     name: String,
     group_name: Option<String>,
     manifest: EditManifest,
+    tools: MergeSections,
+}
+
+impl ParsedPreset {
+    fn write(&self) -> PresetWrite<'_> {
+        PresetWrite {
+            name: &self.name,
+            group_name: self.group_name.as_deref(),
+            manifest: &self.manifest,
+            tools: self.tools,
+        }
+    }
 }
 
 fn parse_body(body: PresetBody) -> Result<ParsedPreset, AppError> {
@@ -73,10 +89,19 @@ fn parse_body(body: PresetBody) -> Result<ParsedPreset, AppError> {
         }
         None => None,
     };
+    if body.tools.retouch {
+        return Err(AppError::BadRequest("presets cannot carry retouch".into()));
+    }
+    if !body.tools.any() {
+        return Err(AppError::BadRequest(
+            "a preset needs at least one tool".into(),
+        ));
+    }
     Ok(ParsedPreset {
         name,
         group_name,
         manifest: body.manifest,
+        tools: body.tools,
     })
 }
 
@@ -96,12 +121,7 @@ pub async fn create(
     let parsed = parse_body(body)?;
     let record = state
         .edits
-        .create_preset(
-            ctx.owner,
-            &parsed.name,
-            parsed.group_name.as_deref(),
-            &parsed.manifest,
-        )
+        .create_preset(ctx.owner, &parsed.write())
         .await?;
     Ok(Json(record))
 }
@@ -128,13 +148,7 @@ pub async fn update(
     let parsed = parse_body(body)?;
     let record = state
         .edits
-        .update_preset(
-            ctx.owner,
-            id,
-            &parsed.name,
-            parsed.group_name.as_deref(),
-            &parsed.manifest,
-        )
+        .update_preset(ctx.owner, id, &parsed.write())
         .await?
         .ok_or(AppError::NotFound)?;
     Ok(Json(record))
@@ -174,17 +188,25 @@ pub async fn thumb(
         .edits
         .get_edits_or_default(ctx.owner, asset_id)
         .await?;
-    let look = preset.manifest.to_edits();
-    let current_hash = current.stable_hash();
-    let look_hash = look.stable_hash();
-    let edits = merge_edits(current, look, MergeSections::look_only()).clamped();
+    let target = PresetTarget {
+        identity: RenderIdentity::from(&ctx),
+        immich: &ctx.immich,
+        source: asset_id.source(),
+        known: None,
+    };
+    let edits = merge_preset(&state, target, current, &preset, LOOK_AMOUNT_FULL)
+        .await?
+        .clamped();
     let revision = state
         .render
         .asset_revision(RenderIdentity::from(&ctx), asset_id.source(), &edits)
         .await?;
     let etag = headers::etag(&format!(
-        "{}-{}-{}-{}-{}",
-        current_hash, look_hash, max_edge, ctx.server_epoch, revision
+        "{}-{}-{}-{}",
+        edits.stable_hash(),
+        max_edge,
+        ctx.server_epoch,
+        revision
     ))?;
     if etag_matches(&request_headers, &etag) {
         let mut resp = StatusCode::NOT_MODIFIED.into_response();

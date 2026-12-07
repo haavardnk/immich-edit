@@ -1,13 +1,14 @@
 use raw_pipeline::edit_manifest::EditManifest;
-use raw_pipeline::edits::{Edits, LOOK_AMOUNT_FULL};
+use raw_pipeline::edits::LOOK_AMOUNT_FULL;
 use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::asset_key::AssetKey;
-use crate::services::edit_merge::{MergeSections, merge_edits};
 use crate::services::edits_store::EditWrite;
 use crate::services::job_runner::{ItemOutcome, JobItemError};
 use crate::services::job_store::JobRecord;
+use crate::services::preset_merge::{PresetTarget, merge_preset};
+use crate::services::render::RenderIdentity;
 use crate::state::AppState;
 
 pub const APPLY_PRESET_KIND: &str = "apply_preset";
@@ -15,25 +16,12 @@ pub const APPLY_PRESET_KIND: &str = "apply_preset";
 #[derive(Debug, Deserialize)]
 pub struct ApplyPresetParams {
     pub preset_id: Uuid,
-    #[serde(default)]
-    pub include_geometry: bool,
-    #[serde(default)]
-    pub include_masks: bool,
     #[serde(default = "full_amount")]
     pub amount: f64,
 }
 
 fn full_amount() -> f64 {
     LOOK_AMOUNT_FULL
-}
-
-pub fn merge_preset(current: Edits, preset: Edits, params: &ApplyPresetParams) -> Edits {
-    let sections = MergeSections {
-        geometry: params.include_geometry,
-        masks: params.include_masks,
-        ..MergeSections::look_only()
-    };
-    merge_edits(current, preset.with_look_amount(params.amount), sections)
 }
 
 fn preset_action(name: &str, amount: f64) -> String {
@@ -60,11 +48,20 @@ pub async fn run_apply_preset_item(
         .edits
         .get_edits_or_default(job.user_id, asset_id)
         .await?;
-    let merged = merge_preset(current, preset.manifest.to_edits(), &params);
-    let manifest = EditManifest::from_edits(&merged);
     let immich = crate::services::export::job_immich(state, job).await?;
     let asset = immich.asset(asset_id.source()).await?;
     asset.ensure_developable()?;
+    let target = PresetTarget {
+        identity: RenderIdentity {
+            owner: job.user_id,
+            server_epoch: job.server_epoch,
+        },
+        immich: &immich,
+        source: asset_id.source(),
+        known: Some(&asset),
+    };
+    let merged = merge_preset(state, target, current, &preset, params.amount).await?;
+    let manifest = EditManifest::from_edits(&merged);
     let action = preset_action(&preset.name, params.amount);
     let saved = state
         .edits
@@ -90,51 +87,6 @@ pub async fn run_apply_preset_item(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn params(geometry: bool) -> ApplyPresetParams {
-        ApplyPresetParams {
-            preset_id: Uuid::nil(),
-            include_geometry: geometry,
-            include_masks: false,
-            amount: LOOK_AMOUNT_FULL,
-        }
-    }
-
-    fn preset_edits() -> Edits {
-        let mut e = Edits::default();
-        e.effects.vignette_amount = 40.0;
-        e.geometry.rotate = 2;
-        e
-    }
-
-    #[test]
-    fn look_groups_always_replaced() {
-        let merged = merge_preset(Edits::default(), preset_edits(), &params(false));
-        assert_eq!(merged.effects.vignette_amount, 40.0);
-    }
-
-    #[test]
-    fn excluded_groups_keep_current() {
-        let merged = merge_preset(Edits::default(), preset_edits(), &params(false));
-        assert_eq!(merged.geometry.rotate, 0);
-    }
-
-    #[test]
-    fn included_groups_take_preset() {
-        let merged = merge_preset(Edits::default(), preset_edits(), &params(true));
-        assert_eq!(merged.geometry.rotate, 2);
-    }
-
-    #[test]
-    fn amount_scales_the_look_but_not_geometry() {
-        let half = ApplyPresetParams {
-            amount: 50.0,
-            ..params(true)
-        };
-        let merged = merge_preset(Edits::default(), preset_edits(), &half);
-        assert_eq!(merged.effects.vignette_amount, 20.0);
-        assert_eq!(merged.geometry.rotate, 2);
-    }
 
     #[test]
     fn amount_defaults_to_full() {

@@ -1,10 +1,5 @@
 import { runBulkJob } from '#lib/api/bulkJob.ts';
-import {
-  createApplyPresetJob,
-  createResetEditsJob,
-  type ApplyPresetOptions,
-  type Job
-} from '#lib/api/jobs.ts';
+import { createApplyPresetJob, createResetEditsJob, type Job } from '#lib/api/jobs.ts';
 import { changeAlbums, removeFromViewedAlbum } from '#lib/browse/bulk/bulkAlbums.ts';
 import { bulkScope } from '#lib/browse/bulk/bulkScope.svelte.ts';
 import * as bulkMeta from '#lib/browse/bulkMeta.ts';
@@ -97,11 +92,11 @@ class BulkActions {
       runBulkJob((target) => createResetEditsJob(target), 'Failed to queue reset', ids)
     );
 
-  applyPreset = async (presetId: string, options: ApplyPresetOptions): Promise<Job | null> => {
+  applyPreset = async (presetId: string, amount: number): Promise<Job | null> => {
     let job: Job | null = null;
     await this.run(async (ids) => {
       job = await runBulkJob(
-        (target) => createApplyPresetJob(target, presetId, options),
+        (target) => createApplyPresetJob(target, presetId, amount),
         'Failed to queue preset',
         ids
       );

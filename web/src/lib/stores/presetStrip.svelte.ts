@@ -1,7 +1,5 @@
-import type { ApplyPresetOptions } from '#lib/api/jobs.ts';
 import type { Preset } from '#lib/api/presets.ts';
 import type { PillText } from '#lib/editor/pill.ts';
-import { defaultApplyOptions } from '#lib/edits/applyPreset.ts';
 import { LOOK_AMOUNT_FULL } from '#lib/edits/lookAmount.ts';
 import { editor } from '#lib/stores/editor.svelte.ts';
 import type { AppliedPreset } from '#lib/stores/editor/presetApplied.svelte.ts';
@@ -26,7 +24,7 @@ function groupKey(group: string): string {
 }
 
 class PresetStripStore {
-  applyOptions = $state<ApplyPresetOptions>(defaultApplyOptions());
+  pendingAmount = $state(LOOK_AMOUNT_FULL);
   query = $state('');
   private picked = $state(ALL_PRESETS);
   private previewing = $state<Previewing | null>(null);
@@ -62,8 +60,14 @@ class PresetStripStore {
     return editor.presetApplied.current;
   }
 
+  get keptNote(): string | null {
+    const live = this.live;
+    if (!live?.keptCamera) return null;
+    return `Camera profile kept: ${live.name}'s is for ${live.keptCamera}.`;
+  }
+
   get amount(): number {
-    return this.live?.amount ?? this.applyOptions.amount;
+    return this.live?.amount ?? this.pendingAmount;
   }
 
   get pill(): PillText | null {
@@ -79,6 +83,7 @@ class PresetStripStore {
 
   ensureLoaded = (): void => {
     if (!presets.loaded && !presets.loading) void presets.load();
+    void editor.cameraProfiles.ready();
   };
 
   pick = (key: string): void => {
@@ -87,17 +92,8 @@ class PresetStripStore {
   };
 
   setAmount = (amount: number): void => {
-    if (this.live) editor.presetApplied.adjust({ amount });
-    else this.applyOptions.amount = amount;
-  };
-
-  setInclude = (key: 'includeGeometry' | 'includeMasks', value: boolean): void => {
-    if (!this.live) {
-      this.applyOptions[key] = value;
-      return;
-    }
-    editor.presetApplied.adjust({ [key]: value });
-    void editor.presetApplied.commitBlend();
+    if (this.live) editor.presetApplied.adjust(amount);
+    else this.pendingAmount = amount;
   };
 
   remove = (): void => {
@@ -110,7 +106,7 @@ class PresetStripStore {
 
   preview = (preset: Preset, held = false): void => {
     this.previewing = { name: preset.name, held };
-    editor.previewPreset({ manifest: preset.manifest, opts: this.options() });
+    editor.previewPreset(preset, this.amount);
   };
 
   endPreview = (): void => {
@@ -120,14 +116,10 @@ class PresetStripStore {
 
   apply = (preset: Preset): void => {
     this.previewing = null;
-    const opts = this.options();
-    this.applyOptions.amount = LOOK_AMOUNT_FULL;
-    void editor.applyPreset(preset, opts);
+    const amount = this.amount;
+    this.pendingAmount = LOOK_AMOUNT_FULL;
+    void editor.applyPreset(preset, amount);
   };
-
-  private options(): ApplyPresetOptions {
-    return { ...$state.snapshot(this.applyOptions), amount: this.amount };
-  }
 }
 
 export const presetStrip = new PresetStripStore();
