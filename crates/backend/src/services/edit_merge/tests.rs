@@ -1,4 +1,3 @@
-use super::legacy::{LegacySections, merge_legacy};
 use super::*;
 use raw_pipeline::edits::{
     BokehShape, DcpMode, LensEdits, Lut3dEdits, RetouchMode, RetouchStroke, ToneEdits, Vec2f,
@@ -149,12 +148,6 @@ fn every_tool() -> MergeSections {
         retouch: true,
         ..MergeSections::paste_default()
     }
-}
-
-fn legacy(set: impl FnOnce(&mut LegacySections)) -> LegacySections {
-    let mut sections = LegacySections::default();
-    set(&mut sections);
-    sections
 }
 
 #[test]
@@ -311,7 +304,7 @@ fn every_tool_copies_everything_but_the_depth_map() {
 }
 
 #[test]
-fn new_shape_reads_per_tool_keys() {
+fn tools_read_per_tool_keys() {
     let tools: MergeSections =
         serde_json::from_value(serde_json::json!({ "hsl": true, "lens_blur": true })).unwrap();
     assert_eq!(
@@ -320,55 +313,5 @@ fn new_shape_reads_per_tool_keys() {
             t.hsl = true;
             t.lens_blur = true;
         })
-    );
-}
-
-#[test]
-fn a_legacy_basic_section_copies_the_whole_basic_struct_only() {
-    let merged = merge_legacy(Edits::default(), everything(), legacy(|s| s.basic = true));
-    assert_eq!(
-        merged,
-        Edits {
-            basic: everything().basic,
-            ..Edits::default()
-        }
-    );
-}
-
-#[test]
-fn a_legacy_tone_section_copies_the_tone_struct_only() {
-    let merged = merge_legacy(Edits::default(), everything(), legacy(|s| s.tone = true));
-    assert_eq!(
-        merged,
-        Edits {
-            tone: everything().tone,
-            ..Edits::default()
-        }
-    );
-}
-
-#[test]
-fn legacy_sections_keep_the_target_lens_blur_and_unknown_ops() {
-    let all = LegacySections {
-        basic: true,
-        tone: true,
-        color: true,
-        detail: true,
-        effects: true,
-        lens: true,
-        geometry: true,
-        masks: true,
-        retouch: true,
-    };
-    let mut current = Edits::default();
-    current.lens_blur.depth_raster_id = "mine".into();
-    let merged = merge_legacy(current.clone(), everything(), all);
-    assert_eq!(
-        merged,
-        Edits {
-            lens_blur: current.lens_blur,
-            unknown_ops: current.unknown_ops,
-            ..everything()
-        }
     );
 }
