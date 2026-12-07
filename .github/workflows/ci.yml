@@ -36,7 +36,7 @@ jobs:
           apt-get install -y --no-install-recommends \
             nasm cmake ninja-build pkg-config libclang-dev \
             libturbojpeg0-dev libheif-dev libheif-plugins-all \
-            libimage-exiftool-perl libio-compress-brotli-perl
+            libimage-exiftool-perl libio-compress-brotli-perl qemu-user
       - name: Fetch ONNX Runtime
         if: runner.os == 'Linux' && runner.arch == 'X64'
         run: |
@@ -56,6 +56,13 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo clippy -p immich-edit-backend --no-default-features --all-targets -- -D warnings
       - run: 'cargo test --workspace -- --skip sensor_tiles:: --skip display_tiles:: --skip renderer::working_set::tests'
+      - name: Test on a CPU without AVX
+        if: runner.os == 'Linux' && runner.arch == 'X64'
+        env:
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: qemu-x86_64 -cpu Snowridge
+        run: |
+          cargo test -p ml --lib
+          cargo test --workspace --lib -- bit_for_bit
 
   deny:
     runs-on: ubuntu-latest
