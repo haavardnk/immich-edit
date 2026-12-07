@@ -275,8 +275,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {{
     shadows_blur_l = sample_shadows(shadows_blur_tex, shadows_px, p.shadows_window.xy, p.shadows_blur_origin.xy, p.shadows_origin_level.z);
     shadows_source_l = sample_shadows(shadows_luma_tex, shadows_px, p.shadows_window.xy, p.shadows_origin_level.xy, 0u);
     var outc_lin = process_color(rgb);
-    let src_px = vec2<f32>(oriented_uv.x * p.geom_extra3.x - 0.5, oriented_uv.y * p.geom_extra3.y - 0.5);
-    if (p.geom_extra3.z > 0.5 && (src_px.x < 0.0 || src_px.y < 0.0 || src_px.x > p.geom_extra3.x - 1.0 || src_px.y > p.geom_extra3.y - 1.0)) {{
+    if (p.geom_extra3.z > 0.5 && (any(oriented_uv < vec2<f32>(0.0)) || any(oriented_uv > vec2<f32>(1.0)))) {{
         outc_lin = vec3<f32>(0.0);
     }}
     textureStore(linear_tex, vec2<i32>(i32(gid.x), i32(gid.y)), vec4<f32>(outc_lin, 1.0));

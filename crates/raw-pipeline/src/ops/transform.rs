@@ -178,15 +178,15 @@ impl Op for TransformOp {
                         &persp_inv,
                         [u, v],
                     );
-                    let fx = o[0] * sw - 0.5;
-                    let fy = o[1] * sh - 0.5;
                     let d = ox * 3;
-                    if fx < 0.0 || fy < 0.0 || fx > (src_w - 1) as f32 || fy > (src_h - 1) as f32 {
+                    if !(0.0..=1.0).contains(&o[0]) || !(0.0..=1.0).contains(&o[1]) {
                         row[d] = 0.0;
                         row[d + 1] = 0.0;
                         row[d + 2] = 0.0;
                         continue;
                     }
+                    let fx = o[0] * sw - 0.5;
+                    let fy = o[1] * sh - 0.5;
                     let x0 = fx.floor();
                     let y0 = fy.floor();
                     let tx = fx - x0;
