@@ -211,6 +211,37 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn existing_presets_stop_carrying_camera_light_lens_and_photo_tools() {
+        let opts = SqliteConnectOptions::from_str("sqlite::memory:").unwrap();
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect_with(opts)
+            .await
+            .unwrap();
+        let migrator = sqlx::migrate!("./migrations");
+        migrator.run_to(42, &pool).await.unwrap();
+        let id = Uuid::new_v4();
+        sqlx::query(
+            "INSERT INTO presets (id, name, manifest_json, schema_version, created_at, \
+             updated_at, user_id) VALUES (?1, 'Warm', ?3, 1, 't', 't', ?2)",
+        )
+        .bind(id.to_string())
+        .bind(O.to_string())
+        .bind(r#"{"schema_version":1,"ops":{}}"#)
+        .execute(&pool)
+        .await
+        .unwrap();
+        migrator.run(&pool).await.unwrap();
+        let s = EditsStore { pool };
+        let tools = s.get_preset(O, id).await.unwrap().unwrap().tools;
+        let expected = crate::services::edit_merge::MergeSections {
+            lens_blur: false,
+            ..crate::services::edit_merge::MergeSections::preset_default()
+        };
+        assert_eq!(tools, expected);
+    }
+
+    #[tokio::test]
     async fn saved_places_get_a_hundred_metre_radius_on_upgrade() {
         let opts = SqliteConnectOptions::from_str("sqlite::memory:").unwrap();
         let pool = SqlitePoolOptions::new()

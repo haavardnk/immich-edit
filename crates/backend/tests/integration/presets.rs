@@ -301,3 +301,58 @@ async fn a_preset_thumb_is_capped_and_revalidates_until_the_preset_changes() {
         panic!("a changed preset must re-render, got {}", resp.status());
     }
 }
+
+async fn create_preset(app: &axum::Router, body: Value) -> (StatusCode, Value) {
+    let resp = app
+        .clone()
+        .oneshot(json_request("POST", "/api/presets", body))
+        .await
+        .unwrap();
+    let status = resp.status();
+    (status, body_json(resp).await)
+}
+
+#[tokio::test]
+async fn a_preset_keeps_the_tools_it_was_saved_with() {
+    let server = MockServer::start().await;
+    let app = test_app(&server).await;
+
+    let (_, plain) = create_preset(&app, preset_body("Plain", None)).await;
+    assert_eq!(plain["tools"]["tone"], json!(true));
+    for off in [
+        "dcp",
+        "white_balance",
+        "lens",
+        "geometry",
+        "masks",
+        "retouch",
+    ] {
+        assert_eq!(plain["tools"][off], json!(false), "{off}");
+    }
+
+    let mut picked = preset_body("Light", None);
+    picked["tools"] = json!({ "white_balance": true, "masks": true });
+    let (_, light) = create_preset(&app, picked).await;
+    let id = light["id"].as_str().unwrap().to_string();
+    let read = body_json(
+        app.clone()
+            .oneshot(get(&format!("/api/presets/{id}")))
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(read["tools"]["white_balance"], json!(true));
+    assert_eq!(read["tools"]["masks"], json!(true));
+    assert_eq!(read["tools"]["tone"], json!(false));
+
+    for (tools, message) in [
+        (json!({ "tone": true, "retouch": true }), "retouch"),
+        (json!({}), "at least one tool"),
+    ] {
+        let mut body = preset_body("Bad", None);
+        body["tools"] = tools;
+        let (status, error) = create_preset(&app, body).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{message}");
+        assert!(error.to_string().contains(message), "{error}");
+    }
+}

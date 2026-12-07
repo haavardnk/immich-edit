@@ -1,4 +1,5 @@
 import { getJson, sendJson, url } from './client';
+import type { CopySelection } from '#lib/editor/copyTools.ts';
 import type { EditManifest } from '#lib/types/edits.ts';
 
 const PRESET_THUMB_EDGE = 160;
@@ -8,6 +9,7 @@ export interface Preset {
   name: string;
   group_name: string | null;
   manifest: EditManifest;
+  tools: CopySelection;
   favorite: boolean;
   created_at: string;
   updated_at: string;
@@ -17,6 +19,7 @@ export interface PresetInput {
   name: string;
   group_name: string | null;
   manifest: EditManifest;
+  tools: CopySelection;
 }
 
 export function listPresets(): Promise<Preset[]> {

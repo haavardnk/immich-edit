@@ -1,13 +1,15 @@
 import { getAsset } from '#lib/api/assets.ts';
 import { getEdits, type WhiteBalanceSample } from '#lib/api/edits.ts';
-import type { ApplyPresetOptions } from '#lib/api/jobs.ts';
 import type { ClickPoint, MaskBox, MaskRange } from '#lib/api/masks.ts';
 import { type PreviewMode } from '#lib/api/preview.ts';
 import type { AutoScope } from '#lib/editor/autoScope.ts';
-import { presetEdits, type PresetPreview } from '#lib/edits/applyPreset.ts';
+import type { CopyTool } from '#lib/editor/copyTools.ts';
+import { lastTouchedTool } from '#lib/editor/lastTouched.ts';
+import { presetEdits, type PresetLook } from '#lib/edits/applyPreset.ts';
 import { manifestToEdits } from '#lib/edits/manifest.ts';
 import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
 import { AiDenoiseTracker } from '#lib/stores/editor/aiDenoise.svelte.ts';
+import { CameraProfiles } from '#lib/stores/editor/cameraProfiles.svelte.ts';
 import { DepthPreview, type DepthTarget } from '#lib/stores/editor/depthPreview.ts';
 import * as develop from '#lib/stores/editor/develop.svelte.ts';
 import type { EditsPreview, EditsPreviewOwner } from '#lib/stores/editor/editsPreview.ts';
@@ -23,7 +25,8 @@ import * as maskLayers from '#lib/stores/editor/maskLayers.svelte.ts';
 import type { MaskStroke, MaskWeightFrame } from '#lib/stores/editor/maskWeight.svelte.ts';
 import { maskHover, weightTarget } from '#lib/stores/editor/maskHover.svelte.ts';
 import * as metadata from '#lib/stores/editor/metadata.ts';
-import { PresetApplied, type PresetSource } from '#lib/stores/editor/presetApplied.svelte.ts';
+import { PresetApplied } from '#lib/stores/editor/presetApplied.svelte.ts';
+import { presetFit } from '#lib/stores/editor/presetFit.ts';
 import { PreviewEngine, type PreviewFrame } from '#lib/stores/editor/preview.svelte.ts';
 import type { ViewSnapshot } from '#lib/stores/editor/previewEdge.ts';
 import * as retouch from '#lib/stores/editor/retouch.ts';
@@ -109,6 +112,7 @@ class EditorStore {
   }
 
   readonly lensProfiles: LensProfiles = new LensProfiles(this);
+  readonly cameraProfiles: CameraProfiles = new CameraProfiles(this);
   pending = $state(false);
   saving = $state(false);
   savedHash = $state<string>('');
@@ -435,19 +439,26 @@ class EditorStore {
 
   copyEdits = (): void => develop.copyEdits(this, this.history.lastChange);
 
+  get lastTouchedTool(): CopyTool | null {
+    return lastTouchedTool(this.history.lastChange);
+  }
+
   pasteEdits = (): Promise<void> => develop.pasteEdits(this);
 
   pasteOnly = (): void => develop.pasteOnly(this);
 
   canPaste = $derived(develop.canPaste(this));
 
-  applyPreset = (preset: PresetSource, opts: ApplyPresetOptions): Promise<void> => {
+  applyPreset = (preset: PresetLook, amount: number): Promise<void> => {
     this.editsPreview = null;
-    return this.presetApplied.apply(preset, opts);
+    return this.presetApplied.apply(preset, amount);
   };
 
-  previewPreset = (preview: PresetPreview): void =>
-    this.previewEdits('preset', presetEdits($state.snapshot(this.edits) as Edits, preview));
+  previewPreset = (preset: PresetLook, amount: number): void =>
+    this.previewEdits(
+      'preset',
+      presetEdits($state.snapshot(this.edits) as Edits, preset, amount, presetFit(this, preset))
+    );
 
   endPresetPreview = (): void => this.endEditsPreview('preset');
 

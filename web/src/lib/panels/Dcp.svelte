@@ -9,25 +9,26 @@
   import { mdiChevronDown, mdiClose, mdiTuneVariant } from '@mdi/js';
   import { editor } from '#lib/stores/editor.svelte.ts';
   import { session } from '#lib/stores/session.svelte.ts';
-  import { listDcps, matchDcp, importDcp, deleteDcp, type DcpMeta } from '#lib/api/dcp.ts';
+  import { importDcp, deleteDcp } from '#lib/api/dcp.ts';
   import { ApiError } from '#lib/api/client.ts';
   import { toasts } from '#lib/stores/toasts.svelte.ts';
   import type { DcpIlluminant, DcpMode } from '#lib/types/edits.ts';
   import { Icon, IconButton } from '@immich/ui';
   import { Collapsible } from 'bits-ui';
 
-  let dcps = $state<DcpMeta[]>([]);
-  let loaded = $state(false);
   let optionsOpen = $state(false);
   let pendingDelete = $state(false);
-  let autoMatch = $state<DcpMeta | null>(null);
+
+  const profiles = editor.cameraProfiles;
+  const dcps = $derived(profiles.list);
+  const loaded = $derived(profiles.loaded);
+  const autoMatch = $derived(profiles.autoMatch);
 
   const dcp = $derived(editor.edits.color.dcp);
   const selectedId = $derived(dcp.mode === 'profile' ? dcp.profile_id : null);
   const selected = $derived(dcps.find((profile) => profile.id === selectedId) ?? null);
   const missingSelected = $derived(loaded && !!selectedId && !selected);
   const cameraModel = $derived(editor.asset?.exifInfo?.model ?? null);
-  const cameraMake = $derived(editor.asset?.exifInfo?.make ?? null);
 
   const illuminants: { value: DcpIlluminant; label: string }[] = [
     { value: 'interpolated', label: 'Auto' },
@@ -36,35 +37,12 @@
   ];
 
   $effect(() => {
-    if (!loaded) void load();
+    void profiles.ensureList();
   });
 
   $effect(() => {
-    const model = cameraModel;
-    const make = cameraMake;
-    if (!model) {
-      autoMatch = null;
-    } else {
-      void loadAutoMatch(model, make);
-    }
+    void profiles.ensureMatch();
   });
-
-  async function load(): Promise<void> {
-    try {
-      dcps = await listDcps();
-    } catch {
-      dcps = [];
-    }
-    loaded = true;
-  }
-
-  async function loadAutoMatch(model: string, make: string | null): Promise<void> {
-    try {
-      autoMatch = await matchDcp(model, make);
-    } catch {
-      autoMatch = null;
-    }
-  }
 
   function select(mode: DcpMode, id: string | null): void {
     dcp.mode = mode;
@@ -100,12 +78,12 @@
     const bytes = new Uint8Array(await file.arrayBuffer());
     try {
       const meta = await importDcp(name, bytes);
-      await load();
+      await profiles.reload();
       select('profile', meta.id);
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         const existing = err.message.split(':').pop()?.trim();
-        await load();
+        await profiles.reload();
         const duplicate = dcps.find((profile) => profile.id === existing);
         if (duplicate) {
           select(duplicate.bundled ? 'auto' : 'profile', duplicate.bundled ? null : duplicate.id);
@@ -129,7 +107,7 @@
     try {
       await deleteDcp(selected.id);
       select('auto', null);
-      await load();
+      await profiles.reload();
     } catch {
       toasts.push('error', 'Profile delete failed.');
     }

@@ -1,0 +1,1 @@
+ALTER TABLE presets ADD COLUMN tools_json TEXT NOT NULL DEFAULT '{"tone":true,"presence":true,"curves":true,"hsl":true,"color_grading":true,"bw":true,"lut":true,"sharpening":true,"noise_reduction":true,"vignette":true,"grain":true}';

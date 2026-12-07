@@ -7,7 +7,7 @@
   import { EDITOR_PALETTE_MENU } from '#lib/commands/menus.ts';
   import type { IconCommand } from '#lib/commands/types.ts';
   import { commitLut, commitPanelReset } from '#lib/components/editor/controls/paramReset.ts';
-  import { defaultApplyOptions } from '#lib/edits/applyPreset.ts';
+  import { LOOK_AMOUNT_FULL } from '#lib/edits/lookAmount.ts';
   import { DESKTOP_PANELS } from '#lib/editor/params/catalog.ts';
   import {
     searchSettings,
@@ -136,11 +136,11 @@
   }
 
   function previewPreset(preset: Preset): void {
-    editor.previewPreset({ manifest: preset.manifest, opts: defaultApplyOptions() });
+    editor.previewPreset(preset, LOOK_AMOUNT_FULL);
   }
 
   function applyPreset(preset: Preset): void {
-    void editor.applyPreset(preset, defaultApplyOptions());
+    void editor.applyPreset(preset, LOOK_AMOUNT_FULL);
   }
 </script>
 

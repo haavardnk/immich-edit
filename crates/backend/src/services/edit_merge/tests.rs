@@ -190,16 +190,29 @@ fn only_selected_sections_apply() {
 }
 
 #[test]
-fn look_only_excludes_geometry_masks_and_retouch() {
+fn the_preset_default_leaves_camera_light_lens_and_the_photo_alone() {
     let current = Edits {
         retouch: vec![stroke("current")],
         ..Default::default()
     };
-    let merged = merge_edits(current, everything(), MergeSections::look_only());
+    let merged = merge_edits(current, everything(), MergeSections::preset_default());
     assert_eq!(merged.effects.vignette_amount, 40.0);
+    assert_eq!(merged.lens_blur.amount, 60.0);
+    assert_eq!(merged.color.dcp, Edits::default().color.dcp);
+    assert_eq!(
+        merged.basic.white_balance,
+        Edits::default().basic.white_balance
+    );
+    assert_eq!(merged.lens, Edits::default().lens);
     assert_eq!(merged.geometry.rotate, 0);
     assert!(merged.masks.is_empty());
     assert_eq!(merged.retouch, vec![stroke("current")]);
+}
+
+#[test]
+fn a_selection_without_tools_is_empty() {
+    assert!(!MergeSections::default().any());
+    assert!(only(|t| t.retouch = true).any());
 }
 
 #[test]
@@ -223,12 +236,6 @@ fn lens_blur_settings_travel_without_the_depth_map() {
         }
     );
     assert_eq!(merged.effects, EffectsEdits::default());
-}
-
-#[test]
-fn look_only_keeps_the_target_lens_blur() {
-    let merged = merge_edits(Edits::default(), everything(), MergeSections::look_only());
-    assert_eq!(merged.lens_blur, LensBlurEdits::default());
 }
 
 #[test]

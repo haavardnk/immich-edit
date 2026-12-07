@@ -27,6 +27,27 @@ import { PlacesMock, type MockPlaces } from './placesMocks';
 import { CaptureTimeMock } from './captureTimeMocks';
 import { ReplacingUploads } from './replaceMocks';
 
+export const STORED_PRESET_TOOLS: Record<string, boolean> = {
+  dcp: false,
+  white_balance: false,
+  tone: true,
+  presence: true,
+  curves: true,
+  hsl: true,
+  color_grading: true,
+  bw: true,
+  lut: true,
+  sharpening: true,
+  noise_reduction: true,
+  lens: false,
+  lens_blur: false,
+  vignette: true,
+  grain: true,
+  geometry: false,
+  masks: false,
+  retouch: false
+};
+
 const CRC_TABLE: number[] = Array.from({ length: 256 }, (_, n) => {
   let c = n;
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
@@ -303,6 +324,8 @@ export interface InstallOpts {
   total?: number;
   edits?: Array<{ id: string; hash: string; updated_at: string }>;
   presets?: Array<Record<string, unknown>>;
+  dcpProfiles?: Array<Record<string, unknown>>;
+  dcpMatch?: Record<string, unknown> | null;
   onPresetCreate?: (body: Record<string, unknown>) => void;
   onPresetDelete?: (id: string) => void;
   onPresetUpdate?: (id: string, body: Record<string, unknown>) => void;
@@ -424,7 +447,10 @@ export async function installMocks(
     });
   }
   const assets: MockAssetSummary[] = structuredClone(opts.assets ?? [ASSET_SUMMARY]);
-  const presets = [...(opts.presets ?? [])];
+  const presets: Array<Record<string, unknown>> = (opts.presets ?? []).map((preset) => ({
+    tools: STORED_PRESET_TOOLS,
+    ...preset
+  }));
   const watermarks = [...(opts.watermarks ?? [])];
   const exportPresets: Array<Record<string, unknown>> = (opts.exportPresets ?? []).map(
     (preset) => ({
@@ -1117,7 +1143,8 @@ export async function installMocks(
       if (idx >= 0) watermarks.splice(idx, 1);
       return route.fulfill({ status: 204, body: '' });
     }
-    if (p === '/api/dcp') return route.fulfill(json([]));
+    if (p === '/api/dcp') return route.fulfill(json(opts.dcpProfiles ?? []));
+    if (p === '/api/dcp/match') return route.fulfill(json(opts.dcpMatch ?? null));
     if (p === '/api/jobs' && method === 'POST') {
       const body = JSON.parse(route.request().postData() ?? '{}') as {
         kind?: string;

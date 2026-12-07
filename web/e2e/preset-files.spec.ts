@@ -5,7 +5,8 @@ import {
   installMocks,
   openPresetMenu,
   openPresetStrip,
-  presetMenuAction
+  presetMenuAction,
+  STORED_PRESET_TOOLS
 } from './helpers';
 import { editsToManifest } from '../src/lib/edits/manifest';
 import { neutralEdits } from '../src/lib/types/edits';
@@ -41,8 +42,15 @@ test('presets export to a versioned file', async ({ page }) => {
   const body = JSON.parse(await readFile(await allFile.path(), 'utf8'));
   expect(body).toMatchObject({
     kind: 'immich-edit-presets',
-    version: 1,
-    presets: [{ name: 'Warm', group_name: 'Film', manifest: warmPreset().manifest }]
+    version: 2,
+    presets: [
+      {
+        name: 'Warm',
+        group_name: 'Film',
+        manifest: warmPreset().manifest,
+        tools: STORED_PRESET_TOOLS
+      }
+    ]
   });
   expect(body.presets[0]).not.toHaveProperty('id');
 
@@ -80,6 +88,7 @@ test('importing presets skips names already in the library', async ({ page }) =>
     page.getByText('Imported 1 preset, skipped 1 with a name already in use')
   ).toBeVisible();
   expect(created.map((body) => body.name)).toEqual(['Cool']);
+  expect(created[0]?.tools).toEqual(STORED_PRESET_TOOLS);
   await expect(page.getByRole('button', { name: 'Apply Cool' })).toBeVisible();
 });
 

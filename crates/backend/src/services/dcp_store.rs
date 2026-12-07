@@ -259,6 +259,30 @@ impl DcpStore {
         }
     }
 
+    pub async fn meta(&self, id: &str) -> Result<Option<DcpMeta>, DcpStoreError> {
+        Ok(sqlx::query_as::<_, DcpMeta>(
+            "SELECT id, name, camera_model, copyright, bundled, size, created_at FROM dcp_profiles WHERE id = ? AND deleted = 0",
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await?)
+    }
+
+    pub async fn match_exif(
+        &self,
+        make: Option<&str>,
+        model: &str,
+    ) -> Result<Option<DcpMeta>, DcpStoreError> {
+        if let Some(profile) = self.match_camera_meta(model).await? {
+            return Ok(Some(profile));
+        }
+        let make = make.map(str::trim).unwrap_or_default();
+        if make.is_empty() {
+            return Ok(None);
+        }
+        self.match_camera_meta(&format!("{make} {model}")).await
+    }
+
     pub async fn match_camera_meta(&self, model: &str) -> Result<Option<DcpMeta>, DcpStoreError> {
         Ok(self
             .match_camera_record(model)

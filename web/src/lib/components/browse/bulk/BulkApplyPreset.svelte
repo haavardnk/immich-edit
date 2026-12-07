@@ -1,12 +1,12 @@
 <script lang="ts">
   import { selection } from '#lib/stores/selection.svelte.ts';
   import { presets } from '#lib/stores/presets.svelte.ts';
-  import type { ApplyPresetOptions, Job } from '#lib/api/jobs.ts';
+  import type { Job } from '#lib/api/jobs.ts';
   import type { Preset } from '#lib/api/presets.ts';
   import { bulkActions } from '#lib/browse/bulk/bulkActions.svelte.ts';
   import { presetSections } from '#lib/browse/bulk/presetSections.ts';
   import { reveal } from '#lib/motion/reveal.ts';
-  import { defaultApplyOptions } from '#lib/edits/applyPreset.ts';
+  import { LOOK_AMOUNT_FULL } from '#lib/edits/lookAmount.ts';
   import SearchField from '#lib/components/SearchField.svelte';
   import PresetApplyOptions from '#lib/components/preset/ApplyOptions.svelte';
   import { Button, Icon } from '@immich/ui';
@@ -16,7 +16,7 @@
 
   let presetId = $state<string | null>(null);
   let query = $state('');
-  let applyOptions = $state<ApplyPresetOptions>(defaultApplyOptions());
+  let amount = $state(LOOK_AMOUNT_FULL);
   $effect(() => {
     if (!presets.loaded && !presets.loading) void presets.load();
   });
@@ -32,7 +32,7 @@
 
   async function submit(): Promise<void> {
     if (!presetId || blocked) return;
-    const job = await bulkActions.applyPreset(presetId, $state.snapshot(applyOptions));
+    const job = await bulkActions.applyPreset(presetId, amount);
     if (job) onApplied?.(job);
   }
 
@@ -84,7 +84,7 @@
     >
       {#if chosen}
         <div class="pb-2" transition:reveal>
-          <PresetApplyOptions bind:options={applyOptions} inline />
+          <PresetApplyOptions {amount} onamount={(value) => (amount = value)} />
         </div>
       {/if}
       <div class="flex items-center gap-3">

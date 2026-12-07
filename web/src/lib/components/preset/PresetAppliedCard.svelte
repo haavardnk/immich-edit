@@ -1,13 +1,13 @@
 <script lang="ts">
-  import CheckboxRow from '#lib/components/CheckboxRow.svelte';
   import SliderRow from '#lib/components/editor/controls/SliderRow.svelte';
   import { PRESET_AMOUNT } from '#lib/editor/params/brush.ts';
   import type { AppliedPreset } from '#lib/stores/editor/presetApplied.svelte.ts';
   import { presetStrip } from '#lib/stores/presetStrip.svelte.ts';
+  import { reveal } from '#lib/motion/reveal.ts';
+  import { Icon } from '@immich/ui';
+  import { mdiInformationOutline } from '@mdi/js';
 
   let { applied }: { applied: AppliedPreset } = $props();
-
-  const carries = $derived(applied.carries.geometry || applied.carries.masks);
 </script>
 
 <section
@@ -25,25 +25,10 @@
     onLive={presetStrip.setAmount}
     onCommit={presetStrip.commitAmount}
   />
-  {#if carries}
-    <div class="flex items-center gap-2">
-      <span class="w-20 flex-none text-body text-dark/80 select-none">Include</span>
-      {#if applied.carries.geometry}
-        <CheckboxRow
-          label="Crop"
-          look="chip"
-          checked={applied.includeGeometry}
-          onChange={(v) => presetStrip.setInclude('includeGeometry', v)}
-        />
-      {/if}
-      {#if applied.carries.masks}
-        <CheckboxRow
-          label="Masks"
-          look="chip"
-          checked={applied.includeMasks}
-          onChange={(v) => presetStrip.setInclude('includeMasks', v)}
-        />
-      {/if}
-    </div>
+  {#if presetStrip.keptNote}
+    <p class="flex items-start gap-1.5 px-1 text-label text-dark/65" transition:reveal>
+      <Icon icon={mdiInformationOutline} size="14px" class="mt-0.5 shrink-0" aria-hidden="true" />
+      <span>{presetStrip.keptNote}</span>
+    </p>
   {/if}
 </section>

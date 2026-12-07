@@ -41,6 +41,7 @@ pub use places::{
     MAX_SAVED_PLACES, PLACE_RADIUS_METRES, PlaceDraft, PlaceWrite, Point, RecentPlace, SavedPlace,
 };
 pub use preferences::{CropRatio, Preferences, PreferencesPatch, SectionEntry, TileOverlay};
+pub use presets::PresetWrite;
 pub use saved_views::SavedViewRecord;
 pub use snapshots::EditSnapshot;
 
@@ -476,6 +477,8 @@ pub struct PresetRecord {
     pub group_name: Option<String>,
     #[sqlx(rename = "manifest_json", json)]
     pub manifest: EditManifest,
+    #[sqlx(rename = "tools_json", json)]
+    pub tools: crate::services::edit_merge::MergeSections,
     pub created_at: String,
     pub updated_at: String,
     pub favorite: bool,
@@ -484,6 +487,19 @@ pub struct PresetRecord {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn preset<'a>(
+        name: &'a str,
+        group_name: Option<&'a str>,
+        manifest: &'a EditManifest,
+    ) -> PresetWrite<'a> {
+        PresetWrite {
+            name,
+            group_name,
+            manifest,
+            tools: crate::services::edit_merge::MergeSections::preset_default(),
+        }
+    }
 
     pub(super) const O: Uuid = Uuid::nil();
 
@@ -772,7 +788,7 @@ mod tests {
             ..Default::default()
         });
         let created = s
-            .create_preset(O, "Warm", Some("Looks"), &manifest)
+            .create_preset(O, &preset("Warm", Some("Looks"), &manifest))
             .await
             .unwrap();
         if created.name != "Warm" || created.group_name.as_deref() != Some("Looks") {
@@ -783,7 +799,11 @@ mod tests {
             panic!("manifest not persisted");
         }
         let updated = s
-            .update_preset(O, created.id, "Cool", None, &EditManifest::default())
+            .update_preset(
+                O,
+                created.id,
+                &preset("Cool", None, &EditManifest::default()),
+            )
             .await
             .unwrap()
             .unwrap();
@@ -806,7 +826,7 @@ mod tests {
     async fn preset_favorite_survives_updates_without_touching_updated_at() {
         let s = store().await;
         let created = s
-            .create_preset(O, "Warm", None, &EditManifest::default())
+            .create_preset(O, &preset("Warm", None, &EditManifest::default()))
             .await
             .unwrap();
         if created.favorite {
@@ -821,7 +841,11 @@ mod tests {
             panic!("favourite must not bump updated_at: {starred:?}");
         }
         let renamed = s
-            .update_preset(O, created.id, "Cool", None, &EditManifest::default())
+            .update_preset(
+                O,
+                created.id,
+                &preset("Cool", None, &EditManifest::default()),
+            )
             .await
             .unwrap()
             .unwrap();
@@ -845,7 +869,7 @@ mod tests {
     async fn update_missing_preset_returns_none() {
         let s = store().await;
         let res = s
-            .update_preset(O, uid(), "x", None, &EditManifest::default())
+            .update_preset(O, uid(), &preset("x", None, &EditManifest::default()))
             .await
             .unwrap();
         if res.is_some() {

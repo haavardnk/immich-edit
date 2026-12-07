@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Preset } from '#lib/api/presets.ts';
+import { DEFAULT_PRESET_SELECTION } from '#lib/editor/copyTools.ts';
 import { presetSections } from './presetSections.ts';
 
 function preset(name: string, group_name: string | null = null, favorite = false): Preset {
@@ -9,6 +10,7 @@ function preset(name: string, group_name: string | null = null, favorite = false
     group_name,
     favorite,
     manifest: {} as Preset['manifest'],
+    tools: DEFAULT_PRESET_SELECTION,
     created_at: '',
     updated_at: ''
   };

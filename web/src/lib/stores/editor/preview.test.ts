@@ -10,7 +10,8 @@ import {
   type MaskLayer
 } from '#lib/types/edits.ts';
 import { makeLayer, defaultLinear } from '#lib/types/masks.ts';
-import { presetEdits, type PresetPreview } from '#lib/edits/applyPreset.ts';
+import { presetEdits, type PresetFit, type PresetLook } from '#lib/edits/applyPreset.ts';
+import { DEFAULT_PRESET_SELECTION } from '#lib/editor/copyTools.ts';
 import { editsToManifest } from '#lib/edits/manifest.ts';
 import type { Roi } from '#lib/utils/viewGeometry.ts';
 
@@ -101,13 +102,16 @@ const SNAP: ViewSnapshot = {
 };
 const DRAG_EDGE = 1280;
 const SETTLED_EDGE = 2400;
-const PRESET_HOVER: PresetPreview = {
+const PRESET_HOVER: PresetLook = {
+  id: 'hover',
+  name: 'Hover',
   manifest: editsToManifest({
     ...neutralEdits(),
     basic: { ...neutralEdits().basic, contrast: 30 }
   }),
-  opts: { includeGeometry: false, includeMasks: false, amount: 50 }
+  tools: DEFAULT_PRESET_SELECTION
 };
+const HOVER_FIT: PresetFit = { profile: true, lens: (lens) => lens };
 const HISTORY_STEP: Edits = {
   ...neutralEdits(),
   basic: { ...neutralEdits().basic, clarity: -38 }
@@ -297,8 +301,12 @@ describe('preview lanes during a slider drag', () => {
     ],
     [
       'preset hover',
-      (c) => (c.editsPreview = { owner: 'preset', edits: presetEdits(c.edits, PRESET_HOVER) }),
-      (e) => ({ mode: 'none', edits: presetEdits(e, PRESET_HOVER) })
+      (c) =>
+        (c.editsPreview = {
+          owner: 'preset',
+          edits: presetEdits(c.edits, PRESET_HOVER, 50, HOVER_FIT)
+        }),
+      (e) => ({ mode: 'none', edits: presetEdits(e, PRESET_HOVER, 50, HOVER_FIT) })
     ],
     [
       'history hover',

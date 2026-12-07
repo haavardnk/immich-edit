@@ -141,6 +141,14 @@ export function selectionOf(tools: Iterable<CopyTool>): CopySelection {
 
 export const DEFAULT_COPY_SELECTION: CopySelection = selectionOf(DEVELOP_TOOLS);
 
+export const PRESET_TOOLS: readonly CopyTool[] = COPY_TOOLS.filter((tool) => tool !== 'retouch');
+
+export const CAMERA_TOOLS: readonly CopyTool[] = ['dcp', 'white_balance', 'lens'];
+
+export const DEFAULT_PRESET_SELECTION: CopySelection = selectionOf(
+  DEVELOP_TOOLS.filter((tool) => !CAMERA_TOOLS.includes(tool))
+);
+
 export function selectedTools(selection: CopySelection): CopyTool[] {
   return COPY_TOOLS.filter((tool) => selection[tool]);
 }

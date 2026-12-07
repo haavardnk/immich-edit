@@ -2,11 +2,11 @@ use raw_pipeline::edit_manifest::EditManifest;
 use serde::Deserialize;
 
 use crate::asset_key::AssetKey;
-use crate::lens_profile;
 use crate::services::edit_merge::{MergeSections, merge_edits};
 use crate::services::edits_store::EditWrite;
 use crate::services::job_runner::{ItemOutcome, JobItemError};
 use crate::services::job_store::JobRecord;
+use crate::services::lens_refit::refit_lens;
 use crate::services::render::RenderIdentity;
 use crate::state::AppState;
 
@@ -40,10 +40,7 @@ pub async fn run_paste_edits_item(
             owner: job.user_id,
             server_epoch: job.server_epoch,
         };
-        let frame = state.render.cached_frame(identity, asset_id.source()).await;
-        let raw = frame.as_deref().and_then(lens_profile::raw_shot);
-        let capture = lens_profile::capture(asset.exif_info.as_ref(), raw.as_ref());
-        merged.lens = lens_profile::reproject_lens(merged.lens, Some(&capture));
+        merged.lens = refit_lens(&state.render, identity, &asset, merged.lens).await;
     }
     let manifest = EditManifest::from_edits(&merged);
     let saved = state

@@ -13,6 +13,7 @@ import {
   openPresetMenu,
   openPresetStrip,
   presetAction,
+  STORED_PRESET_TOOLS,
   ZOOM_NAME
 } from './helpers';
 import { openExportTab } from './exportSections';
@@ -306,7 +307,9 @@ test('editing a preset from its tile menu renames and regroups it', async ({ pag
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 
   await expect(dialog).toBeHidden();
-  expect(updates).toEqual([['preset-1', { name: 'Cool film', group_name: 'Film', manifest }]]);
+  expect(updates).toEqual([
+    ['preset-1', { name: 'Cool film', group_name: 'Film', manifest, tools: STORED_PRESET_TOOLS }]
+  ]);
   await expect(strip.getByRole('button', { name: 'Apply Cool film' })).toHaveCount(1);
 });
 

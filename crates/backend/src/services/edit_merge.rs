@@ -1,12 +1,12 @@
 use raw_pipeline::edits::{
     BasicEdits, ColorEdits, DetailEdits, Edits, EffectsEdits, LensBlurEdits,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 #[cfg(test)]
 mod tests;
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct MergeSections {
     pub dcp: bool,
@@ -30,10 +30,8 @@ pub struct MergeSections {
 }
 
 impl MergeSections {
-    pub fn look_only() -> Self {
+    pub fn preset_default() -> Self {
         Self {
-            dcp: true,
-            white_balance: true,
             tone: true,
             presence: true,
             curves: true,
@@ -43,7 +41,7 @@ impl MergeSections {
             lut: true,
             sharpening: true,
             noise_reduction: true,
-            lens: true,
+            lens_blur: true,
             vignette: true,
             grain: true,
             ..Self::default()
@@ -52,9 +50,51 @@ impl MergeSections {
 
     pub fn paste_default() -> Self {
         Self {
-            lens_blur: true,
-            ..Self::look_only()
+            dcp: true,
+            white_balance: true,
+            lens: true,
+            ..Self::preset_default()
         }
+    }
+
+    pub fn any(&self) -> bool {
+        let Self {
+            dcp,
+            white_balance,
+            tone,
+            presence,
+            curves,
+            hsl,
+            color_grading,
+            bw,
+            lut,
+            sharpening,
+            noise_reduction,
+            lens,
+            lens_blur,
+            vignette,
+            grain,
+            geometry,
+            masks,
+            retouch,
+        } = *self;
+        dcp || white_balance
+            || tone
+            || presence
+            || curves
+            || hsl
+            || color_grading
+            || bw
+            || lut
+            || sharpening
+            || noise_reduction
+            || lens
+            || lens_blur
+            || vignette
+            || grain
+            || geometry
+            || masks
+            || retouch
     }
 }
 
