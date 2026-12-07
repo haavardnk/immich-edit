@@ -24,15 +24,13 @@ immich-edit builds on these projects:
 ## Bundled camera profiles
 
 Bundled DNG camera profiles come from
-[RawTherapee](https://github.com/Beep6581/RawTherapee), revision
-`039b9b89d43315be6b42e8fbb33b8cfb39edd4bf`. They are distributed under
-GPL-3.0-or-later. Some profiles are CC0 or public domain; each profile's copyright remains in the
-bundled manifest.
+[RawTherapee](https://github.com/Beep6581/RawTherapee), bundled unmodified from the revision
+recorded in the notice. They are distributed under GPL-3.0-or-later. Some profiles are CC0 or
+public domain; each profile keeps its copyright in its own `ProfileCopyright` tag. A weekly
+workflow opens a pull request when RawTherapee publishes new or changed profiles.
 
 See the
-[full profile notice](https://github.com/haavardnk/immich-edit/blob/main/crates/backend/assets/dcp/NOTICE.md)
-and
-[profile manifest](https://github.com/haavardnk/immich-edit/blob/main/crates/backend/assets/dcp/manifest.json).
+[full profile notice](https://github.com/haavardnk/immich-edit/blob/main/crates/backend/assets/dcp/NOTICE.md).
 
 ## Bundled lens database
 
