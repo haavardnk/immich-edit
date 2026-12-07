@@ -25,8 +25,8 @@
     color={on ? 'primary' : 'secondary'}
     leadingIcon={negative ? mdiMinusCircleOutline : mdiPlusCircleOutline}
     class={touch
-      ? `h-11 min-w-0 gap-1.5 rounded-xl px-2 text-sm font-normal ${on ? '' : 'bg-ghost'}`
-      : ''}
+      ? `h-11 min-w-0 gap-1.5 rounded-xl px-2 text-sm font-normal whitespace-nowrap ${on ? '' : 'bg-ghost'}`
+      : 'flex-1 whitespace-nowrap'}
     title={negative
       ? `Tap an object to cut it out of the mask${invertHint}`
       : `Tap an object to add it to the mask${invertHint}`}
@@ -40,8 +40,12 @@
   </Button>
 {/snippet}
 
-<div class="mt-1 flex h-7 items-center justify-between gap-1.5 touch:h-auto">
-  <div class={touch ? 'grid w-full grid-cols-2 gap-2' : `${segmented.tool.group} flex text-micro`}>
+<div class="mt-1 flex min-h-7 flex-wrap items-center justify-between gap-1.5 touch:h-auto">
+  <div
+    class={touch
+      ? 'grid w-full grid-cols-2 gap-2'
+      : `${segmented.tool.group} flex min-w-max grow text-micro`}
+  >
     {@render toggle(false, including)}
     {@render toggle(true, excluding)}
   </div>
@@ -51,6 +55,7 @@
       size="tiny"
       color="primary"
       leadingIcon={mdiCheck}
+      class="ml-auto"
       onclick={editor.stopClickTool}
     >
       Done

@@ -157,3 +157,33 @@ test('leaving Masks or the photo ends click to select', async ({ page }) => {
   await expect(include).toHaveCount(0);
   await expect(pill).toHaveCount(0);
 });
+
+test('the object toggles keep their labels on one line in the narrowest inspector', async ({
+  page
+}) => {
+  await page.addInitScript(() =>
+    localStorage.setItem('immich-edit:editorUi', JSON.stringify({ inspectorWidth: 320 }))
+  );
+  await installMocks(page);
+  await mockClickModel(page, []);
+  await gotoAsset(page);
+  await page.getByRole('tab', { name: 'Masks' }).click();
+  await page.getByRole('button', { name: 'New mask' }).click();
+  await page.getByRole('button', { name: 'Click to select', exact: true }).click();
+
+  for (const name of ['Add object', 'Remove object', 'Done']) {
+    const button = page.getByRole('button', { name, exact: true });
+    await expect(button).toBeVisible();
+    const fits = await button.evaluate(
+      (el) => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth
+    );
+    expect(fits, `${name} overflows`).toBe(true);
+  }
+  const spread = await page
+    .getByRole('button', { name: 'Add object', exact: true })
+    .evaluate((el) => {
+      const group = el.parentElement!;
+      return group.parentElement!.clientWidth - group.offsetWidth;
+    });
+  expect(spread).toBeLessThanOrEqual(1);
+});
