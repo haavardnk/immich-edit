@@ -1,30 +1,34 @@
 <script lang="ts">
   import type { CopyHints } from '#lib/editor/copyRows.ts';
   import { TOOL_LABELS, selectedTools, type CopyTool } from '#lib/editor/copyTools.ts';
-  import { copyDialog } from '#lib/stores/copyDialog.svelte.ts';
+  import type { ToolSelection } from '#lib/editor/toolSelection.svelte.ts';
   import Chip from '#lib/components/chips/Chip.svelte';
   import { mdiCheck, mdiHistory } from '@mdi/js';
 
-  let { hints }: { hints: CopyHints } = $props();
+  let {
+    tools,
+    hints,
+    lastTouched
+  }: { tools: ToolSelection; hints: CopyHints; lastTouched: boolean } = $props();
 
-  const checked = $derived(selectedTools(copyDialog.checked));
+  const checked = $derived(selectedTools(tools.checked));
   const touched = $derived(
-    hints.touched && copyDialog.available.includes(hints.touched) ? hints.touched : null
+    hints.touched && tools.available.includes(hints.touched) ? hints.touched : null
   );
-  const modified = $derived(copyDialog.available.filter((tool) => hints.modified.has(tool)));
+  const modified = $derived(tools.available.filter((tool) => hints.modified.has(tool)));
 
-  function only(tools: readonly CopyTool[]): boolean {
-    return tools.length === checked.length && tools.every((tool) => checked.includes(tool));
+  function only(picked: readonly CopyTool[]): boolean {
+    return picked.length === checked.length && picked.every((tool) => checked.includes(tool));
   }
 </script>
 
-{#snippet chip(label: string, icon: string, tools: readonly CopyTool[], detail?: string)}
-  {@const pressed = tools.length > 0 && only(tools)}
+{#snippet chip(label: string, icon: string, picked: readonly CopyTool[], detail?: string)}
+  {@const pressed = picked.length > 0 && only(picked)}
   <Chip
     {pressed}
     {icon}
-    disabled={tools.length === 0}
-    onPressedChange={() => copyDialog.pickOnly(tools)}
+    disabled={picked.length === 0}
+    onPressedChange={() => tools.pickOnly(picked)}
   >
     {label}
     {#if detail}
@@ -41,11 +45,13 @@
   <span class="me-1 shrink-0 text-caption text-dark/65 @max-[480px]:hidden touch:text-label">
     Quick pick
   </span>
-  {@render chip(
-    'Last touched',
-    mdiHistory,
-    touched ? [touched] : [],
-    touched ? TOOL_LABELS[touched] : undefined
-  )}
+  {#if lastTouched}
+    {@render chip(
+      'Last touched',
+      mdiHistory,
+      touched ? [touched] : [],
+      touched ? TOOL_LABELS[touched] : undefined
+    )}
+  {/if}
   {@render chip('Modified only', mdiCheck, modified)}
 </div>

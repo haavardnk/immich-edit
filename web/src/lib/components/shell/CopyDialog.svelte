@@ -22,7 +22,7 @@
     onClose={copyDialog.cancel}
   >
     {#snippet actions()}
-      <CopySectionsActions />
+      <CopySectionsActions tools={copyDialog.tools} />
     {/snippet}
 
     {#snippet footer()}
@@ -51,7 +51,7 @@
             color="primary"
             class="touch:h-12 touch:flex-1 touch:rounded-full touch:text-base"
             leadingIcon={pasting ? mdiContentPaste : mdiContentCopy}
-            disabled={copyDialog.count === 0}
+            disabled={copyDialog.tools.count === 0}
             onclick={copyDialog.confirm}
           >
             {pasting ? 'Paste' : 'Copy'}
@@ -60,6 +60,6 @@
       </div>
     {/snippet}
 
-    <CopySectionsForm />
+    <CopySectionsForm tools={copyDialog.tools} />
   </Dialog>
 {/if}
