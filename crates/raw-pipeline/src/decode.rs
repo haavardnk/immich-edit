@@ -18,6 +18,9 @@ use raw::{decode_raw_fast, decode_raw_quality, frame_bytes};
 use rawler::rawsource::RawSource;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
+#[cfg(fuzzing)]
+pub use dng::fuzz_opcodes;
+
 type DevelopFn =
     fn(rawler::RawImage, Option<Tags>, &DngCorrections) -> crate::PipelineResult<RawFrame>;
 

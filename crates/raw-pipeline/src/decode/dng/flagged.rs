@@ -33,7 +33,7 @@ pub(super) fn flagged_pixels(
     flagged
 }
 
-fn listed_sites(
+pub(super) fn listed_sites(
     bad: &BadPixelList,
     origin: [usize; 2],
     area: ActiveArea,

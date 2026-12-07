@@ -1,0 +1,85 @@
+[package]
+name = "immich-edit-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+members = ["."]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+raw-pipeline = { path = "../crates/raw-pipeline" }
+raw-pipeline-testkit = { path = "../crates/raw-pipeline-testkit" }
+serde_json = "1"
+zstd = "0.14"
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "dcp"
+path = "fuzz_targets/dcp.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "cube_lut"
+path = "fuzz_targets/cube_lut.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "watermark_png"
+path = "fuzz_targets/watermark_png.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dng_opcodes"
+path = "fuzz_targets/dng_opcodes.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "exif"
+path = "fuzz_targets/exif.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "decode"
+path = "fuzz_targets/decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "edit_manifest"
+path = "fuzz_targets/edit_manifest.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "source_wire"
+path = "fuzz_targets/source_wire.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "denoise_wire"
+path = "fuzz_targets/denoise_wire.rs"
+test = false
+doc = false
+bench = false
