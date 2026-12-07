@@ -77,8 +77,8 @@ pub async fn run_paste_edits_item(
             server_epoch: job.server_epoch,
         };
         let frame = state.render.cached_frame(identity, asset_id.source()).await;
-        let raw = frame.as_deref().and_then(lens_profile::raw_metadata);
-        let capture = lens_profile::capture(asset.exif_info.as_ref(), raw);
+        let raw = frame.as_deref().and_then(lens_profile::raw_shot);
+        let capture = lens_profile::capture(asset.exif_info.as_ref(), raw.as_ref());
         merged.lens = lens_profile::reproject_lens(merged.lens, Some(&capture));
     }
     let manifest = EditManifest::from_edits(&merged);

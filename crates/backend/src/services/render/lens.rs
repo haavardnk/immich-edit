@@ -3,9 +3,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use lens_profiles::Capture;
-use little_exif::metadata::Metadata;
 use lru::LruCache;
 use raw_pipeline::edits::LensEdits;
+use raw_pipeline::metadata::Shot;
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
@@ -22,7 +22,7 @@ pub struct LensSource<'a> {
     pub identity: RenderIdentity,
     pub immich: &'a ImmichClient,
     pub source: Uuid,
-    pub raw: Option<&'a Metadata>,
+    pub raw: Option<Shot>,
     pub automatic: bool,
 }
 
@@ -78,7 +78,7 @@ impl LensProfiles {
                 return None;
             }
         };
-        let capture = lens_profile::capture(asset.exif_info.as_ref(), from.raw);
+        let capture = lens_profile::capture(asset.exif_info.as_ref(), from.raw.as_ref());
         self.cache.lock().await.put(key, capture.clone());
         Some(capture)
     }

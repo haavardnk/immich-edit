@@ -7,6 +7,7 @@ use little_exif::filetype::FileExtension;
 use little_exif::ifd::ExifTagGroup;
 use little_exif::metadata::Metadata;
 
+use super::Corrections;
 use crate::PipelineError;
 use crate::frame::{OrientFlips, OutputColorSpace};
 
@@ -138,12 +139,6 @@ fn within_budget(
     ))
 }
 
-#[derive(Debug, Clone, Copy, Default)]
-pub struct Corrections<'a> {
-    pub overrides: &'a [ExifTag],
-    pub cleared: &'a [u16],
-}
-
 fn is_gps(tag: &ExifTag) -> bool {
     tag.get_group() == ExifTagGroup::GPS
 }
@@ -183,7 +178,7 @@ fn same_place(a: Option<(f64, f64)>, b: Option<(f64, f64)>) -> bool {
 pub fn block(
     exif: &Metadata,
     location: bool,
-    corrections: Corrections<'_>,
+    corrections: &Corrections,
     budget: Option<usize>,
     color_space: OutputColorSpace,
     (width, height): (u32, u32),
@@ -194,22 +189,23 @@ pub fn block(
         .filter(|ifd| ifd.get_generic_ifd_nr() == 0)
         .flat_map(|ifd| ifd.get_tags())
         .collect();
-    let moved = corrections.overrides.iter().any(is_gps)
+    let overrides = corrections.overrides();
+    let cleared = corrections.cleared();
+    let location = location && !corrections.removes_location();
+    let moved = overrides.iter().any(is_gps)
         && !same_place(
             coordinates(source.iter().copied()),
-            coordinates(corrections.overrides.iter()),
+            coordinates(overrides.iter()),
         );
     let tags: Vec<ExifTag> = source
         .into_iter()
-        .filter(|t| is_copyable(t) && !corrections.cleared.contains(&t.as_u16()))
+        .filter(|t| is_copyable(t) && !cleared.contains(&t.as_u16()))
         .filter(|t| !(is_gps(t) && (!location || moved)))
         .cloned()
         .collect();
-    let corrected = corrections
-        .overrides
-        .iter()
-        .filter(|t| !is_gps(t) || (location && moved))
-        .cloned();
+    let corrected = overrides
+        .into_iter()
+        .filter(|t| !is_gps(t) || (location && moved));
     let rewritten: Vec<ExifTag> = [
         ExifTag::Orientation(vec![1]),
         ExifTag::ColorSpace(vec![match color_space {
@@ -265,7 +261,7 @@ mod tests {
         block(
             src,
             location,
-            Corrections::default(),
+            &Corrections::default(),
             budget,
             OutputColorSpace::SRgb,
             (16, 16),

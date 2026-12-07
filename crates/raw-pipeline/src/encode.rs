@@ -57,7 +57,7 @@ pub fn embedded(
     let empty = Metadata::new();
     let (source, mut warnings) = match meta.exif.as_ref() {
         Some(source) => (source, Vec::new()),
-        None if !meta.overrides.is_empty() => (
+        None if meta.corrections.rewrites() => (
             &empty,
             vec!["Camera details not copied: no readable EXIF in the original".into()],
         ),
@@ -69,14 +69,10 @@ pub fn embedded(
         }
     };
     let budget = matches!(format, OutputFormat::Jpeg { .. }).then_some(jpeg::EXIF_BUDGET);
-    let corrections = exif::Corrections {
-        overrides: &meta.overrides,
-        cleared: &meta.cleared,
-    };
     match exif::block(
         source,
         meta.location,
-        corrections,
+        &meta.corrections,
         budget,
         color_space,
         size,

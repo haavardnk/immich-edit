@@ -2,6 +2,7 @@ pub mod baseline;
 pub mod color;
 pub mod denoise;
 pub mod depth;
+pub mod exif;
 pub mod fixtures;
 pub mod frames;
 pub mod gpu;

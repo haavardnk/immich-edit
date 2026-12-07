@@ -291,7 +291,7 @@ impl RenderService {
             identity,
             immich,
             source,
-            raw: crate::lens_profile::raw_metadata(frame),
+            raw: crate::lens_profile::raw_shot(frame),
             automatic: frame.meta.is_raw && !frame.embedded_lens.is_corrected(),
         };
         self.lens.resolve(from, lens).await

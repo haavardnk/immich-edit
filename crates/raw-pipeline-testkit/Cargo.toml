@@ -7,5 +7,6 @@ publish = false
 
 [dependencies]
 raw-pipeline = { path = "../raw-pipeline" }
+little_exif = "0.6"
 serde = { workspace = true }
 turbojpeg = { version = "1", default-features = false }

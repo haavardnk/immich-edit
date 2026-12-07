@@ -9,7 +9,7 @@ use raw_pipeline::frame::{
     BitDepth, JpegSubsampling, OutputColorSpace, OutputFormat, PngCompression, RawFrame,
     RenderOptions, TiffCompression,
 };
-use raw_pipeline::metadata::ExportMetadata;
+use raw_pipeline::metadata::{Corrections, Description, ExportMetadata, Location, Taken, WallTime};
 use raw_pipeline::{cpu, decode, encode};
 use raw_pipeline_testkit::fixtures::{fixtures, image_fixtures};
 use raw_pipeline_testkit::frames::synthetic_frame;
@@ -19,6 +19,10 @@ const WIDTH: u32 = 64;
 const HEIGHT: u32 = 48;
 const MIN_EXIFTOOL: f64 = 12.5;
 const MAX_TAG_BYTES: u64 = 4096;
+const BERGEN: (f64, f64) = (
+    60.0 + 23.0 / 60.0 + 51.0 / 3600.0,
+    5.0 + 19.0 / 60.0 + 26.0 / 3600.0,
+);
 
 const FORMATS: [(&str, OutputFormat, OutputColorSpace); 7] = [
     (
@@ -462,8 +466,7 @@ fn export(
     let meta = location.map(|location| ExportMetadata {
         exif: frame.exif.clone(),
         location,
-        overrides: Vec::new(),
-        cleared: Vec::new(),
+        corrections: Corrections::default(),
     });
     let (embedded, _) = encode::embedded(meta.as_ref(), format, cs, (WIDTH, HEIGHT));
     encode::encode_from_rgb8(rgb, WIDTH, HEIGHT, format, cs, embedded.as_ref()).unwrap()
@@ -486,8 +489,7 @@ fn cpu_render_embeds_the_requested_metadata() {
             metadata: Some(ExportMetadata {
                 exif: source,
                 location,
-                overrides: Vec::new(),
-                cleared: Vec::new(),
+                corrections: Corrections::default(),
             }),
             ..Default::default()
         };
@@ -604,12 +606,25 @@ fn corrected_tags_replace_the_files_own() {
     exif.set_tag(ExifTag::DateTimeOriginal("2026:10:31 13:03:12".to_string()));
     exif.set_tag(ExifTag::GPSLatitude(vec![59u32.into(); 3]));
     exif.set_tag(ExifTag::GPSAltitude(vec![100u32.into()]));
-    let overrides = vec![
-        ExifTag::DateTimeOriginal("2026:10:31 14:05:49".to_string()),
-        ExifTag::OffsetTimeOriginal("+01:00".to_string()),
-        ExifTag::GPSLatitudeRef("N".to_string()),
-        ExifTag::GPSLatitude(vec![60u32.into(), 23u32.into(), 51u32.into()]),
-    ];
+    let corrections = Corrections {
+        taken: Some(Taken {
+            wall: WallTime {
+                year: 2026,
+                month: 10,
+                day: 31,
+                hour: 14,
+                minute: 5,
+                second: 49,
+            },
+            millis: 0,
+            offset_minutes: Some(60),
+        }),
+        location: Location::Set {
+            latitude: BERGEN.0,
+            longitude: BERGEN.1,
+        },
+        description: Description::Keep,
+    };
     let format = OutputFormat::Jpeg {
         quality: 90,
         subsampling: JpegSubsampling::Chroma420,
@@ -618,8 +633,7 @@ fn corrected_tags_replace_the_files_own() {
         let meta = ExportMetadata {
             exif: source,
             location,
-            overrides: overrides.clone(),
-            cleared: Vec::new(),
+            corrections: corrections.clone(),
         };
         let (embedded, warnings) = encode::embedded(
             Some(&meta),
@@ -696,13 +710,14 @@ fn an_unmoved_location_keeps_the_files_gps_and_cleared_tags_go() {
     let meta = ExportMetadata {
         exif: Some(exif),
         location: true,
-        overrides: vec![
-            ExifTag::GPSLatitudeRef("N".to_string()),
-            ExifTag::GPSLatitude(vec![60u32.into(), 23u32.into(), 51u32.into()]),
-            ExifTag::GPSLongitudeRef("E".to_string()),
-            ExifTag::GPSLongitude(vec![5u32.into(), 19u32.into(), 26u32.into()]),
-        ],
-        cleared: vec![0x010e],
+        corrections: Corrections {
+            location: Location::Set {
+                latitude: BERGEN.0,
+                longitude: BERGEN.1,
+            },
+            description: Description::Clear,
+            ..Corrections::default()
+        },
     };
     let format = OutputFormat::Jpeg {
         quality: 90,

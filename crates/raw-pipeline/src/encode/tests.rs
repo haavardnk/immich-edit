@@ -30,7 +30,7 @@ fn tagged() -> ExifBlock {
     exif::block(
         &source,
         true,
-        exif::Corrections::default(),
+        &crate::metadata::Corrections::default(),
         None,
         OutputColorSpace::SRgb,
         (16, 16),
