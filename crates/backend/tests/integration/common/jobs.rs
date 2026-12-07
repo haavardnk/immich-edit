@@ -1,6 +1,7 @@
 use axum::body::Body;
 use axum::http::Request;
 use immich_edit_backend::services::auth_store::AuthKind;
+use immich_edit_backend::services::export::pins_edits;
 use immich_edit_backend::services::job_store::{JobItemRecord, JobRecord, NewJob, NewJobItem};
 use immich_edit_backend::state::AppState;
 use serde_json::{Value, json};
@@ -87,6 +88,7 @@ impl JobSeed {
                 items: &items,
                 cred: TEST_API_KEY.as_bytes(),
                 auth_kind: AuthKind::ApiKey,
+                pin_edits: pins_edits(&self.kind),
             })
             .await
             .unwrap()

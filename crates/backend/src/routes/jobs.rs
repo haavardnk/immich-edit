@@ -17,7 +17,7 @@ use crate::routes::headers;
 use crate::services::apply_preset::APPLY_PRESET_KIND;
 use crate::services::export::{
     DOWNLOAD_ZIP_KIND, EXPORT_JOB_KIND, ExportVariants, build_zip_archive, cleanup_zip_job,
-    confirm_zip_archive, discard_zip_archive, expand_items,
+    confirm_zip_archive, discard_zip_archive, expand_items, pins_edits,
 };
 use crate::services::job_store::{JobItemRecord, JobItemStatus, JobRecord, JobStatus, NewJob};
 use crate::services::paste_edits::PASTE_EDITS_KIND;
@@ -91,6 +91,7 @@ pub async fn create(
             items: &items,
             cred: ctx.cred.as_slice(),
             auth_kind: ctx.auth_kind,
+            pin_edits: pins_edits(kind),
         })
         .await?;
     Ok(Json(job))

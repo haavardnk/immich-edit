@@ -15,6 +15,10 @@ pub const DEFAULT_QUALITY: u8 = 90;
 pub const EXPORT_JOB_KIND: &str = "export_immich";
 pub const DOWNLOAD_ZIP_KIND: &str = "download_zip";
 
+pub fn pins_edits(kind: &str) -> bool {
+    kind == EXPORT_JOB_KIND || kind == DOWNLOAD_ZIP_KIND
+}
+
 mod archive;
 mod batch;
 mod capture_exif;
