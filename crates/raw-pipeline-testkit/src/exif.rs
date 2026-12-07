@@ -1,28 +1,48 @@
-use little_exif::endian::Endian;
-use little_exif::exif_tag::ExifTag;
-use little_exif::ifd::ExifTagGroup;
-use little_exif::metadata::Metadata;
+use kamadak_exif::{Context, Field, In, Rational, Tag, Value};
+use raw_pipeline::metadata::Tags;
 
-pub fn camera_with_gps() -> Metadata {
-    let mut meta = Metadata::new();
-    meta.set_tag(ExifTag::Make("SONY".into()));
-    meta.set_tag(ExifTag::GPSLatitudeRef("N".into()));
-    meta.set_tag(ExifTag::GPSLatitude(vec![59u32.into(); 3]));
-    meta
+pub fn tags(fields: impl IntoIterator<Item = (Tag, Value)>) -> Tags {
+    fields
+        .into_iter()
+        .map(|(tag, value)| Field {
+            tag,
+            ifd_num: In::PRIMARY,
+            value,
+        })
+        .collect()
 }
 
-pub fn text(tags: &Metadata, id: u16) -> Option<String> {
-    tags.into_iter()
-        .find(|tag| tag.as_u16() == id && tag.is_string())
-        .map(|tag| {
-            let bytes = tag.value_as_u8_vec(&Endian::Little);
-            String::from_utf8_lossy(&bytes)
+pub fn ascii(text: &str) -> Value {
+    Value::Ascii(vec![text.as_bytes().to_vec()])
+}
+
+pub fn rationals(values: &[(u32, u32)]) -> Value {
+    Value::Rational(values.iter().map(|&v| Rational::from(v)).collect())
+}
+
+pub fn camera_with_gps() -> Tags {
+    tags([
+        (Tag::Make, ascii("SONY")),
+        (Tag::GPSLatitudeRef, ascii("N")),
+        (Tag::GPSLatitude, rationals(&[(59, 1); 3])),
+    ])
+}
+
+pub fn text(tags: &Tags, id: u16) -> Option<String> {
+    tags.primary()
+        .find(|field| field.tag.number() == id)
+        .and_then(|field| match &field.value {
+            Value::Ascii(strings) => strings.first(),
+            _ => None,
+        })
+        .map(|bytes| {
+            String::from_utf8_lossy(bytes)
                 .trim_end_matches('\0')
                 .to_string()
         })
 }
 
-pub fn has_gps(tags: &Metadata) -> bool {
-    tags.into_iter()
-        .any(|tag| tag.get_group() == ExifTagGroup::GPS)
+pub fn has_gps(tags: &Tags) -> bool {
+    tags.fields()
+        .any(|field| field.tag.context() == Context::Gps)
 }

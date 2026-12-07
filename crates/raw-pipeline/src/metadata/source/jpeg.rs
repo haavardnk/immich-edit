@@ -1,9 +1,7 @@
-use little_exif::metadata::Metadata;
+use crate::metadata::Tags;
 
-use super::parse_tiff;
-
-pub(super) fn read(data: &[u8]) -> Option<Metadata> {
-    app1_segments(data).find_map(|segment| parse_tiff(segment.strip_prefix(b"Exif\0\0")?))
+pub(super) fn read(data: &[u8]) -> Option<Tags> {
+    app1_segments(data).find_map(|segment| Tags::parse(segment.strip_prefix(b"Exif\0\0")?))
 }
 
 fn app1_segments(data: &[u8]) -> impl Iterator<Item = &[u8]> {

@@ -1,4 +1,6 @@
-use little_exif::exif_tag::ExifTag;
+use kamadak_exif::Tag;
+
+use crate::metadata::tags;
 
 use super::read;
 
@@ -54,13 +56,9 @@ fn reads_exif_from_every_fixture_container() {
             let Ok(bytes) = std::fs::read(&path) else {
                 return Some(format!("{name}: missing fixture"));
             };
-            let found_make = read(&bytes).and_then(|exif| {
-                exif.get_tag(&ExifTag::Make(String::new()))
-                    .find_map(|tag| match tag {
-                        ExifTag::Make(v) => Some(v.trim_end_matches(['\0', ' ']).to_string()),
-                        _ => None,
-                    })
-            });
+            let found_make = read(&bytes)
+                .and_then(|exif| exif.get(Tag::Make).and_then(tags::text))
+                .map(|make| make.trim_end_matches(['\0', ' ']).to_string());
             (found_make.as_deref() != make)
                 .then(|| format!("{name}: make {found_make:?} (want {make:?})"))
         })

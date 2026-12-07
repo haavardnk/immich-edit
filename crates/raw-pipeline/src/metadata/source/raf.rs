@@ -1,11 +1,11 @@
-use little_exif::metadata::Metadata;
+use crate::metadata::Tags;
 
 use super::{be_u32, jpeg};
 
 pub(super) const MAGIC: &[u8] = b"FUJIFILMCCD-RAW ";
 const JPEG_OFFSET: usize = 84;
 
-pub(super) fn read(data: &[u8]) -> Option<Metadata> {
+pub(super) fn read(data: &[u8]) -> Option<Tags> {
     let embedded = be_u32(data, JPEG_OFFSET).zip(be_u32(data, JPEG_OFFSET + 4));
     embedded
         .and_then(|(offset, len)| {

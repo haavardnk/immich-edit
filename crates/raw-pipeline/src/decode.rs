@@ -11,15 +11,15 @@ mod tests;
 use crate::PipelineError;
 use crate::admission::over_budget;
 use crate::frame::RawFrame;
+use crate::metadata::Tags;
 use bitmap::{decode_image, is_video_container, sniff_format};
 use dng::DngCorrections;
-use little_exif::metadata::Metadata;
 use raw::{decode_raw_fast, decode_raw_quality, frame_bytes};
 use rawler::rawsource::RawSource;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 type DevelopFn =
-    fn(rawler::RawImage, Option<Metadata>, &DngCorrections) -> crate::PipelineResult<RawFrame>;
+    fn(rawler::RawImage, Option<Tags>, &DngCorrections) -> crate::PipelineResult<RawFrame>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Develop {
@@ -75,7 +75,7 @@ pub fn decode_within(
             .map(|meta| {
                 crate::metadata::exif::from_raw_metadata(&meta, &raw_image.make, &raw_image.model)
             });
-        let exif = crate::metadata::exif::merge(exif, fallback);
+        let exif = Tags::merge(exif, fallback);
         let corrections = DngCorrections::read(data);
         develop_fn(raw_image, exif, &corrections)
     }))

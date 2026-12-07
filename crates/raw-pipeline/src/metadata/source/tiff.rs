@@ -1,18 +1,18 @@
 use std::borrow::Cow;
 
-use little_exif::metadata::Metadata;
+use crate::metadata::Tags;
 
-use super::{jpeg, parse_tiff};
+use super::jpeg;
 
 const PANASONIC_JPEG_TAG: u16 = 0x002E;
 const TIFF_MAGIC: u16 = 42;
 const BIGTIFF_MAGIC: u16 = 43;
 
-pub(super) fn read(data: &[u8]) -> Option<Metadata> {
+pub(super) fn read(data: &[u8]) -> Option<Tags> {
     if data.get(2..4) == Some(b"U\0".as_slice()) {
         return ifd0_bytes(data, PANASONIC_JPEG_TAG).and_then(jpeg::read);
     }
-    standard_magic(data).and_then(|tiff| parse_tiff(&tiff))
+    standard_magic(data).and_then(|tiff| Tags::parse(&tiff))
 }
 
 fn standard_magic(data: &[u8]) -> Option<Cow<'_, [u8]>> {

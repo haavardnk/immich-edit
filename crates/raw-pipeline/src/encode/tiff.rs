@@ -1,8 +1,6 @@
 use std::io::{Cursor, Seek, Write};
 
-use little_exif::endian::Endian;
-use little_exif::exif_tag::ExifTag;
-use little_exif::ifd::ExifTagGroup;
+use kamadak_exif::{Context, Field};
 use tiff::Directory;
 use tiff::encoder::colortype::{self, ColorType};
 use tiff::encoder::{
@@ -14,8 +12,7 @@ use super::ImageRgb8;
 use crate::PipelineError;
 use crate::frame::{OutputColorSpace, TiffCompression};
 use crate::metadata::exif::ExifBlock;
-
-const POINTER_TAGS: [u16; 3] = [0x8769, 0x8825, 0xa005];
+use crate::metadata::tags;
 
 pub fn encode_tiff8(
     img: ImageRgb8<'_>,
@@ -62,11 +59,11 @@ where
             TiffCompression::Deflate => Compression::Deflate(DeflateLevel::default()),
         });
     let exif_ifd = exif
-        .map(|e| sub_directory(&mut enc, e, ExifTagGroup::EXIF))
+        .map(|e| sub_directory(&mut enc, e, Context::Exif))
         .transpose()?
         .flatten();
     let gps_ifd = exif
-        .map(|e| sub_directory(&mut enc, e, ExifTagGroup::GPS))
+        .map(|e| sub_directory(&mut enc, e, Context::Gps))
         .transpose()?
         .flatten();
     let mut image = enc.new_image::<C>(width, height).map_err(tiff_err)?;
@@ -74,7 +71,7 @@ where
     dir.write_tag(Tag::IccProfile, cs.icc_profile())
         .map_err(tiff_err)?;
     if let Some(exif) = exif {
-        let entries = entries(dir, exif, ExifTagGroup::GENERIC)?;
+        let entries = entries(dir, exif, Context::Tiff)?;
         dir.extend_from(&entries);
     }
     if let Some(offset) = exif_ifd {
@@ -91,9 +88,9 @@ where
 fn sub_directory<W: Write + Seek>(
     enc: &mut TiffEncoder<W>,
     exif: &ExifBlock,
-    group: ExifTagGroup,
+    group: Context,
 ) -> crate::PipelineResult<Option<u32>> {
-    if tags(exif, group).next().is_none() {
+    if fields(exif, group).next().is_none() {
         return Ok(None);
     }
     let mut dir = enc.extra_directory().map_err(tiff_err)?;
@@ -102,36 +99,26 @@ fn sub_directory<W: Write + Seek>(
     Ok(Some(dir.finish_with_offsets().map_err(tiff_err)?.offset))
 }
 
-fn tags(exif: &ExifBlock, group: ExifTagGroup) -> impl Iterator<Item = &ExifTag> {
+fn fields(exif: &ExifBlock, group: Context) -> impl Iterator<Item = &Field> {
     exif.tags
-        .into_iter()
-        .filter(move |t| t.get_group() == group && !POINTER_TAGS.contains(&t.as_u16()))
+        .primary()
+        .filter(move |field| field.tag.context() == group)
 }
 
 fn entries<W: Write + Seek>(
     dir: &mut DirectoryEncoder<'_, W, TiffKindStandard>,
     exif: &ExifBlock,
-    group: ExifTagGroup,
+    group: Context,
 ) -> crate::PipelineResult<Directory> {
-    let endian = match ByteOrder::native() {
-        ByteOrder::LittleEndian => Endian::Little,
-        ByteOrder::BigEndian => Endian::Big,
-    };
-    tags(exif, group)
-        .filter_map(|t| Some((t, Type::from_u16(t.format().as_u16())?)))
-        .map(|(t, ty)| {
-            let entry = dir
-                .write_entry_bytes(ty, &value(t, &endian))
-                .map_err(tiff_err)?;
-            Ok((Tag::from_u16_exhaustive(t.as_u16()), entry))
+    let little_endian = matches!(ByteOrder::native(), ByteOrder::LittleEndian);
+    fields(exif, group)
+        .filter_map(|field| {
+            let (code, bytes) = tags::encoded(&field.value, little_endian)?;
+            Some((field, Type::from_u16(code)?, bytes))
+        })
+        .map(|(field, ty, bytes)| {
+            let entry = dir.write_entry_bytes(ty, &bytes).map_err(tiff_err)?;
+            Ok((Tag::from_u16_exhaustive(field.tag.number()), entry))
         })
         .collect()
-}
-
-fn value(tag: &ExifTag, endian: &Endian) -> Vec<u8> {
-    let mut bytes = tag.value_as_u8_vec(endian);
-    if tag.is_string() {
-        bytes.resize(tag.number_of_components() as usize, 0);
-    }
-    bytes
 }

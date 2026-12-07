@@ -1,11 +1,11 @@
 use std::borrow::Cow;
 
 use super::boxes::boxes;
-use little_exif::metadata::Metadata;
+use crate::metadata::Tags;
 
 use super::{exif_after_offset, read_capped};
 
-pub(super) fn read(data: &[u8]) -> Option<Metadata> {
+pub(super) fn read(data: &[u8]) -> Option<Tags> {
     boxes(data)
         .filter_map(|(kind, body)| unwrap_brob(kind, body))
         .filter(|(kind, _)| *kind == b"Exif")

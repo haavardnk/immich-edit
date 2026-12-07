@@ -9,9 +9,8 @@ mod webp;
 mod working_set;
 
 use crate::frame::{BitDepth, OutputColorSpace, OutputFormat};
-use crate::metadata::ExportMetadata;
 use crate::metadata::exif::{self, ExifBlock};
-use little_exif::metadata::Metadata;
+use crate::metadata::{ExportMetadata, Tags};
 
 pub use self::heif::{encode_avif_rgb, encode_heic_rgb};
 pub use self::jpeg::{encode_jpeg_rgb, encode_jpeg_rgba};
@@ -54,7 +53,7 @@ pub fn embedded(
     let Some(meta) = meta else {
         return (None, Vec::new());
     };
-    let empty = Metadata::new();
+    let empty = Tags::default();
     let (source, mut warnings) = match meta.exif.as_ref() {
         Some(source) => (source, Vec::new()),
         None if meta.corrections.rewrites() => (

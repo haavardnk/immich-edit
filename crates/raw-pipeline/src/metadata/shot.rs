@@ -1,7 +1,8 @@
-use little_exif::exif_tag::ExifTag;
-use little_exif::metadata::Metadata;
+use kamadak_exif::{Field, Tag};
 
-const UNKNOWN: u32 = u32::MAX;
+use super::tags::{self, Tags};
+
+const UNKNOWN: f64 = u32::MAX as f64;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Shot {
@@ -17,56 +18,39 @@ pub struct Shot {
 }
 
 impl Shot {
-    pub fn read(exif: &Metadata) -> Shot {
-        let tag = |probe: ExifTag| exif.get_tag(&probe).next();
+    pub fn read(exif: &Tags) -> Shot {
+        let read = |tag: Tag, value: fn(&Field) -> Option<f64>| exif.get(tag).and_then(value);
+        let name = |tag: Tag| exif.get(tag).and_then(text);
         Shot {
-            make: tag(ExifTag::Make(String::new())).and_then(text),
-            model: tag(ExifTag::Model(String::new())).and_then(text),
-            lens_model: tag(ExifTag::LensModel(String::new())).and_then(text),
-            focal_length: tag(ExifTag::FocalLength(Vec::new())).and_then(rational),
-            focal_length_35mm: tag(ExifTag::FocalLengthIn35mmFormat(Vec::new())).and_then(whole),
-            f_number: tag(ExifTag::FNumber(Vec::new())).and_then(rational),
-            exposure_time: tag(ExifTag::ExposureTime(Vec::new())).and_then(rational),
-            iso: tag(ExifTag::ISO(Vec::new()))
-                .and_then(whole)
-                .or_else(|| tag(ExifTag::ISOSpeed(Vec::new())).and_then(whole)),
-            subject_distance: tag(ExifTag::SubjectDistance(Vec::new())).and_then(rational),
+            make: name(Tag::Make),
+            model: name(Tag::Model),
+            lens_model: name(Tag::LensModel),
+            focal_length: read(Tag::FocalLength, rational),
+            focal_length_35mm: read(Tag::FocalLengthIn35mmFilm, whole),
+            f_number: read(Tag::FNumber, rational),
+            exposure_time: read(Tag::ExposureTime, rational),
+            iso: read(Tag::PhotographicSensitivity, whole).or_else(|| read(Tag::ISOSpeed, whole)),
+            subject_distance: read(Tag::SubjectDistance, rational),
         }
     }
 }
 
-fn text(tag: &ExifTag) -> Option<String> {
-    let (ExifTag::Make(value) | ExifTag::Model(value) | ExifTag::LensModel(value)) = tag else {
-        return None;
-    };
+fn text(field: &Field) -> Option<String> {
+    let value = tags::text(field)?;
     let value = value.trim_matches(|c: char| c == '\0' || c.is_whitespace());
     (!value.is_empty()).then(|| value.to_string())
 }
 
-fn rational(tag: &ExifTag) -> Option<f64> {
-    let (ExifTag::FocalLength(values)
-    | ExifTag::FNumber(values)
-    | ExifTag::ExposureTime(values)
-    | ExifTag::SubjectDistance(values)) = tag
-    else {
-        return None;
-    };
-    let value = values.first()?;
-    if value.denominator == 0 || value.nominator == UNKNOWN {
+fn rational(field: &Field) -> Option<f64> {
+    let (num, denom) = tags::number(field)?;
+    if denom == 0.0 || num == UNKNOWN {
         return None;
     }
-    positive(f64::from(value.nominator) / f64::from(value.denominator))
+    positive(num / denom)
 }
 
-fn whole(tag: &ExifTag) -> Option<f64> {
-    let value = match tag {
-        ExifTag::FocalLengthIn35mmFormat(values) | ExifTag::ISO(values) => {
-            f64::from(*values.first()?)
-        }
-        ExifTag::ISOSpeed(values) => f64::from(*values.first()?),
-        _ => return None,
-    };
-    positive(value)
+fn whole(field: &Field) -> Option<f64> {
+    positive(f64::from(tags::uint(field)?))
 }
 
 fn positive(value: f64) -> Option<f64> {
@@ -75,34 +59,23 @@ fn positive(value: f64) -> Option<f64> {
 
 #[cfg(test)]
 mod tests {
-    use little_exif::rational::uR64;
-
     use super::*;
 
-    fn rational(nominator: u32, denominator: u32) -> Vec<uR64> {
-        vec![uR64 {
-            nominator,
-            denominator,
-        }]
-    }
-
-    fn exif(tags: Vec<ExifTag>) -> Metadata {
-        let mut meta = Metadata::new();
-        tags.into_iter().for_each(|tag| meta.set_tag(tag));
-        meta
+    fn exif(fields: Vec<Field>) -> Tags {
+        fields.into_iter().collect()
     }
 
     #[test]
     fn a_shot_reads_camera_lens_and_exposure() {
         let shot = Shot::read(&exif(vec![
-            ExifTag::Make("SONY".into()),
-            ExifTag::LensModel("E 70-180mm F2.8 A056\0".into()),
-            ExifTag::FocalLength(rational(1050, 10)),
-            ExifTag::FocalLengthIn35mmFormat(vec![157]),
-            ExifTag::FNumber(rational(40, 10)),
-            ExifTag::ExposureTime(rational(1, 250)),
-            ExifTag::ISOSpeed(vec![6400]),
-            ExifTag::SubjectDistance(rational(3, 1)),
+            tags::ascii(Tag::Make, "SONY"),
+            tags::ascii(Tag::LensModel, "E 70-180mm F2.8 A056\0"),
+            tags::rationals(Tag::FocalLength, [(1050, 10)]),
+            tags::short(Tag::FocalLengthIn35mmFilm, vec![157]),
+            tags::rationals(Tag::FNumber, [(40, 10)]),
+            tags::rationals(Tag::ExposureTime, [(1, 250)]),
+            tags::long(Tag::ISOSpeed, vec![6400]),
+            tags::rationals(Tag::SubjectDistance, [(3, 1)]),
         ]));
         assert_eq!(shot.make.as_deref(), Some("SONY"));
         assert_eq!(shot.lens_model.as_deref(), Some("E 70-180mm F2.8 A056"));
@@ -117,22 +90,22 @@ mod tests {
     #[test]
     fn unknown_values_and_empty_names_are_dropped() {
         let shot = Shot::read(&exif(vec![
-            ExifTag::LensModel(" \0".into()),
-            ExifTag::SubjectDistance(rational(UNKNOWN, 1)),
-            ExifTag::FocalLength(rational(50, 0)),
-            ExifTag::FocalLengthIn35mmFormat(vec![0]),
-            ExifTag::ISO(vec![0]),
+            tags::ascii(Tag::LensModel, " \0"),
+            tags::rationals(Tag::SubjectDistance, [(u32::MAX, 1)]),
+            tags::rationals(Tag::FocalLength, [(50, 0)]),
+            tags::short(Tag::FocalLengthIn35mmFilm, vec![0]),
+            tags::short(Tag::PhotographicSensitivity, vec![0]),
         ]));
         assert_eq!(shot, Shot::default());
-        let zero = Shot::read(&exif(vec![ExifTag::SubjectDistance(rational(0, 1))]));
+        let zero = Shot::read(&exif(vec![tags::rationals(Tag::SubjectDistance, [(0, 1)])]));
         assert_eq!(zero.subject_distance, None);
     }
 
     #[test]
-    fn iso_prefers_the_iso_tag_over_iso_speed() {
+    fn iso_prefers_photographic_sensitivity_over_iso_speed() {
         let shot = Shot::read(&exif(vec![
-            ExifTag::ISO(vec![200]),
-            ExifTag::ISOSpeed(vec![6400]),
+            tags::short(Tag::PhotographicSensitivity, vec![200]),
+            tags::long(Tag::ISOSpeed, vec![6400]),
         ]));
         assert_eq!(shot.iso, Some(200.0));
     }

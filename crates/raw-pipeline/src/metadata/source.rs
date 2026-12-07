@@ -13,13 +13,11 @@ mod tests;
 
 use std::io::Read;
 
-use little_exif::metadata::Metadata;
-
-use super::exif::parse_tiff;
+use super::Tags;
 
 const MAX_BLOCK_BYTES: u64 = 16 << 20;
 
-pub fn read(data: &[u8]) -> Option<Metadata> {
+pub fn read(data: &[u8]) -> Option<Tags> {
     match data {
         [0xFF, 0xD8, ..] => jpeg::read(data),
         [0x89, b'P', b'N', b'G', ..] => png::read(data),
@@ -61,11 +59,11 @@ pub fn read(data: &[u8]) -> Option<Metadata> {
     }
 }
 
-fn exif_block(block: &[u8]) -> Option<Metadata> {
-    parse_tiff(block.trim_prefix(b"Exif\0\0"))
+fn exif_block(block: &[u8]) -> Option<Tags> {
+    Tags::parse(block.trim_prefix(b"Exif\0\0"))
 }
 
-fn exif_after_offset(block: &[u8]) -> Option<Metadata> {
+fn exif_after_offset(block: &[u8]) -> Option<Tags> {
     let offset = be_u32(block, 0)? as usize;
     exif_block(block.get(offset.checked_add(4)?..)?)
 }

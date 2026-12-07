@@ -2,15 +2,17 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use little_exif::exif_tag::ExifTag;
-use little_exif::ifd::ExifTagGroup;
+use kamadak_exif::{Tag as ExifTag, Value as ExifValue};
 use raw_pipeline::edits::Edits;
 use raw_pipeline::frame::{
     BitDepth, JpegSubsampling, OutputColorSpace, OutputFormat, PngCompression, RawFrame,
     RenderOptions, TiffCompression,
 };
-use raw_pipeline::metadata::{Corrections, Description, ExportMetadata, Location, Taken, WallTime};
+use raw_pipeline::metadata::{
+    Corrections, Description, ExportMetadata, Location, Tags, Taken, WallTime,
+};
 use raw_pipeline::{cpu, decode, encode};
+use raw_pipeline_testkit::exif::{self, ascii, rationals};
 use raw_pipeline_testkit::fixtures::{fixtures, image_fixtures};
 use raw_pipeline_testkit::frames::synthetic_frame;
 use serde_json::{Map, Value};
@@ -19,6 +21,7 @@ const WIDTH: u32 = 64;
 const HEIGHT: u32 = 48;
 const MIN_EXIFTOOL: f64 = 12.5;
 const MAX_TAG_BYTES: u64 = 4096;
+const MAKE: u16 = 0x010f;
 const BERGEN: (f64, f64) = (
     60.0 + 23.0 / 60.0 + 51.0 / 3600.0,
     5.0 + 19.0 / 60.0 + 26.0 / 3600.0,
@@ -474,9 +477,7 @@ fn export(
 
 #[test]
 fn cpu_render_embeds_the_requested_metadata() {
-    let mut exif = little_exif::metadata::Metadata::new();
-    exif.set_tag(ExifTag::Make("SONY".to_string()));
-    exif.set_tag(ExifTag::GPSLatitude(vec![59u32.into(); 3]));
+    let exif = exif::camera_with_gps();
     let frame = synthetic_frame(WIDTH as usize, HEIGHT as usize);
     let cases = [
         (Some(exif.clone()), true, (true, true, 0)),
@@ -495,12 +496,8 @@ fn cpu_render_embeds_the_requested_metadata() {
         };
         let out = cpu::render(&frame, &Edits::default(), &opts).unwrap();
         let tags = raw_pipeline::metadata::read(&out.bytes).unwrap_or_default();
-        let make = (&tags)
-            .into_iter()
-            .any(|t| matches!(t, ExifTag::Make(v) if v == "SONY"));
-        let gps = (&tags)
-            .into_iter()
-            .any(|t| matches!(t, ExifTag::GPSLatitude(_)));
+        let make = exif::text(&tags, MAKE).as_deref() == Some("SONY");
+        let gps = exif::has_gps(&tags);
         let got = (make, gps, out.metadata_warnings.len());
         if got != expected {
             panic!("location {location}: expected {expected:?}, got {got:?}");
@@ -601,11 +598,12 @@ fn exports_carry_the_source_metadata() {
 
 #[test]
 fn corrected_tags_replace_the_files_own() {
-    let mut exif = little_exif::metadata::Metadata::new();
-    exif.set_tag(ExifTag::Make("SONY".to_string()));
-    exif.set_tag(ExifTag::DateTimeOriginal("2026:10:31 13:03:12".to_string()));
-    exif.set_tag(ExifTag::GPSLatitude(vec![59u32.into(); 3]));
-    exif.set_tag(ExifTag::GPSAltitude(vec![100u32.into()]));
+    let exif = exif::tags([
+        (ExifTag::Make, ascii("SONY")),
+        (ExifTag::DateTimeOriginal, ascii("2026:10:31 13:03:12")),
+        (ExifTag::GPSLatitude, rationals(&[(59, 1); 3])),
+        (ExifTag::GPSAltitude, rationals(&[(100, 1)])),
+    ]);
     let corrections = Corrections {
         taken: Some(Taken {
             wall: WallTime {
@@ -629,7 +627,7 @@ fn corrected_tags_replace_the_files_own() {
         quality: 90,
         subsampling: JpegSubsampling::Chroma420,
     };
-    let read = |source: Option<little_exif::metadata::Metadata>, location: bool| {
+    let read = |source: Option<Tags>, location: bool| {
         let meta = ExportMetadata {
             exif: source,
             location,
@@ -654,59 +652,48 @@ fn corrected_tags_replace_the_files_own() {
         .unwrap();
         raw_pipeline::metadata::read(&bytes).unwrap_or_default()
     };
-    let has = |tags: &little_exif::metadata::Metadata, want: &dyn Fn(&ExifTag) -> bool| {
-        tags.into_iter().any(want)
+    let latitude_degrees = |tags: &Tags| match tags.get(ExifTag::GPSLatitude).map(|f| &f.value) {
+        Some(ExifValue::Rational(v)) if v.len() == 3 => Some(v[0].num),
+        _ => None,
     };
 
     let all = read(Some(exif.clone()), true);
-    assert!(has(
-        &all,
-        &|t| matches!(t, ExifTag::DateTimeOriginal(v) if v == "2026:10:31 14:05:49")
-    ));
-    assert!(has(
-        &all,
-        &|t| matches!(t, ExifTag::OffsetTimeOriginal(v) if v == "+01:00")
-    ));
-    assert!(has(&all, &|t| matches!(t, ExifTag::Make(v) if v == "SONY")));
-    assert!(has(
-        &all,
-        &|t| matches!(t, ExifTag::GPSLatitude(v) if v.len() == 3 && v[0].nominator == 60)
-    ));
-    assert!(!has(&all, &|t| matches!(t, ExifTag::GPSAltitude(_))));
+    assert_eq!(
+        exif::text(&all, 0x9003).as_deref(),
+        Some("2026:10:31 14:05:49")
+    );
+    assert_eq!(exif::text(&all, 0x9011).as_deref(), Some("+01:00"));
+    assert_eq!(exif::text(&all, MAKE).as_deref(), Some("SONY"));
+    assert_eq!(latitude_degrees(&all), Some(60));
+    assert!(all.get(ExifTag::GPSAltitude).is_none());
 
     let private = read(Some(exif), false);
-    assert!(!has(&private, &|t| t.get_group() == ExifTagGroup::GPS));
-    assert!(has(&private, &|t| matches!(
-        t,
-        ExifTag::OffsetTimeOriginal(_)
-    )));
+    assert!(!exif::has_gps(&private));
+    assert!(private.get(ExifTag::OffsetTimeOriginal).is_some());
 
     let bare = read(None, true);
-    assert!(has(
-        &bare,
-        &|t| matches!(t, ExifTag::DateTimeOriginal(v) if v == "2026:10:31 14:05:49")
-    ));
+    assert_eq!(
+        exif::text(&bare, 0x9003).as_deref(),
+        Some("2026:10:31 14:05:49")
+    );
 }
 
 #[test]
 fn an_unmoved_location_keeps_the_files_gps_and_cleared_tags_go() {
-    let mut exif = little_exif::metadata::Metadata::new();
-    exif.set_tag(ExifTag::GPSLatitudeRef("N".to_string()));
-    exif.set_tag(ExifTag::GPSLatitude(vec![
-        60u32.into(),
-        23u32.into(),
-        51u32.into(),
-    ]));
-    exif.set_tag(ExifTag::GPSLongitudeRef("E".to_string()));
-    exif.set_tag(ExifTag::GPSLongitude(vec![
-        5u32.into(),
-        19u32.into(),
-        26u32.into(),
-    ]));
-    exif.set_tag(ExifTag::GPSAltitude(vec![100u32.into()]));
-    exif.set_tag(ExifTag::ImageDescription(
-        "OLYMPUS DIGITAL CAMERA".to_string(),
-    ));
+    let exif = exif::tags([
+        (ExifTag::GPSLatitudeRef, ascii("N")),
+        (
+            ExifTag::GPSLatitude,
+            rationals(&[(60, 1), (23, 1), (51, 1)]),
+        ),
+        (ExifTag::GPSLongitudeRef, ascii("E")),
+        (
+            ExifTag::GPSLongitude,
+            rationals(&[(5, 1), (19, 1), (26, 1)]),
+        ),
+        (ExifTag::GPSAltitude, rationals(&[(100, 1)])),
+        (ExifTag::ImageDescription, ascii("OLYMPUS DIGITAL CAMERA")),
+    ]);
     let meta = ExportMetadata {
         exif: Some(exif),
         location: true,
@@ -730,14 +717,6 @@ fn an_unmoved_location_keeps_the_files_gps_and_cleared_tags_go() {
         (WIDTH, HEIGHT),
     );
     let tags = embedded.unwrap().tags;
-    assert!(
-        (&tags)
-            .into_iter()
-            .any(|t| matches!(t, ExifTag::GPSAltitude(_)))
-    );
-    assert!(
-        !(&tags)
-            .into_iter()
-            .any(|t| matches!(t, ExifTag::ImageDescription(_)))
-    );
+    assert!(tags.get(ExifTag::GPSAltitude).is_some());
+    assert!(tags.get(ExifTag::ImageDescription).is_none());
 }

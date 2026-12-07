@@ -1,5 +1,6 @@
-use little_exif::exif_tag::ExifTag;
-use little_exif::metadata::Metadata;
+use kamadak_exif::Tag;
+
+use crate::metadata::{Tags, tags};
 
 use super::*;
 use crate::frame::{JpegSubsampling, PngCompression, TiffCompression};
@@ -22,11 +23,14 @@ fn contains_profile(bytes: &[u8], profile: &[u8]) -> bool {
 }
 
 fn tagged() -> ExifBlock {
-    let mut source = Metadata::new();
-    source.set_tag(ExifTag::Make("SONY".to_string()));
-    source.set_tag(ExifTag::Model("ILCE-7M4".to_string()));
-    source.set_tag(ExifTag::GPSLatitude(vec![59u32.into(); 3]));
-    source.set_tag(ExifTag::GPSLatitudeRef("N".to_string()));
+    let source: Tags = [
+        tags::ascii(Tag::Make, "SONY"),
+        tags::ascii(Tag::Model, "ILCE-7M4"),
+        tags::rationals(Tag::GPSLatitude, [(59, 1); 3]),
+        tags::ascii(Tag::GPSLatitudeRef, "N"),
+    ]
+    .into_iter()
+    .collect();
     exif::block(
         &source,
         true,
@@ -78,13 +82,9 @@ fn every_format_carries_exif() {
         .filter_map(|format| {
             let out = encode_from_rgb8(&rgb, 16, 16, format, OutputColorSpace::SRgb, Some(&exif))
                 .unwrap();
-            let tags = crate::metadata::read(&out).unwrap_or_default();
-            let make = (&tags)
-                .into_iter()
-                .any(|t| matches!(t, ExifTag::Make(v) if v == "SONY"));
-            let gps = (&tags)
-                .into_iter()
-                .any(|t| matches!(t, ExifTag::GPSLatitude(_)));
+            let found = crate::metadata::read(&out).unwrap_or_default();
+            let make = found.get(Tag::Make).and_then(tags::text).as_deref() == Some("SONY");
+            let gps = found.get(Tag::GPSLatitude).is_some();
             (!(make && gps)).then(|| format!("{format:?}: make {make} gps {gps}"))
         })
         .collect();
