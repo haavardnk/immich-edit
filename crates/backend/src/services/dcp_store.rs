@@ -348,7 +348,15 @@ const KNOWN_MAKES: &[&str] = &[
     "SONY",
 ];
 
-const MODEL_ALIASES: &[(&str, &str)] = &[("Z62", "Z6II"), ("Z72", "Z7II")];
+const MODEL_ALIASES: &[(&str, &str)] = &[
+    ("Z62", "Z6II"),
+    ("Z72", "Z7II"),
+    ("EOS5DSR", "EOS5DS"),
+    ("EOSR5M2", "EOSR5MARKII"),
+    ("EOSR6M2", "EOSR6MARKII"),
+    ("EOSREBELSL2", "EOS200D"),
+    ("EOSKISSX9", "EOS200D"),
+];
 
 fn strip_make(normalized: &str) -> &str {
     KNOWN_MAKES
@@ -503,6 +511,15 @@ mod tests {
         store.import(None, None, false, &bytes).await.unwrap();
         assert!(store.match_camera("NIKON Z 6_2").await.unwrap().is_some());
         assert!(store.match_camera("Z6II").await.unwrap().is_some());
+        let bytes = build_dcp(Some("Canon EOS 5DS"));
+        store.import(None, None, false, &bytes).await.unwrap();
+        assert!(
+            store
+                .match_camera("Canon EOS 5DS R")
+                .await
+                .unwrap()
+                .is_some()
+        );
     }
 
     #[tokio::test]
@@ -551,7 +568,48 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn every_bundled_profile_imports_and_matches_on_auto() {
+    async fn spectral_profiles_match_decoder_and_exif_names() {
+        let (store, _dir) = store().await;
+        let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/dcp");
+        store.import_bundled(&assets).await.unwrap();
+        let rows = [
+            ("EOS-1D X Mark II", "Canon EOS-1D X Mark II"),
+            ("EOS-1Ds Mark III", "Canon EOS-1Ds Mark III"),
+            ("EOS 200D", "Canon EOS 200D"),
+            ("EOS Rebel SL2", "Canon EOS 200D"),
+            ("Canon EOS REBEL SL2", "Canon EOS 200D"),
+            ("EOS Kiss X9", "Canon EOS 200D"),
+            ("EOS 5DS", "Canon EOS 5DS"),
+            ("EOS 5DS R", "Canon EOS 5DS"),
+            ("EOS M", "Canon EOS M"),
+            ("EOS R10", "Canon EOS R10"),
+            ("EOS R5 Mark II", "Canon EOS R5m2"),
+            ("Canon EOS R5m2", "Canon EOS R5m2"),
+            ("EOS R6 Mark II", "Canon EOS R6m2"),
+            ("Canon EOS R6m2", "Canon EOS R6m2"),
+            ("PowerShot S90", "Canon PowerShot S90"),
+            ("GFX 100", "FUJIFILM GFX 100"),
+            ("L1D-20c", "Hasselblad L1D-20c"),
+            ("L2D-20c", "Hasselblad L2D-20c"),
+            ("D70", "NIKON D70"),
+            ("DSC-RX100M4", "SONY DSC-RX100M4"),
+            ("ILCE-7CM2", "SONY ILCE-7CM2"),
+            ("ILCE-7RM2", "SONY ILCE-7RM2"),
+            ("ILCE-7SM2", "SONY ILCE-7SM2"),
+        ];
+        let mut wrong = Vec::new();
+        for (name, expected) in rows {
+            let matched = store.match_camera_meta(name).await.unwrap();
+            let model = matched.and_then(|meta| meta.camera_model);
+            if model.as_deref() != Some(expected) {
+                wrong.push(format!("{name} matched {model:?}, not {expected}"));
+            }
+        }
+        assert!(wrong.is_empty(), "decoder names: {wrong:#?}");
+    }
+
+    #[tokio::test]
+    async fn every_bundled_profile_imports_and_owns_its_auto_match() {
         let (store, _dir) = store().await;
         let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/dcp");
         store.import_bundled(&assets).await.unwrap();
@@ -564,21 +622,25 @@ mod tests {
         assert!(!contents.is_empty());
         let profiles = store.list().await.unwrap();
         assert_eq!(profiles.len(), contents.len());
-        let mut unmatched = Vec::new();
+        let mut wrong = Vec::new();
         for profile in profiles {
             let Some(model) = profile.camera_model else {
-                unmatched.push(format!("{} (no camera model)", profile.name));
+                wrong.push(format!("{} (no camera model)", profile.name));
                 continue;
             };
-            if store.match_camera_meta(&model).await.unwrap().is_none() {
-                unmatched.push(model.clone());
-            }
             let normalized = normalize_model(&model);
             let core = strip_make(&normalized).to_string();
-            if store.match_camera_meta(&core).await.unwrap().is_none() {
-                unmatched.push(format!("{model} (as {core})"));
+            for lookup in [model.clone(), core] {
+                let matched = store.match_camera_meta(&lookup).await.unwrap();
+                if matched.as_ref().map(|meta| &meta.id) != Some(&profile.id) {
+                    wrong.push(format!(
+                        "{lookup} matched {:?}, not {}",
+                        matched.map(|meta| meta.name),
+                        profile.name
+                    ));
+                }
             }
         }
-        assert!(unmatched.is_empty(), "no auto match for: {unmatched:#?}");
+        assert!(wrong.is_empty(), "bundled auto matches: {wrong:#?}");
     }
 }
