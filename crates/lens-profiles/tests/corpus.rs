@@ -77,7 +77,11 @@ const CORPUS: &[((&str, &str), &str, Option<&str>)] = &[
         "Sigma 150-600mm F5-6.3 DG OS HSM | S + MC-11",
         None,
     ),
-    (CANON_FF, "Sigma 85mm f/1.4 DG HSM | A", None),
+    (
+        CANON_FF,
+        "Sigma 85mm f/1.4 DG HSM | A",
+        Some("Sigma 85mm F1.4 DG HSM | A Art 016"),
+    ),
     (CANON_FF, "Sigma 50mm f/2.8 EX", None),
     (SONY_FF, "Zeiss Batis 25mm F2", Some("E 25mm f/2")),
     (SONY_FF, "Zeiss Batis 18mm F2.8", Some("Zeiss Batis 2.8/18")),
