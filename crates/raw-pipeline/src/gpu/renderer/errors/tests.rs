@@ -100,9 +100,7 @@ fn an_error_outside_the_guard_is_recorded_not_panicked() {
 
 #[test]
 fn a_refused_buffer_upload_is_returned_not_panicked() {
-    let Ok(renderer) = GpuRenderer::new() else {
-        return;
-    };
+    let renderer = GpuRenderer::new().expect("gpu adapter");
     let failed = pollster::block_on(renderer.guarded(async {
         upload_buffer(
             &renderer.ctx.device,
