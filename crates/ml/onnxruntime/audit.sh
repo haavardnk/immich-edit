@@ -10,6 +10,10 @@ audit() {
       sub(/:$/, "", member)
       next
     }
+    /^[0-9a-f]+ <.*>:$/ {
+      symbol = $2
+      next
+    }
     /^ *[0-9a-f]+:\t/ {
       split($0, fields, "\t")
       split(fields[2], words, " ")
@@ -19,11 +23,11 @@ audit() {
         mnemonic ~ /^(vzeroupper|vzeroall|k(mov|and|andn|or|xor|xnor|not|test|ortest|shiftl|shiftr|add|unpck)[bwdq]*)$/ ||
         (mnemonic ~ /^v/ && operands ~ /%[xyz]mm/)
       if (!above_v2) next
-      if (tolower(member) ~ /(avx|fma|amx|vnni|^min_max_elements)/) {
+      if (tolower(member) ~ /(avx|fma|amx|vnni|^min_max_elements)/ || symbol ~ /non_temporal_store_memcpy_avx/) {
         dispatched[member]++
         dispatched_total++
       } else {
-        unconditional[member]++
+        unconditional[member " " symbol]++
         by_mnemonic[mnemonic]++
         unconditional_total++
       }
