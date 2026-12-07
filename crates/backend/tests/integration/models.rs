@@ -58,6 +58,16 @@ async fn models_list_reports_catalog_and_install_state() {
     assert!(birefnet["size_bytes"].as_u64().unwrap() > 0);
     assert!(birefnet["gpu_mb"].as_u64().unwrap() > 0);
 
+    assert_eq!(birefnet["requires_acceptance"], false);
+    assert_eq!(birefnet["gpu_only"], false);
+    assert!(birefnet["licence_url"].is_null());
+    assert_eq!(birefnet["file_count"], 1);
+    let sam2 = models.iter().find(|m| m["id"] == "sam2_tiny").unwrap();
+    assert_eq!(sam2["file_count"], 2);
+    for model in models {
+        assert!(model["licence_terms"].is_null(), "{}", model["id"]);
+    }
+
     let ormbg = models.iter().find(|m| m["id"] == "ormbg").unwrap();
     assert_eq!(ormbg["tier"], "alternative");
 

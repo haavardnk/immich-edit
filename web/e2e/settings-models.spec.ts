@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { json, SESSION_USER, settingsGroup } from './helpers';
+import { LICENCE_URL, SAM3_PARTS_MODEL } from './sceneModels';
+import { tapCentre } from './touch';
 
 const MODEL = {
   id: 'sam2_tiny',
@@ -7,9 +9,14 @@ const MODEL = {
   kind: 'click',
   tier: 'recommended',
   license: 'Apache-2.0',
+  licence_url: null as string | null,
+  licence_terms: null as string | null,
+  requires_acceptance: false,
+  gpu_only: false,
   source: 'facebook/sam2-hiera-tiny',
   notes: 'Click to add or remove parts of a mask.',
   size_bytes: 200,
+  file_count: 1,
   input_edge: 1024,
   gpu_ms: 729,
   gpu_mb: 417,
@@ -21,11 +28,16 @@ const MODEL = {
   install_error: null as string | null
 };
 
+const SAM3 = { ...MODEL, ...SAM3_PARTS_MODEL };
+
+type Installs = { id: string; body: unknown }[];
+
 async function installSettingsMocks(
   page: Page,
   models: () => Array<typeof MODEL>,
-  onInstall?: () => void,
-  onCancel?: () => void
+  onInstall?: (install: Installs[number]) => void,
+  onCancel?: () => void,
+  runtime = 'cpu'
 ): Promise<void> {
   await page.route('**/api/**', (route) => {
     const p = new URL(route.request().url()).pathname;
@@ -41,7 +53,7 @@ async function installSettingsMocks(
     if (p === '/api/masks/models')
       return route.fulfill(
         json({
-          runtime: 'cpu',
+          runtime,
           enabled: true,
           models: models(),
           active: {},
@@ -54,7 +66,10 @@ async function installSettingsMocks(
       return route.fulfill({ status: 204 });
     }
     if (p.startsWith('/api/admin/models/')) {
-      onInstall?.();
+      onInstall?.({
+        id: p.slice('/api/admin/models/'.length),
+        body: route.request().postDataJSON() as unknown
+      });
       return route.fulfill({ status: 202, contentType: 'application/json', body: '{}' });
     }
     return route.fulfill(json({}));
@@ -121,4 +136,123 @@ test('a running download can be cancelled', async ({ page }) => {
     page.getByRole('progressbar', { name: 'SAM 2 Tiny download progress' })
   ).toBeHidden();
   expect(cancels).toEqual(['sam2_tiny']);
+});
+
+test('a model under a licence asks first: Cancel sends nothing and Accept sends the acceptance', async ({
+  page
+}) => {
+  let current = { ...SAM3 };
+  const installs: Installs = [];
+  await installSettingsMocks(
+    page,
+    () => [current],
+    (install) => {
+      installs.push(install);
+      current = { ...SAM3, installing: true, progress_bytes: SAM3.size_bytes / 2 };
+    },
+    () => {
+      current = { ...SAM3 };
+    },
+    'gpu'
+  );
+  await page.goto('/settings/administration#models');
+  const group = settingsGroup(page, 'Models');
+  await expect(group.getByRole('heading', { name: 'Parts' })).toBeVisible();
+  await expect(group.getByText('1.0 GB · 2.5 GB VRAM')).toBeVisible();
+  await expect(group.getByRole('button', { name: /^Download \d+ recommended/ })).toHaveCount(0);
+
+  const download = group.getByRole('button', { name: 'Download SAM 3 Parts' });
+  await download.click();
+  const dialog = page.getByRole('dialog', { name: 'Download SAM 3 Parts?' });
+  await expect(dialog).toContainText(SAM3_PARTS_MODEL.licence_terms ?? '');
+  await expect(dialog).toContainText('1.0 GB in 3 files · runs on the GPU only');
+  await expect(dialog).toContainText(SAM3.notes);
+  const read = dialog.getByRole('link', { name: 'Read the licence' });
+  await expect(read).toHaveAttribute('href', LICENCE_URL);
+  await expect(read).toHaveAttribute('target', '_blank');
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'Accept and download' })).not.toBeFocused();
+
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(installs).toEqual([]);
+
+  await download.click();
+  await page
+    .getByRole('dialog', { name: 'Download SAM 3 Parts?' })
+    .getByRole('button', { name: 'Accept and download' })
+    .click();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => installs).toEqual([{ id: 'sam3_parts', body: { accept_licence: true } }]);
+  await expect(
+    page.getByRole('progressbar', { name: 'SAM 3 Parts download progress' })
+  ).toHaveAttribute('aria-valuenow', '50');
+
+  await page.getByRole('button', { name: 'Cancel download SAM 3 Parts' }).click();
+  await expect(download).toBeEnabled();
+  expect(installs).toHaveLength(1);
+});
+
+test('Download recommended skips models that need a licence or a GPU', async ({ page }) => {
+  const scene = {
+    ...MODEL,
+    id: 'eomt',
+    name: 'EoMT Small',
+    kind: 'semantic',
+    size_bytes: 96_000_000
+  };
+  const installs: Installs = [];
+  await installSettingsMocks(
+    page,
+    () => [scene, { ...SAM3, install_error: 'this model needs a GPU' }],
+    (install) => installs.push(install)
+  );
+  await page.goto('/settings/administration#models');
+  const group = settingsGroup(page, 'Models');
+
+  await expect(group.getByText('Needs a GPU', { exact: true })).toBeVisible();
+  await expect(group.getByText('2.5 GB VRAM · ~1.3 s GPU · SAM License')).toBeVisible();
+  await expect(group.getByText(/8\.9 s CPU/)).toHaveCount(0);
+  await expect(group.getByRole('button', { name: /SAM 3 Parts/ })).toHaveCount(0);
+  const all = group.getByRole('button', { name: 'Download 1 recommended models' });
+  await expect(all).toHaveText('Download 1 recommended (96 MB)');
+  await all.click();
+  await expect.poll(() => installs).toEqual([{ id: 'eomt', body: null }]);
+});
+
+test.describe('touch licence sheet', { tag: ['@touch', '@phone'] }, () => {
+  test('asks in an action sheet: Cancel sends nothing and Accept sends the acceptance', async ({
+    page
+  }) => {
+    const installs: Installs = [];
+    await installSettingsMocks(
+      page,
+      () => [SAM3],
+      (install) => installs.push(install),
+      undefined,
+      'gpu'
+    );
+    await page.goto('/settings/administration#models');
+    const download = page.getByRole('button', { name: 'Download SAM 3 Parts' });
+    await download.tap();
+    const sheet = page.getByRole('dialog', { name: 'Download SAM 3 Parts?' });
+    await expect(sheet.getByRole('button', { name: 'Accept and download' })).not.toBeFocused();
+    await expect(sheet).toContainText(SAM3_PARTS_MODEL.licence_terms ?? '');
+    await expect(sheet).toContainText('1.0 GB in 3 files · runs on the GPU only');
+    await expect(sheet.getByRole('link', { name: 'Read the licence' })).toHaveAttribute(
+      'href',
+      LICENCE_URL
+    );
+
+    await tapCentre(page, sheet.getByRole('button', { name: 'Cancel' }));
+    await expect(sheet).toHaveCount(0);
+    expect(installs).toEqual([]);
+
+    await download.tap();
+    await tapCentre(page, sheet.getByRole('button', { name: 'Accept and download' }));
+    await expect(sheet).toHaveCount(0);
+    await expect
+      .poll(() => installs)
+      .toEqual([{ id: 'sam3_parts', body: { accept_licence: true } }]);
+  });
 });

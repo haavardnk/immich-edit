@@ -52,7 +52,7 @@ async fn fetched(store: &ModelStore, model: &[u8], extra: &[&[u8]]) -> FetchedFi
 
 async fn install(store: &ModelStore, entry: &CatalogEntry, model: &[u8]) -> ModelMeta {
     let files = fetched(store, model, &[]).await;
-    store.install_downloaded(entry, files).await.unwrap()
+    store.install_downloaded(entry, files, None).await.unwrap()
 }
 
 #[tokio::test]
@@ -79,7 +79,7 @@ async fn removing_one_install_keeps_a_file_another_install_uses() {
     install(&store, &entry_for("ormbg", shared, &[]), shared).await;
     let e = entry_for("sam2_tiny", b"encoder", &[shared]);
     let files = fetched(&store, b"encoder", &[shared]).await;
-    store.install_downloaded(&e, files).await.unwrap();
+    store.install_downloaded(&e, files, None).await.unwrap();
     let shared_blob = store.blob_path(&blob_store::content_hash(shared));
     let encoder_blob = store.blob_path(&blob_store::content_hash(b"encoder"));
 
@@ -96,7 +96,10 @@ async fn rejects_checksum_mismatch() {
     let (store, _dir) = store().await;
     let entry = catalog::find("ormbg").unwrap();
     let files = fetched(&store, b"not the real model", &[]).await;
-    let err = store.install_downloaded(entry, files).await.unwrap_err();
+    let err = store
+        .install_downloaded(entry, files, None)
+        .await
+        .unwrap_err();
     assert!(matches!(err, ModelStoreError::Checksum { .. }));
 }
 
@@ -105,7 +108,10 @@ async fn rejects_empty_model() {
     let (store, _dir) = store().await;
     let entry = catalog::find("ormbg").unwrap();
     let files = fetched(&store, b"", &[]).await;
-    let err = store.install_downloaded(entry, files).await.unwrap_err();
+    let err = store
+        .install_downloaded(entry, files, None)
+        .await
+        .unwrap_err();
     assert!(matches!(err, ModelStoreError::Invalid(_)));
 }
 
@@ -115,11 +121,14 @@ async fn a_wrong_or_missing_extra_file_installs_nothing() {
     let e = entry_for("sam2_tiny", b"encoder", &[b"decoder", b"phrases"]);
 
     let short = fetched(&store, b"encoder", &[b"decoder"]).await;
-    let err = store.install_downloaded(&e, short).await.unwrap_err();
+    let err = store.install_downloaded(&e, short, None).await.unwrap_err();
     assert!(matches!(err, ModelStoreError::Invalid(_)), "{err}");
 
     let swapped = fetched(&store, b"encoder", &[b"phrases", b"decoder"]).await;
-    let err = store.install_downloaded(&e, swapped).await.unwrap_err();
+    let err = store
+        .install_downloaded(&e, swapped, None)
+        .await
+        .unwrap_err();
     assert!(
         matches!(&err, ModelStoreError::Checksum { id, .. } if id == "sam2_tiny (file 2)"),
         "{err}"
@@ -134,12 +143,18 @@ async fn a_wrong_or_missing_extra_file_installs_nothing() {
 async fn every_file_of_a_model_is_installed_resolved_and_removed() {
     let (store, _dir) = store().await;
     let e = entry_for("sam2_tiny", b"encoder", &[b"decoder"]);
+    let licence = LicenceAcceptance::now(Uuid::nil());
     let files = fetched(&store, b"encoder", &[b"decoder"]).await;
-    let meta = store.install_downloaded(&e, files).await.unwrap();
+    let meta = store
+        .install_downloaded(&e, files, Some(licence.clone()))
+        .await
+        .unwrap();
     assert_eq!(meta.size, 7 + 7);
+    assert_eq!(meta.licence.as_ref(), Some(&licence));
 
     let found = store.find_by_catalog("sam2_tiny").await.unwrap().unwrap();
     assert_eq!(found.extra_hashes, meta.extra_hashes);
+    assert_eq!(found.licence, Some(licence));
     assert_eq!(found.size, 14);
 
     let paths = store.resolve_paths("sam2_tiny").await.unwrap();
@@ -188,7 +203,7 @@ async fn a_failed_install_removes_only_the_files_no_install_uses() {
 
     let e = entry_for("sam2_tiny", b"encoder", &[shared, b"phrases"]);
     let files = fetched(&store, b"encoder", &[shared, b"phrases"]).await;
-    let err = store.install_downloaded(&e, files).await.unwrap_err();
+    let err = store.install_downloaded(&e, files, None).await.unwrap_err();
     assert!(matches!(err, ModelStoreError::Db(_)), "{err}");
 
     assert!(store.find_by_catalog("sam2_tiny").await.unwrap().is_none());
@@ -240,6 +255,7 @@ async fn install_is_idempotent_and_resolvable() {
     let first = install(&store, &e, bytes).await;
     let second = install(&store, &e, bytes).await;
     assert_eq!(first.id, second.id);
+    assert!(first.licence.is_none());
     assert!(store.find_by_catalog("ormbg").await.unwrap().is_some());
 
     let path = store.resolve_path("ormbg").await.unwrap();
@@ -258,7 +274,7 @@ async fn prunes_models_that_left_the_catalog() {
     let (store, _dir) = store().await;
     let e = entry_for("sam2_tiny", b"retired", &[b"decoder", b"phrases"]);
     let files = fetched(&store, b"retired", &[b"decoder", b"phrases"]).await;
-    let meta = store.install_downloaded(&e, files).await.unwrap();
+    let meta = store.install_downloaded(&e, files, None).await.unwrap();
     let blobs: Vec<PathBuf> = std::iter::once(&meta.content_hash)
         .chain(&meta.extra_hashes)
         .map(|h| store.blob_path(h))

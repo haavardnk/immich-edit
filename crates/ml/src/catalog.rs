@@ -40,6 +40,10 @@ pub struct CatalogEntry {
     pub sha256: &'static str,
     pub size_bytes: u64,
     pub extra: &'static [CatalogFile],
+    pub licence_url: Option<&'static str>,
+    pub requires_acceptance: bool,
+    pub licence_terms: Option<&'static str>,
+    pub gpu_only: bool,
     pub license: &'static str,
     pub source: &'static str,
     pub notes: &'static str,
@@ -48,6 +52,10 @@ pub struct CatalogEntry {
 }
 
 impl CatalogEntry {
+    pub fn file_count(&self) -> usize {
+        1 + self.extra.len()
+    }
+
     pub fn total_bytes(&self) -> u64 {
         self.size_bytes + self.extra.iter().map(|f| f.size_bytes).sum::<u64>()
     }
@@ -120,6 +128,20 @@ mod tests {
             hashes.sort_unstable();
             hashes.dedup();
             assert_eq!(hashes.len(), e.extra.len() + 1, "{} repeats a file", e.id);
+        }
+    }
+
+    #[test]
+    fn licence_gates_are_consistent() {
+        for e in CATALOG {
+            assert_eq!(e.requires_acceptance, e.licence_terms.is_some(), "{}", e.id);
+            if e.requires_acceptance {
+                assert!(
+                    e.licence_url.is_some_and(|u| u.starts_with("https://")),
+                    "{}",
+                    e.id
+                );
+            }
         }
     }
 

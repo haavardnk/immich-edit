@@ -9,6 +9,8 @@ const KIND_LABELS: Record<string, string> = {
   denoise: 'AI Denoise'
 };
 
+const GPU_LESS_RUNTIMES: readonly string[] = ['cpu', 'off'];
+
 export function kindLabel(kind: string): string {
   return KIND_LABELS[kind] ?? kind;
 }
@@ -22,6 +24,36 @@ export function formatSeconds(ms: number): string {
   return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`;
 }
 
-export function formatMb(bytes: number): string {
+export function formatSize(bytes: number): string {
+  if (bytes >= 1_000_000_000) return `${(bytes / 1_000_000_000).toFixed(1)} GB`;
   return `${Math.round(bytes / 1_000_000)} MB`;
+}
+
+export function needsGpu(model: Model, runtime: string): boolean {
+  return model.gpu_only && GPU_LESS_RUNTIMES.includes(runtime);
+}
+
+export function needsLicence(model: Model): boolean {
+  return model.requires_acceptance && !model.installed && !model.installing;
+}
+
+export function recommendedDownloads(models: readonly Model[], runtime: string): Model[] {
+  return models.filter(
+    (m) =>
+      m.tier === 'recommended' &&
+      !m.installed &&
+      !m.installing &&
+      !m.requires_acceptance &&
+      !needsGpu(m, runtime)
+  );
+}
+
+export function licenceTitle(model: Model): string {
+  return `Download ${model.name}?`;
+}
+
+export function licenceSummary(model: Model): string {
+  const size = formatSize(model.size_bytes);
+  const files = model.file_count > 1 ? `${size} in ${model.file_count} files` : size;
+  return model.gpu_only ? `${files} · runs on the GPU only` : files;
 }

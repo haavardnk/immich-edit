@@ -23,6 +23,35 @@ export const SCENE_CLASSES = [
   { id: 'vehicles', name: 'Vehicles', group: 'animals', available: true }
 ];
 
+export const LICENCE_URL = 'https://huggingface.co/jessolmstead/greycard-sam3/blob/main/LICENSE';
+
+export const SAM3_PARTS_MODEL = {
+  id: 'sam3_parts',
+  name: 'SAM 3 Parts',
+  kind: 'parts',
+  tier: 'recommended',
+  license: 'SAM License',
+  licence_url: LICENCE_URL as string | null,
+  licence_terms:
+    "This model is under Meta's SAM License, not an open-source licence. Whoever downloads it agrees to its terms, including trade-control and sanctions rules." as
+      string | null,
+  requires_acceptance: true,
+  gpu_only: true,
+  source: 'jessolmstead/greycard-sam3',
+  notes: 'Masks faces, skin, hair, eyes, lips, teeth, hands and clothing.',
+  size_bytes: 1_039_142_186,
+  file_count: 3,
+  input_edge: 1008,
+  gpu_ms: 1320,
+  gpu_mb: 2460,
+  cpu_ms: 8900,
+  cpu_mb: 7500,
+  installed: false,
+  installing: false,
+  progress_bytes: 0,
+  install_error: null as string | null
+};
+
 export const SCENE_CATALOG = {
   runtime: 'cpu',
   enabled: true,

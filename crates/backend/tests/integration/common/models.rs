@@ -57,7 +57,7 @@ pub async fn install_catalog_files(state: &AppState, catalog_id: &str, files: &[
     let fetched = staged_files(state.models.dir(), entry, files);
     state
         .models
-        .install_downloaded(entry, fetched)
+        .install_downloaded(entry, fetched, None)
         .await
         .unwrap();
 }

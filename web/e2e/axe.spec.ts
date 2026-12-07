@@ -17,6 +17,7 @@ import {
   EVERYONE,
   PEOPLE_FACES,
   PEOPLE_LOCKED,
+  SAM3_PARTS_MODEL,
   SCENE_CATALOG,
   SEGFORMER_CATALOG
 } from './sceneModels';
@@ -187,6 +188,36 @@ test(
     await expect(dialog.getByRole('button', { name: EVERYONE, exact: true })).toBeVisible();
     expect(await nameMismatches(page, '[role="dialog"]')).toEqual([]);
     expect(await audit(page, '[role="dialog"]')).toEqual([]);
+  }
+);
+
+async function openLicence(page: Page): Promise<void> {
+  await installMocks(page);
+  await page.route('**/api/masks/models', (route) =>
+    route.fulfill(
+      json({ ...SCENE_CATALOG, runtime: 'gpu', models: [SAM3_PARTS_MODEL], active: {} })
+    )
+  );
+  await page.goto('/settings/administration#models');
+  await page.getByRole('button', { name: 'Download SAM 3 Parts' }).click();
+  await expect(page.getByRole('dialog', { name: 'Download SAM 3 Parts?' })).toBeVisible();
+}
+
+test('the model licence dialog has no serious accessibility violations', async ({ page }) => {
+  await openLicence(page);
+
+  expect(await audit(page, '[role="dialog"]')).toEqual([]);
+  expect(await nameMismatches(page, '[role="dialog"]')).toEqual([]);
+});
+
+test(
+  'the touch model licence sheet has no serious accessibility violations',
+  { tag: ['@touch', '@phone'] },
+  async ({ page }) => {
+    await openLicence(page);
+
+    expect(await audit(page, '[role="dialog"]')).toEqual([]);
+    expect(await nameMismatches(page, '[role="dialog"]')).toEqual([]);
   }
 );
 

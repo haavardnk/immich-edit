@@ -46,6 +46,8 @@ struct ModelRow {
     license: String,
     source_url: Option<String>,
     created_at: String,
+    licence_accepted_by: Option<String>,
+    licence_accepted_at: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -60,6 +62,22 @@ pub struct ModelMeta {
     pub license: String,
     pub source_url: Option<String>,
     pub created_at: String,
+    pub licence: Option<LicenceAcceptance>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LicenceAcceptance {
+    pub by: String,
+    pub at: String,
+}
+
+impl LicenceAcceptance {
+    pub fn now(by: Uuid) -> Self {
+        Self {
+            by: by.to_string(),
+            at: Utc::now().to_rfc3339(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -70,6 +88,10 @@ pub struct ModelPaths {
 
 impl ModelRow {
     fn into_meta(self, extra_hashes: Vec<String>) -> ModelMeta {
+        let licence = match (self.licence_accepted_by, self.licence_accepted_at) {
+            (Some(by), Some(at)) => Some(LicenceAcceptance { by, at }),
+            _ => None,
+        };
         ModelMeta {
             id: self.id,
             catalog_id: self.catalog_id,
@@ -81,6 +103,7 @@ impl ModelRow {
             license: self.license,
             source_url: self.source_url,
             created_at: self.created_at,
+            licence,
         }
     }
 }
@@ -111,6 +134,7 @@ impl ModelStore {
         &self,
         entry: &CatalogEntry,
         files: FetchedFiles,
+        licence: Option<LicenceAcceptance>,
     ) -> Result<ModelMeta, ModelStoreError> {
         files::verify(entry, &files)?;
         let mut placed = Vec::with_capacity(files.extra.len() + 1);
@@ -123,7 +147,7 @@ impl ModelStore {
             placed.push(file.hash.clone());
         }
         let result = match outcome {
-            Ok(()) => self.record(entry, &files).await,
+            Ok(()) => self.record(entry, &files, licence).await,
             Err(err) => Err(err.into()),
         };
         if let Err(err) = &result {
@@ -137,6 +161,7 @@ impl ModelStore {
         &self,
         entry: &CatalogEntry,
         files: &FetchedFiles,
+        licence: Option<LicenceAcceptance>,
     ) -> Result<ModelMeta, ModelStoreError> {
         let content_hash = files.model.hash.clone();
         let extra_hashes: Vec<String> = files.extra.iter().map(|f| f.hash.clone()).collect();
@@ -156,6 +181,7 @@ impl ModelStore {
             license: entry.license.to_string(),
             source_url: Some(entry.url.to_string()),
             created_at: Utc::now().to_rfc3339(),
+            licence,
         };
         if let Err(e) = self.insert_row(&meta).await {
             if blob_store::is_unique_violation(&e) {
@@ -185,9 +211,10 @@ impl ModelStore {
     }
 
     async fn insert_row(&self, meta: &ModelMeta) -> Result<(), sqlx::Error> {
+        let licence = meta.licence.as_ref();
         let mut tx = self.pool.begin().await?;
         sqlx::query(
-            "INSERT INTO models (id, catalog_id, name, kind, content_hash, size, license, source_url, deleted, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)",
+            "INSERT INTO models (id, catalog_id, name, kind, content_hash, size, license, source_url, deleted, created_at, licence_accepted_by, licence_accepted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)",
         )
         .bind(&meta.id)
         .bind(&meta.catalog_id)
@@ -198,6 +225,8 @@ impl ModelStore {
         .bind(&meta.license)
         .bind(&meta.source_url)
         .bind(&meta.created_at)
+        .bind(licence.map(|l| l.by.as_str()))
+        .bind(licence.map(|l| l.at.as_str()))
         .execute(&mut *tx)
         .await?;
         files::insert(&mut tx, &meta.id, &meta.extra_hashes).await?;
@@ -209,7 +238,7 @@ impl ModelStore {
         catalog_id: &str,
     ) -> Result<Option<ModelMeta>, ModelStoreError> {
         let row = sqlx::query_as::<_, ModelRow>(
-            "SELECT id, catalog_id, name, kind, content_hash, size, license, source_url, created_at FROM models WHERE catalog_id = ? AND deleted = 0",
+            "SELECT id, catalog_id, name, kind, content_hash, size, license, source_url, created_at, licence_accepted_by, licence_accepted_at FROM models WHERE catalog_id = ? AND deleted = 0",
         )
         .bind(catalog_id)
         .fetch_optional(&self.pool)

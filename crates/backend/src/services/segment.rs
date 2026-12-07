@@ -164,6 +164,10 @@ impl SegmentService {
         self.max_edge
     }
 
+    pub fn can_use_gpu(&self) -> bool {
+        matches!(self.mode, MlRuntimeMode::Auto | MlRuntimeMode::Gpu)
+    }
+
     pub async fn active_model(&self, kind: ModelKind) -> Option<String> {
         self.resolve(kind).await.ok()
     }

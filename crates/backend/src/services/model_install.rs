@@ -10,7 +10,7 @@ use tokio::sync::Semaphore;
 use tokio_util::sync::CancellationToken;
 
 use crate::services::model_download::{DownloadError, FetchedFiles, fetch_catalog_files};
-use crate::services::model_store::{ModelStore, ModelStoreError};
+use crate::services::model_store::{LicenceAcceptance, ModelStore, ModelStoreError};
 use crate::telemetry::ErrorChain;
 
 pub struct InstallProgress {
@@ -81,7 +81,7 @@ impl ModelInstaller {
         }
     }
 
-    pub fn start(&self, entry: &'static CatalogEntry) {
+    pub fn start(&self, entry: &'static CatalogEntry, licence: Option<LicenceAcceptance>) {
         let Some(started) = self.register(entry) else {
             return;
         };
@@ -90,7 +90,13 @@ impl ModelInstaller {
         let fetch = self.fetcher.fetch(entry, dir, started.received.clone());
         tokio::spawn(async move {
             installer
-                .run(entry, started.generation, started.cancel.clone(), fetch)
+                .run(
+                    entry,
+                    started.generation,
+                    started.cancel.clone(),
+                    fetch,
+                    licence,
+                )
                 .await;
         });
     }
@@ -151,6 +157,7 @@ impl ModelInstaller {
         generation: u64,
         cancel: CancellationToken,
         fetch: impl Future<Output = Result<FetchedFiles, DownloadError>>,
+        licence: Option<LicenceAcceptance>,
     ) {
         let _permit = tokio::select! {
             () = cancel.cancelled() => return,
@@ -176,7 +183,7 @@ impl ModelInstaller {
             }
             Ok(files) => self
                 .store
-                .install_downloaded(entry, files)
+                .install_downloaded(entry, files, licence)
                 .await
                 .map_err(|e| {
                     tracing::error!(model = entry.id, error = %ErrorChain(&e), "model install rejected");
@@ -244,7 +251,7 @@ mod tests {
         let entry = Box::leak(Box::new(entry));
 
         assert!(installer.snapshot().is_empty());
-        installer.start(entry);
+        installer.start(entry, None);
         assert_eq!(
             installer.snapshot().get(entry.id).unwrap().total,
             134_261_315 + 20_640_886
@@ -284,6 +291,7 @@ mod tests {
                             started.generation,
                             started.cancel,
                             std::future::pending(),
+                            None,
                         )
                         .await
                 }
@@ -316,6 +324,7 @@ mod tests {
                 first.generation,
                 CancellationToken::new(),
                 std::future::ready(Err(DownloadError::Status(404))),
+                None,
             )
             .await;
 

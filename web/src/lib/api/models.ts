@@ -9,9 +9,14 @@ export interface Model {
   kind: ModelKind;
   tier: 'recommended' | 'alternative' | 'low_memory';
   license: string;
+  licence_url: string | null;
+  licence_terms: string | null;
+  requires_acceptance: boolean;
+  gpu_only: boolean;
   source: string;
   notes: string;
   size_bytes: number;
+  file_count: number;
   input_edge: number;
   gpu_ms: number;
   gpu_mb: number;
@@ -37,8 +42,9 @@ export function listModels(): Promise<ModelsResponse> {
   return getJson<ModelsResponse>('/api/masks/models', undefined, { silent: true });
 }
 
-export function installModel(id: string): Promise<void> {
-  return sendJson<void>('POST', url`/api/admin/models/${id}`, undefined, undefined, {
+export function installModel(id: string, acceptLicence = false): Promise<void> {
+  const body = acceptLicence ? { accept_licence: true } : undefined;
+  return sendJson<void>('POST', url`/api/admin/models/${id}`, body, undefined, {
     silent: true
   });
 }
