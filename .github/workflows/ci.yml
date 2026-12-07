@@ -37,6 +37,12 @@ jobs:
             nasm cmake ninja-build pkg-config libclang-dev \
             libturbojpeg0-dev libheif-dev libheif-plugins-all \
             libimage-exiftool-perl libio-compress-brotli-perl
+      - name: Fetch ONNX Runtime
+        if: runner.os == 'Linux' && runner.arch == 'X64'
+        run: |
+          crates/ml/onnxruntime/fetch.sh "$RUNNER_TEMP/onnxruntime"
+          echo "ORT_LIB_PATH=$RUNNER_TEMP/onnxruntime" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$RUNNER_TEMP/onnxruntime" >> "$GITHUB_ENV"
       - name: Cache Homebrew downloads
         if: runner.os == 'macOS'
         uses: actions/cache@v6

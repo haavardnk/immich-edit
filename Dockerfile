@@ -32,7 +32,7 @@ COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY crates/ crates/
 RUN cargo chef prepare --recipe-path recipe.json
 
-FROM chef AS toolchain
+FROM chef AS toolchain-base
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     cmake \
@@ -43,6 +43,16 @@ RUN apt-get update && \
     nasm \
     pkg-config && \
     rm -rf /var/lib/apt/lists/*
+
+FROM toolchain-base AS toolchain-arm64
+
+FROM toolchain-base AS toolchain-amd64
+RUN --mount=type=bind,source=crates/ml/onnxruntime/fetch.sh,target=/tmp/fetch-onnxruntime.sh \
+    /tmp/fetch-onnxruntime.sh /opt/onnxruntime
+ENV ORT_LIB_PATH=/opt/onnxruntime \
+    LD_LIBRARY_PATH=/opt/onnxruntime
+
+FROM toolchain-${TARGETARCH} AS toolchain
 COPY --from=planner /build/recipe.json recipe.json
 COPY rust-toolchain.toml ./
 
@@ -57,7 +67,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     cargo build --locked --release --bin immich-edit -j "$(nproc)" && \
     strip target/release/immich-edit && \
     mkdir -p /build/dylibs && \
-    find target/release -maxdepth 1 -name '*.so*' -exec cp -L {} /build/dylibs/ \;
+    find target/release ${ORT_LIB_PATH:-} -maxdepth 1 -name '*.so*' -exec cp -L {} /build/dylibs/ \;
 
 FROM toolchain AS tests-run
 RUN apt-get update && \
