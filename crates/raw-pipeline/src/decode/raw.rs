@@ -35,7 +35,7 @@ type ExtractedMeta = (
 
 fn extract_common(
     raw_image: &mut rawler::RawImage,
-    exif: &Option<little_exif::metadata::Metadata>,
+    exif: &Option<crate::metadata::Tags>,
 ) -> ExtractedMeta {
     let wb_coeffs = raw_image.wb_coeffs;
     let color_matrices = extract_color_matrices(raw_image);
@@ -147,7 +147,7 @@ pub(super) fn frame_bytes(raw_image: &rawler::RawImage, develop: Develop) -> u64
 
 pub(super) fn decode_raw_fast(
     raw_image: rawler::RawImage,
-    exif: Option<little_exif::metadata::Metadata>,
+    exif: Option<crate::metadata::Tags>,
     dng: &DngCorrections,
 ) -> crate::PipelineResult<RawFrame> {
     if raw_image.cpp != 1 {
@@ -171,7 +171,7 @@ fn active_pattern(raw_image: &rawler::RawImage, cfa: &CFA) -> String {
 
 fn mosaic_frame(
     mut raw_image: rawler::RawImage,
-    exif: Option<little_exif::metadata::Metadata>,
+    exif: Option<crate::metadata::Tags>,
     cfa: CFA,
     dng: &DngCorrections,
 ) -> crate::PipelineResult<RawFrame> {
@@ -257,7 +257,7 @@ fn scale_rows<T: Copy + Into<f32> + Sync>(
 
 pub(super) fn decode_raw_quality(
     mut raw_image: rawler::RawImage,
-    exif: Option<little_exif::metadata::Metadata>,
+    exif: Option<crate::metadata::Tags>,
     dng: &DngCorrections,
 ) -> crate::PipelineResult<RawFrame> {
     if raw_image.cpp == 1
@@ -393,7 +393,7 @@ fn correct_full_mosaic(
 
 fn decode_raw_xtrans(
     raw_image: rawler::RawImage,
-    exif: Option<little_exif::metadata::Metadata>,
+    exif: Option<crate::metadata::Tags>,
     cfa: CFA,
     dng: &DngCorrections,
 ) -> crate::PipelineResult<RawFrame> {

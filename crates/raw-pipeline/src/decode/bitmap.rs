@@ -145,7 +145,7 @@ impl Bitmap {
         (self.width * self.height * 3 * size_of::<f32>()) as u64
     }
 
-    pub(super) fn into_frame(self, exif: Option<little_exif::metadata::Metadata>) -> RawFrame {
+    pub(super) fn into_frame(self, exif: Option<crate::metadata::Tags>) -> RawFrame {
         let (data, bps) = match self.pixels {
             Pixels::Rgb8(rgb) => (linear_from_rgb8(&rgb), 8),
             Pixels::Rgb16(rgb) => (linear_from_rgb16(&rgb), 16),
@@ -180,7 +180,7 @@ impl Bitmap {
 
 pub(super) fn decode_image(
     data: &[u8],
-    exif: Option<little_exif::metadata::Metadata>,
+    exif: Option<crate::metadata::Tags>,
     budget: Option<u64>,
 ) -> crate::PipelineResult<RawFrame> {
     let bitmap = match sniff_format(data) {

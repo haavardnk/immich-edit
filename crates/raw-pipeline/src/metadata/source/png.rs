@@ -1,12 +1,12 @@
-use little_exif::metadata::Metadata;
+use crate::metadata::Tags;
 
 use super::{exif_block, read_capped};
 
 const EXIF_PROFILES: [&[u8]; 2] = [b"Raw profile type exif", b"Raw profile type APP1"];
 
-pub(super) fn read(data: &[u8]) -> Option<Metadata> {
-    let mut exif: Option<Metadata> = None;
-    let mut exif_profile: Option<Metadata> = None;
+pub(super) fn read(data: &[u8]) -> Option<Tags> {
+    let mut exif: Option<Tags> = None;
+    let mut exif_profile: Option<Tags> = None;
     for (kind, body) in chunks(data) {
         if kind == b"eXIf" {
             exif = exif.or_else(|| exif_block(body));

@@ -10,8 +10,6 @@ targets = [
 unmaintained = "workspace"
 yanked = "deny"
 ignore = [
-    { id = "RUSTSEC-2026-0194", reason = "quick-xml 0.37 via little_exif 0.6.23; fixed on its main, unpublished (TODO.md)" },
-    { id = "RUSTSEC-2026-0195", reason = "quick-xml 0.37 via little_exif 0.6.23; fixed on its main, unpublished (TODO.md)" },
     { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained; rawler and sqlx still need it (TODO.md, #483)" },
 ]
 

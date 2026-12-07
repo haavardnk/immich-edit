@@ -1,8 +1,8 @@
-use little_exif::metadata::Metadata;
+use crate::metadata::Tags;
 
 use super::exif_block;
 
-pub(super) fn read(data: &[u8]) -> Option<Metadata> {
+pub(super) fn read(data: &[u8]) -> Option<Tags> {
     chunks(data)
         .filter(|(kind, _)| *kind == b"EXIF")
         .find_map(|(_, body)| exif_block(body))

@@ -1,4 +1,4 @@
-use little_exif::exif_tag::ExifTag;
+use kamadak_exif::{Field, Tag, Value};
 
 use super::*;
 
@@ -20,36 +20,26 @@ fn taken(offset_minutes: Option<i64>) -> Corrections {
     }
 }
 
-fn text(tags: &[ExifTag], id: u16) -> Option<String> {
-    tags.iter().find_map(|t| match t {
-        ExifTag::DateTimeOriginal(v)
-        | ExifTag::CreateDate(v)
-        | ExifTag::SubSecTimeOriginal(v)
-        | ExifTag::SubSecTimeDigitized(v)
-        | ExifTag::OffsetTimeOriginal(v)
-        | ExifTag::OffsetTimeDigitized(v)
-        | ExifTag::ImageDescription(v)
-        | ExifTag::GPSLatitudeRef(v)
-            if t.as_u16() == id =>
-        {
-            Some(v.clone())
-        }
-        _ => None,
-    })
+fn text(fields: &[Field], id: u16) -> Option<String> {
+    fields
+        .iter()
+        .find(|field| field.tag.number() == id)
+        .and_then(tags::text)
 }
 
-fn latitude(tags: &[ExifTag]) -> Vec<(u32, u32)> {
-    tags.iter()
-        .find_map(|t| match t {
-            ExifTag::GPSLatitude(v) => {
-                Some(v.iter().map(|p| (p.nominator, p.denominator)).collect())
+fn latitude(fields: &[Field]) -> Vec<(u32, u32)> {
+    fields
+        .iter()
+        .find_map(|field| match &field.value {
+            Value::Rational(v) if field.tag == Tag::GPSLatitude => {
+                Some(v.iter().map(|p| (p.num, p.denom)).collect())
             }
             _ => None,
         })
         .unwrap_or_default()
 }
 
-fn placed(latitude: f64, longitude: f64) -> Vec<ExifTag> {
+fn placed(latitude: f64, longitude: f64) -> Vec<Field> {
     Corrections {
         location: Location::Set {
             latitude,
@@ -73,7 +63,10 @@ fn a_capture_time_writes_exif_stamps_sub_seconds_and_offsets() {
     for id in [0x9011, 0x9012] {
         assert_eq!(text(&tags, id).as_deref(), Some("-05:30"));
     }
-    assert_eq!(found.cleared(), TIME_TAGS);
+    assert_eq!(
+        found.cleared(),
+        [0x9003, 0x9004, 0x9011, 0x9012, 0x9291, 0x9292]
+    );
     assert!(found.rewrites());
 }
 

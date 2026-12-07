@@ -1,8 +1,6 @@
-use little_exif::metadata::Metadata;
+use crate::metadata::Tags;
 
 use super::boxes::boxes;
-use super::parse_tiff;
-use crate::metadata::exif::merge;
 
 const EXIF_POINTER: u16 = 0x8769;
 const GPS_POINTER: u16 = 0x8825;
@@ -12,13 +10,13 @@ const CANON_UUID: [u8; 16] = [
     0x85, 0xc0, 0xb6, 0x87, 0x82, 0x0f, 0x11, 0xe0, 0x81, 0x11, 0xf4, 0xce, 0x46, 0x2b, 0x6a, 0x48,
 ];
 
-pub(super) fn read(data: &[u8]) -> Option<Metadata> {
+pub(super) fn read(data: &[u8]) -> Option<Tags> {
     boxes(data)
         .filter(|(kind, _)| *kind == b"moov")
         .find_map(|(_, body)| canon_exif(body))
 }
 
-fn canon_exif(moov: &[u8]) -> Option<Metadata> {
+fn canon_exif(moov: &[u8]) -> Option<Tags> {
     let canon = boxes(moov).find_map(|(kind, body)| {
         (kind == b"uuid")
             .then(|| body.strip_prefix(&CANON_UUID))
@@ -27,12 +25,12 @@ fn canon_exif(moov: &[u8]) -> Option<Metadata> {
     let mut out = None;
     for (kind, tiff) in boxes(canon) {
         let parsed = match kind {
-            b"CMT1" => parse_tiff(tiff),
-            b"CMT2" => as_sub_ifd(tiff, EXIF_POINTER).and_then(|t| parse_tiff(&t)),
-            b"CMT4" => as_sub_ifd(tiff, GPS_POINTER).and_then(|t| parse_tiff(&t)),
+            b"CMT1" => Tags::parse(tiff),
+            b"CMT2" => as_sub_ifd(tiff, EXIF_POINTER).and_then(|t| Tags::parse(&t)),
+            b"CMT4" => as_sub_ifd(tiff, GPS_POINTER).and_then(|t| Tags::parse(&t)),
             _ => continue,
         };
-        out = merge(out, parsed);
+        out = Tags::merge(out, parsed);
     }
     out
 }

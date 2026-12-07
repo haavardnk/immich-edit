@@ -1,5 +1,6 @@
-use little_exif::exif_tag::ExifTag;
-use little_exif::rational::uR64;
+use kamadak_exif::{Field, Tag};
+
+use super::tags;
 
 const ARC_MILLIS: u64 = 1000;
 const MAX_DESCRIPTION_BYTES: usize = 2000;
@@ -58,7 +59,7 @@ impl Corrections {
         self.location == Location::Remove
     }
 
-    pub(crate) fn overrides(&self) -> Vec<ExifTag> {
+    pub(crate) fn overrides(&self) -> Vec<Field> {
         let taken = self.taken.iter().flat_map(Taken::tags);
         let location = match self.location {
             Location::Set {
@@ -68,7 +69,7 @@ impl Corrections {
             Location::Keep | Location::Remove => Vec::new(),
         };
         let description = match &self.description {
-            Description::Set(text) => vec![ExifTag::ImageDescription(capped(text).to_string())],
+            Description::Set(text) => vec![tags::ascii(Tag::ImageDescription, capped(text))],
             Description::Keep | Description::Clear => Vec::new(),
         };
         taken.chain(location).chain(description).collect()
@@ -82,23 +83,24 @@ impl Corrections {
 }
 
 impl Taken {
-    fn tags(&self) -> Vec<ExifTag> {
+    fn tags(&self) -> Vec<Field> {
         let wall = &self.wall;
         let stamp = format!(
             "{:04}:{:02}:{:02} {:02}:{:02}:{:02}",
             wall.year, wall.month, wall.day, wall.hour, wall.minute, wall.second
         );
         let millis = format!("{:03}", self.millis);
-        let offset = self.offset_minutes.map(offset_text);
+        let offsets = self.offset_minutes.map(offset_text).map(|text| {
+            [Tag::OffsetTimeOriginal, Tag::OffsetTimeDigitized].map(|tag| tags::ascii(tag, &text))
+        });
         [
-            ExifTag::DateTimeOriginal(stamp.clone()),
-            ExifTag::CreateDate(stamp),
-            ExifTag::SubSecTimeOriginal(millis.clone()),
-            ExifTag::SubSecTimeDigitized(millis),
+            tags::ascii(Tag::DateTimeOriginal, &stamp),
+            tags::ascii(Tag::DateTimeDigitized, &stamp),
+            tags::ascii(Tag::SubSecTimeOriginal, &millis),
+            tags::ascii(Tag::SubSecTimeDigitized, &millis),
         ]
         .into_iter()
-        .chain(offset.clone().map(ExifTag::OffsetTimeOriginal))
-        .chain(offset.map(ExifTag::OffsetTimeDigitized))
+        .chain(offsets.into_iter().flatten())
         .collect()
     }
 }
@@ -109,7 +111,7 @@ fn offset_text(minutes: i64) -> String {
     format!("{sign}{:02}:{:02}", total / 60, total % 60)
 }
 
-fn gps_tags(latitude: f64, longitude: f64) -> Vec<ExifTag> {
+fn gps_tags(latitude: f64, longitude: f64) -> Vec<Field> {
     let valid = latitude.is_finite()
         && longitude.is_finite()
         && latitude.abs() <= 90.0
@@ -118,30 +120,24 @@ fn gps_tags(latitude: f64, longitude: f64) -> Vec<ExifTag> {
         return Vec::new();
     }
     vec![
-        ExifTag::GPSLatitudeRef(if latitude < 0.0 { "S" } else { "N" }.into()),
-        ExifTag::GPSLatitude(dms(latitude)),
-        ExifTag::GPSLongitudeRef(if longitude < 0.0 { "W" } else { "E" }.into()),
-        ExifTag::GPSLongitude(dms(longitude)),
+        tags::ascii(Tag::GPSLatitudeRef, if latitude < 0.0 { "S" } else { "N" }),
+        tags::rationals(Tag::GPSLatitude, dms(latitude)),
+        tags::ascii(
+            Tag::GPSLongitudeRef,
+            if longitude < 0.0 { "W" } else { "E" },
+        ),
+        tags::rationals(Tag::GPSLongitude, dms(longitude)),
     ]
 }
 
-fn dms(value: f64) -> Vec<uR64> {
+fn dms(value: f64) -> [(u32, u32); 3] {
     let total = (value.abs() * 3600.0 * ARC_MILLIS as f64).round() as u64;
     let per_degree = 3600 * ARC_MILLIS;
     let per_minute = 60 * ARC_MILLIS;
-    vec![
-        uR64 {
-            nominator: (total / per_degree) as u32,
-            denominator: 1,
-        },
-        uR64 {
-            nominator: ((total % per_degree) / per_minute) as u32,
-            denominator: 1,
-        },
-        uR64 {
-            nominator: (total % per_minute) as u32,
-            denominator: ARC_MILLIS as u32,
-        },
+    [
+        ((total / per_degree) as u32, 1),
+        (((total % per_degree) / per_minute) as u32, 1),
+        ((total % per_minute) as u32, ARC_MILLIS as u32),
     ]
 }
 

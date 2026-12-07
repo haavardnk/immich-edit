@@ -33,7 +33,7 @@ pub struct RawFrame {
     pub data: Vec<f32>,
     pub cpp: usize,
     #[cfg(feature = "native")]
-    pub exif: Option<little_exif::metadata::Metadata>,
+    pub exif: Option<crate::metadata::Tags>,
     pub embedded_lens: EmbeddedLens,
     pub id: FrameId,
 }

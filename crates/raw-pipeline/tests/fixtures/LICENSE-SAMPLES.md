@@ -34,7 +34,7 @@ The iPhone 8, DJI FC7303 and Nexus 5X DNGs carry DNG opcode lists: an off-centre
 ## Phone HEIF samples (BSD-3-Clause, pillow_heif)
 
 Unchanged copies from <https://github.com/bigcat88/pillow_heif>. They cover Apple, Android and
-Sony HEIF files with maker notes, GPS and HEIF brands little_exif does not detect.
+Sony HEIF files with maker notes, GPS and HEIF brands (`heix`, `mif1`) that EXIF crates' container detection misses.
 
 | File | Camera | Notes | Size | Source |
 |------|--------|-------|------|--------|

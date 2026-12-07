@@ -7,6 +7,6 @@ publish = false
 
 [dependencies]
 raw-pipeline = { path = "../raw-pipeline" }
-little_exif = "0.6"
+kamadak_exif = { package = "kamadak-exif", version = "=0.6.2" }
 serde = { workspace = true }
 turbojpeg = { version = "1", default-features = false }

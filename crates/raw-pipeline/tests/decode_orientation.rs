@@ -1,13 +1,28 @@
-use little_exif::exif_tag::ExifTag;
-use little_exif::filetype::FileExtension;
-use little_exif::metadata::Metadata;
+use std::io::Cursor;
+
+use kamadak_exif::experimental::Writer;
+use kamadak_exif::{Field, In, Tag, Value};
 use raw_pipeline::frame::JpegSubsampling;
 use raw_pipeline::frame::OutputColorSpace;
+use raw_pipeline::metadata::exif::ExifBlock;
 use raw_pipeline::{cpu, decode, edits::Edits, encode, frame::RenderOptions};
 
 fn jpeg_with_orientation(width: usize, height: usize, orientation: u16) -> Vec<u8> {
+    let field = Field {
+        tag: Tag::Orientation,
+        ifd_num: In::PRIMARY,
+        value: Value::Short(vec![orientation]),
+    };
+    let mut writer = Writer::new();
+    writer.push_field(&field);
+    let mut tiff = Cursor::new(Vec::new());
+    writer.write(&mut tiff, false).unwrap();
+    let exif = ExifBlock {
+        tags: [field.clone()].into_iter().collect(),
+        tiff: tiff.into_inner(),
+    };
     let rgb = vec![128u8; width * height * 3];
-    let mut jpeg = encode::encode_jpeg_rgb(
+    encode::encode_jpeg_rgb(
         encode::ImageRgb8 {
             rgb: &rgb,
             width: width as u32,
@@ -16,13 +31,9 @@ fn jpeg_with_orientation(width: usize, height: usize, orientation: u16) -> Vec<u
         90,
         JpegSubsampling::Chroma420,
         OutputColorSpace::SRgb,
-        None,
+        Some(&exif),
     )
-    .unwrap();
-    let mut meta = Metadata::new();
-    meta.set_tag(ExifTag::Orientation(vec![orientation]));
-    meta.write_to_vec(&mut jpeg, FileExtension::JPEG).unwrap();
-    jpeg
+    .unwrap()
 }
 
 fn rendered_dims(jpeg: &[u8]) -> (usize, usize) {

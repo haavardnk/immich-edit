@@ -1,9 +1,9 @@
+use crate::metadata::Tags;
 use libheif_rs::{HeifContext, ImageHandle, ItemId};
-use little_exif::metadata::Metadata;
 
 use super::exif_after_offset;
 
-pub(super) fn read(data: &[u8]) -> Option<Metadata> {
+pub(super) fn read(data: &[u8]) -> Option<Tags> {
     let context = HeifContext::read_from_bytes(data).ok()?;
     let handle = context.primary_image_handle().ok()?;
     blocks(&handle, b"Exif").find_map(|block| exif_after_offset(&block))
