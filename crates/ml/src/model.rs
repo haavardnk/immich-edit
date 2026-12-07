@@ -1,7 +1,6 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModelKind {
     Subject,
-    People,
     Sky,
     Depth,
     Semantic,
@@ -13,7 +12,6 @@ impl ModelKind {
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Subject => "subject",
-            Self::People => "people",
             Self::Sky => "sky",
             Self::Depth => "depth",
             Self::Semantic => "semantic",
@@ -54,11 +52,6 @@ impl Normalization {
         mean: [0.485, 0.456, 0.406],
         std: [0.229, 0.224, 0.225],
     };
-    pub const SIGNED: Self = Self {
-        scale: 1.0 / 255.0,
-        mean: [0.5, 0.5, 0.5],
-        std: [0.5, 0.5, 0.5],
-    };
     pub const HALF_MEAN: Self = Self {
         scale: 1.0 / 255.0,
         mean: [0.5, 0.5, 0.5],
@@ -88,7 +81,6 @@ pub enum Activation {
     Sigmoid,
     MinMax,
     Classes { ids: &'static [usize] },
-    None,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -131,16 +123,6 @@ impl ModelSpec {
         fit: Fit::Stretch,
         normalization: Normalization::IMAGENET,
         activation: Activation::Sigmoid,
-        labels: None,
-        head: Head::Dense,
-    };
-    pub const MODNET: Self = Self {
-        kind: ModelKind::People,
-        input_edge: 512,
-        layout: Layout::Nchw,
-        fit: Fit::Contain,
-        normalization: Normalization::SIGNED,
-        activation: Activation::None,
         labels: None,
         head: Head::Dense,
     };

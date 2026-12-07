@@ -2,7 +2,6 @@ import type { MaskKind } from '#lib/api/masks.ts';
 import type { KeybindId } from '#lib/shortcuts/table.ts';
 import { generatedLabel, type ManualTool, type SceneGroup } from '#lib/types/masks.ts';
 import {
-  mdiAccountMultipleOutline,
   mdiAccountOutline,
   mdiBrightness6,
   mdiBrush,
@@ -81,11 +80,10 @@ export const MANUAL_TOOLS: readonly ManualToolEntry[] = [
   }
 ];
 
-const AI_ORDER: readonly MaskKind[] = ['subject', 'people', 'sky', 'depth', 'semantic', 'click'];
+const AI_ORDER: readonly MaskKind[] = ['subject', 'sky', 'depth', 'semantic', 'click'];
 
 const AI_ICONS: Record<string, string> = {
   subject: mdiAccountOutline,
-  people: mdiAccountMultipleOutline,
   sky: mdiWeatherCloudy,
   depth: mdiLayersOutline,
   semantic: mdiShapeOutline,

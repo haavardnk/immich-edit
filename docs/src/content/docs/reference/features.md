@@ -64,7 +64,7 @@ roadmap promise.
 
 | Capability | Available | Notes |
 | --- | :---: | --- |
-| AI masks: Subject, Background, People, Sky, Depth, Scene, Click/Box select | ✓ Yes | Requires admin-installed models |
+| AI masks: Subject, Background, Sky, Depth, Scene, Click/Box select | ✓ Yes | Requires admin-installed models |
 | Named-person masks, single-instance isolation, text prompts | ✗ No | — |
 | Brush, linear, radial, polygon, luminance range, color range masks | ✓ Yes | Add, subtract, intersect; up to 8 layers / 32 shapes |
 | Local tone, WB, saturation, vibrance, texture, clarity, sharpening | ✓ Yes | NR, dehaze, HSL, and curves remain global |

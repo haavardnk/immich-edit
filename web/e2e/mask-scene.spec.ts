@@ -33,6 +33,7 @@ test('Scene opens its groups and a group its classes on hover', async ({ page })
   const classes = await openPicker(page);
   const scene = row(page, 'Scene');
   await expect(row(page, 'Water')).toHaveCount(0);
+  await expect(row(page, 'People')).toHaveCount(0);
 
   await glideTo(page, scene, 0.3);
   const buildings = row(page, 'Buildings & streets');

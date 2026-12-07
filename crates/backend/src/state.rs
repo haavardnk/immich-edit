@@ -134,6 +134,14 @@ impl AppState {
         #[cfg(feature = "ml")]
         let models = ModelStore::new(edits.pool(), std::path::Path::new(&config.data_dir))
             .map_err(|e| anyhow::anyhow!("model store: {e}"))?;
+        #[cfg(feature = "ml")]
+        for id in models
+            .prune_retired()
+            .await
+            .map_err(|e| anyhow::anyhow!("model prune: {e}"))?
+        {
+            tracing::info!(model = %id, "removed a model that left the catalog");
+        }
         let denoise_store = DenoiseStore::new(
             std::path::Path::new(&config.cache_dir),
             config.denoise_cache_mb,

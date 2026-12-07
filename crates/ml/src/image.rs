@@ -104,7 +104,6 @@ pub fn mask_to_source(
 pub fn activate(values: &[f32], w: usize, h: usize, activation: Activation) -> Vec<f32> {
     match activation {
         Activation::Sigmoid => values.iter().map(|v| 1.0 / (1.0 + (-v).exp())).collect(),
-        Activation::None => values.to_vec(),
         Activation::MinMax => {
             let min = values.iter().copied().fold(f32::INFINITY, f32::min);
             let max = values.iter().copied().fold(f32::NEG_INFINITY, f32::max);
