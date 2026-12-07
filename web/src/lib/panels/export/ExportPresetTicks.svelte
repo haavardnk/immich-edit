@@ -6,6 +6,8 @@
   import { mdiChevronLeft, mdiLayersTripleOutline } from '@mdi/js';
   import { mergeProps } from 'bits-ui';
   import EarlierExport from '#lib/panels/export/EarlierExport.svelte';
+  import PresetSummary from '#lib/panels/export/PresetSummary.svelte';
+  import { summaryText } from '#lib/panels/export/presetLine.ts';
   import type { PresetExporter } from '#lib/panels/export/presetExporter.ts';
   import type { PresetRow } from '#lib/panels/export/presetLine.ts';
 
@@ -45,7 +47,7 @@
   <span class="text-xs font-medium text-dark touch:text-sm">Export with several presets</span>
 </div>
 <ul class="py-1" aria-label="Export presets">
-  {#each rows as { preset, summary, saveOnly: onlySave } (preset.id)}
+  {#each rows as { preset, summary, replaces, saveOnly: onlySave } (preset.id)}
     {@const checkId = `${uid}-${preset.id}`}
     {@const summaryId = `${checkId}-summary`}
     <li
@@ -62,7 +64,7 @@
         aria-describedby={summaryId}
         bind:checked={() => selection.has(preset.id), (on) => selection.toggle(preset.id, on)}
       />
-      <TruncationTooltip text="{preset.name}: {summary}">
+      <TruncationTooltip text="{preset.name}: {summaryText({ replaces, summary })}">
         {#snippet child({ props })}
           <label
             {...mergeProps(props, {
@@ -79,7 +81,7 @@
               data-truncate
               class="block truncate text-micro text-dark/65 touch:text-xs"
             >
-              {summary}
+              <PresetSummary {summary} {replaces} />
             </span>
           </label>
         {/snippet}
@@ -103,7 +105,11 @@
     transition:reveal
     class="sticky bottom-0 flex items-center gap-2 border-t border-hairline bg-light-100 px-3 py-2 touch:px-4 touch:py-3"
   >
-    <span class="min-w-0 flex-1 text-caption leading-tight text-dark/65 touch:text-xs">
+    <span
+      class="min-w-0 flex-1 text-caption leading-tight transition-colors duration-base touch:text-xs {selection.replaceConflict
+        ? 'text-warning-800'
+        : 'text-dark/65'}"
+    >
       {selection.note}
     </span>
     <Button
@@ -121,7 +127,7 @@
       class="touch:min-h-11 touch:text-sm"
       leadingIcon={mdiLayersTripleOutline}
       loading={exporter.exportingPresets}
-      disabled={exporter.exportingPresets || selection.tooMany}
+      disabled={exporter.exportingPresets || selection.blocked}
       onclick={() => void run()}
     >
       Export with {countOf(selection.picked.length, 'preset')}

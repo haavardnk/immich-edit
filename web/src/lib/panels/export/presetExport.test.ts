@@ -29,6 +29,7 @@ function preset(name: string, destination: ExportPreset['destination'], form = {
     name,
     form,
     destination,
+    replace_original: false,
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z'
   };
@@ -59,6 +60,17 @@ describe('preset export', () => {
       replaceOriginal: false,
       onConflict: 'keep_both'
     });
+  });
+
+  it('replaces originals only when the replacing preset is the one Immich preset', () => {
+    const replacing = { ...preset('Swap', 'immich'), replace_original: true };
+    const alone = presetVariants([replacing, preset('Web', 'download')], SCOPE);
+    expect(alone.immich[0]?.options).toMatchObject({
+      replaceOriginal: true,
+      filenameTemplate: '{name}'
+    });
+    const paired = presetVariants([replacing, preset('Family', 'immich')], SCOPE);
+    expect(paired.immich.map((v) => v.options.replaceOriginal)).toEqual([false, false]);
   });
 
   it('applies the earlier-export choice to every Immich preset', () => {

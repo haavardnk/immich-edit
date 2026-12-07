@@ -19,6 +19,7 @@ pub struct ExportPresetBody {
     pub name: String,
     pub form: serde_json::Value,
     pub destination: Option<ExportDestination>,
+    pub replace_original: Option<bool>,
 }
 
 fn parse_body(body: ExportPresetBody) -> Result<ExportPresetBody, AppError> {
@@ -45,6 +46,7 @@ fn preset_write(body: &ExportPresetBody) -> ExportPresetWrite<'_> {
         name: &body.name,
         form: &body.form,
         destination: body.destination,
+        replace_original: body.replace_original,
     }
 }
 

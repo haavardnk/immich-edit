@@ -6,6 +6,7 @@
   import ExportPresetRow from '#lib/panels/export/ExportPresetRow.svelte';
   import PresetNameField from '#lib/panels/export/PresetNameField.svelte';
   import { exportPresets } from '#lib/panels/export/exportPresets.svelte.ts';
+  import type { ReplaceTarget } from '#lib/panels/export/presetExporter.ts';
   import type { PresetRow } from '#lib/panels/export/presetLine.ts';
   import { Icon } from '@immich/ui';
   import { mdiChevronRight, mdiLayersTripleOutline, mdiPlus } from '@mdi/js';
@@ -13,10 +14,16 @@
 
   let {
     rows,
+    target,
+    edited,
+    replaceAllowed,
     onapply,
     onseveral
   }: {
     rows: readonly PresetRow[];
+    target: ReplaceTarget;
+    edited: boolean;
+    replaceAllowed: boolean;
     onapply: () => void;
     onseveral: () => void;
   } = $props();
@@ -32,7 +39,9 @@
   }
 
   async function create(name: string): Promise<void> {
-    if (await exportPresets.create(name)) await endNaming();
+    if (await exportPresets.create(name, target.replaceOriginal && replaceAllowed)) {
+      await endNaming();
+    }
   }
 
   async function focusCurrent(): Promise<void> {
@@ -41,9 +50,14 @@
   }
 </script>
 
-{#if exportPresets.current && exportPresets.edited}
+{#if exportPresets.current && edited}
   <div transition:reveal>
-    <ExportPresetChanges preset={exportPresets.current} onsettled={() => void focusCurrent()} />
+    <ExportPresetChanges
+      preset={exportPresets.current}
+      {target}
+      {replaceAllowed}
+      onsettled={() => void focusCurrent()}
+    />
   </div>
 {/if}
 <ul bind:this={list} class="py-1" aria-label="Export presets">
@@ -52,21 +66,22 @@
       <ExportPresetNoneRow
         current={exportPresets.current === null}
         onapply={() => {
-          exportPresets.deselect();
+          exportPresets.deselect(target);
           onapply();
         }}
       />
     </li>
   {/if}
-  {#each rows as { preset, summary, saveOnly } (preset.id)}
+  {#each rows as { preset, summary, replaces, saveOnly } (preset.id)}
     <li animate:reorder transition:reveal>
       <ExportPresetRow
         {preset}
         {summary}
+        {replaces}
         {saveOnly}
         current={exportPresets.current?.id === preset.id}
         onapply={() => {
-          exportPresets.apply(preset);
+          exportPresets.apply(preset, target);
           onapply();
         }}
       />

@@ -39,7 +39,9 @@ description, and rating:
   permissions. For an original from an external library, Immich needs write access to the library
   folder to delete the file; without it, the next library scan imports the original again.
   The upload takes the original's place in the grid, and the editor returns where **Back** would,
-  on the upload.
+  on the upload. The export button then reads **Replace original in Immich** (or **Replace 124
+  originals in Immich**). Replace original is never remembered on its own; save it into an
+  export preset to reuse it.
 - **Upload conflict policy**: when re-exporting a photo, choose **Keep both**, **Replace**, or
   **Skip**.
 
@@ -62,4 +64,5 @@ preset from its **⋯** menu, there or under **Settings** > **Account** > **Expo
 Choose **Export with several presets** to tick more than one and export with all of them at once —
 each destination runs as a persistent background job with progress, retry for failed photos, and
 optional browser completion notifications. A toast follows each job, from a selection or from the
-editor; **Details** opens it in **Jobs**, which never opens by itself.
+editor; **Details** opens it in **Jobs**, which never opens by itself. A preset that replaces the
+original runs on its own, not beside another upload preset.

@@ -215,3 +215,107 @@ async fn export_preset_names_are_unique_ignoring_case() {
     assert_eq!(names, ["PRINT", "Web"]);
     assert_eq!(web["name"], "Web");
 }
+
+#[tokio::test]
+async fn an_export_preset_keeps_replace_original() {
+    let server = MockServer::start().await;
+    let app = test_app(&server).await;
+    let send = |method: &'static str, uri: String, body: serde_json::Value| {
+        let app = app.clone();
+        async move {
+            let resp = app.oneshot(json_request(method, &uri, body)).await.unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            body_json(resp).await
+        }
+    };
+
+    let plain = send(
+        "POST",
+        "/api/export-presets".into(),
+        serde_json::json!({ "name": "Plain", "form": {} }),
+    )
+    .await;
+    assert_eq!(plain["replace_original"], false);
+
+    let replace = send(
+        "POST",
+        "/api/export-presets".into(),
+        serde_json::json!({
+            "name": "Replace",
+            "form": {},
+            "destination": "immich",
+            "replace_original": true
+        }),
+    )
+    .await;
+    assert_eq!(replace["replace_original"], true);
+
+    let uri = format!("/api/export-presets/{}", replace["id"].as_str().unwrap());
+    let renamed = send(
+        "PUT",
+        uri.clone(),
+        serde_json::json!({ "name": "Replace all", "form": {} }),
+    )
+    .await;
+    assert_eq!(renamed["replace_original"], true);
+
+    let cleared = send(
+        "PUT",
+        uri,
+        serde_json::json!({ "name": "Replace all", "form": {}, "replace_original": false }),
+    )
+    .await;
+    assert_eq!(cleared["replace_original"], false);
+}
+
+#[tokio::test]
+async fn a_download_preset_never_replaces_the_original() {
+    let server = MockServer::start().await;
+    let app = test_app(&server).await;
+    let send = |method: &'static str, uri: String, body: serde_json::Value| {
+        let app = app.clone();
+        async move {
+            let resp = app.oneshot(json_request(method, &uri, body)).await.unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            body_json(resp).await
+        }
+    };
+
+    let download = send(
+        "POST",
+        "/api/export-presets".into(),
+        serde_json::json!({ "name": "Files", "form": {}, "replace_original": true }),
+    )
+    .await;
+    assert_eq!(download["destination"], "download");
+    assert_eq!(download["replace_original"], false);
+
+    let swap = send(
+        "POST",
+        "/api/export-presets".into(),
+        serde_json::json!({
+            "name": "Swap",
+            "form": {},
+            "destination": "immich",
+            "replace_original": true
+        }),
+    )
+    .await;
+    let uri = format!("/api/export-presets/{}", swap["id"].as_str().unwrap());
+    let moved = send(
+        "PUT",
+        uri.clone(),
+        serde_json::json!({ "name": "Swap", "form": {}, "destination": "download" }),
+    )
+    .await;
+    assert_eq!(moved["replace_original"], false);
+
+    let ticked = send(
+        "PUT",
+        uri,
+        serde_json::json!({ "name": "Swap", "form": {}, "replace_original": true }),
+    )
+    .await;
+    assert_eq!(ticked["destination"], "download");
+    assert_eq!(ticked["replace_original"], false);
+}

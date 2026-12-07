@@ -314,6 +314,56 @@ test('No preset goes back to the app defaults', async ({ page }) => {
   await expect(page.getByRole('radio', { name: 'Download' })).toBeChecked();
 });
 
+test('a preset that replaces ticks Replace original and saves the change', async ({ page }) => {
+  const swap = { ...exportPreset('Swap', 'immich'), replace_original: true };
+  await installMocks(page, { exportPresets: [...structuredClone(PRESETS), swap], albums: ALBUMS });
+  const writes = recordPresetWrites(page);
+  const list = await openEditorPresets(page);
+
+  await expect(list.getByRole('listitem').filter({ hasText: 'Swap' })).toContainText(
+    'Replaces original · JPEG 90 · to Immich'
+  );
+  await list.getByRole('button', { name: 'Swap', exact: true }).click();
+  const panel = page.getByRole('tabpanel');
+  const replace = panel.getByRole('checkbox', { name: 'Replace original' });
+  await expect(replace).toBeChecked();
+  await expect(panel.getByRole('button', { name: /Replace original in Immich/ })).toBeVisible();
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: Swap');
+
+  await replace.click();
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: Swap, Edited');
+  await expect(panel.getByRole('button', { name: /Upload JPEG to Immich/ })).toBeVisible();
+  await presetMenuTrigger(page).click();
+  await page.getByRole('button', { name: 'Update preset Swap' }).click();
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: Swap');
+  expect(writes.map(({ method, body }) => [method, body?.name, body?.replace_original])).toEqual([
+    ['PUT', 'Swap', false]
+  ]);
+});
+
+test('a preset that replaces runs alone among ticked Immich presets', async ({ page }) => {
+  const swap = { ...exportPreset('Swap', 'immich'), replace_original: true };
+  await installMocks(page, {
+    exportPresets: [...structuredClone(PRESETS), swap],
+    albums: ALBUMS,
+    assets: ASSETS
+  });
+  await page.goto('/photos');
+  const select = page.getByRole('button', { name: 'Select', exact: true });
+  await select.nth(0).click();
+  await select.nth(0).click();
+  const dialog = await openBulkExport(page);
+  await presetMenuTrigger(dialog).click();
+  await page.getByRole('button', { name: 'Export with several presets' }).click();
+  const list = page.getByRole('list', { name: 'Export presets' });
+  await list.getByRole('checkbox', { name: 'Export with Swap' }).click();
+  await list.getByRole('checkbox', { name: 'Export with Web 2048' }).click();
+  await expect(page.getByRole('button', { name: 'Export with 2 presets' })).toBeEnabled();
+  await list.getByRole('checkbox', { name: 'Export with Family album' }).click();
+  await expect(page.getByText('Swap replaces the original, so it runs alone')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Export with 3 presets' })).toBeDisabled();
+});
+
 test('the bulk export panel keeps presets in the menu and exports them from it', async ({
   page
 }) => {

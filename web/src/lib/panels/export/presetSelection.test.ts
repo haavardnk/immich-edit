@@ -9,6 +9,7 @@ function preset(id: string, destination: ExportPreset['destination']): ExportPre
     name: id,
     form: {},
     destination,
+    replace_original: false,
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z'
   };
@@ -35,6 +36,33 @@ describe('PresetSelection', () => {
 
     selection.drop('download');
     expect(selection.picked.map((p) => p.id)).toEqual(['c']);
+  });
+
+  it('runs a preset that replaces originals alone among Immich presets', () => {
+    exportPresets.presets = [
+      { ...preset('swap', 'immich'), replace_original: true },
+      preset('family', 'immich'),
+      preset('web', 'download')
+    ];
+    const selection = new PresetSelection(() => 2);
+    selection.toggle('swap', true);
+    selection.toggle('web', true);
+    expect(selection.blocked).toBe(false);
+    selection.toggle('family', true);
+    expect(selection.blocked).toBe(true);
+    expect(selection.note).toBe('swap replaces the original, so it runs alone');
+  });
+
+  it('runs a replacing preset alone among every preset in the editor', () => {
+    exportPresets.presets = [
+      { ...preset('swap', 'immich'), replace_original: true },
+      preset('web', 'download')
+    ];
+    const selection = new PresetSelection(() => 1, { replaceRunsAlone: true });
+    selection.toggle('swap', true);
+    expect(selection.blocked).toBe(false);
+    selection.toggle('web', true);
+    expect(selection.blocked).toBe(true);
   });
 
   it('drops the job wording for one photo', () => {

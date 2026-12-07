@@ -129,7 +129,8 @@ export class BulkExporter implements PresetExporter {
     photos: selection.count,
     destination: exportSettings.destination,
     format: formatLabel(exportSettings.form.format),
-    albums: albumNames(exportSettings.form.albumIds)
+    albums: albumNames(exportSettings.form.albumIds),
+    replacing: this.replaceOriginal && this.scope.replaceReason === null
   });
 
   label = $derived(runLabel(this.run));
@@ -154,7 +155,9 @@ export class BulkExporter implements PresetExporter {
     this.busy = true;
     const started = await this.submitCurrent();
     this.busy = false;
-    if (started !== null) this.onStarted();
+    if (started === null) return;
+    this.replaceOriginal = false;
+    this.onStarted();
   };
 
   exportPresets = async (): Promise<boolean> => {
@@ -176,7 +179,6 @@ export class BulkExporter implements PresetExporter {
   private async submitCurrent(): Promise<Job | false | null> {
     const [picked] = selection.selected;
     const replaceOriginal = this.replaceOriginal;
-    this.replaceOriginal = false;
     if (runDirect(this.run) && picked) {
       const done =
         exportSettings.destination === 'immich'

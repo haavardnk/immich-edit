@@ -39,7 +39,7 @@ async function replaceFromEditor(page: Page): Promise<void> {
   const panel = page.getByRole('tabpanel');
   await unfoldExport(panel);
   await panel.getByRole('checkbox', { name: 'Replace original' }).click();
-  await panel.getByRole('button', { name: /Upload JPEG to Immich/ }).click();
+  await panel.getByRole('button', { name: /Replace original in Immich/ }).click();
 }
 
 test('replacing a photo opened from the loupe returns to the loupe on the upload', async ({
@@ -110,7 +110,7 @@ test('a bulk replace puts each upload in its original place', async ({ page }) =
   await dialog.getByRole('radio', { name: 'To Immich' }).click();
   await unfoldExport(dialog);
   await dialog.getByRole('checkbox', { name: 'Replace original' }).click();
-  await dialog.getByRole('button', { name: 'Export 2 to Immich' }).click();
+  await dialog.getByRole('button', { name: 'Replace 2 originals in Immich' }).click();
 
   await expect(page.getByText('Moved 2 originals to the Immich trash')).toBeVisible();
   await expect
@@ -134,7 +134,7 @@ async function replaceFromTouchLoupe(page: Page, actions: Locator): Promise<void
   const sheet = page.getByRole('dialog', { name: 'Export', exact: true });
   await sheet.getByRole('radio', { name: 'Immich' }).tap();
   await sheet.getByRole('checkbox', { name: 'Replace original' }).tap();
-  await sheet.getByRole('button', { name: /Upload JPEG to Immich/ }).tap();
+  await sheet.getByRole('button', { name: /Replace original in Immich/ }).tap();
 
   await expect(page).toHaveURL(/\/photos$/);
   await expect(movedToast(page)).toBeVisible();

@@ -3,23 +3,36 @@
   import { Badge, Button } from '@immich/ui';
   import { mdiCheck, mdiRestore } from '@mdi/js';
   import { exportPresets } from '#lib/panels/export/exportPresets.svelte.ts';
+  import type { ReplaceTarget } from '#lib/panels/export/presetExporter.ts';
+  import { replaceToSave } from '#lib/panels/export/presetState.ts';
 
-  let { preset, onsettled }: { preset: ExportPreset; onsettled: () => void } = $props();
+  let {
+    preset,
+    target,
+    replaceAllowed,
+    onsettled
+  }: {
+    preset: ExportPreset;
+    target: ReplaceTarget;
+    replaceAllowed: boolean;
+    onsettled: () => void;
+  } = $props();
 
   let saving = $state(false);
 
   async function update(): Promise<void> {
     if (saving) return;
     saving = true;
+    const replaceOriginal = replaceToSave(preset, target.replaceOriginal, replaceAllowed);
     try {
-      if (await exportPresets.update(preset)) onsettled();
+      if (await exportPresets.update(preset, replaceOriginal)) onsettled();
     } finally {
       saving = false;
     }
   }
 
   function revert(): void {
-    exportPresets.apply(preset);
+    exportPresets.apply(preset, target);
     onsettled();
   }
 </script>

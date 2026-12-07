@@ -54,7 +54,7 @@ test('replace original warns, drops stacking and leaves a deep link for the grid
   await expect(panel.getByRole('textbox', { name: 'Filename' })).toHaveValue('{name}_edit');
   await replace.click();
 
-  await panel.getByRole('button', { name: /Upload JPEG to Immich/ }).click();
+  await panel.getByRole('button', { name: /Replace original in Immich/ }).click();
   await expect(page).toHaveURL(/\/photos$/);
   await expect(
     page.getByText('Uploaded IMG_0001.jpg to Immich; the original moved to the Immich trash')

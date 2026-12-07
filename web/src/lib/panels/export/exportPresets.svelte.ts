@@ -8,6 +8,7 @@ import {
 } from '#lib/api/exportPresets.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 import { exportSettings } from '#lib/panels/export/exportSettings.svelte.ts';
+import type { ReplaceTarget } from '#lib/panels/export/presetExporter.ts';
 import { appliedForm, presetEdited, sortPresets } from '#lib/panels/export/presetState.ts';
 import { defaultExportForm } from '#lib/panels/export/settings.ts';
 
@@ -19,11 +20,6 @@ class ExportPresetsStore {
 
   readonly current = $derived(
     this.presets.find((preset) => preset.id === exportSettings.presetId) ?? null
-  );
-
-  readonly edited = $derived(
-    this.current !== null &&
-      presetEdited(this.current, exportSettings.form, exportSettings.destination)
   );
 
   ensure = (): Promise<void> => {
@@ -41,29 +37,37 @@ class ExportPresetsStore {
     }
   }
 
-  apply = (preset: ExportPreset): void => {
+  edited = (replaceOriginal: boolean): boolean =>
+    this.current !== null &&
+    presetEdited(this.current, exportSettings.form, exportSettings.destination, replaceOriginal);
+
+  apply = (preset: ExportPreset, target: ReplaceTarget): void => {
     Object.assign(exportSettings.form, appliedForm(preset));
     exportSettings.destination = preset.destination;
     exportSettings.presetId = preset.id;
+    target.replaceOriginal = preset.destination === 'immich' && preset.replace_original;
   };
 
-  deselect = (): void => {
+  deselect = (target: ReplaceTarget): void => {
     Object.assign(exportSettings.form, defaultExportForm());
     exportSettings.destination = 'download';
     exportSettings.presetId = null;
+    target.replaceOriginal = false;
   };
 
-  create = async (name: string): Promise<boolean> => {
-    const saved = await this.write(() => createExportPreset(this.currentInput(name.trim())));
+  create = async (name: string, replaceOriginal: boolean): Promise<boolean> => {
+    const saved = await this.write(() =>
+      createExportPreset(this.currentInput(name.trim(), replaceOriginal))
+    );
     if (!saved) return false;
     exportSettings.presetId = saved.id;
     toasts.push('success', `Saved export preset "${saved.name}"`);
     return true;
   };
 
-  update = async (preset: ExportPreset): Promise<boolean> => {
+  update = async (preset: ExportPreset, replaceOriginal: boolean): Promise<boolean> => {
     const saved = await this.write(() =>
-      updateExportPreset(preset.id, this.currentInput(preset.name))
+      updateExportPreset(preset.id, this.currentInput(preset.name, replaceOriginal))
     );
     if (!saved) return false;
     toasts.push('success', `Updated export preset "${saved.name}"`);
@@ -75,7 +79,8 @@ class ExportPresetsStore {
       updateExportPreset(preset.id, {
         name: name.trim(),
         form: preset.form,
-        destination: preset.destination
+        destination: preset.destination,
+        replace_original: preset.replace_original
       })
     );
     return saved !== null;
@@ -93,11 +98,12 @@ class ExportPresetsStore {
     }
   };
 
-  private currentInput(name: string): ExportPresetInput {
+  private currentInput(name: string, replaceOriginal: boolean): ExportPresetInput {
     return {
       name,
       form: $state.snapshot(exportSettings.form) as unknown as Record<string, unknown>,
-      destination: exportSettings.destination
+      destination: exportSettings.destination,
+      replace_original: exportSettings.destination === 'immich' && replaceOriginal
     };
   }
 

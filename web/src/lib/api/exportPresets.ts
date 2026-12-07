@@ -6,6 +6,7 @@ export interface ExportPreset {
   name: string;
   form: Record<string, unknown>;
   destination: Destination;
+  replace_original: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -14,6 +15,7 @@ export interface ExportPresetInput {
   name: string;
   form: Record<string, unknown>;
   destination: Destination;
+  replace_original: boolean;
 }
 
 export function listExportPresets(): Promise<ExportPreset[]> {

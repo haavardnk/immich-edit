@@ -36,6 +36,7 @@ const saveAutomatically: ControlRef = { role: 'checkbox', name: 'Save automatica
 const presetMenu = (): Layout<'preset menu'> =>
   layout('preset menu', ExportPresetMenu, {
     exporter: {
+      replaceOriginal: false,
       presets: new PresetSelection(() => 1),
       shareHints: true,
       exportingPresets: false,

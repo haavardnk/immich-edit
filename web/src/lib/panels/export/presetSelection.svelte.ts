@@ -9,18 +9,28 @@ export class PresetSelection {
   private ids = new SvelteSet<string>();
 
   private readonly photoCount: () => number;
+  private readonly replaceRunsAlone: boolean;
 
-  constructor(photoCount: () => number) {
+  constructor(photoCount: () => number, { replaceRunsAlone = false } = {}) {
     this.photoCount = photoCount;
+    this.replaceRunsAlone = replaceRunsAlone;
   }
 
   readonly picked = $derived<ExportPreset[]>(
     exportPresets.presets.filter((preset) => this.ids.has(preset.id))
   );
 
-  readonly immichNames = $derived(
-    this.picked.filter((preset) => preset.destination === 'immich').map((preset) => preset.name)
+  private readonly immich = $derived(
+    this.picked.filter((preset) => preset.destination === 'immich')
   );
+
+  readonly immichNames = $derived(this.immich.map((preset) => preset.name));
+
+  readonly replaceConflict = $derived.by(() => {
+    const together = this.replaceRunsAlone ? this.picked : this.immich;
+    if (together.length < 2) return null;
+    return this.immich.find((preset) => preset.replace_original) ?? null;
+  });
 
   readonly jobCount = $derived(new Set(this.picked.map((preset) => preset.destination)).size);
 
@@ -31,8 +41,13 @@ export class PresetSelection {
     )
   );
 
+  readonly blocked = $derived(this.tooMany || this.replaceConflict !== null);
+
   readonly note = $derived.by(() => {
     if (this.tooMany) return `Up to ${MAX_JOB_PRESETS} presets per destination`;
+    if (this.replaceConflict) {
+      return `${this.replaceConflict.name} replaces the original, so it runs alone`;
+    }
     if (this.picked.length < 2) return '';
     if (this.photoCount() === 1) return `${this.picked.length} selected`;
     const jobs = this.jobCount === 1 ? 'one job' : countOf(this.jobCount, 'job');

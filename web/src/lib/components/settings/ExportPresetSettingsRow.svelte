@@ -3,9 +3,11 @@
   import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
   import ExportPresetActions from '#lib/panels/export/ExportPresetActions.svelte';
   import PresetNameField from '#lib/panels/export/PresetNameField.svelte';
+  import PresetSummary from '#lib/panels/export/PresetSummary.svelte';
   import { PresetRowEditing } from '#lib/panels/export/presetRowEditing.svelte.ts';
 
-  let { preset, summary }: { preset: ExportPreset; summary: string } = $props();
+  let { preset, summary, replaces }: { preset: ExportPreset; summary: string; replaces: boolean } =
+    $props();
 
   let row = $state<HTMLElement | null>(null);
   const editing = new PresetRowEditing(
@@ -24,7 +26,7 @@
   />
 {/snippet}
 
-{#snippet summaryLine()}{summary}{/snippet}
+{#snippet summaryLine()}<PresetSummary {summary} {replaces} />{/snippet}
 
 <SettingsRow
   label={preset.name}
