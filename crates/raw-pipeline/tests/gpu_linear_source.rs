@@ -5,7 +5,7 @@ use raw_pipeline::edits::{
 };
 use raw_pipeline::source::LinearKind;
 use raw_pipeline_testkit::frames::haze_frame;
-use raw_pipeline_testkit::gpu::try_renderer;
+use raw_pipeline_testkit::gpu::renderer;
 use raw_pipeline_testkit::render::rgb8_opts;
 
 fn wb_layer() -> MaskLayer {
@@ -60,9 +60,7 @@ fn case(label: &str) -> Edits {
 
 #[test]
 fn a_linear_source_renders_the_same_bytes_as_its_raw_frame() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = haze_frame(96, 64);
     let opts = rgb8_opts(96);
     for (label, kind) in [
@@ -94,9 +92,7 @@ fn a_linear_source_renders_the_same_bytes_as_its_raw_frame() {
 
 #[test]
 fn a_linear_source_rejects_edits_it_was_not_prepared_for() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = haze_frame(96, 64);
     let opts = rgb8_opts(96);
     for (prepared, rendered) in [("fast", "presence"), ("noise", "layer-wb")] {

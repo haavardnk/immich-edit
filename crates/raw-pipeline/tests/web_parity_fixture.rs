@@ -7,7 +7,7 @@ use raw_pipeline::lut::CubeLut;
 use raw_pipeline::mask_raster::RasterMap;
 use raw_pipeline_testkit::depth::{DEPTH_ID, depth_raster};
 use raw_pipeline_testkit::fixtures::fixture_path;
-use raw_pipeline_testkit::gpu::try_renderer;
+use raw_pipeline_testkit::gpu::renderer;
 
 const FIXTURE: &str = "Canon_EOS_5D_3-2.cr2";
 const DCP: &str = "Canon EOS 5D.dcp";
@@ -111,7 +111,7 @@ fn bake_web_parity_fixture() {
     if std::env::var("BAKE_WEB_PARITY").is_err() {
         return;
     }
-    let renderer = try_renderer().expect("baking the web parity fixture needs a gpu");
+    let renderer = renderer();
     let frame =
         raw_pipeline::decode::decode(&std::fs::read(fixture_path(FIXTURE)).unwrap()).unwrap();
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");

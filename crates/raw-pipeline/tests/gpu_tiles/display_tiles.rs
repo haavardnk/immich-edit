@@ -191,9 +191,7 @@ fn modes(frame: &RawFrame) -> [Mode; 2] {
 
 #[test]
 fn display_tiles_match_the_single_pass_on_real_raws() {
-    let Some(pair) = Pair::forced(HELD) else {
-        return;
-    };
+    let pair = Pair::forced(HELD);
     for name in FIXTURES {
         let frame = decoded(name);
         pair.require_modes(name, &frame, &warped_edits(), &modes(&frame));
@@ -208,9 +206,7 @@ fn display_tiles_match_the_single_pass_on_real_raws() {
 
 #[test]
 fn display_tiles_match_magnified_and_roi_previews_with_a_range_mask() {
-    let Some(pair) = Pair::forced(HELD) else {
-        return;
-    };
+    let pair = Pair::forced(HELD);
     let cases = [
         (
             XT2,
@@ -234,9 +230,7 @@ fn display_tiles_match_magnified_and_roi_previews_with_a_range_mask() {
 
 #[test]
 fn display_tiles_with_a_shared_context_match_the_single_pass() {
-    let Some(pair) = Pair::forced(STREAMED) else {
-        return;
-    };
+    let pair = Pair::forced(STREAMED);
     let frame = decoded(XT2);
     pair.require_modes(XT2, &frame, &context_edits(), &modes(&frame));
     let frame = decoded(CANON_5D);
@@ -252,9 +246,7 @@ fn display_tiles_with_a_shared_context_match_the_single_pass() {
 
 #[test]
 fn display_tiles_with_lens_blur_and_a_context_match_the_single_pass() {
-    let Some(pair) = Pair::forced(STREAMED) else {
-        return;
-    };
+    let pair = Pair::forced(STREAMED);
     let opts = RenderOptions {
         rasters: depth_rasters(),
         ..export(1800)
@@ -278,9 +270,7 @@ fn display_tiles_with_lens_blur_and_a_context_match_the_single_pass() {
 fn display_tiles_render_a_mosaic_over_the_sensor_tile_budget() {
     let frame = synthetic_bayer_frame(6000, 4000, "RGGB");
     for (budget, planned) in [(BUDGET, Planned::Streamed), (HELD_BUDGET, Planned::Held)] {
-        let Some(pair) = Pair::budgeted(budget, planned) else {
-            return;
-        };
+        let pair = Pair::budgeted(budget, planned);
         let label = format!("6000x4000 in {} MiB", budget >> 20);
         pair.require(&label, &frame, &budget_edits(), &export(6000));
     }
@@ -321,9 +311,7 @@ fn require_tile_source(
 
 #[test]
 fn display_tiles_render_tile_sources_like_the_single_pass() {
-    let Some(pair) = Pair::forced(STREAMED) else {
-        return;
-    };
+    let pair = Pair::forced(STREAMED);
     let cases = [
         (XT2, "context", context_edits()),
         (CANON_5D, "retouched", retouched()),
@@ -337,9 +325,7 @@ fn display_tiles_render_tile_sources_like_the_single_pass() {
 
 #[test]
 fn display_tiles_render_only_the_window_of_a_tile_source_over_the_budget() {
-    let Some(pair) = Pair::budgeted(BUDGET, Planned::Streamed) else {
-        return;
-    };
+    let pair = Pair::budgeted(BUDGET, Planned::Streamed);
     let frame = synthetic_bayer_frame(6000, 4000, "RGGB");
     let viewport = CropRect {
         x: 0.55,

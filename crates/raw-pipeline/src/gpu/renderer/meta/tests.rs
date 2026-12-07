@@ -166,10 +166,7 @@ fn cpu_histograms(pixels: &Pixels) -> (Histogram, Histogram) {
 
 #[test]
 fn gpu_bins_match_the_cpu_counters() {
-    let Ok(renderer) = GpuRenderer::new() else {
-        eprintln!("no gpu adapter, skipping");
-        return;
-    };
+    let renderer = GpuRenderer::new().expect("gpu adapter");
     let cases = [
         ("small 8-bit", (257, 131), false),
         ("subsampled 8-bit", (1003, 601), false),
@@ -197,10 +194,7 @@ fn gpu_bins_match_the_cpu_counters() {
 
 #[test]
 fn bins_summed_over_tile_cores_match_the_whole_frame() {
-    let Ok(renderer) = GpuRenderer::new() else {
-        eprintln!("no gpu adapter, skipping");
-        return;
-    };
+    let renderer = GpuRenderer::new().expect("gpu adapter");
     let full = (1003, 601);
     let pixels = synthetic(full.0, full.1);
     for wide in [false, true] {

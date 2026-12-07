@@ -7,7 +7,7 @@ use raw_pipeline_testkit::color::{
     delta_e_2000, linear_rgb_to_lab, luma, mean_and_p95, srgb_to_linear,
 };
 use raw_pipeline_testkit::fixtures::fixtures;
-use raw_pipeline_testkit::gpu::try_renderer;
+use raw_pipeline_testkit::gpu::renderer;
 use raw_pipeline_testkit::lut::{TINT_LUT_ID, tint_luts};
 use std::path::PathBuf;
 
@@ -123,9 +123,7 @@ fn check_parity_above(
     opts: &RenderOptions,
     psnr_floor: f64,
 ) {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     if paths.is_empty() {
         eprintln!("no fixtures; skipping");
         return;

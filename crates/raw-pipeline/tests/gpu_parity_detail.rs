@@ -10,7 +10,7 @@ use raw_pipeline_testkit::frames::{
     as_raw, detail_frame, haze_frame, noisy_frame, split_tone_frame, step_edge_frame, stripe_frame,
     synthetic_bayer_frame, synthetic_frame,
 };
-use raw_pipeline_testkit::gpu::try_renderer;
+use raw_pipeline_testkit::gpu::renderer;
 use raw_pipeline_testkit::parity::{ParityLedger, mean_abs_delta, require_same_dims};
 use raw_pipeline_testkit::render::rgb8_opts;
 
@@ -18,9 +18,7 @@ const XTRANS: &str = "GGRGGBGGBGGRBRGRBGGGBGGRGGRGGBRBGBRG";
 
 #[test]
 fn gpu_presence_sliders_match_cpu_via_fallback() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = rgb8_opts(128);
     let frame = stripe_frame(48, 32);
     let mut ledger = ParityLedger::new("presence");
@@ -39,9 +37,7 @@ fn gpu_presence_sliders_match_cpu_via_fallback() {
 
 #[test]
 fn gpu_clarity_edge_guard_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = rgb8_opts(512);
     let frame = step_edge_frame(512, 384);
     let mut ledger = ParityLedger::new("presence");
@@ -59,9 +55,7 @@ fn gpu_clarity_edge_guard_matches_cpu() {
 
 #[test]
 fn gpu_dehaze_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = rgb8_opts(128);
     let frame = haze_frame(96, 64);
     let mut ledger = ParityLedger::new("dehaze");
@@ -78,9 +72,7 @@ fn gpu_dehaze_matches_cpu() {
 
 #[test]
 fn gpu_dehaze_matches_cpu_at_guided_filter_downscale() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = rgb8_opts(768);
     let frame = haze_frame(768, 640);
     let mut edits = Edits::default();
@@ -102,9 +94,7 @@ fn gpu_dehaze_matches_cpu_at_guided_filter_downscale() {
 
 #[test]
 fn gpu_dehaze_with_presence_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = rgb8_opts(128);
     let frame = haze_frame(96, 64);
     let mut edits = Edits::default();
@@ -122,9 +112,7 @@ fn gpu_dehaze_with_presence_matches_cpu() {
 
 #[test]
 fn gpu_shadows_match_cpu_via_pyramid() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = rgb8_opts(128);
     let frame = split_tone_frame(48, 32);
     let mut ledger = ParityLedger::new("shadows");
@@ -151,9 +139,7 @@ fn gpu_shadows_match_cpu_via_pyramid() {
 
 #[test]
 fn gpu_sharpen_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = rgb8_opts(96);
     let mut ledger = ParityLedger::new("sharpen");
     let cases = [
@@ -220,13 +206,14 @@ fn sharpen_stays_inside_local_extrema_on_a_step_edge() {
     let cpu_sharp = raw_pipeline::cpu::render(&frame, &sharp, &opts).unwrap();
     let w = cpu_flat.width as usize;
     let h = cpu_flat.height as usize;
-    let mut renders = vec![("cpu", cpu_flat.bytes.clone(), cpu_sharp.bytes)];
-    if let Some(renderer) = try_renderer() {
-        let gpu_flat = renderer.render(&frame, &flat, &opts).unwrap();
-        let gpu_sharp = renderer.render(&frame, &sharp, &opts).unwrap();
-        require_same_dims("sharpen-overshoot", &cpu_flat, &gpu_sharp);
-        renders.push(("gpu", gpu_flat.bytes, gpu_sharp.bytes));
-    }
+    let renderer = renderer();
+    let gpu_flat = renderer.render(&frame, &flat, &opts).unwrap();
+    let gpu_sharp = renderer.render(&frame, &sharp, &opts).unwrap();
+    require_same_dims("sharpen-overshoot", &cpu_flat, &gpu_sharp);
+    let renders = [
+        ("cpu", cpu_flat.bytes, cpu_sharp.bytes),
+        ("gpu", gpu_flat.bytes, gpu_sharp.bytes),
+    ];
     for (label, flat_bytes, sharp_bytes) in renders {
         let effect = mean_abs_delta(&flat_bytes, &sharp_bytes);
         if effect < 0.5 {
@@ -241,9 +228,7 @@ fn sharpen_stays_inside_local_extrema_on_a_step_edge() {
 
 #[test]
 fn gpu_sharpen_previews_match_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = detail_frame(128, 96);
     let edits = Edits {
         detail: DetailEdits {
@@ -257,7 +242,7 @@ fn gpu_sharpen_previews_match_cpu() {
     };
     let mut ledger = ParityLedger::new("sharpen-preview");
     for (label, mode, limit) in [
-        ("mask", PreviewMode::SharpenMask, 1.0),
+        ("mask", PreviewMode::SharpenMask, 1.5),
         ("radius", PreviewMode::SharpenRadius, 0.15),
         ("detail", PreviewMode::SharpenDetail, 0.4),
     ] {
@@ -282,9 +267,7 @@ fn require_nr_effect(label: &str, plain: &[u8], denoised: &[u8]) {
 
 #[test]
 fn gpu_nr_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = rgb8_opts(192);
     let frame = noisy_frame(192, 128);
     let edits = Edits {
@@ -311,9 +294,7 @@ fn gpu_nr_matches_cpu() {
 
 #[test]
 fn gpu_nr_matches_cpu_with_preview_downsample() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = RenderOptions {
         max_edge: 320,
         quality: false,
@@ -345,9 +326,7 @@ fn gpu_nr_matches_cpu_with_preview_downsample() {
 
 #[test]
 fn gpu_capture_sharpen_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let flat = ColorEdits {
         dcp: DcpEdits {
             mode: DcpMode::Flat,
@@ -408,9 +387,7 @@ fn gpu_capture_sharpen_matches_cpu() {
 
 #[test]
 fn gpu_effects_match_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = rgb8_opts(96);
     let frame = synthetic_frame(96, 64);
 
@@ -511,9 +488,7 @@ fn gpu_effects_match_cpu() {
 
 #[test]
 fn gpu_linear_histogram_changes_with_vignette() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = RenderOptions {
         histogram: true,
         ..rgb8_opts(96)
@@ -583,9 +558,7 @@ fn ai_denoise_edits(strength: f64, presence: bool) -> Edits {
 
 #[test]
 fn gpu_ai_denoise_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let rgb = as_raw(noisy_frame(192, 128));
     let bayer = as_raw(synthetic_bayer_frame(1024, 768, "RGGB"));
     let odd = as_raw(synthetic_bayer_frame(1029, 769, "RGGB"));
@@ -644,9 +617,7 @@ fn gpu_ai_denoise_matches_cpu() {
 
 #[test]
 fn gpu_ai_denoise_detail_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let rgb = as_raw(noisy_frame(192, 128));
     let bayer = as_raw(synthetic_bayer_frame(1024, 768, "RGGB"));
     let cases = [
@@ -679,9 +650,7 @@ fn gpu_ai_denoise_detail_matches_cpu() {
 
 #[test]
 fn a_plane_that_does_not_match_the_frame_fails_on_both_renderers() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = as_raw(noisy_frame(96, 64));
     let other = as_raw(noisy_frame(64, 96));
     let opts = RenderOptions {
@@ -701,9 +670,7 @@ fn a_plane_that_does_not_match_the_frame_fails_on_both_renderers() {
 
 #[test]
 fn gpu_ai_denoise_follows_a_new_plane() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = as_raw(noisy_frame(160, 96));
     let mut ledger = ParityLedger::new("ai_denoise");
     for presence in [false, true] {

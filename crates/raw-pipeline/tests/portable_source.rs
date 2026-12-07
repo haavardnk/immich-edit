@@ -9,7 +9,7 @@ use raw_pipeline::source::{self, LinearKind, SourceImage};
 use raw_pipeline_testkit::depth::{depth_rasters, lens_blur_edits};
 use raw_pipeline_testkit::fixtures::first_fixture_frame;
 use raw_pipeline_testkit::frames::{haze_frame, split_tone_frame};
-use raw_pipeline_testkit::gpu::try_renderer;
+use raw_pipeline_testkit::gpu::renderer;
 use raw_pipeline_testkit::parity::mean_abs_delta;
 use raw_pipeline_testkit::render::rgb8_opts;
 
@@ -116,9 +116,7 @@ fn gpu_source(
 
 #[test]
 fn a_source_survives_the_wire_and_renders_like_its_frame() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = rgb8_opts(256);
     for (label, frame) in frames() {
         for (case, edits) in [("display", display_edits()), ("all", all_edits())] {
@@ -145,9 +143,7 @@ fn a_source_survives_the_wire_and_renders_like_its_frame() {
 
 #[test]
 fn a_source_stays_close_to_fast_plan_renders() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = rgb8_opts(256);
     let mut exposure = Edits::default();
     exposure.basic.exposure_ev = 0.5;
@@ -168,7 +164,7 @@ fn a_source_stays_close_to_fast_plan_renders() {
 #[test]
 fn display_edits_do_not_reach_the_source() {
     let cpu = CpuRenderer::new();
-    let gpu = try_renderer();
+    let gpu = renderer();
     let opts = rgb8_opts(256);
     for (label, frame) in frames() {
         let full = all_edits();
@@ -182,9 +178,6 @@ fn display_edits_do_not_reach_the_source() {
         if cpu_full != cpu_subset {
             panic!("{label}: a field outside Edits::sensor_stage changed the cpu source");
         }
-        let Some(gpu) = gpu.as_ref() else {
-            continue;
-        };
         let gpu_full = wire(&gpu.render_source(&frame, &full, &opts, None).unwrap().image);
         let gpu_subset = wire(
             &gpu.render_source(&frame, &subset, &opts, None)
@@ -199,9 +192,7 @@ fn display_edits_do_not_reach_the_source() {
 
 #[test]
 fn a_cpu_source_renders_like_the_gpu_frame() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let cpu = CpuRenderer::new();
     let opts = rgb8_opts(256);
     for (label, frame) in frames() {
@@ -238,9 +229,7 @@ fn speckled_haze(w: usize, h: usize) -> RawFrame {
 
 #[test]
 fn a_preview_source_estimates_the_cpu_atmosphere() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let cpu = CpuRenderer::new();
     let frame = speckled_haze(1600, 1200);
     let mut edits = Edits::default();
@@ -295,9 +284,7 @@ fn tile_cases() -> Vec<(&'static str, Edits)> {
 
 #[test]
 fn a_windowed_source_renders_the_tile_of_the_full_source() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let cpu = CpuRenderer::new();
     let mut turned = haze_frame(800, 1200);
     turned.meta.orientation = (true, false, true);
@@ -399,9 +386,7 @@ fn tile_roi() -> CropRect {
 
 #[test]
 fn a_tile_source_follows_its_context_key() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = speckled_haze(1203, 805);
     let tile = tile_opts(1203, tile_roi());
     let base = display_edits();
@@ -428,9 +413,7 @@ fn a_tile_source_follows_its_context_key() {
 
 #[test]
 fn a_stale_tile_context_still_renders() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = split_tone_frame(1203, 805);
     let tile = tile_opts(1203, tile_roi());
     let mut haze = Edits::default();
@@ -463,9 +446,7 @@ fn a_stale_tile_context_still_renders() {
 
 #[test]
 fn a_pan_reuses_the_tile_context_until_its_key_changes() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = split_tone_frame(1203, 805);
     let builds = |edits: &Edits, x: f32| {
         let tile = tile_opts(1203, CropRect { x, ..tile_roi() });
@@ -491,9 +472,7 @@ fn a_pan_reuses_the_tile_context_until_its_key_changes() {
 
 #[test]
 fn a_dehaze_change_draws_exactly_from_the_tile_already_loaded() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = speckled_haze(1203, 805);
     let tile = tile_opts(1203, tile_roi());
     let mut dehazed = Edits::default();
@@ -533,9 +512,7 @@ fn a_dehaze_change_draws_exactly_from_the_tile_already_loaded() {
 
 #[test]
 fn a_full_size_rotated_range_mask_tile_renders_like_the_server_tile() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = speckled_haze(6000, 4000);
     let tile = tile_opts(6000, tile_roi());
     let (_, mut ranged) = tile_cases().pop().unwrap();

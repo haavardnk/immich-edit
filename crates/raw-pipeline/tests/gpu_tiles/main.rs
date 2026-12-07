@@ -6,7 +6,7 @@ use raw_pipeline::edits::{Edits, MaskComponentKind, RetouchMode, RetouchStroke, 
 use raw_pipeline::frame::{RawFrame, RenderOptions, RenderedImage};
 use raw_pipeline::{GpuRenderer, GpuRendererOptions, TilePlan, TilingReport};
 use raw_pipeline_testkit::fixtures::fixture_path;
-use raw_pipeline_testkit::gpu::{try_renderer, try_renderer_with};
+use raw_pipeline_testkit::gpu::{renderer, renderer_with};
 use raw_pipeline_testkit::retouch::stroke;
 
 const XT2: &str = "Fujifilm_X-T2_14bit_14bit_compressed_3-2.raf";
@@ -42,16 +42,18 @@ struct Pair {
 }
 
 impl Pair {
-    fn new(options: GpuRendererOptions, planned: Planned) -> Option<Self> {
-        Some(Self {
-            single: try_renderer()?,
-            tiled: try_renderer_with(options)?,
+    fn new(options: GpuRendererOptions, planned: Planned) -> Self {
+        Self {
+            single: renderer(),
+            tiled: renderer_with(options),
             planned,
-        })
+        }
     }
 
-    fn forced(tiles: TilePlan) -> Option<Self> {
-        let planned = Planned::of(tiles)?;
+    fn forced(tiles: TilePlan) -> Self {
+        let Some(planned) = Planned::of(tiles) else {
+            panic!("{tiles:?} is not a tiled plan");
+        };
         let options = GpuRendererOptions {
             tiles: Some(tiles),
             ..GpuRendererOptions::default()
@@ -59,7 +61,7 @@ impl Pair {
         Self::new(options, planned)
     }
 
-    fn budgeted(bytes: u64, planned: Planned) -> Option<Self> {
+    fn budgeted(bytes: u64, planned: Planned) -> Self {
         let options = GpuRendererOptions {
             memory_budget_bytes: Some(bytes),
             ..GpuRendererOptions::default()

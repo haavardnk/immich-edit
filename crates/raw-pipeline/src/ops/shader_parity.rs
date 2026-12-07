@@ -344,10 +344,7 @@ fn run_on_cpu(op: &dyn Op, edits: &Edits, ctx: &OpContext, colors: &[[f32; 3]]) 
 
 #[test]
 fn fused_op_shaders_match_their_rust_implementations() {
-    let Ok(gpu) = GpuContext::new() else {
-        eprintln!("no gpu adapter, skipping");
-        return;
-    };
+    let gpu = GpuContext::new().expect("gpu adapter");
     let edits = probe_edits();
     let colors = probe_colors();
     let mut ctx = probe_ctx();

@@ -7,15 +7,13 @@ use raw_pipeline::geom::dng_warp::{DngWarp, EmbeddedLens, WarpPlane};
 use raw_pipeline::{decode, edits::Edits};
 use raw_pipeline_testkit::fixtures::any_fixture;
 use raw_pipeline_testkit::frames::{detail_frame, rgb_frame, synthetic_frame};
-use raw_pipeline_testkit::gpu::try_renderer;
+use raw_pipeline_testkit::gpu::renderer;
 use raw_pipeline_testkit::parity::{ParityLedger, mean_abs_delta, require_same_dims};
 use raw_pipeline_testkit::render::rgb8_opts;
 
 #[test]
 fn gpu_identity_render_jpeg() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let Some(path) = any_fixture() else {
         eprintln!("no fixture, skipping");
         return;
@@ -43,9 +41,7 @@ fn gpu_identity_render_jpeg() {
 
 #[test]
 fn gpu_exposure_brightens() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let Some(path) = any_fixture() else {
         return;
     };
@@ -108,9 +104,7 @@ fn blemish_frame(w: usize, h: usize, blemish_px: f32) -> RawFrame {
 
 #[test]
 fn gpu_heal_removes_the_blemish_like_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = rgb8_opts(160);
     let heal = Edits {
         retouch: vec![RetouchStroke {
@@ -148,9 +142,7 @@ fn gpu_heal_removes_the_blemish_like_cpu() {
 
 #[test]
 fn gpu_rotate_swaps_dims() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let Some(path) = any_fixture() else {
         return;
     };
@@ -180,9 +172,7 @@ fn gpu_rotate_swaps_dims() {
 
 #[test]
 fn gpu_reports_sensor_source_dims_at_small_max_edge() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let Some(path) = any_fixture() else {
         return;
     };
@@ -211,7 +201,7 @@ fn gpu_reports_sensor_source_dims_at_small_max_edge() {
 fn source_dims_stay_in_the_mask_frame_through_a_quarter_turn() {
     let frame = synthetic_frame(96, 64);
     let opts = rgb8_opts(96);
-    let gpu = try_renderer();
+    let gpu = renderer();
     for rotate in [0, 90, 180, 270] {
         let edits = Edits {
             geometry: GeometryEdits {
@@ -227,8 +217,7 @@ fn source_dims_stay_in_the_mask_frame_through_a_quarter_turn() {
                 cpu.source_w, cpu.source_h
             );
         }
-        let Some(renderer) = &gpu else { continue };
-        let out = renderer.render(&frame, &edits, &opts).unwrap();
+        let out = gpu.render(&frame, &edits, &opts).unwrap();
         if (out.source_w, out.source_h) != (96, 64) {
             panic!(
                 "gpu rotate {rotate}: source {}x{}",
@@ -240,9 +229,7 @@ fn source_dims_stay_in_the_mask_frame_through_a_quarter_turn() {
 
 #[test]
 fn gpu_matches_cpu_within_tolerance() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = synthetic_frame(96, 64);
     let opts = rgb8_opts(96);
 
@@ -482,9 +469,7 @@ fn gpu_matches_cpu_within_tolerance() {
 
 #[test]
 fn gpu_lens_resampling_matches_cpu_on_fine_detail() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = detail_frame(96, 64);
     let opts = rgb8_opts(96);
     let cases = [
@@ -523,9 +508,7 @@ fn gpu_lens_resampling_matches_cpu_on_fine_detail() {
 
 #[test]
 fn gpu_embedded_dng_warp_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = rgb8_opts(96);
     let shared = WarpPlane {
         radial: [0.9844, 0.1333, -0.3011, 0.1486],
@@ -572,9 +555,7 @@ fn gpu_embedded_dng_warp_matches_cpu() {
 
 #[test]
 fn gpu_exif_orientation_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = rgb8_opts(256);
     let w: usize = 40;
     let h: usize = 30;

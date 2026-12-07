@@ -176,9 +176,7 @@ mod tests {
 
     #[test]
     fn renders_reuse_timestamp_slots() {
-        let Ok(ctx) = GpuContext::with_timestamps(true) else {
-            return;
-        };
+        let ctx = GpuContext::with_timestamps(true).expect("gpu adapter");
         if !ctx.timestamps {
             return;
         }

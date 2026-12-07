@@ -7,7 +7,7 @@ use raw_pipeline::frame::{
 use raw_pipeline_testkit::color::luma;
 use raw_pipeline_testkit::fixtures::{any_fixture, fixture_path};
 use raw_pipeline_testkit::frames::{ramp_frame, synthetic_bayer_frame, synthetic_frame};
-use raw_pipeline_testkit::gpu::try_renderer;
+use raw_pipeline_testkit::gpu::renderer;
 use raw_pipeline_testkit::lut::{SHAPED_LUT_ID, TINT_LUT_ID, tint_luts};
 use raw_pipeline_testkit::parity::{ParityLedger, require_same_dims};
 use raw_pipeline_testkit::render::rgb8_opts;
@@ -50,9 +50,7 @@ fn ramp_red_u16(png: &[u8]) -> Vec<u16> {
 
 #[test]
 fn gpu_16bit_output_keeps_more_than_8_bit_levels() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = ramp_frame(512, 8);
     let opts = RenderOptions {
         max_edge: 1024,
@@ -88,9 +86,7 @@ fn gpu_16bit_output_keeps_more_than_8_bit_levels() {
 
 #[test]
 fn gpu_16bit_lut_pass_reads_and_writes_16_bit() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = ramp_frame(512, 8);
     let opts = RenderOptions {
         max_edge: 1024,
@@ -122,9 +118,7 @@ fn gpu_16bit_lut_pass_reads_and_writes_16_bit() {
 
 #[test]
 fn gpu_lut_matches_cpu_across_a_ramp() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = ramp_frame(512, 8);
     for (lut_id, output_color_space) in [
         (TINT_LUT_ID, OutputColorSpace::SRgb),
@@ -162,9 +156,7 @@ fn gpu_lut_matches_cpu_across_a_ramp() {
 
 #[test]
 fn gpu_16bit_dcp_finish_writes_16_bit() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let Some(path) = any_fixture() else {
         eprintln!("no fixture, skipping");
         return;
@@ -199,9 +191,7 @@ fn gpu_16bit_dcp_finish_writes_16_bit() {
 
 #[test]
 fn gpu_demosaic_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = rgb8_opts(96);
 
     let cases: &[(&str, usize, usize, [f32; 4])] = &[
@@ -225,9 +215,7 @@ fn gpu_demosaic_matches_cpu() {
 
 #[test]
 fn gpu_xtrans_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let opts = rgb8_opts(96);
 
     const XTRANS: &str = "GGRGGBGGBGGRBRGRBGGGBGGRGGRGGBRBGBRG";
@@ -247,9 +235,7 @@ fn gpu_xtrans_matches_cpu() {
 
 #[test]
 fn gpu_xtrans_fixture_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let path = fixture_path("Fujifilm_X-T2_14bit_14bit_compressed_3-2.raf");
     let Ok(bytes) = std::fs::read(&path) else {
         eprintln!("no X-Trans fixture; skipping");
@@ -267,9 +253,7 @@ fn gpu_xtrans_fixture_matches_cpu() {
 
 #[test]
 fn gpu_previews_match_cpu_at_odd_output_sizes() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let mut ledger = ParityLedger::new("odd_preview_sizes");
     for name in ["Fujifilm_FinePix_S5000_4-3.raf", "DJI_FC7303_16-9.dng"] {
         let bytes = std::fs::read(fixture_path(name)).expect("committed fixture");
@@ -314,9 +298,7 @@ fn gpu_previews_match_cpu_at_odd_output_sizes() {
 
 #[test]
 fn gpu_enlarged_export_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = synthetic_frame(96, 64);
     let edits = Edits {
         geometry: GeometryEdits {
@@ -365,9 +347,7 @@ fn gpu_enlarged_export_matches_cpu() {
 
 #[test]
 fn gpu_output_sharpened_export_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = synthetic_frame(96, 64);
     let sharpen = OutputSharpen {
         media: SharpenMedia::Matte { ppi: 300 },
@@ -396,9 +376,7 @@ fn gpu_output_sharpened_export_matches_cpu() {
 
 #[test]
 fn gpu_watermarked_export_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = synthetic_frame(96, 64);
     let rgba = (0..16 * 16)
         .flat_map(|i| [255, 32, 32, ((i % 16) * 17) as u8])
@@ -440,9 +418,7 @@ fn gpu_watermarked_export_matches_cpu() {
 
 #[test]
 fn gpu_matches_cpu_for_clipping_warnings() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = synthetic_frame(96, 64);
     for (exposure, saturation, color) in [
         (3.0, 0.0, raw_pipeline::warn::HIGHLIGHT_WARN_RGB),
@@ -506,9 +482,7 @@ fn black_edge(img: &RenderedImage) -> Option<&'static str> {
 
 #[test]
 fn crops_on_the_frame_edge_keep_their_edge_pixels() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let bytes = std::fs::read(fixture_path("Canon_EOS_5D_3-2.cr2")).expect("committed fixture");
     let frame = decode::decode(&bytes).unwrap();
     let opts = rgb8_opts(512);
@@ -537,9 +511,7 @@ fn crops_on_the_frame_edge_keep_their_edge_pixels() {
 
 #[test]
 fn gpu_downscale_preserves_detail_like_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let Some(path) = any_fixture() else {
         eprintln!("no fixture, skipping");
         return;

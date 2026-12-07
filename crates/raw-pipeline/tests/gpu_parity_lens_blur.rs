@@ -2,7 +2,7 @@ use raw_pipeline::GpuRenderer;
 use raw_pipeline::edits::{BokehShape, Edits};
 use raw_pipeline::frame::{RawFrame, RenderOptions, RenderedImage};
 use raw_pipeline_testkit::depth::{bokeh_frame, depth_rasters, lens_blur_edits};
-use raw_pipeline_testkit::gpu::try_renderer;
+use raw_pipeline_testkit::gpu::renderer;
 use raw_pipeline_testkit::parity::{ParityLedger, mean_abs_delta, require_same_dims};
 use raw_pipeline_testkit::render::rgb8_opts;
 
@@ -43,9 +43,7 @@ fn check_parity(
 
 #[test]
 fn gpu_lens_blur_matches_cpu() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let mut ledger = ParityLedger::new("lens_blur");
     let cases = [
         ("circle", 100.0, BokehShape::Circle, 0.0),
@@ -73,9 +71,7 @@ fn gpu_lens_blur_matches_cpu() {
 
 #[test]
 fn gpu_lens_blur_matches_cpu_in_every_orientation() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let mut ledger = ParityLedger::new("lens_blur");
     let mut edits = lens_blur_edits(100.0, BokehShape::Hexagon, 40.0);
     edits.lens.k1 = -0.15;
@@ -103,9 +99,7 @@ fn gpu_lens_blur_matches_cpu_in_every_orientation() {
 
 #[test]
 fn gpu_lens_blur_follows_dehaze_at_preview_size() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let mut ledger = ParityLedger::new("lens_blur");
     let mut edits = lens_blur_edits(80.0, BokehShape::Circle, 50.0);
     edits.basic.dehaze = 30.0;
@@ -136,9 +130,7 @@ fn a_missing_depth_map_renders_sharp_on_both_renderers() {
     if cpu.bytes != cpu_sharp.bytes {
         panic!("cpu blurred without a depth map");
     }
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let gpu = renderer.render(&frame, &edits, &opts).unwrap();
     let gpu_sharp = renderer.render(&frame, &sharp, &opts).unwrap();
     let delta = mean_abs_delta(&gpu.bytes, &gpu_sharp.bytes);

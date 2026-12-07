@@ -60,14 +60,13 @@ fn sampled_peak(sample: impl Fn() -> u64 + Sync, work: impl FnOnce()) -> u64 {
 }
 
 fn measure(frame: &RawFrame, case: &Case, failures: &mut Vec<String>) {
-    let Ok(renderer) = GpuRenderer::with_options(GpuRendererOptions {
+    let renderer = GpuRenderer::with_options(GpuRendererOptions {
         texture_cache_max_bytes: Some(u64::MAX / 2),
         memory_budget_bytes: Some(u64::MAX),
         tiles: Some(case.tiles),
         ..GpuRendererOptions::default()
-    }) else {
-        return;
-    };
+    })
+    .expect("gpu adapter");
     let device = renderer.ctx.device.clone();
     if allocated_bytes(&device).is_none() {
         return;
