@@ -1,12 +1,13 @@
 use crate::common::*;
 use axum::http::StatusCode;
-use little_exif::exif_tag::ExifTag;
-use little_exif::ifd::ExifTagGroup;
 use raw_pipeline::frame::RawFrame;
+use raw_pipeline_testkit::exif;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
+
+const MAKE: u16 = 0x010f;
 
 async fn export(server: &MockServer, body: Value) -> axum::response::Response {
     test_app(server)
@@ -46,19 +47,14 @@ fn neighbour_contrast(frame: &RawFrame) -> f64 {
 }
 
 fn jpeg_with_camera_and_gps() -> Vec<u8> {
-    let mut meta = little_exif::metadata::Metadata::new();
-    meta.set_tag(ExifTag::Make("SONY".into()));
-    meta.set_tag(ExifTag::GPSLatitudeRef("N".into()));
-    meta.set_tag(ExifTag::GPSLatitude(vec![59u32.into(); 3]));
     let format = raw_pipeline::frame::OutputFormat::Jpeg {
         quality: 90,
         subsampling: raw_pipeline::frame::JpegSubsampling::Chroma420,
     };
     let source = raw_pipeline::metadata::ExportMetadata {
-        exif: Some(meta),
+        exif: Some(exif::camera_with_gps()),
         location: true,
-        overrides: Vec::new(),
-        cleared: Vec::new(),
+        corrections: raw_pipeline::metadata::Corrections::default(),
     };
     let (embedded, _) = raw_pipeline::encode::embedded(
         Some(&source),
@@ -235,13 +231,10 @@ async fn export_metadata_keeps_or_strips_camera_and_location() {
         }
         let bytes = body_bytes(resp).await;
         let parsed = raw_pipeline::metadata::read(&bytes);
-        let has_make = parsed.as_ref().is_some_and(|m| {
-            m.into_iter()
-                .any(|t| matches!(t, ExifTag::Make(v) if v == "SONY"))
-        });
-        let has_gps = parsed
+        let has_make = parsed
             .as_ref()
-            .is_some_and(|m| m.into_iter().any(|t| t.get_group() == ExifTagGroup::GPS));
+            .is_some_and(|m| exif::text(m, MAKE).as_deref() == Some("SONY"));
+        let has_gps = parsed.as_ref().is_some_and(exif::has_gps);
         if has_make != want_make || has_gps != want_gps {
             panic!("{label}: make {has_make}, gps {has_gps}");
         }
@@ -319,18 +312,10 @@ async fn export_download_carries_the_capture_time_corrected_in_immich() {
         panic!("status {}", resp.status());
     }
     let tags = raw_pipeline::metadata::read(&body_bytes(resp).await).unwrap();
-    let has = |want: &dyn Fn(&ExifTag) -> bool| (&tags).into_iter().any(want);
-    assert!(has(
-        &|t| matches!(t, ExifTag::DateTimeOriginal(v) if v == "2026:10:31 14:05:49")
-    ));
-    assert!(has(
-        &|t| matches!(t, ExifTag::OffsetTimeOriginal(v) if v == "+01:00")
-    ));
-    assert!(has(
-        &|t| matches!(t, ExifTag::SubSecTimeOriginal(v) if v == "345")
-    ));
-    assert!(has(
-        &|t| matches!(t, ExifTag::ImageDescription(v) if v == "Fløyen")
-    ));
-    assert!(has(&|t| matches!(t, ExifTag::Make(v) if v == "SONY")));
+    let found = |id: u16| exif::text(&tags, id);
+    assert_eq!(found(0x9003).as_deref(), Some("2026:10:31 14:05:49"));
+    assert_eq!(found(0x9011).as_deref(), Some("+01:00"));
+    assert_eq!(found(0x9291).as_deref(), Some("345"));
+    assert_eq!(found(0x010e).as_deref(), Some("Fløyen"));
+    assert_eq!(found(MAKE).as_deref(), Some("SONY"));
 }

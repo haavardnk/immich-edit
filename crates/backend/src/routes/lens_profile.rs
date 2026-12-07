@@ -63,6 +63,9 @@ async fn capture(
     } else {
         None
     };
-    let raw = frame.as_deref().and_then(lens_profile::raw_metadata);
-    Ok((lens_profile::capture(asset.exif_info.as_ref(), raw), frame))
+    let raw = frame.as_deref().and_then(lens_profile::raw_shot);
+    Ok((
+        lens_profile::capture(asset.exif_info.as_ref(), raw.as_ref()),
+        frame,
+    ))
 }

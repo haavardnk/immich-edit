@@ -1860,7 +1860,6 @@ dependencies = [
  "http",
  "http-body-util",
  "lens-profiles",
- "little_exif",
  "lru",
  "mimalloc",
  "ml",
@@ -3501,6 +3500,7 @@ dependencies = [
 name = "raw-pipeline-testkit"
 version = "0.0.0"
 dependencies = [
+ "little_exif",
  "raw-pipeline",
  "serde",
  "turbojpeg",

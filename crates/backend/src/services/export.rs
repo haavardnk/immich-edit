@@ -124,9 +124,8 @@ pub async fn render_export(
         }
         .map(|location| raw_pipeline::metadata::ExportMetadata {
             exif: frame.exif.clone(),
-            location: location && !corrections.no_location,
-            overrides: corrections.overrides,
-            cleared: corrections.cleared,
+            location,
+            corrections,
         });
         let opts = raw_pipeline::frame::RenderOptions {
             max_edge: edge.map_or(EXPORT_MAX_EDGE, |e| e.max_edge),

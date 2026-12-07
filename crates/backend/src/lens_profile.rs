@@ -5,7 +5,7 @@ use lens_profiles::{Capture, Catalog, Corrections, Match, Setting};
 use lru::LruCache;
 use raw_pipeline::edits::LensEdits;
 
-pub use capture::{capture, raw_metadata};
+pub use capture::{capture, raw_shot};
 
 mod capture;
 
