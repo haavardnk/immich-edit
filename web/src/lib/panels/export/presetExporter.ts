@@ -14,4 +14,5 @@ export interface PresetExporter extends ReplaceTarget {
   readonly presetQuery: EarlierQuery | null;
   readonly scope: ExportScope;
   readonly exportPresets: () => Promise<boolean>;
+  readonly opened: () => void;
 }

@@ -21,6 +21,7 @@ import {
   runZips,
   type ExportRun
 } from '#lib/panels/export/exportRun.ts';
+import { exportPresets } from '#lib/panels/export/exportPresets.svelte.ts';
 import { submitPresetExport } from '#lib/panels/export/presetExport.ts';
 import { PresetSelection } from '#lib/panels/export/presetSelection.svelte.ts';
 import type { PresetExporter } from '#lib/panels/export/presetExporter.ts';
@@ -149,6 +150,10 @@ export class BulkExporter implements PresetExporter {
   disabled = $derived(this.busy || selection.count === 0 || formInvalid(exportSettings.form));
 
   constructor(private readonly onStarted: () => void) {}
+
+  opened = (): void => {
+    void exportPresets.openWindow(this);
+  };
 
   submit = async (): Promise<void> => {
     if (this.busy) return;

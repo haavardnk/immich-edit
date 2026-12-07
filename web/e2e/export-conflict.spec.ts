@@ -103,6 +103,7 @@ test('replacing the earlier export of one photo names the file and is not rememb
 
   await page.reload();
   await page.getByRole('tab', { name: 'Export', exact: true }).click();
+  await page.getByRole('radio', { name: 'To Immich' }).click();
   await expect(
     page
       .getByRole('radiogroup', { name: 'Exported to Immich before' })

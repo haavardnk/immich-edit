@@ -229,6 +229,10 @@ pub fn router_with_web_dir(state: AppState, web_dir: &Path) -> Router {
             get(routes::export_presets::list).post(routes::export_presets::create),
         )
         .route(
+            "/export-presets/default",
+            put(routes::export_presets::set_default),
+        )
+        .route(
             "/export-presets/{id}",
             put(routes::export_presets::update).delete(routes::export_presets::delete),
         )

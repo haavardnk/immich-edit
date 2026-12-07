@@ -63,7 +63,7 @@ test('a download lists the metadata it could not copy', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('export settings survive a reload', async ({ page }) => {
+test('export settings start from the app defaults after a reload', async ({ page }) => {
   await installMocks(page);
   await gotoAsset(page);
   await openExportTab(page);
@@ -74,7 +74,8 @@ test('export settings survive a reload', async ({ page }) => {
 
   await page.reload();
   await page.getByRole('tab', { name: 'Export', exact: true }).click();
-  await expect(page.getByRole('button', { name: /Export AVIF/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Export JPEG/ })).toBeVisible();
+  await expect(presetMenuTrigger(page)).toHaveAccessibleName('Export preset: No preset');
 });
 
 test('a download is named by the filename template', async ({ page }) => {
@@ -446,6 +447,7 @@ test('export options sit in the same sections in the editor and the bulk dialog'
   await page.goto('/photos');
   await page.getByRole('button', { name: 'Select', exact: true }).click();
   const bulk = await openBulkExport(page);
+  await bulk.getByRole('radio', { name: 'To Immich' }).click();
   await expect(
     bulk.locator(
       '[role="region"] [data-collapsible-trigger] > span[id], section[aria-labelledby] > h3'

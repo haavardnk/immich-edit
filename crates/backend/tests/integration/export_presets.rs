@@ -319,3 +319,91 @@ async fn a_download_preset_never_replaces_the_original() {
     assert_eq!(ticked["destination"], "download");
     assert_eq!(ticked["replace_original"], false);
 }
+
+#[tokio::test]
+async fn one_export_preset_is_the_default() {
+    let server = MockServer::start().await;
+    let app = test_app(&server).await;
+    let create = |name: &'static str| {
+        let app = app.clone();
+        async move {
+            let resp = app
+                .oneshot(json_request(
+                    "POST",
+                    "/api/export-presets",
+                    serde_json::json!({ "name": name, "form": {} }),
+                ))
+                .await
+                .unwrap();
+            body_json(resp).await["id"].as_str().unwrap().to_string()
+        }
+    };
+    let set = |id: serde_json::Value| {
+        let app = app.clone();
+        async move {
+            app.oneshot(json_request(
+                "PUT",
+                "/api/export-presets/default",
+                serde_json::json!({ "id": id }),
+            ))
+            .await
+            .unwrap()
+            .status()
+        }
+    };
+    let defaults = || {
+        let app = app.clone();
+        async move {
+            let listed = body_json(app.oneshot(list_request()).await.unwrap()).await;
+            listed
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|preset| preset["is_default"] == true)
+                .filter_map(|preset| preset["name"].as_str().map(str::to_string))
+                .collect::<Vec<_>>()
+        }
+    };
+
+    let web = create("Web").await;
+    let print = create("Print").await;
+    assert!(defaults().await.is_empty());
+
+    assert_eq!(set(web.clone().into()).await, StatusCode::NO_CONTENT);
+    assert_eq!(defaults().await, ["Web"]);
+    assert_eq!(set(print.clone().into()).await, StatusCode::NO_CONTENT);
+    assert_eq!(defaults().await, ["Print"]);
+
+    let unknown = "00000000-0000-0000-0000-000000000001";
+    assert_eq!(set(unknown.into()).await, StatusCode::NOT_FOUND);
+    assert_eq!(defaults().await, ["Print"]);
+
+    let resp = app
+        .clone()
+        .oneshot(json_request(
+            "PUT",
+            &format!("/api/export-presets/{print}"),
+            serde_json::json!({ "name": "Print A3", "form": {} }),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(body_json(resp).await["is_default"], true);
+
+    assert_eq!(set(serde_json::Value::Null).await, StatusCode::NO_CONTENT);
+    assert!(defaults().await.is_empty());
+
+    assert_eq!(set(web.clone().into()).await, StatusCode::NO_CONTENT);
+    let resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("DELETE")
+                .uri(format!("/api/export-presets/{web}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::NO_CONTENT);
+    assert!(defaults().await.is_empty());
+}

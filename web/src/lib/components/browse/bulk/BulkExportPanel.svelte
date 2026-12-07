@@ -20,7 +20,10 @@
 
   const exporter = new BulkExporter(bulkExportDock.close);
 
-  onMount(() => panel?.focus());
+  onMount(() => {
+    exporter.opened();
+    panel?.focus();
+  });
 
   onDestroy(bulkExportDock.close);
 

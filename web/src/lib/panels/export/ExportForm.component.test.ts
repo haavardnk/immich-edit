@@ -37,6 +37,7 @@ const presetMenu = (): Layout<'preset menu'> =>
   layout('preset menu', ExportPresetMenu, {
     exporter: {
       replaceOriginal: false,
+      opened: () => {},
       presets: new PresetSelection(() => 1),
       shareHints: true,
       exportingPresets: false,

@@ -24,6 +24,7 @@ pub struct ExportPresetRecord {
     pub form: serde_json::Value,
     pub destination: ExportDestination,
     pub replace_original: bool,
+    pub is_default: bool,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -42,7 +43,8 @@ pub enum ExportPresetSaved {
     Missing,
 }
 
-const COLUMNS: &str = "id, name, form_json, destination, replace_original, created_at, updated_at";
+const COLUMNS: &str =
+    "id, name, form_json, destination, replace_original, is_default, created_at, updated_at";
 
 impl EditsStore {
     pub async fn list_export_presets(
@@ -115,6 +117,34 @@ impl EditsStore {
             Err(err) if is_unique_violation(&err) => Ok(ExportPresetSaved::Duplicate),
             Err(err) => Err(err.into()),
         }
+    }
+
+    pub async fn set_default_export_preset(
+        &self,
+        owner: Uuid,
+        id: Option<Uuid>,
+    ) -> Result<bool, EditsStoreError> {
+        let mut tx = self.pool.begin().await?;
+        sqlx::query(
+            "UPDATE export_presets SET is_default = 0 WHERE user_id = ?1 AND is_default = 1",
+        )
+        .bind(owner.to_string())
+        .execute(&mut *tx)
+        .await?;
+        if let Some(id) = id {
+            let set = sqlx::query(
+                "UPDATE export_presets SET is_default = 1 WHERE user_id = ?1 AND id = ?2",
+            )
+            .bind(owner.to_string())
+            .bind(id.to_string())
+            .execute(&mut *tx)
+            .await?;
+            if set.rows_affected() == 0 {
+                return Ok(false);
+            }
+        }
+        tx.commit().await?;
+        Ok(true)
     }
 
     pub async fn delete_export_preset(

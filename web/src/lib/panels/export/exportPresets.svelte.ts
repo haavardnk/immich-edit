@@ -2,11 +2,13 @@ import {
   createExportPreset,
   deleteExportPreset,
   listExportPresets,
+  setDefaultExportPreset,
   updateExportPreset,
   type ExportPreset,
   type ExportPresetInput
 } from '#lib/api/exportPresets.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
+import { sameValue } from '#lib/utils/sameValue.ts';
 import { exportSettings } from '#lib/panels/export/exportSettings.svelte.ts';
 import type { ReplaceTarget } from '#lib/panels/export/presetExporter.ts';
 import { appliedForm, presetEdited, sortPresets } from '#lib/panels/export/presetState.ts';
@@ -17,6 +19,7 @@ class ExportPresetsStore {
   loaded = $state(false);
 
   private loading: Promise<void> | null = null;
+  private defaultWrites: Promise<void> = Promise.resolve();
 
   readonly current = $derived(
     this.presets.find((preset) => preset.id === exportSettings.presetId) ?? null
@@ -34,6 +37,36 @@ class ExportPresetsStore {
     } catch (e) {
       this.loading = null;
       toasts.fail('Failed to load export presets', e);
+    }
+  }
+
+  readonly defaultPreset = $derived(this.presets.find((preset) => preset.is_default) ?? null);
+
+  openWindow = async (target: ReplaceTarget): Promise<boolean> => {
+    if (this.loaded) {
+      this.applyDefault(target);
+      return true;
+    }
+    const before = this.windowSettings();
+    await this.ensure();
+    if (!this.loaded) return false;
+    if (sameValue(before, this.windowSettings()) && !target.replaceOriginal) {
+      this.applyDefault(target);
+    }
+    return true;
+  };
+
+  setDefault = (preset: ExportPreset | null): Promise<void> => {
+    this.defaultWrites = this.defaultWrites.then(() => this.writeDefault(preset));
+    return this.defaultWrites;
+  };
+
+  private async writeDefault(preset: ExportPreset | null): Promise<void> {
+    try {
+      await setDefaultExportPreset(preset?.id ?? null);
+      this.presets = this.presets.map((p) => ({ ...p, is_default: p.id === preset?.id }));
+    } catch (e) {
+      toasts.fail('Failed to set the default export preset', e);
     }
   }
 
@@ -97,6 +130,18 @@ class ExportPresetsStore {
       return false;
     }
   };
+
+  private windowSettings(): { form: unknown; destination: string } {
+    return {
+      form: $state.snapshot(exportSettings.form),
+      destination: exportSettings.destination
+    };
+  }
+
+  private applyDefault(target: ReplaceTarget): void {
+    if (this.defaultPreset) this.apply(this.defaultPreset, target);
+    else this.deselect(target);
+  }
 
   private currentInput(name: string, replaceOriginal: boolean): ExportPresetInput {
     return {
