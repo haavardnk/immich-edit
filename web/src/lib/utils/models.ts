@@ -50,6 +50,18 @@ export function formatSize(bytes: number): string {
   return `${Math.round(bytes / 1_000_000)} MB`;
 }
 
+export function modelDetail(model: Model): string {
+  const costs = [`~${formatSeconds(model.gpu_ms)} GPU`];
+  if (model.cpu_ms > 0 && !model.gpu_only) costs.push(`~${formatSeconds(model.cpu_ms)} CPU`);
+  const tile = model.kind === 'denoise' ? ` per ${model.input_edge} px tile` : '';
+  return [
+    formatSize(model.size_bytes),
+    `${formatSize(model.gpu_mb * 1_000_000)} VRAM`,
+    `${costs.join(' · ')}${tile}`,
+    model.license
+  ].join(' · ');
+}
+
 export function needsGpu(model: Model, runtime: string): boolean {
   return model.gpu_only && GPU_LESS_RUNTIMES.includes(runtime);
 }

@@ -15,11 +15,11 @@
   import SettingsRow from '#lib/components/settings/SettingsRow.svelte';
   import { errorMessage } from '#lib/utils/errors.ts';
   import {
-    formatSeconds,
     formatSize,
     installPercent,
     kindDescription,
     kindLabel,
+    modelDetail,
     needsGpu,
     needsLicence,
     recommendedDownloads,
@@ -138,11 +138,7 @@
       {#if tier}<Badge size="tiny" color="primary">{tier}</Badge>{/if}
     {/snippet}
     {#snippet detail()}
-      {formatSize(model.size_bytes)} · {formatSize(model.gpu_mb * 1_000_000)} VRAM · ~{formatSeconds(
-        model.gpu_ms
-      )} GPU{#if model.cpu_ms > 0 && !model.gpu_only}
-        · ~{formatSeconds(model.cpu_ms)} CPU{/if}{#if model.kind === 'denoise'}
-        per {model.input_edge} px tile{/if} · {model.license}
+      {modelDetail(model)}
       {#if model.install_error}
         <span class="block text-danger-800">Download failed: {model.install_error}</span>
       {/if}
