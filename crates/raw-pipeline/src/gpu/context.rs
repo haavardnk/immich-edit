@@ -45,6 +45,7 @@ impl GpuContext {
     pub async fn new_async(timestamps: bool) -> PipelineResult<Arc<Self>> {
         let mut instance_desc = InstanceDescriptor::new_without_display_handle();
         instance_desc.backends = Backends::PRIMARY;
+        instance_desc.flags = instance_desc.flags.with_env();
         instance_desc.memory_budget_thresholds = MemoryBudgetThresholds {
             for_resource_creation: Some(RESOURCE_CREATION_BUDGET_PERCENT),
             for_device_loss: None,

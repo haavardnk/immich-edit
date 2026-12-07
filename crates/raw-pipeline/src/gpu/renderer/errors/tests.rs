@@ -31,9 +31,7 @@ fn render(renderer: &GpuRenderer) -> PipelineResult<()> {
 
 #[test]
 fn a_gpu_error_is_returned_and_discards_every_pooled_resource() {
-    let Ok(renderer) = GpuRenderer::new() else {
-        return;
-    };
+    let renderer = GpuRenderer::new().expect("gpu adapter");
     if let Err(e) = render(&renderer) {
         panic!("warm-up render failed: {e}");
     }
@@ -77,9 +75,7 @@ fn a_gpu_error_is_returned_and_discards_every_pooled_resource() {
 
 #[test]
 fn a_cancelled_render_stays_cancelled_when_the_gpu_also_failed() {
-    let Ok(renderer) = GpuRenderer::new() else {
-        return;
-    };
+    let renderer = GpuRenderer::new().expect("gpu adapter");
     let result: PipelineResult<()> = pollster::block_on(renderer.guarded(async {
         oversized_texture(&renderer);
         Err(PipelineError::Cancelled)
@@ -91,9 +87,7 @@ fn a_cancelled_render_stays_cancelled_when_the_gpu_also_failed() {
 
 #[test]
 fn an_error_outside_the_guard_is_recorded_not_panicked() {
-    let Ok(renderer) = GpuRenderer::new() else {
-        return;
-    };
+    let renderer = GpuRenderer::new().expect("gpu adapter");
     oversized_texture(&renderer);
     if renderer.ctx.take_uncaptured_error().is_none() {
         panic!("an uncaptured error was not recorded");

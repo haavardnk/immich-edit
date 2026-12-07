@@ -1,5 +1,5 @@
 use raw_pipeline::{
-    GpuRenderer, cpu, decode,
+    cpu, decode,
     edits::{
         CropRect, Edits, MaskComponent, MaskComponentKind, MaskComponentMode, MaskLayer,
         MaskSource, MaskedEdits,
@@ -9,6 +9,7 @@ use raw_pipeline::{
 use raw_pipeline_testkit::color::luma;
 use raw_pipeline_testkit::fixtures::first_decodable_fixture;
 use raw_pipeline_testkit::frames::rgb_frame;
+use raw_pipeline_testkit::gpu::renderer;
 
 fn checker_frame(w: usize, h: usize) -> RawFrame {
     let mut data = vec![0.0f32; w * h * 3];
@@ -159,13 +160,7 @@ fn roi_tile_matches_full_render_crop() {
 
 #[test]
 fn gpu_roi_tile_matches_full_render_crop() {
-    let renderer = match GpuRenderer::new() {
-        Ok(r) => r,
-        Err(e) => {
-            eprintln!("no gpu adapter, skipping: {e}");
-            return;
-        }
-    };
+    let renderer = renderer();
     let frame = checker_frame(240, 180);
     let render = |edits: &Edits, max_edge: u32, roi: Option<CropRect>| {
         let opts = RenderOptions {
@@ -182,13 +177,7 @@ fn gpu_roi_tile_matches_full_render_crop() {
 
 #[test]
 fn gpu_roi_range_mask_matches_full_render_at_tile_edges() {
-    let renderer = match GpuRenderer::new() {
-        Ok(r) => r,
-        Err(e) => {
-            eprintln!("no gpu adapter, skipping: {e}");
-            return;
-        }
-    };
+    let renderer = renderer();
     let w = 2048;
     let h = 1024;
     let data = (0..h)

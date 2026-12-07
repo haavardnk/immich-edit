@@ -1,7 +1,8 @@
+use raw_pipeline::CpuRenderer;
 use raw_pipeline::edits::Edits;
 use raw_pipeline::frame::{RenderOptions, RenderedImage};
-use raw_pipeline::{CpuRenderer, GpuRenderer};
 use raw_pipeline_testkit::frames::synthetic_bayer_frame;
+use raw_pipeline_testkit::gpu::renderer;
 use raw_pipeline_testkit::parity::mean_abs_delta;
 use raw_pipeline_testkit::render::rgb8_opts;
 
@@ -42,13 +43,7 @@ fn superpixel_preview_keeps_full_geometry_and_matches_full_demosaic() {
 
 #[test]
 fn gpu_superpixel_matches_cpu_and_coexists_with_the_full_frame() {
-    let renderer = match GpuRenderer::new() {
-        Ok(r) => r,
-        Err(e) => {
-            eprintln!("no gpu adapter, skipping: {e}");
-            return;
-        }
-    };
+    let renderer = renderer();
     let frame = synthetic_bayer_frame(W, H, "RGGB");
     let edits = Edits::default();
     let export = RenderOptions {

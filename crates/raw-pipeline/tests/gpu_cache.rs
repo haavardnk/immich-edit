@@ -9,7 +9,7 @@ use raw_pipeline::frame::{OutputFormat, RawFrame, RenderOptions};
 use raw_pipeline::mask_raster::{MaskRaster, RasterMap};
 use raw_pipeline_testkit::denoise::denoise_plane;
 use raw_pipeline_testkit::frames::{as_raw, haze_frame, noisy_frame, rgb_frame, synthetic_frame};
-use raw_pipeline_testkit::gpu::{try_renderer, try_renderer_with};
+use raw_pipeline_testkit::gpu::{renderer, renderer_with};
 use raw_pipeline_testkit::render::rgb8_opts;
 
 fn texture_cache(bytes: u64) -> GpuRendererOptions {
@@ -45,9 +45,7 @@ fn ai_denoise_edits(strength: f64, luma_nr_amount: f64, exposure_ev: f64) -> Edi
 
 #[test]
 fn ai_denoise_blend_is_reused_across_display_edits() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = as_raw(noisy_frame(96, 64));
     let opts = with_plane(&frame, 41);
     for (plan, luma_nr_amount, strength) in [("fast", 0.0, 60.0), ("presence", 20.0, 50.0)] {
@@ -95,9 +93,7 @@ fn lens_edits(k1: f64, exposure_ev: f64) -> Edits {
 
 #[test]
 fn the_lens_warp_is_reused_across_display_edits() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = as_raw(synthetic_frame(96, 64));
     let opts = rgb8_opts(96);
     let render = |k1: f64, exposure_ev: f64| {
@@ -131,9 +127,7 @@ fn the_lens_warp_is_reused_across_display_edits() {
 #[test]
 fn ai_denoise_textures_stay_inside_the_texture_budget() {
     const BUDGET: u64 = 256 * 1024;
-    let Some(renderer) = try_renderer_with(texture_cache(BUDGET)) else {
-        return;
-    };
+    let renderer = renderer_with(texture_cache(BUDGET));
     let frames: Vec<RawFrame> = Vec::from_fn(6, |_| as_raw(noisy_frame(96, 64)));
     let edits = ai_denoise_edits(80.0, 20.0, 0.0);
     for (key, frame) in (51..).zip(&frames) {
@@ -159,9 +153,7 @@ fn ai_denoise_textures_stay_inside_the_texture_budget() {
 #[test]
 fn stage_textures_stay_inside_the_texture_budget() {
     const BUDGET: u64 = 256 * 1024;
-    let Some(renderer) = try_renderer_with(texture_cache(BUDGET)) else {
-        return;
-    };
+    let renderer = renderer_with(texture_cache(BUDGET));
     let frames: Vec<RawFrame> = Vec::from_fn(6, |_| synthetic_frame(96, 64));
     let edits = nr_edits();
     let opts = rgb8_opts(96);
@@ -181,9 +173,7 @@ fn stage_textures_stay_inside_the_texture_budget() {
 
 #[test]
 fn a_large_budget_keeps_more_than_two_stage_textures() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frames: Vec<RawFrame> = Vec::from_fn(4, |_| synthetic_frame(96, 64));
     let edits = nr_edits();
     let opts = rgb8_opts(96);
@@ -208,9 +198,7 @@ fn a_large_budget_keeps_more_than_two_stage_textures() {
 
 #[test]
 fn atmosphere_is_reused_across_display_edits() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = haze_frame(96, 64);
     let opts = rgb8_opts(96);
     let render = |exposure_ev: f64, wb_temp: f64, luma_nr_amount: f64| {
@@ -246,9 +234,8 @@ fn atmosphere_is_reused_across_display_edits() {
 
 #[test]
 fn a_frame_in_a_reused_allocation_is_not_served_from_cache() {
-    let (Some(renderer), Some(cold)) = (try_renderer(), try_renderer()) else {
-        return;
-    };
+    let cold = renderer();
+    let renderer = renderer();
     let edits = nr_edits();
     let opts = rgb8_opts(96);
     let first = synthetic_frame(96, 64);
@@ -267,9 +254,7 @@ fn a_frame_in_a_reused_allocation_is_not_served_from_cache() {
 
 #[test]
 fn noise_profile_is_reused_across_nr_sliders() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = noisy_frame(96, 64);
     let opts = rgb8_opts(96);
     let render = |luma_nr_amount: f64, color_nr_amount: f64, luma_nr_detail: f64| {
@@ -303,9 +288,7 @@ fn noise_profile_is_reused_across_nr_sliders() {
 
 #[test]
 fn a_white_balance_change_reuses_the_sensor_stage() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = synthetic_frame(96, 64);
     let opts = rgb8_opts(96);
     let render = |wb_temp: f64| {
@@ -335,9 +318,7 @@ fn a_white_balance_change_reuses_the_sensor_stage() {
 
 #[test]
 fn display_textures_are_reused_across_ticks() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let (w, h) = (768, 512);
     let frame = haze_frame(w, h);
     let opts = rgb8_opts(w as u32);
@@ -414,9 +395,7 @@ fn brushed(exposure_ev: f64) -> Edits {
 
 #[test]
 fn mask_atlas_is_allocated_and_uploaded_once() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = synthetic_frame(96, 64);
     let opts = brush_opts();
 
@@ -442,9 +421,7 @@ fn mask_atlas_is_allocated_and_uploaded_once() {
 
 #[test]
 fn only_a_masked_render_allocates_mask_textures() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = synthetic_frame(96, 64);
     let opts = brush_opts();
 

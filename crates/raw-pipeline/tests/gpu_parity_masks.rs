@@ -9,7 +9,7 @@ use raw_pipeline::frame::{
 };
 use raw_pipeline::tone::srgb_oetf_scalar;
 use raw_pipeline_testkit::frames::{detail_frame, rgb_frame, step_edge_frame, synthetic_frame};
-use raw_pipeline_testkit::gpu::try_renderer;
+use raw_pipeline_testkit::gpu::renderer;
 use raw_pipeline_testkit::parity::{ParityLedger, mean_abs_delta, require_same_dims};
 use raw_pipeline_testkit::render::rgb8_opts;
 
@@ -118,9 +118,7 @@ fn linear_component(feather: f32) -> MaskComponent {
 
 #[test]
 fn gpu_masks_match_cpu_within_tolerance() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = synthetic_frame(96, 64);
     let opts = rgb8_opts(96);
 
@@ -165,9 +163,7 @@ fn gpu_masks_match_cpu_within_tolerance() {
 
 #[test]
 fn gpu_mask_weight_image_matches_cpu_as_gray_weight() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = synthetic_frame(96, 64);
     let opts = RenderOptions {
         preview_mode: PreviewMode::MaskWeight {
@@ -212,9 +208,7 @@ fn gpu_mask_weight_image_matches_cpu_as_gray_weight() {
 
 #[test]
 fn gpu_masks_render_on_16bit_output() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = synthetic_frame(96, 64);
     let opts = RenderOptions {
         max_edge: 96,
@@ -245,9 +239,7 @@ fn gpu_masks_render_on_16bit_output() {
 
 #[test]
 fn gpu_rotated_radial_matches_cpu_on_a_wide_frame() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = synthetic_frame(96, 64);
     let opts = rgb8_opts(96);
     let radial = MaskComponent {
@@ -286,9 +278,7 @@ fn gpu_rotated_radial_matches_cpu_on_a_wide_frame() {
 
 #[test]
 fn gpu_diagonal_and_polygon_masks_match_cpu_on_a_wide_frame() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = synthetic_frame(96, 64);
     let opts = rgb8_opts(96);
     let diagonal = MaskComponent {
@@ -338,9 +328,7 @@ fn gpu_brush_masks_match_cpu_within_tolerance() {
     use raw_pipeline::mask_raster::{MaskRaster, RasterMap};
     use std::sync::Arc;
 
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = synthetic_frame(96, 64);
     let w: u32 = 32;
     let h: u32 = 32;
@@ -396,9 +384,7 @@ fn gpu_brush_masks_match_cpu_within_tolerance() {
 
 #[test]
 fn gpu_masked_presence_matches_cpu_and_changes_output() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = detail_frame(96, 64);
     let opts = rgb8_opts(96);
     let presence_layer = Edits {
@@ -453,9 +439,7 @@ fn gpu_masked_presence_matches_cpu_and_changes_output() {
 
 #[test]
 fn gpu_masked_shadows_match_cpu_without_global_shadows() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let data = (0..64)
         .flat_map(|_| 0..96)
         .flat_map(|x| {
@@ -486,9 +470,7 @@ fn gpu_masked_shadows_match_cpu_without_global_shadows() {
 
 #[test]
 fn gpu_masked_sharpen_matches_cpu_and_changes_output() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = step_edge_frame(96, 64);
     let opts = rgb8_opts(96);
     let edits = Edits {
@@ -550,9 +532,7 @@ fn gpu_masked_sharpen_matches_cpu_and_changes_output() {
 
 #[test]
 fn gpu_masked_wb_matches_cpu_on_presence_plan() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = synthetic_frame(96, 64);
     let opts = rgb8_opts(96);
     // dehaze is what puts the render on the Presence plan, where the layer pass runs a
@@ -600,9 +580,7 @@ fn gpu_masked_wb_matches_cpu_on_presence_plan() {
 
 #[test]
 fn gpu_range_masks_match_cpu_within_tolerance() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = synthetic_frame(96, 64);
     let opts = rgb8_opts(96);
     let color = MaskComponent {
@@ -653,9 +631,7 @@ fn gpu_range_masks_match_cpu_within_tolerance() {
 
 #[test]
 fn gpu_smoothed_luma_range_matches_cpu_on_a_textured_frame() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let frame = step_edge_frame(2048, 96);
     let opts = rgb8_opts(2048);
     let luma = MaskComponent {

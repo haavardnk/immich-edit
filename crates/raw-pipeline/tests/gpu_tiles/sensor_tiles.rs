@@ -3,7 +3,7 @@ use raw_pipeline::frame::{RawFrame, RenderOptions};
 use raw_pipeline::{GpuRenderer, GpuRendererOptions, TilePlan, TilingReport};
 use raw_pipeline_testkit::denoise::denoise_plane;
 use raw_pipeline_testkit::frames::synthetic_bayer_frame;
-use raw_pipeline_testkit::gpu::try_renderer_with;
+use raw_pipeline_testkit::gpu::renderer_with;
 use raw_pipeline_testkit::masks::layer;
 use raw_pipeline_testkit::render::rgb8_opts;
 
@@ -73,9 +73,7 @@ fn modes(frame: &RawFrame) -> [Mode; 2] {
 
 #[test]
 fn sensor_tiles_match_the_single_pass_on_real_raws() {
-    let Some(pair) = Pair::forced(TILES) else {
-        return;
-    };
+    let pair = Pair::forced(TILES);
     for name in [XT2, DJI] {
         let frame = decoded(name);
         pair.require_modes(name, &frame, &heavy_edits(), &modes(&frame));
@@ -87,9 +85,7 @@ fn sensor_tiles_match_the_single_pass_on_real_raws() {
 
 #[test]
 fn sensor_tiles_match_the_single_pass_on_the_fast_plan_and_without_dehaze() {
-    let Some(pair) = Pair::forced(TILES) else {
-        return;
-    };
+    let pair = Pair::forced(TILES);
     let frame = decoded(CANON_5D);
     let [half, preview] = modes(&frame);
     pair.require_modes("5D fast plan", &frame, &lens_only(), &[preview]);
@@ -98,9 +94,7 @@ fn sensor_tiles_match_the_single_pass_on_the_fast_plan_and_without_dehaze() {
 
 #[test]
 fn sensor_tiles_match_the_single_pass_with_an_ai_denoise_blend() {
-    let Some(pair) = Pair::forced(TILES) else {
-        return;
-    };
+    let pair = Pair::forced(TILES);
     let frame = decoded(CANON_5D);
     let (w, h) = (frame.meta.width, frame.meta.height);
     let rgb: Vec<f32> = (0..w * h)
@@ -119,12 +113,10 @@ fn sensor_tiles_match_the_single_pass_with_an_ai_denoise_blend() {
 }
 
 fn render_over_budget(width: usize, height: usize, budget: u64) {
-    let Some(renderer) = try_renderer_with(GpuRendererOptions {
+    let renderer = renderer_with(GpuRendererOptions {
         memory_budget_bytes: Some(budget),
         ..GpuRendererOptions::default()
-    }) else {
-        return;
-    };
+    });
     let frame = synthetic_bayer_frame(width, height, "RGGB");
     let mut edits = Edits::default();
     edits.detail.luma_nr_amount = 40.0;
@@ -154,9 +146,7 @@ fn sensor_tiles_render_a_100_mp_mosaic_over_the_single_pass_budget() {
 
 #[test]
 fn sensor_tiles_render_a_source_and_report_it() {
-    let Some(pair) = Pair::forced(TILES) else {
-        return;
-    };
+    let pair = Pair::forced(TILES);
     let frame = decoded(CANON_5D);
     let opts = rgb8_opts(2048);
     let edits = lens_only();

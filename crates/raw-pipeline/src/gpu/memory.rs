@@ -44,9 +44,7 @@ mod tests {
 
     #[test]
     fn metal_and_vulkan_devices_report_their_memory() {
-        let Ok(ctx) = GpuContext::new() else {
-            return;
-        };
+        let ctx = GpuContext::new().expect("gpu adapter");
         let probed = matches!(ctx.adapter_info.backend, Backend::Metal | Backend::Vulkan);
         if probed != ctx.memory.is_some_and(|memory| memory.bytes > 0) {
             panic!("{} reported {:?}", ctx.adapter_label(), ctx.memory);

@@ -1,8 +1,9 @@
 use raw_pipeline::edits::Edits;
 use raw_pipeline::frame::{RenderOptions, RenderedImage};
 use raw_pipeline::timing::{DEMOSAIC, DISPLAY, ENCODE, FINISH, READBACK};
-use raw_pipeline::{GpuRenderer, GpuRendererOptions, cpu};
+use raw_pipeline::{GpuRendererOptions, cpu};
 use raw_pipeline_testkit::frames::synthetic_bayer_frame;
+use raw_pipeline_testkit::gpu::renderer_with;
 
 fn opts() -> RenderOptions {
     RenderOptions {
@@ -34,16 +35,10 @@ fn cpu_render_reports_each_stage() {
 
 #[test]
 fn gpu_render_reports_device_time_only_with_timestamps() {
-    let renderer = match GpuRenderer::with_options(GpuRendererOptions {
+    let renderer = renderer_with(GpuRendererOptions {
         timestamps: true,
         ..Default::default()
-    }) {
-        Ok(r) => r,
-        Err(e) => {
-            eprintln!("no gpu adapter, skipping: {e}");
-            return;
-        }
-    };
+    });
     let frame = synthetic_bayer_frame(64, 48, "RGGB");
     let image = renderer.render(&frame, &Edits::default(), &opts()).unwrap();
     require_stages("gpu", &image, &[DEMOSAIC, DISPLAY, READBACK, ENCODE]);

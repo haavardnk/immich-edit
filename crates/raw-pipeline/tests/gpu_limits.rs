@@ -7,7 +7,7 @@ use raw_pipeline::{
     CpuRenderer, GpuRenderer, GpuRendererOptions, HostMemory, PipelineError, TilePlan,
 };
 use raw_pipeline_testkit::frames::synthetic_bayer_frame;
-use raw_pipeline_testkit::gpu::{try_renderer, try_renderer_with};
+use raw_pipeline_testkit::gpu::{renderer, renderer_with};
 use raw_pipeline_testkit::render::rgb8_opts;
 use raw_pipeline_testkit::retouch::untileable_edits;
 
@@ -32,9 +32,7 @@ fn require_refused(
 
 #[test]
 fn the_adapter_texture_limit_is_the_largest_frame_the_gpu_renders() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let limit = renderer.context().adapter.limits().max_texture_dimension_2d;
     let oversized = synthetic_bayer_frame(limit as usize + 1, 16, "RGGB");
     let opts = rgb8_opts(limit + 1);
@@ -72,9 +70,7 @@ fn the_adapter_texture_limit_is_the_largest_frame_the_gpu_renders() {
 
 #[test]
 fn a_preview_of_a_frame_past_the_limit_renders_from_superpixels() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let limit = renderer.context().device.limits().max_texture_dimension_2d;
     let frame = synthetic_bayer_frame(2 * limit as usize, 512, "RGGB");
     let img = match renderer.render(&frame, &Edits::default(), &rgb8_opts(1024)) {
@@ -95,9 +91,7 @@ fn a_preview_of_a_frame_past_the_limit_renders_from_superpixels() {
 #[test]
 fn a_preview_of_the_widest_export_renders_from_larger_superpixels() {
     const WIDEST: usize = 65535;
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     if renderer.context().device.limits().max_texture_dimension_2d < 16384 {
         return;
     }
@@ -117,12 +111,10 @@ fn a_preview_of_the_widest_export_renders_from_larger_superpixels() {
 #[test]
 fn a_frame_over_the_memory_budget_is_refused_and_a_small_one_renders() {
     const BUDGET: u64 = 64 << 20;
-    let Some(renderer) = try_renderer_with(GpuRendererOptions {
+    let renderer = renderer_with(GpuRendererOptions {
         memory_budget_bytes: Some(BUDGET),
         ..GpuRendererOptions::default()
-    }) else {
-        return;
-    };
+    });
     let large = synthetic_bayer_frame(4000, 3000, "RGGB");
     let result = renderer.render(&large, &untileable_edits(), &rgb8_opts(4000));
     require_refused(
@@ -153,15 +145,13 @@ fn a_gpu_render_admits_its_readback_and_encode_against_host_memory() {
         ..RenderOptions::default()
     };
     let with_host = |budget: u64| {
-        try_renderer_with(GpuRendererOptions {
+        renderer_with(GpuRendererOptions {
             memory_budget_bytes: Some(u64::MAX),
             host: HostMemory::new(Some(budget)),
             ..GpuRendererOptions::default()
         })
     };
-    let Some(probe) = with_host(u64::MAX) else {
-        return;
-    };
+    let probe = with_host(u64::MAX);
     let need = probe.estimate_render(
         RenderSource::Raw(&frame),
         &edits,
@@ -173,7 +163,7 @@ fn a_gpu_render_admits_its_readback_and_encode_against_host_memory() {
     }
     let unified = probe.memory().device.is_some_and(|device| device.unified);
     let single = need.host + if unified { need.device } else { 0 };
-    let tight = with_host(single - 1).unwrap();
+    let tight = with_host(single - 1);
     match tight.render(&frame, &edits, &options) {
         Ok(img) if unified && img.tiling.plan != TilePlan::SinglePass => {}
         Err(PipelineError::OverBudget(message))
@@ -181,12 +171,12 @@ fn a_gpu_render_admits_its_readback_and_encode_against_host_memory() {
         Ok(img) => panic!("a render past the host budget ran as {:?}", img.tiling),
         Err(e) => panic!("a render past the host budget failed with {e}"),
     }
-    match with_host(single).unwrap().render(&frame, &edits, &options) {
+    match with_host(single).render(&frame, &edits, &options) {
         Ok(img) if img.tiling.plan == TilePlan::SinglePass => {}
         Ok(img) => panic!("a render at the host budget ran as {:?}", img.tiling),
         Err(e) => panic!("a render at the host budget failed with {e}"),
     }
-    let starved = with_host(1 << 20).unwrap();
+    let starved = with_host(1 << 20);
     require_refused(
         &starved,
         "a render past any plan's host memory",
@@ -201,13 +191,11 @@ fn a_cpu_render_trims_idle_gpu_caches_only_on_unified_memory() {
     let (edits, options) = (shadows(), rgb8_opts(2000));
     let budget = estimate_render(&frame, &edits, &options).unwrap();
     let host = HostMemory::new(Some(budget));
-    let Some(gpu) = try_renderer_with(GpuRendererOptions {
+    let gpu = renderer_with(GpuRendererOptions {
         memory_budget_bytes: Some(u64::MAX),
         host: host.clone(),
         ..GpuRendererOptions::default()
-    }) else {
-        return;
-    };
+    });
     gpu.render(&frame, &edits, &options).unwrap();
     let cached = |gpu: &GpuRenderer| {
         let stats = gpu.pool_stats();

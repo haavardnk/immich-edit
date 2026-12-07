@@ -4,14 +4,12 @@ use raw_pipeline::histogram::Histogram;
 use raw_pipeline::scopes::ScopeGrids;
 use raw_pipeline_testkit::fixtures::each_fixture_frame;
 use raw_pipeline_testkit::frames::synthetic_frame;
-use raw_pipeline_testkit::gpu::try_renderer;
+use raw_pipeline_testkit::gpu::renderer;
 use raw_pipeline_testkit::render::rgb8_opts;
 
 #[test]
 fn gpu_display_bins_match_the_cpu_counters_on_every_fixture() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let mut edits = Edits::default();
     edits.basic.exposure_ev = 0.4;
     edits.basic.contrast = 20.0;
@@ -44,9 +42,7 @@ fn gpu_display_bins_match_the_cpu_counters_on_every_fixture() {
 
 #[test]
 fn a_lut_graded_frame_feeds_the_bins_and_the_mask_weight_image() {
-    let Some(renderer) = try_renderer() else {
-        return;
-    };
+    let renderer = renderer();
     let cube =
         "LUT_3D_SIZE 2\n0 0 0\n1 0.1 0\n0 0.9 0\n1 1 0\n0 0 0.8\n1 0.1 0.8\n0 0.9 0.8\n1 1 0.8\n";
     let edits: Edits = serde_json::from_value(serde_json::json!({

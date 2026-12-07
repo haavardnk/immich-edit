@@ -401,9 +401,7 @@ mod tests {
 
     #[test]
     fn process_shaders_compile() {
-        let Ok(ctx) = GpuContext::new() else {
-            return;
-        };
+        let ctx = GpuContext::new().expect("gpu adapter");
         let registry = default_registry();
         let sources = [
             build(&registry).wgsl,

@@ -58,10 +58,7 @@ fn render(renderer: &GpuRenderer, raw: &RawFrame, edits: &Edits, contended: bool
 
 #[test]
 fn display_uniforms_survive_pool_reuse_before_submit() {
-    let Ok(renderer) = GpuRenderer::new() else {
-        eprintln!("no gpu adapter, skipping");
-        return;
-    };
+    let renderer = GpuRenderer::new().expect("gpu adapter");
     let raw = checker_frame();
     let mut edits = Edits::default();
     edits.detail.sharpen_amount = Some(80.0);
