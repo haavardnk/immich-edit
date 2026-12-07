@@ -14,6 +14,7 @@ use crate::ops::LinearImage;
 use crate::ops::capture_sharpen::CaptureSigma;
 use crate::ops::curves::CurveLuts;
 use crate::ops::{OpContext, OpScratch, RenderContext};
+use crate::sensor_sample::camera_wb_coeffs;
 use crate::tile::TilingReport;
 use crate::timing::{self, StageClock};
 use ops::{OpInputs, OpRange, run_pipeline_ops_inner};
@@ -285,11 +286,12 @@ pub(crate) fn full_demosaic(frame: &RawFrame) -> Vec<f32> {
         Some(pattern) => {
             demosaic::xtrans(&frame.data, frame.meta.width, frame.meta.height, &pattern)
         }
-        None => demosaic::malvar_he_cutler(
+        None => demosaic::rcd(
             &frame.data,
             frame.meta.width,
             frame.meta.height,
             &frame.cfa_pattern,
+            camera_wb_coeffs(frame.meta.wb_coeffs),
         ),
     }
 }

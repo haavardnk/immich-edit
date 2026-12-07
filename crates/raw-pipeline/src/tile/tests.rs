@@ -1,5 +1,6 @@
 use super::retouch::closure;
 use super::{Rect, SensorChain, SensorTile, StrokeReach, Warp, support};
+use crate::cpu::demosaic::RCD_BORDER;
 use crate::edits::{LensEdits, RetouchMode, RetouchStroke, Vec2f};
 use crate::geom::dng_warp::{DngWarp, WarpPlane};
 use crate::ops::retouch::stroke_geometry;
@@ -98,7 +99,7 @@ fn expanding_and_aligning_stay_inside_the_frame() {
 #[test]
 fn alignment_covers_the_cfa_period_and_the_noise_histogram_grid() {
     let cases = [
-        ("RGGB", 1, 1, 4, 2),
+        ("RGGB", 1, 1, 4, RCD_BORDER as u32),
         ("RGGB", 1, 2, 4, 0),
         (XTRANS, 1, 1, 12, 3),
         (XTRANS, 1, 3, 4, 0),

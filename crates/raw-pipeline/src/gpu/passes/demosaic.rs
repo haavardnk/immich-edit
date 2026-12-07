@@ -1,21 +1,37 @@
-// color-space: Bayer u16 in → linear scene-referred Rgba16Float out
+// color-space: Bayer f32 mosaic in → linear scene-referred Rgba16Float out
 use std::sync::Arc;
 
 use wgpu::{BindGroupLayout, ComputePipeline, TextureFormat};
 
+use crate::cpu::demosaic::RCD_BORDER;
 use crate::gpu::context::GpuContext;
 
 use super::common::{
-    make_layout, make_pipeline, storage_buffer_entry, storage_entry, uniform_entry_unsized,
+    make_layout, make_pipeline, storage_buffer_entry, storage_buffer_entry_rw, storage_entry,
+    uniform_entry_unsized,
 };
 
-pub const DEMOSAIC_WGSL: &str = include_str!("../../../assets/shaders/demosaic.wgsl");
 pub const SUPERPIXEL_WGSL: &str = include_str!("../../../assets/shaders/superpixel.wgsl");
+const RCD_COMMON_WGSL: &str = include_str!("../../../assets/shaders/rcd_common.wgsl");
+pub const RCD_PAD_WGSL: &str = include_str!("../../../assets/shaders/rcd_pad.wgsl");
+const RCD_DIRECTIONS_WGSL: &str = include_str!("../../../assets/shaders/rcd_directions.wgsl");
+const RCD_GREEN_WGSL: &str = include_str!("../../../assets/shaders/rcd_green.wgsl");
+const RCD_CHROMA_WGSL: &str = include_str!("../../../assets/shaders/rcd_chroma.wgsl");
+const RCD_OUTPUT_WGSL: &str = include_str!("../../../assets/shaders/rcd_output.wgsl");
+
+pub fn rcd_wgsl(pass: &str) -> String {
+    format!("const PAD: i32 = {RCD_BORDER};\n{RCD_COMMON_WGSL}\n{pass}")
+}
 
 pub struct DemosaicPass {
     pub layout: BindGroupLayout,
-    pub pipeline: ComputePipeline,
     pub superpixel: ComputePipeline,
+    pub rcd: RcdPass,
+}
+
+pub struct RcdPass {
+    pub layout: BindGroupLayout,
+    pub stages: [ComputePipeline; 5],
 }
 
 impl DemosaicPass {
@@ -29,13 +45,40 @@ impl DemosaicPass {
                 storage_entry(2, ctx.linear_format),
             ],
         );
-        let pipeline = make_pipeline(ctx, &layout, "demosaic.wgsl", DEMOSAIC_WGSL);
         let superpixel = make_pipeline(ctx, &layout, "superpixel.wgsl", SUPERPIXEL_WGSL);
         Self {
             layout,
-            pipeline,
             superpixel,
+            rcd: RcdPass::new(ctx),
         }
+    }
+}
+
+impl RcdPass {
+    fn new(ctx: &Arc<GpuContext>) -> Self {
+        let layout = make_layout(
+            ctx,
+            "rcd-bgl",
+            &[
+                uniform_entry_unsized(0),
+                storage_buffer_entry(1),
+                storage_buffer_entry_rw(2),
+                storage_buffer_entry_rw(3),
+                storage_buffer_entry_rw(4),
+                storage_buffer_entry_rw(5),
+                storage_buffer_entry_rw(6),
+                storage_entry(7, ctx.linear_format),
+            ],
+        );
+        let stages = [
+            ("rcd_pad.wgsl", RCD_PAD_WGSL),
+            ("rcd_directions.wgsl", RCD_DIRECTIONS_WGSL),
+            ("rcd_green.wgsl", RCD_GREEN_WGSL),
+            ("rcd_chroma.wgsl", RCD_CHROMA_WGSL),
+            ("rcd_output.wgsl", RCD_OUTPUT_WGSL),
+        ]
+        .map(|(label, pass)| make_pipeline(ctx, &layout, label, &rcd_wgsl(pass)));
+        Self { layout, stages }
     }
 }
 

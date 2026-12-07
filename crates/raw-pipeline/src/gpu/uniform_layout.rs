@@ -3,7 +3,7 @@ use std::mem::{offset_of, size_of, size_of_val};
 use naga::{AddressSpace, Handle, Module, ScalarKind, Type, TypeInner};
 
 use super::display_depth::DisplayDepth;
-use super::helpers::{DemosaicParams, SuperpixelParams, XtransParams};
+use super::helpers::{RcdParams, SuperpixelParams, XtransParams};
 use super::passes::capture_sharpen::{
     CAPTURE_LUMA_WGSL, CaptureApplyParams, CaptureBlurParams, CaptureLumaParams,
     capture_apply_wgsl, capture_blur_wgsl,
@@ -13,7 +13,7 @@ use super::passes::dehaze::{
     AB_WGSL, APPLY_WGSL, BOX_WGSL, DOWNSAMPLE_WGSL, DehazeApplyParams, DehazeDownsampleParams,
     DehazeFilterParams, DehazeNormParams, DehazeSizeParams, MIN_WGSL, NORM_WGSL, PACK_WGSL,
 };
-use super::passes::demosaic::{DEMOSAIC_WGSL, SUPERPIXEL_WGSL};
+use super::passes::demosaic::{RCD_PAD_WGSL, SUPERPIXEL_WGSL, rcd_wgsl};
 use super::passes::denoise_blend::{DENOISE_BLEND_WGSL, DenoiseBlendParams};
 use super::passes::dng_warp::{DngWarpParams, dng_warp_wgsl};
 use super::passes::effects_tone::{EffectsToneParams, effects_tone_wgsl};
@@ -254,9 +254,9 @@ fn uniform_structs_mirror_wgsl() {
             uniform_struct(LUMA_EXTRACT_WGSL),
         ),
         (
-            "demosaic",
-            layout!(DemosaicParams { size, cfa } pad { _pad }),
-            uniform_struct(DEMOSAIC_WGSL),
+            "rcd",
+            layout!(RcdParams { size, cfa, gains } pad { _pad, _pad_end }),
+            uniform_struct(&rcd_wgsl(RCD_PAD_WGSL)),
         ),
         (
             "superpixel",

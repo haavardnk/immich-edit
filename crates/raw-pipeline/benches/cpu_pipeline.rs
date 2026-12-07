@@ -1,5 +1,5 @@
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
-use raw_pipeline::cpu::demosaic::malvar_he_cutler;
+use raw_pipeline::cpu::demosaic::rcd;
 use raw_pipeline::cpu::{render, run_pipeline_ops};
 use raw_pipeline::edits::{
     BasicEdits, CurvePoint, CurvePoints, CurvesEdits, DetailEdits, Edits, ToneEdits, WhiteBalance,
@@ -160,8 +160,11 @@ fn bench_demosaic(c: &mut Criterion) {
     let frame = synthetic_bayer_frame(W, H, "RGGB");
     let mut group = c.benchmark_group("cpu_demosaic");
     group.throughput(Throughput::Elements((W * H) as u64));
-    group.bench_function("malvar_he_cutler", |b| {
-        b.iter(|| malvar_he_cutler(&frame.data, W, H, &frame.cfa_pattern));
+    group.bench_function("rcd", |b| {
+        b.iter(|| rcd(&frame.data, W, H, &frame.cfa_pattern, [1.0; 3]));
+    });
+    group.bench_function("rcd_balanced", |b| {
+        b.iter(|| rcd(&frame.data, W, H, &frame.cfa_pattern, [2.0, 1.0, 1.5]));
     });
     group.finish();
 }

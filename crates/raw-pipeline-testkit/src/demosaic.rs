@@ -1,11 +1,18 @@
-use raw_pipeline::cpu::demosaic::{bilinear, malvar_he_cutler};
+use raw_pipeline::cpu::demosaic::{bilinear, rcd};
 
 use crate::color::{delta_e_2000, linear_rgb_to_lab};
 
-pub type BayerDemosaic = fn(&[f32], usize, usize, &str) -> Vec<f32>;
+pub type Method = fn(&[f32], (usize, usize), &str, [f32; 3]) -> Vec<f32>;
 
-pub const BAYER_METHODS: [(&str, BayerDemosaic); 2] =
-    [("bilinear", bilinear), ("mhc", malvar_he_cutler)];
+pub const BAYER_METHODS: [(&str, Method); 3] = [
+    ("bilinear", |data, (w, h), cfa, _| bilinear(data, w, h, cfa)),
+    ("rcd unbalanced", |data, (w, h), cfa, _| {
+        rcd(data, w, h, cfa, [1.0; 3])
+    }),
+    ("rcd", |data, (w, h), cfa, gains| {
+        rcd(data, w, h, cfa, gains)
+    }),
+];
 
 const SCORE_BORDER: usize = 8;
 const ZIPPER_RISE: f64 = 2.5;
@@ -18,16 +25,15 @@ pub struct Score {
 }
 
 pub fn mosaic(rgb: &[f32], w: usize, cfa: &str) -> Vec<f32> {
-    let pattern = cfa.as_bytes();
-    Vec::from_fn(rgb.len() / 3, |i| {
-        let (x, y) = (i % w, i / w);
-        let channel = match pattern[(y & 1) * 2 + (x & 1)] {
-            b'R' => 0,
-            b'B' => 2,
-            _ => 1,
-        };
-        rgb[i * 3 + channel]
-    })
+    Vec::from_fn(rgb.len() / 3, |i| rgb[i * 3 + channel(cfa, i % w, i / w)])
+}
+
+fn channel(cfa: &str, x: usize, y: usize) -> usize {
+    match cfa.as_bytes()[(y & 1) * 2 + (x & 1)] {
+        b'R' => 0,
+        b'B' => 2,
+        _ => 1,
+    }
 }
 
 pub fn score(truth: &[f32], out: &[f32], w: usize, h: usize) -> Score {

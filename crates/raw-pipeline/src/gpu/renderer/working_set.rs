@@ -36,6 +36,7 @@ const RGBA8: u64 = 4;
 const RGBA16: u64 = 8;
 const RGBA32: u64 = 16;
 const MOSAIC_COPIES: u64 = 2;
+const RCD_PLANES: u64 = 5;
 const NR_LUMA_PLANES: u64 = 4;
 const NR_CHROMA_PLANES: u64 = 5;
 const CAPTURE_PLANES: u64 = 4;
@@ -171,6 +172,10 @@ impl WorkingSet {
         }
         if shape.block.is_none() && parse_xtrans(&frame.cfa_pattern).is_some() {
             self.texels(input.dims(), R32);
+        }
+        if let Some(border) = shape.rcd_border(frame) {
+            let padded = u64::from(window.w + 2 * border) * u64::from(window.h + 2 * border);
+            self.bytes += RCD_PLANES * padded * R32;
         }
         self.linear(input.dims(), true);
     }
