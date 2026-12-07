@@ -71,6 +71,23 @@ jobs:
             type=registry,ref=${{ env.CACHE }}:${{ matrix.arch }}-skip
           no-cache-filters: runtime
           cache-to: type=registry,ref=${{ env.CACHE }}:${{ matrix.arch }}-${{ inputs.tests }},mode=max,ignore-error=true
+      - name: Start on a CPU without AVX2
+        if: matrix.arch == 'amd64'
+        env:
+          IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/immich-edit@${{ steps.build.outputs.digest }}
+        run: |
+          docker run --rm -v "$RUNNER_TEMP:/out" debian:trixie sh -c \
+            'apt-get update && apt-get install -y --no-install-recommends qemu-user && cp -L /usr/bin/qemu-x86_64 /out/'
+          docker run -d --init --name ivybridge -p 3000:3000 \
+            -v "$RUNNER_TEMP/qemu-x86_64:/usr/local/bin/qemu-x86_64:ro" \
+            --entrypoint qemu-x86_64 "$IMAGE" -cpu IvyBridge /app/immich-edit
+          for _ in $(seq 60); do
+            if curl -fs http://127.0.0.1:3000/api/health/live; then exit 0; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' ivybridge)" != true ]; then break; fi
+            sleep 2
+          done
+          docker logs ivybridge
+          exit 1
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         env:

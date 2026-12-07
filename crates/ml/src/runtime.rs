@@ -173,6 +173,8 @@ fn build_webgpu(_path: &Path, _config: &SessionConfig) -> Result<Session, ModelE
 
 #[cfg(test)]
 mod tests {
+    use ort::value::TensorRef;
+
     use super::*;
 
     fn varint(mut v: u64) -> Vec<u8> {
@@ -198,16 +200,38 @@ mod tests {
         .concat()
     }
 
-    fn constant_only_model() -> Vec<u8> {
-        let tensor = [
-            int_field(1, 1),
-            int_field(2, 1),
-            bytes_field(4, &0f32.to_le_bytes()),
+    fn float_tensor(dims: &[u64], values: &[f32]) -> Vec<u8> {
+        let shape: Vec<u8> = dims.iter().flat_map(|d| int_field(1, *d)).collect();
+        let data: Vec<u8> = values.iter().flat_map(|v| v.to_le_bytes()).collect();
+        [shape, int_field(2, 1), bytes_field(4, &data)].concat()
+    }
+
+    fn tensor_value_info(name: &[u8], dims: &[u64]) -> Vec<u8> {
+        let shape: Vec<u8> = dims
+            .iter()
+            .flat_map(|d| bytes_field(1, &int_field(1, *d)))
+            .collect();
+        let tensor_type = [int_field(1, 1), bytes_field(2, &shape)].concat();
+        [
+            bytes_field(1, name),
+            bytes_field(2, &bytes_field(1, &tensor_type)),
         ]
-        .concat();
+        .concat()
+    }
+
+    fn model(graph: &[u8]) -> Vec<u8> {
+        [
+            int_field(1, 7),
+            bytes_field(7, graph),
+            bytes_field(8, &int_field(2, 13)),
+        ]
+        .concat()
+    }
+
+    fn constant_only_model() -> Vec<u8> {
         let attribute = [
             bytes_field(1, b"value"),
-            bytes_field(5, &tensor),
+            bytes_field(5, &float_tensor(&[1], &[0.0])),
             int_field(20, 4),
         ]
         .concat();
@@ -217,25 +241,58 @@ mod tests {
             bytes_field(5, &attribute),
         ]
         .concat();
-        let shape = bytes_field(1, &int_field(1, 1));
-        let tensor_type = [int_field(1, 1), bytes_field(2, &shape)].concat();
-        let value_info = [
-            bytes_field(1, b"y"),
-            bytes_field(2, &bytes_field(1, &tensor_type)),
+        let graph = [
+            bytes_field(1, &node),
+            bytes_field(2, b"g"),
+            bytes_field(12, &tensor_value_info(b"y", &[1])),
+        ]
+        .concat();
+        model(&graph)
+    }
+
+    fn conv_model(channels: u64, kernels: u64, edge: u64, weights: &[f32]) -> Vec<u8> {
+        let node = [
+            bytes_field(1, b"x"),
+            bytes_field(1, b"w"),
+            bytes_field(2, b"y"),
+            bytes_field(4, b"Conv"),
+        ]
+        .concat();
+        let initializer = [
+            float_tensor(&[kernels, channels, 3, 3], weights),
+            bytes_field(8, b"w"),
         ]
         .concat();
         let graph = [
             bytes_field(1, &node),
             bytes_field(2, b"g"),
-            bytes_field(12, &value_info),
+            bytes_field(5, &initializer),
+            bytes_field(11, &tensor_value_info(b"x", &[1, channels, edge, edge])),
+            bytes_field(
+                12,
+                &tensor_value_info(b"y", &[1, kernels, edge - 2, edge - 2]),
+            ),
         ]
         .concat();
-        [
-            int_field(1, 7),
-            bytes_field(7, &graph),
-            bytes_field(8, &int_field(2, 13)),
-        ]
-        .concat()
+        model(&graph)
+    }
+
+    fn direct_conv(input: &[f32], weights: &[f32], channels: usize, edge: usize) -> Vec<f32> {
+        let out = edge - 2;
+        Vec::from_fn(weights.len() / (channels * 9) * out * out, |i| {
+            let kernel = i / (out * out);
+            let y = i / out % out;
+            let x = i % out;
+            (0..channels * 9)
+                .map(|j| {
+                    let channel = j / 9;
+                    let ky = j / 3 % 3;
+                    let kx = j % 3;
+                    input[(channel * edge + y + ky) * edge + x + kx]
+                        * weights[kernel * channels * 9 + j]
+                })
+                .sum()
+        })
     }
 
     #[test]
@@ -262,5 +319,28 @@ mod tests {
 
         assert!(matches!(runtime.first_input(), Err(ModelError::Model(_))));
         assert_eq!(runtime.first_output().unwrap().name(), "y");
+    }
+
+    #[test]
+    fn convolution_matches_direct_summation() {
+        let channels = 4;
+        let kernels = 8;
+        let edge = 16;
+        let input = Vec::from_fn(channels * edge * edge, |i| (i % 7) as f32 - 3.0);
+        let weights = Vec::from_fn(kernels * channels * 9, |i| (i % 5) as f32 - 2.0);
+        let path = std::env::temp_dir().join(format!("ml-conv-{}.onnx", std::process::id()));
+        let bytes = conv_model(channels as u64, kernels as u64, edge as u64, &weights);
+        std::fs::write(&path, bytes).unwrap();
+        let runtime = ModelRuntime::open(&path, RuntimeMode::Cpu, &SessionConfig::default());
+        std::fs::remove_file(&path).unwrap();
+        let mut runtime = runtime.unwrap();
+
+        let shape = vec![1usize, channels, edge, edge];
+        let tensor = TensorRef::from_array_view((shape, input.as_slice())).unwrap();
+        let outputs = runtime.session.run(ort::inputs!["x" => tensor]).unwrap();
+        let (dims, values) = extract_f32(&outputs["y"]).unwrap();
+
+        assert_eq!(dims, [1, kernels as i64, edge as i64 - 2, edge as i64 - 2]);
+        assert_eq!(values, direct_conv(&input, &weights, channels, edge));
     }
 }
