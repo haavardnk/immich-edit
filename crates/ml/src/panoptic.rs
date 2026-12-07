@@ -13,11 +13,9 @@ impl Queries<'_> {
     pub fn class_map(&self, ids: &[usize]) -> Vec<f32> {
         let plane = self.side * self.side;
         let mut out = vec![0.0f32; plane];
-        let labels = self.classes.saturating_sub(1);
-        let ids: Vec<usize> = ids.iter().copied().filter(|&c| c < labels).collect();
-        if ids.is_empty() || self.mask_logits.len() < self.count() * plane {
+        let Some(ids) = self.usable_ids(ids) else {
             return out;
-        }
+        };
         for (q, row) in self.class_logits.chunks_exact(self.classes).enumerate() {
             let weight = class_probability(row, &ids);
             if weight < 1e-4 {
@@ -25,7 +23,7 @@ impl Queries<'_> {
             }
             let mask = &self.mask_logits[q * plane..(q + 1) * plane];
             for (o, &m) in out.iter_mut().zip(mask) {
-                *o += weight / (1.0 + (-m).exp());
+                *o += weight * sigmoid(m);
             }
         }
         for o in &mut out {
@@ -33,6 +31,35 @@ impl Queries<'_> {
         }
         out
     }
+
+    pub fn instances(&self, ids: &[usize], gate: f32) -> Vec<Vec<f32>> {
+        let Some(ids) = self.usable_ids(ids) else {
+            return Vec::new();
+        };
+        let plane = self.side * self.side;
+        self.class_logits
+            .chunks_exact(self.classes)
+            .zip(self.mask_logits.chunks_exact(plane))
+            .filter(|(row, mask)| class_probability(row, &ids) >= gate && covers_any(mask))
+            .map(|(_, mask)| mask.iter().map(|&m| sigmoid(m)).collect())
+            .collect()
+    }
+
+    fn usable_ids(&self, ids: &[usize]) -> Option<Vec<usize>> {
+        let plane = self.side * self.side;
+        let labels = self.classes.saturating_sub(1);
+        let ids: Vec<usize> = ids.iter().copied().filter(|&c| c < labels).collect();
+        let complete = plane > 0 && self.mask_logits.len() >= self.count() * plane;
+        (complete && !ids.is_empty()).then_some(ids)
+    }
+}
+
+fn sigmoid(logit: f32) -> f32 {
+    1.0 / (1.0 + (-logit).exp())
+}
+
+fn covers_any(mask_logits: &[f32]) -> bool {
+    mask_logits.iter().any(|&m| m > 0.0)
 }
 
 fn class_probability(row: &[f32], ids: &[usize]) -> f32 {
@@ -101,6 +128,63 @@ mod tests {
             side: 2,
         };
         assert!(q.class_map(&[3, 99]).iter().all(|v| *v == 0.0));
+    }
+
+    #[test]
+    fn two_people_come_back_as_two_instances() {
+        let class = [SURE, 0.0, 0.0, SURE, 0.0, 0.0];
+        let mask = [SURE, -SURE, SURE, -SURE, -SURE, SURE, -SURE, SURE];
+        let q = Queries {
+            class_logits: &class,
+            classes: 3,
+            mask_logits: &mask,
+            side: 2,
+        };
+        let people = q.instances(&[0], 0.5);
+        assert_eq!(people.len(), 2);
+        assert!(people[0][0] > 0.99 && people[0][2] > 0.99);
+        assert!(people[0][1] < 0.01 && people[0][3] < 0.01);
+        assert!(people[1][1] > 0.99 && people[1][3] > 0.99);
+        assert!(people[1][0] < 0.01 && people[1][2] < 0.01);
+    }
+
+    #[test]
+    fn other_classes_unsure_and_empty_queries_are_not_instances() {
+        let other = [0.0, SURE, 0.0, 0.0];
+        let unsure = [0.0, 0.0, 0.0, 0.0];
+        let no_object = [0.0, 0.0, 0.0, SURE];
+        let empty_person = [SURE, 0.0, 0.0, 0.0];
+        let class = [other, unsure, no_object, empty_person];
+        let mask = [[SURE; 4], [SURE; 4], [SURE; 4], [-SURE; 4]];
+        let q = Queries {
+            class_logits: class.as_flattened(),
+            classes: 4,
+            mask_logits: mask.as_flattened(),
+            side: 2,
+        };
+        assert!(q.instances(&[0], 0.5).is_empty());
+        assert_eq!(q.instances(&[1], 0.5).len(), 1);
+        assert!(q.instances(&[3], 0.5).is_empty());
+        assert_eq!(q.instances(&[0], 0.2).len(), 1);
+    }
+
+    #[test]
+    fn instances_of_short_or_empty_outputs_are_empty_not_a_panic() {
+        let class = [SURE, 0.0, 0.0];
+        let q = Queries {
+            class_logits: &class,
+            classes: 3,
+            mask_logits: &[SURE; 3],
+            side: 2,
+        };
+        assert!(q.instances(&[0], 0.5).is_empty());
+        let q = Queries {
+            class_logits: &class,
+            classes: 3,
+            mask_logits: &[],
+            side: 0,
+        };
+        assert!(q.instances(&[0], 0.5).is_empty());
     }
 
     #[test]

@@ -86,12 +86,12 @@ pub fn mask_to_source(
     out_w: usize,
     out_h: usize,
 ) -> Vec<f32> {
-    let scale_x = mask_w as f32 / place.edge as f32;
-    let scale_y = mask_h as f32 / place.edge as f32;
-    let x0 = ((place.x as f32 * scale_x).round() as usize).min(mask_w - 1);
-    let y0 = ((place.y as f32 * scale_y).round() as usize).min(mask_h - 1);
-    let cw = ((place.w as f32 * scale_x).round() as usize).clamp(1, mask_w - x0);
-    let ch = ((place.h as f32 * scale_y).round() as usize).clamp(1, mask_h - y0);
+    let MaskCrop {
+        x: x0,
+        y: y0,
+        w: cw,
+        h: ch,
+    } = mask_crop(mask_w, mask_h, place);
     let mut cropped = vec![0.0f32; cw * ch];
     for y in 0..ch {
         for x in 0..cw {
@@ -99,6 +99,24 @@ pub fn mask_to_source(
         }
     }
     resize_mask(&cropped, cw, ch, out_w, out_h)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct MaskCrop {
+    pub x: usize,
+    pub y: usize,
+    pub w: usize,
+    pub h: usize,
+}
+
+pub(crate) fn mask_crop(mask_w: usize, mask_h: usize, place: &Placement) -> MaskCrop {
+    let scale_x = mask_w as f32 / place.edge as f32;
+    let scale_y = mask_h as f32 / place.edge as f32;
+    let x = ((place.x as f32 * scale_x).round() as usize).min(mask_w - 1);
+    let y = ((place.y as f32 * scale_y).round() as usize).min(mask_h - 1);
+    let w = ((place.w as f32 * scale_x).round() as usize).clamp(1, mask_w - x);
+    let h = ((place.h as f32 * scale_y).round() as usize).clamp(1, mask_h - y);
+    MaskCrop { x, y, w, h }
 }
 
 pub fn activate(values: &[f32], w: usize, h: usize, activation: Activation) -> Vec<f32> {

@@ -2,6 +2,7 @@ pub mod catalog;
 pub mod denoise;
 mod depth;
 pub mod image;
+mod instances;
 pub mod model;
 mod panoptic;
 pub mod refine;
@@ -12,6 +13,7 @@ pub mod segmenter;
 pub use catalog::{CATALOG, CatalogEntry, CatalogFile, Cost, Tier};
 pub use denoise::Denoiser;
 pub use depth::refine_depth;
+pub use instances::{Instances, PlaneBox, UnitBox};
 pub use model::{
     Activation, Fit, LabelSet, Layout, ModelInput, ModelKind, ModelSpec, Normalization,
 };
