@@ -3,7 +3,6 @@ use raw_pipeline::edits::{
 };
 use serde::Deserialize;
 
-pub mod legacy;
 #[cfg(test)]
 mod tests;
 
