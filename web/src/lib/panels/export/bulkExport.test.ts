@@ -73,6 +73,7 @@ function preset(id: string, destination: ExportPreset['destination']): ExportPre
     name: id,
     form: {},
     destination,
+    replace_original: false,
     created_at: '2024-01-01T00:00:00Z',
     updated_at: '2024-01-01T00:00:00Z'
   };
@@ -165,7 +166,7 @@ describe('BulkExporter', () => {
     );
   });
 
-  it('submits once, passes replace original and resets it', async () => {
+  it('submits once, passes replace original and clears it once the job starts', async () => {
     selection.replace(['a', 'b']);
     exportSettings.destination = 'immich';
     immichCapabilities.trash = true;
@@ -181,7 +182,7 @@ describe('BulkExporter', () => {
     const submitted = exporter.submit();
     expect(exporter.busy).toBe(true);
     expect(exporter.disabled).toBe(true);
-    expect(exporter.replaceOriginal).toBe(false);
+    expect(exporter.replaceOriginal).toBe(true);
     await exporter.submit();
     expect(mocks.runBulkJob).toHaveBeenCalledTimes(1);
     await queue(['a', 'b']);
@@ -193,7 +194,21 @@ describe('BulkExporter', () => {
     finish(JOB);
     await submitted;
     expect(exporter.busy).toBe(false);
+    expect(exporter.replaceOriginal).toBe(false);
     expect(mocks.showJob).not.toHaveBeenCalled();
+  });
+
+  it('keeps replace original when the job fails to start', async () => {
+    selection.replace(['a', 'b']);
+    exportSettings.destination = 'immich';
+    immichCapabilities.trash = true;
+    mocks.runBulkJob.mockResolvedValue(null);
+    const started = vi.fn();
+    const exporter = new BulkExporter(started);
+    exporter.replaceOriginal = true;
+    await exporter.submit();
+    expect(exporter.replaceOriginal).toBe(true);
+    expect(started).not.toHaveBeenCalled();
   });
 
   it('uploads a single photo to Immich directly with its stored edits', async () => {

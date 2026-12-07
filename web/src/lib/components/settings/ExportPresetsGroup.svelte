@@ -25,7 +25,7 @@
 <SettingsGroup title="Export presets" anchor="export-presets">
   {#each rows as { preset, line } (preset.id)}
     <div animate:reorder transition:reveal>
-      <ExportPresetSettingsRow {preset} summary={line.summary} />
+      <ExportPresetSettingsRow {preset} summary={line.summary} replaces={line.replaces} />
     </div>
   {:else}
     <SettingsRow label={exportPresets.loaded ? 'No saved presets' : 'Loading…'} muted />

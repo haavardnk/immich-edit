@@ -426,7 +426,13 @@ export async function installMocks(
   const assets: MockAssetSummary[] = structuredClone(opts.assets ?? [ASSET_SUMMARY]);
   const presets = [...(opts.presets ?? [])];
   const watermarks = [...(opts.watermarks ?? [])];
-  const exportPresets = [...(opts.exportPresets ?? [])];
+  const exportPresets: Array<Record<string, unknown>> = (opts.exportPresets ?? []).map(
+    (preset) => ({
+      replace_original: false,
+      is_default: false,
+      ...preset
+    })
+  );
   const savedViews: MockSavedView[] = [...(opts.savedViews ?? [])];
   let savedViewSeq = savedViews.length;
   const places = opts.places instanceof PlacesMock ? opts.places : new PlacesMock(opts.places);
@@ -1015,6 +1021,8 @@ export async function installMocks(
       if (method === 'POST') {
         const created = {
           destination: 'download',
+          replace_original: false,
+          is_default: false,
           ...((req.postDataJSON() as Record<string, unknown>) ?? {}),
           id: `export-preset-${exportPresets.length + 1}`,
           created_at: '2024-01-01T00:00:00Z',

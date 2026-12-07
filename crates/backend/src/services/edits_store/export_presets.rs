@@ -23,6 +23,7 @@ pub struct ExportPresetRecord {
     #[sqlx(rename = "form_json", json)]
     pub form: serde_json::Value,
     pub destination: ExportDestination,
+    pub replace_original: bool,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -31,6 +32,7 @@ pub struct ExportPresetWrite<'a> {
     pub name: &'a str,
     pub form: &'a serde_json::Value,
     pub destination: Option<ExportDestination>,
+    pub replace_original: Option<bool>,
 }
 
 #[derive(Debug)]
@@ -40,7 +42,7 @@ pub enum ExportPresetSaved {
     Missing,
 }
 
-const COLUMNS: &str = "id, name, form_json, destination, created_at, updated_at";
+const COLUMNS: &str = "id, name, form_json, destination, replace_original, created_at, updated_at";
 
 impl EditsStore {
     pub async fn list_export_presets(
@@ -64,17 +66,21 @@ impl EditsStore {
         preset: ExportPresetWrite<'_>,
     ) -> Result<ExportPresetSaved, EditsStoreError> {
         let now = Utc::now().to_rfc3339();
+        let destination = preset.destination.unwrap_or_default();
+        let replace_original =
+            destination == ExportDestination::Immich && preset.replace_original.unwrap_or(false);
         let inserted = sqlx::query_as::<_, ExportPresetRecord>(AssertSqlSafe(format!(
             "INSERT INTO export_presets \
-             (id, user_id, name, form_json, destination, created_at, updated_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6) \
+             (id, user_id, name, form_json, destination, replace_original, created_at, updated_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7) \
              ON CONFLICT DO NOTHING RETURNING {COLUMNS}"
         )))
         .bind(Uuid::new_v4().to_string())
         .bind(owner.to_string())
         .bind(preset.name)
         .bind(serde_json::to_string(preset.form)?)
-        .bind(preset.destination.unwrap_or_default())
+        .bind(destination)
+        .bind(replace_original)
         .bind(&now)
         .fetch_optional(&self.pool)
         .await?;
@@ -89,7 +95,9 @@ impl EditsStore {
     ) -> Result<ExportPresetSaved, EditsStoreError> {
         let updated = sqlx::query_as::<_, ExportPresetRecord>(AssertSqlSafe(format!(
             "UPDATE export_presets SET name = ?2, form_json = ?3, \
-             destination = COALESCE(?4, destination), updated_at = ?5 \
+             destination = COALESCE(?4, destination), \
+             replace_original = COALESCE(?4, destination) = 'immich' \
+             AND COALESCE(?7, replace_original), updated_at = ?5 \
              WHERE user_id = ?6 AND id = ?1 RETURNING {COLUMNS}"
         )))
         .bind(id.to_string())
@@ -98,6 +106,7 @@ impl EditsStore {
         .bind(preset.destination)
         .bind(Utc::now().to_rfc3339())
         .bind(owner.to_string())
+        .bind(preset.replace_original)
         .fetch_optional(&self.pool)
         .await;
         match updated {

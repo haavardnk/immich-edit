@@ -6,6 +6,7 @@ export interface ExportRun {
   destination: Destination;
   format: string;
   albums: readonly string[];
+  replacing: boolean;
 }
 
 export function runDirect(run: ExportRun): boolean {
@@ -17,6 +18,11 @@ export function runZips(run: ExportRun): boolean {
 }
 
 export function runLabel(run: ExportRun): string {
+  if (run.destination === 'immich' && run.replacing) {
+    return run.photos === 1
+      ? 'Replace original in Immich'
+      : `Replace ${run.photos} originals in Immich`;
+  }
   if (run.destination === 'immich') return `Export ${run.photos} to Immich`;
   if (run.photos === 1) return `Download ${run.format}`;
   return `Download ${run.photos} as ${run.format} ZIP`;

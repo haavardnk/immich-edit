@@ -40,9 +40,14 @@ export function presetVariants(
       .map((preset) => ({ preset: preset.name, options: baseOptions(presetForm(preset)) })),
     immich: presets
       .filter((preset) => preset.destination === 'immich')
-      .map((preset) => ({
+      .map((preset, _index, immich) => ({
         preset: preset.name,
-        options: uploadOptions(presetForm(preset), scope, false, onConflict)
+        options: uploadOptions(
+          presetForm(preset),
+          scope,
+          preset.replace_original && immich.length === 1,
+          onConflict
+        )
       }))
   };
 }

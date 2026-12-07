@@ -120,7 +120,7 @@ describe('EditorExporter upload', () => {
     expect(exporter.label).toBe('Uploading…');
   });
 
-  it('uploads, resets replace original and lands on the new photo', async () => {
+  it('uploads with replace original and lands on the new photo', async () => {
     const upload = vi.spyOn(editor.exports, 'upload').mockResolvedValue({ to: 'a2' });
     const exporter = new EditorExporter();
     exporter.replaceOriginal = true;
@@ -129,7 +129,6 @@ describe('EditorExporter upload', () => {
     exporter.start();
     expect(upload).toHaveBeenCalledWith(expected);
     expect(expected.replaceOriginal).toBe(true);
-    expect(exporter.replaceOriginal).toBe(false);
     await vi.waitFor(() =>
       expect(mocks.backToGrid).toHaveBeenCalledWith('a2', '/albums/x', 'return')
     );
@@ -143,12 +142,15 @@ describe('EditorExporter upload', () => {
     );
   });
 
-  it('stays in the editor when the upload fails', async () => {
+  it('stays in the editor and keeps replace original when the upload fails', async () => {
     const upload = vi.spyOn(editor.exports, 'upload').mockResolvedValue(null);
-    new EditorExporter().start();
+    const exporter = new EditorExporter();
+    exporter.replaceOriginal = true;
+    exporter.start();
     await upload.mock.results[0]?.value;
     await Promise.resolve();
     expect(mocks.backToGrid).not.toHaveBeenCalled();
+    expect(exporter.replaceOriginal).toBe(true);
   });
 
   it('uploads a rendered file with its options and the Immich choices', () => {
@@ -214,6 +216,7 @@ describe('EditorExporter presets', () => {
     name: 'Web',
     form: {},
     destination: 'download' as const,
+    replace_original: false,
     created_at: '2024-01-01T00:00:00Z',
     updated_at: '2024-01-01T00:00:00Z'
   };

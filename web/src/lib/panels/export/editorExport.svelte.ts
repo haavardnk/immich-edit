@@ -20,7 +20,7 @@ import type { PresetExporter } from '#lib/panels/export/presetExporter.ts';
 export class EditorExporter implements PresetExporter {
   replaceOriginal = $state(false);
 
-  readonly presets = new PresetSelection(() => 1);
+  readonly presets = new PresetSelection(() => 1, { replaceRunsAlone: true });
 
   readonly shareHints = true;
 
@@ -70,7 +70,10 @@ export class EditorExporter implements PresetExporter {
   label = $derived.by(() => {
     if (this.busy) return this.download ? 'Exporting…' : 'Uploading…';
     const format = formatLabel(exportSettings.form.format);
-    return this.download ? `Export ${format}` : `Upload ${format} to Immich`;
+    if (this.download) return `Export ${format}`;
+    return this.replaceOriginal && this.scope.replaceReason === null
+      ? 'Replace original in Immich'
+      : `Upload ${format} to Immich`;
   });
 
   icon = $derived(this.download ? mdiExport : mdiCloudUpload);
@@ -88,7 +91,6 @@ export class EditorExporter implements PresetExporter {
       ...uploadOptions(exportSettings.form, this.scope, this.replaceOriginal, onConflict),
       ...(preset === undefined ? {} : { preset })
     };
-    this.replaceOriginal = false;
     void this.afterUpload(editor.exports.upload(options));
   }
 
@@ -137,7 +139,7 @@ export class EditorExporter implements PresetExporter {
   private exportOne(preset: ExportPreset): boolean {
     if (editor.exports.rendering || editor.exports.uploading) return false;
     const onConflict = this.earlierPresets.take();
-    exportPresets.apply(preset);
+    exportPresets.apply(preset, this);
     this.presets.clear();
     if (this.disabled) return true;
     if (preset.destination === 'immich') this.run(true, onConflict, preset.name);

@@ -25,12 +25,22 @@ function shownSettings(form: ExportFormValues): Omit<ExportFormValues, 'qualitie
 export function presetEdited(
   preset: ExportPreset,
   form: ExportFormValues,
-  destination: Destination
+  destination: Destination,
+  replaceOriginal: boolean
 ): boolean {
   return (
     preset.destination !== destination ||
+    (destination === 'immich' && preset.replace_original !== replaceOriginal) ||
     !sameValue(shownSettings(appliedForm(preset)), shownSettings(form))
   );
+}
+
+export function replaceToSave(
+  preset: ExportPreset | null,
+  replaceOriginal: boolean,
+  replaceAllowed: boolean
+): boolean {
+  return replaceAllowed ? replaceOriginal : (preset?.replace_original ?? false);
 }
 
 export function presetUsesLibrary(preset: ExportPreset | null): boolean {

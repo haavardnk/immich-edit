@@ -7,6 +7,7 @@ function run(patch: Partial<ExportRun> = {}): ExportRun {
     destination: 'download',
     format: 'JPEG',
     albums: [],
+    replacing: false,
     ...patch
   };
 }
@@ -16,6 +17,15 @@ describe('export run', () => {
     expect(runLabel(run({ photos: 1 }))).toBe('Download JPEG');
     expect(runLabel(run())).toBe('Download 124 as JPEG ZIP');
     expect(runLabel(run({ destination: 'immich' }))).toBe('Export 124 to Immich');
+  });
+
+  it('says when the run replaces the originals', () => {
+    expect(runLabel(run({ destination: 'immich', replacing: true }))).toBe(
+      'Replace 124 originals in Immich'
+    );
+    expect(runLabel(run({ destination: 'immich', replacing: true, photos: 1 }))).toBe(
+      'Replace original in Immich'
+    );
   });
 
   it('sums up photos and where they go', () => {

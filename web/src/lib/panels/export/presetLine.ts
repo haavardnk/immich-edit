@@ -10,28 +10,41 @@ import { presetSummary } from '#lib/panels/export/summary.ts';
 export interface PresetLine {
   form: ExportFormValues;
   immich: boolean;
+  replaces: boolean;
   summary: string;
 }
 
-export interface PresetRow {
+export interface PresetRow extends Pick<PresetLine, 'replaces' | 'summary'> {
   preset: ExportPreset;
-  summary: string;
   saveOnly: boolean;
 }
 
 export function presetLine(preset: ExportPreset): PresetLine {
   const form = restoreExportForm(preset.form);
   const immich = preset.destination === 'immich';
+  const replaces = immich && preset.replace_original;
   return {
     form,
     immich,
-    summary: presetSummary(form, immich ? { albums: albumNames(form.albumIds) } : null)
+    replaces,
+    summary: presetSummary(
+      form,
+      immich ? { albums: albumNames(form.albumIds) } : null,
+      replaces ? 2 : 3
+    )
   };
+}
+
+export function summaryText({
+  replaces,
+  summary
+}: Pick<PresetLine, 'replaces' | 'summary'>): string {
+  return replaces ? `Replaces original · ${summary}` : summary;
 }
 
 export function presetRows(presets: readonly ExportPreset[], shareHints: boolean): PresetRow[] {
   return presets.map((preset) => {
-    const { form, immich, summary } = presetLine(preset);
-    return { preset, summary, saveOnly: shareHints && !immich && saveOnly(form.format) };
+    const { form, immich, replaces, summary } = presetLine(preset);
+    return { preset, replaces, summary, saveOnly: shareHints && !immich && saveOnly(form.format) };
   });
 }

@@ -2,7 +2,11 @@ import type { EarlierExports, EarlierQuery } from './earlierExports.svelte';
 import type { PresetSelection } from './presetSelection.svelte';
 import type { ExportScope } from './scope';
 
-export interface PresetExporter {
+export interface ReplaceTarget {
+  replaceOriginal: boolean;
+}
+
+export interface PresetExporter extends ReplaceTarget {
   readonly presets: PresetSelection;
   readonly shareHints: boolean;
   readonly exportingPresets: boolean;

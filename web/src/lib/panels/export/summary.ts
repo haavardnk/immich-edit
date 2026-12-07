@@ -96,7 +96,8 @@ const PRESET_FACTS = 3;
 
 export function presetSummary(
   form: ExportFormValues,
-  immich: { albums: readonly string[] } | null
+  immich: { albums: readonly string[] } | null,
+  facts = PRESET_FACTS
 ): string {
   return [
     specLabel(form),
@@ -108,7 +109,7 @@ export function presetSummary(
     form.watermarkId ? 'Watermark' : null
   ]
     .filter((part) => part !== null)
-    .slice(0, PRESET_FACTS)
+    .slice(0, facts)
     .join(SEPARATOR);
 }
 

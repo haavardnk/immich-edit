@@ -4,6 +4,8 @@
   import { appear } from '#lib/motion/reveal.ts';
   import ExportPresetActions from '#lib/panels/export/ExportPresetActions.svelte';
   import PresetNameField from '#lib/panels/export/PresetNameField.svelte';
+  import PresetSummary from '#lib/panels/export/PresetSummary.svelte';
+  import { summaryText } from '#lib/panels/export/presetLine.ts';
   import { PresetRowEditing } from '#lib/panels/export/presetRowEditing.svelte.ts';
   import { Badge, Button, Icon } from '@immich/ui';
   import { mdiCheck } from '@mdi/js';
@@ -12,12 +14,14 @@
   let {
     preset,
     summary,
+    replaces,
     saveOnly,
     current,
     onapply
   }: {
     preset: ExportPreset;
     summary: string;
+    replaces: boolean;
     saveOnly: boolean;
     current: boolean;
     onapply: () => void;
@@ -54,7 +58,7 @@
     </div>
   {:else}
     <div in:appear class="flex min-w-0 flex-1 items-center gap-2.5 touch:gap-3">
-      <TruncationTooltip text="{preset.name}: {summary}">
+      <TruncationTooltip text="{preset.name}: {summaryText({ replaces, summary })}">
         {#snippet child({ props })}
           <Button
             {...mergeProps(props, {
@@ -77,7 +81,7 @@
               aria-hidden="true"
               class="block truncate text-micro text-dark/65 touch:text-xs"
             >
-              {summary}
+              <PresetSummary {summary} {replaces} />
             </span>
           </Button>
         {/snippet}

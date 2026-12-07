@@ -11,7 +11,7 @@
   import { exportSettings } from '#lib/panels/export/exportSettings.svelte.ts';
   import type { PresetExporter } from '#lib/panels/export/presetExporter.ts';
   import { presetRows } from '#lib/panels/export/presetLine.ts';
-  import { presetUsesLibrary } from '#lib/panels/export/presetState.ts';
+  import { presetUsesLibrary, replaceToSave } from '#lib/panels/export/presetState.ts';
   import { ensureLibraryLoaded } from '#lib/panels/export/settings.ts';
 
   let {
@@ -35,6 +35,12 @@
     fill
       ? 'h-7 w-full px-2.5 text-xs touch:h-12 touch:rounded-lg touch:px-3.5 touch:text-sm'
       : 'h-11 max-w-56 rounded-lg px-3 text-sm'
+  );
+  const replaceAllowed = $derived(exporter.scope.replaceReason === null);
+  const edited = $derived(
+    exportPresets.edited(
+      replaceToSave(exportPresets.current, exporter.replaceOriginal, replaceAllowed)
+    )
   );
   const anyImmich = $derived(
     exportPresets.presets.some((preset) => preset.destination === 'immich')
@@ -81,11 +87,11 @@
       color="secondary"
       class="min-w-0 justify-start gap-1.5 rounded-sm bg-ghost font-medium hover:bg-light-200 {size} {tone}"
       title=""
-      aria-label="Export preset: {name}{exportPresets.edited ? ', Edited' : ''}"
+      aria-label="Export preset: {name}{edited ? ', Edited' : ''}"
       {...props}
     >
       <span class="min-w-0 truncate">{name}</span>
-      {#if exportPresets.edited}
+      {#if edited}
         <span transition:appear class="flex shrink-0">
           <Badge size="tiny" color="secondary">Edited</Badge>
         </span>
@@ -107,6 +113,9 @@
           <div class="px-3 pt-2 text-xs font-medium text-dark touch:hidden">Export presets</div>
           <ExportPresetPicker
             {rows}
+            target={exporter}
+            {edited}
+            {replaceAllowed}
             onapply={() => (open = false)}
             onseveral={() => void switchTo(true)}
           />
