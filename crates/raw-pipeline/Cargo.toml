@@ -83,3 +83,6 @@ raw-pipeline-testkit = { path = "../raw-pipeline-testkit" }
 name = "cpu_pipeline"
 harness = false
 test = false
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)'] }

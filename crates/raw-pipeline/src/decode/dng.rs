@@ -102,5 +102,36 @@ impl DngCorrections {
     }
 }
 
+#[cfg(fuzzing)]
+pub fn fuzz_opcodes(
+    blobs: [Vec<u8>; 3],
+    (width, height): (usize, usize),
+) -> (Vec<f32>, Vec<[usize; 2]>) {
+    let corrections = DngCorrections::from_blobs(blobs);
+    let mut mosaic = vec![0.5; width * height];
+    corrections.apply_gains(&mut Mosaic::whole(&mut mosaic, width, height, "RGGB"));
+    let mut rgb = vec![0.5; width * height * 3];
+    corrections.apply_gains_rgb(&mut rgb, width, height);
+    let warped = corrections.warp.iter().flat_map(|warp| {
+        let frame = warp.frame(width, height);
+        warp.planes.into_iter().flat_map(move |plane| {
+            [[0.0, 0.0], [width as f32, height as f32]]
+                .into_iter()
+                .flat_map(move |[x, y]| frame.source_px(&plane, x, y))
+        })
+    });
+    let values = mosaic.into_iter().chain(rgb).chain(warped).collect();
+    let area = super::mosaic::ActiveArea {
+        origin: [0, 0],
+        size: [width, height],
+    };
+    let sites = corrections
+        .bad_lists
+        .iter()
+        .flat_map(|(_, bad)| flagged::listed_sites(bad, [0, 0], area))
+        .collect();
+    (values, sites)
+}
+
 #[cfg(test)]
 mod tests;

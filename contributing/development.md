@@ -166,6 +166,37 @@ break `--all-targets`. Do not add dependencies only to compile a scratch file.
 `web/src/lib/shortcuts/table.ts`. After changing a shortcut run `npm run docs:shortcuts` in `web/`
 instead of editing the page; `npm run test:unit` fails while the page and the registry disagree.
 
+## Fuzz the parsers
+
+`fuzz/` holds libFuzzer targets for every reader of bytes a user controls: DCP profiles, `.cube`
+LUTs, watermark PNGs, DNG opcode lists, EXIF, whole-file decode, edit manifests, and the source
+and denoise cache formats. It is a separate Cargo workspace with its own `Cargo.lock` and a pinned
+nightly toolchain in `fuzz/rust-toolchain.toml`, because the sanitizers need nightly. Give it its
+own build directory, never `target/dev-server`:
+
+```shell
+cargo install cargo-fuzz --locked
+cd fuzz
+export CARGO_TARGET_DIR=../target/fuzz
+./run.sh 600 exif dcp
+```
+
+`run.sh <seconds> [targets...]` builds the corpus from the committed `seeds/` and the repository's
+fixtures (`seed.sh`, which uses `exiftool` for the DNG opcode seeds), runs the targets in parallel,
+and writes logs to `fuzz/logs/`. With no targets it runs all of them. A crash lands in
+`fuzz/artifacts/<target>/`; replay it with `cargo fuzz run -O <target> <file>`. Fix it with a unit
+test in the owning crate that rebuilds the failing input, so the regression is caught by
+`cargo test` and not only by the fuzzer.
+
+Targets assert more than "no panic": parsed values are finite and sized as declared, a decoded
+cache file encodes back to the same bytes, a saved edit manifest saves the same way twice, and the
+parsed input renders a small frame on the CPU. A panic inside a third-party crate that our code
+catches is allowed; a panic in our own code is a crash even when `catch_unwind` would hide it.
+
+The Fuzz workflow builds every target on pull requests that touch `fuzz/` or `raw-pipeline`, and
+runs them weekly for 10 minutes each, keeping the corpus between runs and opening an issue when one
+fails.
+
 ## Change the product
 
 - Keep raw-pipeline independent from HTTP, Immich, SQLite, and disk orchestration.
