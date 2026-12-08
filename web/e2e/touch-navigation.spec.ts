@@ -81,6 +81,7 @@ test.describe('touch back navigation on a phone', { tag: ['@touch', '@phone'] },
 
   test('Back without history goes up to the logical parent', async ({ page }) => {
     await open(page, '/people/person-ingrid');
+    await expect(page.getByRole('heading', { name: 'Ingrid', level: 1 })).toBeVisible();
     await back(page, '/people');
     await back(page, '/library');
     await expect(avatar(page)).toBeVisible();

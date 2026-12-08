@@ -16,6 +16,7 @@
   $effect(() => {
     const _ = id;
     untrack(() => {
+      library.request('people');
       browseControls.enter('collection', readFilterParams(page.url));
       feed.reset();
       void feed.open(resumeId(page.url));
