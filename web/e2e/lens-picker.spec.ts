@@ -77,10 +77,14 @@ test('a lens profile picked by hand replaces the automatic match until undone', 
 
   await trigger.click();
   const content = page.locator('[data-popover-content]');
-  await expect(content.getByRole('button', { name: /^Auto match/ })).toContainText(AUTO_LENS);
+  const autoRow = content.getByRole('button', { name: /^Auto match/ });
+  await expect(autoRow).toContainText(AUTO_LENS);
   const search = content.getByRole('combobox', { name: 'Lens profiles' });
   await search.click();
-  await expect(page.getByRole('option', { name: /Sigma 35mm F1\.4 DG HSM \| A/ })).toContainText(
+  const list = content.getByRole('listbox', { name: 'Lens profiles' });
+  const [autoBox, listBox] = await Promise.all([autoRow.boundingBox(), list.boundingBox()]);
+  expect(autoBox && listBox && listBox.y >= autoBox.y + autoBox.height).toBe(true);
+  await expect(content.getByRole('option', { name: /Sigma 35mm F1\.4 DG HSM \| A/ })).toContainText(
     'Adapted'
   );
   await search.pressSequentially('24-70');

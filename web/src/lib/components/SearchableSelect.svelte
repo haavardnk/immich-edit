@@ -23,6 +23,7 @@
     placeholder = 'Search…',
     label = placeholder,
     compact = false,
+    inline = false,
     multiple = true,
     color = 'primary',
     disabled = false,
@@ -47,6 +48,7 @@
     placeholder?: string;
     label?: string;
     compact?: boolean;
+    inline?: boolean;
     multiple?: boolean;
     color?: 'primary' | 'neutral';
     disabled?: boolean;
@@ -109,7 +111,9 @@
       : 'hover:bg-primary-200 data-highlighted:bg-primary-200'
   );
   const commandHighlight = $derived(
-    color === 'neutral' ? 'data-selected:bg-light-950/6' : 'data-selected:bg-primary-200'
+    color === 'neutral'
+      ? 'hover:bg-light-950/6 data-selected:bg-light-950/6'
+      : 'hover:bg-primary-200 data-selected:bg-primary-200'
   );
 
   function setOpen(next: boolean): void {
@@ -310,8 +314,17 @@
 {/snippet}
 
 {#snippet picker()}
-  <Command.Root shouldFilter={false} loop disablePointerSelection class="flex flex-col text-dark">
-    <div class="sticky top-0 z-10 bg-light-50 px-4 pt-3 pb-2">
+  <Command.Root
+    shouldFilter={false}
+    loop
+    disablePointerSelection
+    class="flex min-h-0 flex-1 flex-col text-dark"
+  >
+    <div
+      class="sticky top-0 z-10 shrink-0 {layout.mode === 'touch'
+        ? 'bg-light-50 px-4 pt-3 pb-2'
+        : 'pb-1'}"
+    >
       <Command.Input
         value={input}
         placeholder={searchPlaceholder}
@@ -324,7 +337,7 @@
           <TextInput
             {color}
             bind:ref={sheetInput}
-            size="small"
+            size={compact && layout.mode !== 'touch' ? 'tiny' : 'small'}
             leadingIcon={searchIcon}
             {...props}
             value={input}
@@ -332,15 +345,18 @@
         {/snippet}
       </Command.Input>
     </div>
-    <div class={onPreview ? 'no-callout' : ''} {@attach onPreview && hold.attachment}>
-      <Command.List aria-label={label} class="pb-2 outline-none">
+    <div
+      class="min-h-0 flex-1 overflow-y-auto {onPreview ? 'no-callout' : ''}"
+      {@attach onPreview && hold.attachment}
+    >
+      <Command.List aria-label={label} class="outline-none {layout.mode === 'touch' ? 'pb-2' : ''}">
         {@render optionList(commandRow)}
       </Command.List>
     </div>
   </Command.Root>
 {/snippet}
 
-{#if layout.mode === 'touch' && host.inline}
+{#if inline || (layout.mode === 'touch' && host.inline)}
   {@render picker()}
 {:else if layout.mode === 'touch'}
   <div class="relative contain-inline-size">

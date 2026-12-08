@@ -113,7 +113,7 @@
     </Button>
   {/snippet}
 
-  <div class="border-b border-hairline pb-1">
+  <div class="shrink-0 border-b border-hairline pb-1">
     <Button
       type="button"
       size="tiny"
@@ -169,9 +169,10 @@
     </Button>
   </div>
 
-  <div class="pt-1">
+  <div class="flex min-h-0 flex-1 flex-col pt-1">
     <SearchableSelect
       compact
+      inline
       multiple={false}
       color="neutral"
       options={sortedProfiles}
