@@ -16,7 +16,7 @@ on:
         default: main
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: pages
@@ -25,15 +25,19 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Resolve target ref
         id: target
         shell: bash
+        env:
+          INPUT_REF: ${{ inputs.ref }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            ref="${{ inputs.ref }}"
-          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
-            ref="${{ github.ref_name }}"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            ref="$INPUT_REF"
+          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            ref="$GITHUB_REF_NAME"
           else
             ref="main"
           fi
@@ -44,11 +48,11 @@ jobs:
             echo "is_stable=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.target.outputs.ref }}
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: npm
@@ -89,21 +93,25 @@ jobs:
 
       - name: Stage deployment
         shell: bash
+        env:
+          REF: ${{ steps.target.outputs.ref }}
         run: |
           chmod +x docs/scripts/deploy.sh
           if [ -d dist-root ]; then
-            docs/scripts/deploy.sh "${{ steps.target.outputs.ref }}" dist-version ../gh-pages dist-root
+            docs/scripts/deploy.sh "$REF" dist-version ../gh-pages dist-root
           else
-            docs/scripts/deploy.sh "${{ steps.target.outputs.ref }}" dist-version ../gh-pages
+            docs/scripts/deploy.sh "$REF" dist-version ../gh-pages
           fi
 
       - name: Publish to gh-pages
         shell: bash
+        env:
+          REF: ${{ steps.target.outputs.ref }}
         run: |
           git -C ../gh-pages config user.name "github-actions[bot]"
           git -C ../gh-pages config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C ../gh-pages add -A
           if ! git -C ../gh-pages diff --cached --quiet; then
-            git -C ../gh-pages commit -m "docs: publish ${{ steps.target.outputs.ref }}"
+            git -C ../gh-pages commit -m "docs: publish $REF"
             git -C ../gh-pages push origin gh-pages
           fi
