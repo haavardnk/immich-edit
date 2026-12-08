@@ -114,6 +114,14 @@ UID/GID <code dir="auto">10001</code>), start, and check <strong>Settings</stron
 read the log and restore your backup if rolling back.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="notable-version-notes">Notable version notes</h2><a class="sl-anchor-link" href="#notable-version-notes"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Notable version notes”</span></a></div>
 <ul>
+<li><strong>v0.9.0</strong>: schema migrations 0037–0045 (not downgradeable to v0.8.x without backup restore).
+Let any pre-v0.8.0 paste jobs finish before upgrading. Existing presets stop applying <strong>Camera
+Profile</strong>, <strong>White Balance</strong>, <strong>Lens Corrections</strong>, <strong>Geometry &#x26; crop</strong>, and <strong>Masks</strong> unless
+re-enabled (preset JSON is now v2; v1 still imports). Bayer RAWs switch to RCD demosaic and Auto
+photos from the 17 spectral-profile bodies move off <strong>Default Color</strong>, regenerating edited
+thumbnails; superseded bundled DCPs become <strong>Retired</strong>. Permanently deleted Immich photos are
+swept 30 days after the daily check first sees them gone. <code dir="auto">amd64</code> hosts now need SSE4.2
+(<code dir="auto">x86-64-v2</code>).</li>
 <li><strong>v0.8.5</strong>: adds a saved place radius (not downgradeable to v0.8.4 without backup restore).</li>
 <li><strong>v0.8.3</strong>: adds a grid tile overlay preference (not downgradeable to v0.8.2 without backup
 restore).</li>
