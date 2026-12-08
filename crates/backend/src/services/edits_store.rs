@@ -12,6 +12,7 @@ pub const RENDERER_VERSION: &str = "0.1.0";
 const SCHEMA_VERSION: i64 = 2;
 
 mod appearance;
+mod asset_checks;
 mod copies;
 mod export_jobs;
 mod export_output_lookup;
@@ -28,6 +29,7 @@ mod saved_views;
 mod snapshots;
 
 pub use appearance::{Appearance, AppearanceMode};
+pub use asset_checks::AssetCheck;
 pub use copies::CopyRecord;
 pub use export_jobs::{ExportJobBaseline, ExportJobCompletion};
 pub use export_output_lookup::{ExportOutputQuery, RecordedExport};

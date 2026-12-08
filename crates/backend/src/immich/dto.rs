@@ -135,6 +135,10 @@ impl AssetDetail {
         self.stack_id.or(self.stack.as_ref().map(|s| s.id))
     }
 
+    pub fn owned_by(&self, user: Uuid) -> bool {
+        self.owner_id == Some(user)
+    }
+
     pub fn owned_by_other(&self, user: Uuid) -> bool {
         self.owner_id.is_some_and(|owner| owner != user)
     }
@@ -213,6 +217,19 @@ pub struct PeopleResponse {
     pub total: u32,
     #[serde(rename = "hasNextPage", default)]
     pub has_next_page: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct UploadCheckResponse {
+    pub results: Vec<UploadCheck>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct UploadCheck {
+    pub id: String,
+    pub action: String,
+    #[serde(rename = "assetId", default)]
+    pub asset_id: Option<Uuid>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

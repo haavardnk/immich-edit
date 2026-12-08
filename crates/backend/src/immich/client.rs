@@ -10,7 +10,7 @@ use super::dto::{
     AlbumPatch, AlbumSummary, AssetDetail, AssetFace, AssetSummary, BulkIdResponse, MapMarker,
     NewTag, PeopleResponse, PersonSummary, PlaceName, SearchAssets, SearchResponse,
     SearchStatistics, ServerVersion, StackDetail, TagPatch, TagSummary, TimeBucket,
-    TimeBucketAssets, UploadResponse, UserName,
+    TimeBucketAssets, UploadCheck, UploadCheckResponse, UploadResponse, UserName,
 };
 use super::original::{self, Split};
 use super::playback::{self, Playback};
@@ -461,6 +461,20 @@ impl ImmichClient {
         let req = self.authed(self.http.get(url).query(&[("path", path)]));
         let bytes = send(req).await?;
         parse_json(&bytes)
+    }
+
+    pub async fn upload_check(&self, checksums: &[String]) -> ImmichResult<Vec<UploadCheck>> {
+        let assets: Vec<serde_json::Value> = checksums
+            .iter()
+            .map(|checksum| serde_json::json!({ "id": checksum, "checksum": checksum }))
+            .collect();
+        let resp: UploadCheckResponse = self
+            .post_json(
+                "api/assets/bulk-upload-check",
+                &serde_json::json!({ "assets": assets }),
+            )
+            .await?;
+        Ok(resp.results)
     }
 
     pub async fn search_metadata(&self, body: &serde_json::Value) -> ImmichResult<SearchAssets> {

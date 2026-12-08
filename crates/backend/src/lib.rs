@@ -56,6 +56,8 @@ pub async fn run() -> anyhow::Result<()> {
         }
     });
 
+    services::orphan_sweep::spawn(state.clone(), shutdown_tx.subscribe());
+
     #[cfg(feature = "ml")]
     {
         let segment = state.segment.clone();

@@ -144,19 +144,47 @@ impl AuthStore {
         if !row.user.access_enabled {
             return Ok(None);
         }
+        self.touch_session(row.sid, &row.last_seen_at, now).await?;
+        Ok(Some(self.context(row)?))
+    }
+
+    pub async fn owner_credential(
+        &self,
+        user_id: Uuid,
+    ) -> Result<Option<AuthContext>, AuthStoreError> {
+        let now = Utc::now().to_rfc3339();
+        let row = sqlx::query_as::<_, AuthRow>(
+            "SELECT s.id AS sid, s.auth_kind AS auth_kind, \
+             s.server_epoch AS server_epoch, s.immich_cred_enc AS enc, s.immich_cred_nonce AS nonce, \
+             s.key_version AS key_version, s.last_seen_at AS last_seen_at, \
+             u.id AS id, u.email AS email, u.name AS name, u.is_admin AS is_admin, \
+             u.access_enabled AS access_enabled \
+             FROM sessions s JOIN users u ON u.id = s.user_id \
+             JOIN instance_config i ON i.id = 1 AND i.server_epoch = s.server_epoch \
+             WHERE s.user_id = ?1 AND u.access_enabled = 1 \
+             AND s.expires_at > ?2 AND s.absolute_expires_at > ?2 \
+             ORDER BY s.last_seen_at DESC LIMIT 1",
+        )
+        .bind(user_id.to_string())
+        .bind(&now)
+        .fetch_optional(&self.pool)
+        .await?;
+        row.map(|row| self.context(row)).transpose()
+    }
+
+    fn context(&self, row: AuthRow) -> Result<AuthContext, AuthStoreError> {
         let immich_cred = self.crypto.decrypt(&Encrypted {
             ciphertext: row.enc,
             nonce: row.nonce,
             key_version: row.key_version,
         })?;
-        self.touch_session(row.sid, &row.last_seen_at, now).await?;
-        Ok(Some(AuthContext {
+        Ok(AuthContext {
             user: row.user,
             session_id: row.sid,
             server_epoch: row.server_epoch,
             auth_kind: row.auth_kind,
             immich_cred,
-        }))
+        })
     }
 
     async fn touch_session(

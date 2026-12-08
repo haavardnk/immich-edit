@@ -3,13 +3,14 @@ use uuid::Uuid;
 
 use super::*;
 
-pub(super) const ASSET_TABLES: [&str; 6] = [
+pub(super) const ASSET_TABLES: [&str; 7] = [
     "edits",
     "edits_history",
     "edit_snapshots",
     "raster_refs",
     "export_jobs",
     "export_outputs",
+    "asset_checks",
 ];
 
 const OWNER_TABLES: [&str; 4] = ["presets", "saved_views", "saved_places", "recent_places"];

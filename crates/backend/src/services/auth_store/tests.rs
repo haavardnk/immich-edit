@@ -128,3 +128,49 @@ async fn upsert_preserves_access_flag() {
     let again = s.upsert_user(&iu).await.unwrap();
     assert!(!again.access_enabled);
 }
+
+#[tokio::test]
+async fn owner_credential_is_the_newest_live_session_of_an_enabled_user() {
+    let s = store().await;
+    sqlx::query("UPDATE instance_config SET server_epoch = 1 WHERE id = 1")
+        .execute(&s.pool)
+        .await
+        .unwrap();
+    let user = s.upsert_user(&immich_user(false)).await.unwrap();
+    assert!(s.owner_credential(user.id).await.unwrap().is_none());
+    s.create_session(user.id, AuthKind::Password, b"old", 1, None, None)
+        .await
+        .unwrap();
+    s.create_session(user.id, AuthKind::ApiKey, b"new", 1, None, None)
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE sessions SET last_seen_at = '2000-01-01T00:00:00Z' WHERE auth_kind = 'password'",
+    )
+    .execute(&s.pool)
+    .await
+    .unwrap();
+    s.create_session(user.id, AuthKind::Password, b"stale-epoch", 0, None, None)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE sessions SET last_seen_at = '2999-01-01T00:00:00Z' WHERE server_epoch = 0")
+        .execute(&s.pool)
+        .await
+        .unwrap();
+    s.create_session(user.id, AuthKind::OAuth, b"expired", 1, None, None)
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE sessions SET last_seen_at = '2999-01-01T00:00:00Z', expires_at = '2000-01-01T00:00:00Z' WHERE auth_kind = 'oauth'",
+    )
+    .execute(&s.pool)
+    .await
+    .unwrap();
+
+    let ctx = s.owner_credential(user.id).await.unwrap().unwrap();
+    assert_eq!(ctx.immich_cred.as_slice(), b"new");
+    assert_eq!(ctx.auth_kind, AuthKind::ApiKey);
+
+    s.set_access(user.id, false).await.unwrap();
+    assert!(s.owner_credential(user.id).await.unwrap().is_none());
+}

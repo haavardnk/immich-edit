@@ -57,6 +57,7 @@ mod middleware;
 mod models;
 #[cfg(feature = "ml")]
 mod models_install;
+mod orphan_sweep;
 #[cfg(feature = "ml")]
 mod parts_masks;
 mod people;
