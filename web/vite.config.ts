@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { thirdPartyNotices } from './src/lib/licenses/thirdParty.ts';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
   version: string;
@@ -20,6 +21,12 @@ const immichUiMerge: Plugin = {
   }
 };
 
+const notices = thirdPartyNotices('licenses/third-party-web.txt', [
+  'tailwindcss',
+  'vite',
+  'rolldown'
+]);
+
 const backend = process.env.IMMICH_EDIT_BACKEND ?? 'http://127.0.0.1:8088';
 
 export default defineConfig({
@@ -28,6 +35,7 @@ export default defineConfig({
   },
   plugins: [
     immichUiMerge,
+    notices.client,
     tailwindcss(),
     sveltekit({
       compilerOptions: {
@@ -42,7 +50,8 @@ export default defineConfig({
     rolldownOptions: { plugins: [immichUiMerge] }
   },
   worker: {
-    format: 'es'
+    format: 'es',
+    plugins: () => [notices.worker]
   },
   server: {
     proxy: {

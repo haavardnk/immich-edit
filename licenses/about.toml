@@ -1,0 +1,86 @@
+accepted = [
+    "0BSD",
+    "AGPL-3.0-only",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "GPL-3.0-or-later",
+    "IJG",
+    "ISC",
+    "LGPL-2.1",
+    "MIT",
+    "MIT-0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "wasm32-unknown-unknown",
+]
+ignore-dev-dependencies = true
+
+[private]
+ignore = true
+
+[aws-lc-sys.clarify]
+license = "ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)"
+
+[[aws-lc-sys.clarify.files]]
+path = "aws-lc/LICENSE"
+license = "ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)"
+checksum = "977c541bd25ffe36975dde25c028c0cd15ddf3d08243983b58e8a6a3d9447523"
+
+[jpegxl-src.clarify]
+license = "BSD-3-Clause AND MIT AND (Apache-2.0 OR BSD-3-Clause)"
+
+[[jpegxl-src.clarify.files]]
+path = "LICENSE"
+license = "BSD-3-Clause"
+checksum = "240df475ce8999f8200aa705a1a119ac5caaaaba7c7f87b2bab18af8c663b7ff"
+
+[[jpegxl-src.clarify.files]]
+path = "libjxl/LICENSE"
+license = "BSD-3-Clause"
+checksum = "8405932022a556380c2d8c272eff154a923feb197233f348ce5f7334fb0a5ede"
+
+[[jpegxl-src.clarify.files]]
+path = "libjxl/third_party/brotli/LICENSE"
+license = "MIT"
+checksum = "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94"
+
+[[jpegxl-src.clarify.files]]
+path = "libjxl/third_party/highway/LICENSE-BSD3"
+license = "BSD-3-Clause"
+checksum = "d25e82e26acd42ca3ccc9993622631163425b869b9e16284226d534cff6470f2"
+
+[[jpegxl-src.clarify.files]]
+path = "libjxl/third_party/skcms/LICENSE"
+license = "BSD-3-Clause"
+checksum = "e59bb5c5c6ba426a9ac4ba9fe667ad14c5166b12aa25be8af1d122b14fbe2e36"
+
+[libwebp-sys.clarify]
+license = "MIT AND BSD-3-Clause"
+
+[[libwebp-sys.clarify.files]]
+path = "vendor/COPYING"
+license = "BSD-3-Clause"
+checksum = "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf"
+
+[turbojpeg-sys.clarify]
+license = "(MIT OR Unlicense) AND IJG AND BSD-3-Clause AND Zlib"
+
+[[turbojpeg-sys.clarify.files]]
+path = "libjpeg-turbo/LICENSE.md"
+license = "BSD-3-Clause AND Zlib"
+checksum = "96f5b328adbb78eeaaec6980d73fd558cb1e4d62560ed615646bc3cf5e532430"
+
+[[turbojpeg-sys.clarify.files]]
+path = "libjpeg-turbo/README.ijg"
+license = "IJG"
+checksum = "75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6"

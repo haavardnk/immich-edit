@@ -77,8 +77,9 @@ jobs:
           persist-credentials: false
       - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
-          tool: cargo-deny@0.21.0
+          tool: cargo-deny@0.21.0,cargo-about@0.9.3
       - run: cargo deny check bans licenses sources
+      - run: licenses/collect.sh "$RUNNER_TEMP/licenses"
 
   gpu:
     runs-on: macos-latest
