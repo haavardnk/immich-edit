@@ -81,6 +81,10 @@
   });
 
   function step(): void {
+    if (entry) {
+      valueEntry.close(true);
+      return;
+    }
     snap(nextDetent(current, TRAY_DETENTS.length));
   }
 
@@ -109,7 +113,7 @@
     <SheetHandle
       label="Resize adjustments"
       steppable
-      detentText={LABELS[current] ?? ''}
+      detentText={entry ? 'Keypad' : (LABELS[current] ?? '')}
       {drag}
       onstep={step}
     />

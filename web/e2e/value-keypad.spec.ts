@@ -118,6 +118,26 @@ test.describe('value keypad on touch', { tag: '@touch' }, () => {
     await expect(exposureValue(page)).toHaveText('4.00');
   });
 
+  test(
+    'tapping the tray handle closes the keypad without stepping the detent',
+    { tag: '@phone' },
+    async ({ page }) => {
+      await openEditor(page);
+      const tray = page.locator('[data-swap="tray"]');
+      await expect(tray).toHaveAttribute('data-detent', 'compact');
+
+      await exposureValue(page).tap();
+      await expect(keypad(page)).toBeVisible();
+      const handle = tray.getByRole('button', { name: 'Resize adjustments' });
+      await expect(handle).toHaveAccessibleDescription('Keypad');
+
+      await handle.tap();
+      await expect(keypad(page)).toHaveCount(0);
+      await expect(tray).toHaveAttribute('data-detent', 'compact');
+      await expect(handle).toHaveAccessibleDescription('Compact');
+    }
+  );
+
   test('the edited row stays in view above the keypad', async ({ page }) => {
     await openEditor(page);
     await page.getByRole('button', { name: 'Edit Blacks value' }).tap();
