@@ -89,7 +89,7 @@
     </Button>
   {/snippet}
 
-  <div class="border-b border-hairline pb-1 touch:p-2">
+  <div class="shrink-0 border-b border-hairline pb-1 touch:p-2">
     <Button
       type="button"
       size="tiny"
@@ -112,12 +112,13 @@
     </Button>
   </div>
 
-  <div class="pt-1">
+  <div class="flex min-h-0 flex-1 flex-col pt-1">
     {#if choices === null}
       <p class="flex h-9 items-center px-3 text-xs text-dark/65">Loading…</p>
     {:else}
       <SearchableSelect
         compact
+        inline
         multiple={false}
         color="neutral"
         options={sortedChoices}

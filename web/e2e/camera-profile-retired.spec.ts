@@ -80,7 +80,6 @@ test('a retired camera profile keeps rendering and offers the newer one', async 
   await expect(page.getByRole('option', { name: SONY })).toHaveCount(2);
   await expect(page.getByRole('option', { name: 'NIKON D70' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
 
   await retiredNotice(page).getByRole('button', { name: 'Use newer' }).click();
   await expect(page.getByRole('button', { name: SONY, exact: true })).toBeVisible();
