@@ -49,11 +49,34 @@ function redirectToLogin(): void {
   window.location.replace(`/login?next=${next}`);
 }
 
+const PLAIN_REASON_LIMIT = 300;
+
+async function readErrorBody(resp: Response): Promise<{ json: unknown; text: string }> {
+  const text = await resp.text().catch(() => '');
+  try {
+    return { json: JSON.parse(text) as unknown, text: '' };
+  } catch {
+    return { json: undefined, text };
+  }
+}
+
+function plainReason(resp: Response, text: string): string | undefined {
+  const isPlain = resp.headers.get('content-type')?.startsWith('text/plain') ?? false;
+  const reason = text.trim();
+  if (!isPlain || !reason || reason.length > PLAIN_REASON_LIMIT) return undefined;
+  return reason;
+}
+
+function statusMessage(resp: Response): string {
+  return resp.statusText ? `HTTP ${resp.status} ${resp.statusText}` : `HTTP ${resp.status}`;
+}
+
 async function parseError(resp: Response): Promise<ApiError> {
-  const body: unknown = await resp.json().catch(() => undefined);
+  const { json: body, text } = await readErrorBody(resp);
   const b = body as { code?: unknown; message?: unknown; request_id?: unknown } | null | undefined;
   const code = typeof b?.code === 'string' ? b.code : 'unknown';
-  const message = typeof b?.message === 'string' ? b.message : resp.statusText || 'request failed';
+  const message =
+    typeof b?.message === 'string' ? b.message : (plainReason(resp, text) ?? statusMessage(resp));
   const requestId = typeof b?.request_id === 'string' ? b.request_id : undefined;
   return new ApiError(resp.status, code, message, requestId, body);
 }

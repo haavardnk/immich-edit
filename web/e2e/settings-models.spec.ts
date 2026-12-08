@@ -126,6 +126,24 @@ test('download button shows install progress and surfaces failures', async ({ pa
   await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
 });
 
+test('a refused download names the model and the reason', async ({ page }) => {
+  await installSettingsMocks(page, () => [MODEL]);
+  await page.route('**/api/admin/models/sam2_tiny', (route) =>
+    route.fulfill({
+      status: 400,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: 'bad_request', message: 'this model needs a GPU' })
+    })
+  );
+  await page.goto('/settings/administration');
+  await page.getByRole('button', { name: 'Download SAM 2 Tiny' }).click();
+
+  await expect(
+    settingsGroup(page, 'Models').getByText("Couldn't download SAM 2 Tiny: this model needs a GPU")
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download SAM 2 Tiny' })).toBeEnabled();
+});
+
 test('a running download can be cancelled', async ({ page }) => {
   let current = { ...MODEL };
   const cancels: string[] = [];
