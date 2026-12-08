@@ -21,10 +21,10 @@ export async function backToGrid(
   const behind = browseView.loupeBehindEditor;
   const returnToLoupe = browseView.consumeEditorReturnLoupe(assetId);
   const inList = assetId !== null && browsing.visible.some((a) => a.id === assetId);
-  browseView.setActive(inList ? assetId : null);
   const target = validReturnPath(returnPath) ? returnPath : (browseView.lastGridPath ?? '/photos');
   const reopen = returnToLoupe && inList;
   if (behind && !reopen) browseView.closeLoupe();
+  browseView.setActive(inList ? assetId : null);
   if (reopen && assetId) {
     holdPhoto(assetId);
     browseView.openLoupe(assetId);

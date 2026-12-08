@@ -48,6 +48,7 @@ describe('backToGrid', () => {
     browseView.setEditorReturnLoupe('a');
     await backToGrid('b');
     expect(browseView.loupeId).toBeNull();
+    expect(browseView.activeId).toBe('b');
   });
 
   it('reopens the loupe on the photo that took the original place', async () => {
