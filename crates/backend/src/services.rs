@@ -40,6 +40,7 @@ pub mod model_install;
 pub mod model_store;
 pub mod oauth_flow;
 pub mod oauth_providers;
+pub mod orphan_sweep;
 pub mod owner_window;
 #[cfg(feature = "ml")]
 pub mod part_mask;

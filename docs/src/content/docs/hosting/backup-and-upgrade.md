@@ -18,6 +18,16 @@ up separately with Immich.
 
 Everything under `cache/` is regenerable.
 
+### Photos deleted in Immich
+
+Trashing a photo in Immich keeps its edits, history and copies, so restoring it brings them back.
+Once a day immich-edit checks each user's edited photos with that user's own sign-in, and only
+while the user has a session that has not expired. A photo the user owns that is permanently
+deleted in Immich loses its local edits, history, snapshots, copies and edited thumbnails 30 days
+after the check first finds it gone. Photos in the trash or the Locked Folder are kept, photos
+shared with the user by others are never removed, and neither are photos deleted before the check
+had seen them.
+
 :::caution
 Never delete `rasters/` (destroys masks) and always keep `instance.key` paired with
 `immich-edit.db`.
