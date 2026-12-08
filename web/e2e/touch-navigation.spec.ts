@@ -183,6 +183,9 @@ test.describe('touch back navigation on a phone', { tag: ['@touch', '@phone'] },
 
     await page.getByRole('button', { name: /^Back/ }).tap();
     await expect(page).toHaveURL('/albums/album-family');
+    await expect(page.getByRole('img', { name: second.originalFileName })).toBeVisible();
+    await page.getByRole('button', { name: 'Back (Esc)' }).tap();
+    await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
     await back(page, '/albums');
     await expect(avatar(page)).toBeVisible();
   });

@@ -34,7 +34,15 @@ export function runEditorRoute(id: () => string): void {
   });
 
   $effect(() => {
-    if (browseView.loupeBehindEditor && id() !== browseView.loupeId) untrack(releaseLoupe);
+    const current = id();
+    untrack(() => {
+      if (browseView.loupeBehindEditor && current !== browseView.loupeId) {
+        browseView.releaseLoupeBehindEditor();
+      }
+      if (browseView.editorReturnLoupeId !== null && current !== browseView.editorReturnLoupeId) {
+        browseView.setEditorReturnLoupe(current);
+      }
+    });
   });
 
   let warmedFor: string | null = null;
