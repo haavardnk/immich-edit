@@ -85,7 +85,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:4321/immich-edit/`. Run `npm run build` in `docs/` to verify links and
+Open `http://localhost:4321/`. Run `npm run build` in `docs/` to verify links and
 anchors with `starlight-links-validator`.
 
 ## Test changes

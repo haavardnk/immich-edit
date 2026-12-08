@@ -52,7 +52,7 @@ with `ML_RUNTIME` (`auto`, `gpu`, `cpu`, `off`).
 
 **SAM 3** (under **Face and body**, badged **optional**, 1.0 GB in three files) adds face and body
 parts under **People** in the mask tools. It is under Meta's SAM License, not an open-source
-licence: **Download** shows the terms first, with **Read the licence**, and starts only after
+license: **Download** shows the terms first, with **Read the licence**, and starts only after
 **Accept and download**. **Download N recommended** skips it. It runs on the GPU only, so a server
 with `ML_RUNTIME=cpu` shows **Needs a GPU** in place of **Download**.
 

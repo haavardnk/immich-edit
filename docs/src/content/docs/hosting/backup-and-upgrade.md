@@ -67,6 +67,14 @@ read the log and restore your backup if rolling back.
 
 ## Notable version notes
 
+- **v0.9.0**: schema migrations 0037–0045 (not downgradeable to v0.8.x without backup restore).
+  Let any pre-v0.8.0 paste jobs finish before upgrading. Existing presets stop applying **Camera
+  Profile**, **White Balance**, **Lens Corrections**, **Geometry & crop**, and **Masks** unless
+  re-enabled (preset JSON is now v2; v1 still imports). Bayer RAWs switch to RCD demosaic and Auto
+  photos from the 17 spectral-profile bodies move off **Default Color**, regenerating edited
+  thumbnails; superseded bundled DCPs become **Retired**. Permanently deleted Immich photos are
+  swept 30 days after the daily check first sees them gone. `amd64` hosts now need SSE4.2
+  (`x86-64-v2`).
 - **v0.8.5**: adds a saved place radius (not downgradeable to v0.8.4 without backup restore).
 - **v0.8.3**: adds a grid tile overlay preference (not downgradeable to v0.8.2 without backup
   restore).

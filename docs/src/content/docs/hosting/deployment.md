@@ -73,6 +73,8 @@ If you put an auth proxy (such as Cloudflare Access) in front of immich-edit, al
 | `GET /api/health` | Session | Renderer, Immich, DB, codec, and redacted config state |
 | `GET /api/immich/ping` | Session | `204` when Immich responds; `502`/`504` otherwise |
 
+Third-party license notices for the Docker image are served under `/licenses/`.
+
 ## Native execution
 
 Requires Rust, Node 26, and native image libraries (see `contributing/development.md` in the

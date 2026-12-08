@@ -1,3 +1,4 @@
+import { unified } from "@astrojs/markdown-remark";
 import starlight from "@astrojs/starlight";
 import rehypeRelativeMarkdownLinks from "astro-rehype-relative-markdown-links";
 import { defineConfig } from "astro/config";
@@ -31,12 +32,14 @@ export default defineConfig({
     "/shortcuts/": `${prefix}/reference/shortcuts/`,
   },
   markdown: {
-    rehypePlugins: [
-      [
-        rehypeRelativeMarkdownLinks,
-        { base, collectionBase: false, trailingSlash: "always" },
+    processor: unified({
+      rehypePlugins: [
+        [
+          rehypeRelativeMarkdownLinks,
+          { base, collectionBase: false, trailingSlash: "always" },
+        ],
       ],
-    ],
+    }),
   },
   integrations: [
     starlight({

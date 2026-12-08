@@ -25,13 +25,10 @@ or **Intersect**:
 - **People** lists **Everyone** and each person Immich found in the photo, by name or as
   **Person N** when unnamed; pick one to mask that whole person. It needs EoMT Small as the Scene
   model.
-- With the optional **SAM 3** model (**Face and body**), **Everyone** and each person open
-  **Whole person** and their parts: **Face** (Face, Face skin, Eyes, Iris, Eyebrows, Lips, Teeth,
-  Mouth), **Body** (Skin, Hair, Hands), and **Clothing** (All clothing, Upper body, Lower body,
-  Shoes). A part of one person reads like `Lips · Hanne Kristiansen`. Until SAM 3 is installed, a
-  server that can run it ends the **People** list with a locked **Face and body** row: it takes
-  administrators to **Administration** > **Models** and tells others to ask an administrator. SAM 3
-  runs on the GPU only; see [AI models](../hosting/administration.md#ai-models).
+- With the optional GPU-only **SAM 3** model (**Face and body**), **Everyone** and each person open
+  **Whole person** plus **Face**, **Body**, and **Clothing** part masks (such as
+  `Lips · Hanne Kristiansen`). Install it under **Administration** > **Models**; see
+  [AI models](../hosting/administration.md#ai-models).
 - **Scene** opens four groups: **Landscape**, **Plants**, **Buildings & streets**, and
   **Animals & vehicles**. Each group lists the classes the server's Scene model can find;
   **Snow** needs EoMT Small.

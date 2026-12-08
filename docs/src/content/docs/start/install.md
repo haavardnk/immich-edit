@@ -5,7 +5,8 @@ description: Deploy immich-edit with Docker Compose and connect it to Immich.
 
 ## Requirements
 
-- Running Immich server reachable from the container
+- Running Immich server (3.0 to 3.4; Immich 4.0 is unsupported until stable) reachable from the
+  container
 - Docker Engine with `docker compose`
 - An `amd64` CPU with SSE4.2 (`x86-64-v2`): Intel Core from 2008 (Nehalem) on, Intel Celeron and
   Pentium from 2013 (Silvermont) on, including the J4125 and N5105 common in NAS boxes, or AMD from
