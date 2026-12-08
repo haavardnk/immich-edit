@@ -4,6 +4,9 @@ on:
   push:
     tags: [dev]
 
+permissions:
+  contents: read
+
 jobs:
   version:
     runs-on: ubuntu-latest
