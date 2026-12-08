@@ -90,3 +90,12 @@ export function licenceSummary(model: Model): string {
   const files = model.file_count > 1 ? `${size} in ${model.file_count} files` : size;
   return model.gpu_only ? `${files} · runs on the GPU only` : files;
 }
+
+export function modelActionFailure(model: Model, reason: string): string {
+  const action = model.installing
+    ? `cancel the ${model.name} download`
+    : model.installed
+      ? `remove ${model.name}`
+      : `download ${model.name}`;
+  return `Couldn't ${action}: ${reason}`;
+}

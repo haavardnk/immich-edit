@@ -79,6 +79,57 @@ describe('server error reporting', () => {
   });
 });
 
+describe('error messages', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  async function failure(response: Response): Promise<ApiError> {
+    vi.stubGlobal('fetch', async () => response);
+    const err: unknown = await request('/api/admin/models/ormbg', undefined, {
+      silent: true
+    }).catch((e: unknown) => e);
+    if (!(err instanceof ApiError)) throw new Error('expected an ApiError');
+    return err;
+  }
+
+  it('keeps the backend message', async () => {
+    const err = await failure(
+      Response.json({ code: 'bad_request', message: 'this model needs a GPU' }, { status: 400 })
+    );
+    expect(err.message).toBe('this model needs a GPU');
+    expect(err.code).toBe('bad_request');
+  });
+
+  it('quotes a plain text rejection', async () => {
+    const err = await failure(
+      new Response('Failed to parse the request body as JSON', {
+        status: 400,
+        headers: { 'content-type': 'text/plain; charset=utf-8' }
+      })
+    );
+    expect(err.message).toBe('Failed to parse the request body as JSON');
+    expect(err.code).toBe('unknown');
+  });
+
+  it.each([
+    [
+      new Response('<html>proxy</html>', {
+        status: 413,
+        statusText: 'Payload Too Large',
+        headers: { 'content-type': 'text/html' }
+      })
+    ],
+    [new Response(null, { status: 413, statusText: 'Payload Too Large' })]
+  ])('names the status when the body has no reason', async (response) => {
+    expect((await failure(response)).message).toBe('HTTP 413 Payload Too Large');
+  });
+
+  it('names the bare status over HTTP/2', async () => {
+    expect((await failure(new Response(null, { status: 400 }))).message).toBe('HTTP 400');
+  });
+});
+
 describe('sendJson', () => {
   afterEach(() => {
     vi.unstubAllGlobals();

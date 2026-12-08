@@ -19,6 +19,7 @@
     installPercent,
     kindDescription,
     kindLabel,
+    modelActionFailure,
     modelDetail,
     needsGpu,
     needsLicence,
@@ -81,7 +82,7 @@
       }
       await load();
     } catch (e) {
-      error = errorMessage(e);
+      error = modelActionFailure(m, errorMessage(e));
     } finally {
       busyModels = busyModels.filter((id) => id !== m.id);
     }

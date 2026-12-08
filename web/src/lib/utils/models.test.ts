@@ -7,6 +7,7 @@ import {
   kindLabel,
   licenceSummary,
   licenceTitle,
+  modelActionFailure,
   modelDetail,
   needsGpu,
   needsLicence,
@@ -187,5 +188,16 @@ describe('licence confirm', () => {
     [{ file_count: 1, gpu_only: false }, '96 MB']
   ])('summarises %o as %s', (patch, expected) => {
     expect(licenceSummary(entry('x', { size_bytes: 96_000_000, ...patch }))).toBe(expected);
+  });
+});
+
+describe('model action failure', () => {
+  it.each([
+    [{}, "Couldn't download BiRefNet Lite: HTTP 400"],
+    [{ installing: true }, "Couldn't cancel the BiRefNet Lite download: HTTP 400"],
+    [{ installed: true }, "Couldn't remove BiRefNet Lite: HTTP 400"]
+  ])('names the action for %o', (patch, expected) => {
+    const failed = entry('birefnet_lite', { name: 'BiRefNet Lite', ...patch });
+    expect(modelActionFailure(failed, 'HTTP 400')).toBe(expected);
   });
 });
