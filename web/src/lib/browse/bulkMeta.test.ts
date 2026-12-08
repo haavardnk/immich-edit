@@ -72,7 +72,7 @@ describe('bulk metadata', () => {
     expect(await setRating(['a', 'b', 'c'], 4)).toBe(true);
     expect(h.updateAsset).toHaveBeenCalledTimes(3);
     expect(browsing.assets.map((a) => a.exifInfo?.rating)).toEqual([4, 4, 4]);
-    expect(push).toHaveBeenCalledWith('success', 'Updated 3 assets');
+    expect(push).toHaveBeenCalledWith('success', 'Updated 3 photos');
   });
 
   it('writes nothing when consent is refused', async () => {
@@ -101,7 +101,7 @@ describe('bulk metadata', () => {
     expect(await setRejected(['a', 'b'], true)).toBe(true);
     expect(h.addTagToAsset).toHaveBeenCalledTimes(2);
     expect(rejected.ids.has('a') && rejected.ids.has('b')).toBe(true);
-    expect(push).toHaveBeenCalledWith('success', 'Rejected 2 assets');
+    expect(push).toHaveBeenCalledWith('success', 'Rejected 2 photos');
   });
 
   it('stops when the reject tag cannot be created', async () => {
@@ -118,7 +118,7 @@ describe('bulk tags', () => {
     expect(h.addTagToAsset).toHaveBeenCalledTimes(4);
     expect(tagIds('a')).toEqual(['t1', 't2']);
     expect(tagIds('b')).toEqual(['t1', 't2']);
-    expect(push).toHaveBeenCalledWith('success', 'Added tags on 2 assets');
+    expect(push).toHaveBeenCalledWith('success', 'Added tags on 2 photos');
   });
 
   it('removes every tag from every photo', async () => {
@@ -126,7 +126,7 @@ describe('bulk tags', () => {
     expect(await removeTags(['a', 'b'], [sunset])).toBe(true);
     expect(tagIds('a')).toEqual(['t2']);
     expect(tagIds('b')).toEqual([]);
-    expect(push).toHaveBeenCalledWith('success', 'Removed tags on 2 assets');
+    expect(push).toHaveBeenCalledWith('success', 'Removed tags on 2 photos');
   });
 
   it('counts each refused tag update', async () => {
