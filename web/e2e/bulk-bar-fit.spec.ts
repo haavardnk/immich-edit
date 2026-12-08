@@ -288,7 +288,7 @@ test('a narrow column folds the stars into Rate and the colours into one label',
   await pill.getByRole('button', { name: 'Rate', exact: true }).click();
   const popover = page.locator('[data-popover-content]');
   await popover.getByRole('radio', { name: '4 stars' }).click();
-  await expect(page.getByText('Updated 2 assets')).toBeVisible();
+  await expect(page.getByText('Updated 2 photos')).toBeVisible();
   await expect(popover).toHaveCount(0);
   await expect(pill.getByRole('button', { name: 'Rate', exact: true })).toContainText('4');
 });

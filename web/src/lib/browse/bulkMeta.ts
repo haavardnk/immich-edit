@@ -13,18 +13,26 @@ type Op = (target: assetMeta.MetaTarget) => Promise<assetMeta.MetaOutcome>;
 const CONCURRENCY = 6;
 
 export function setRating(ids: string[], rating: number | null): Promise<boolean> {
-  return apply(ids, (target) => assetMeta.setRating(target, rating), updated);
+  return apply(
+    ids,
+    (target) => assetMeta.setRating(target, rating),
+    (count) => `Updated ${listedCount(ids, count)}`
+  );
 }
 
 export function setFavorite(ids: string[], value: boolean): Promise<boolean> {
-  return apply(ids, (target) => assetMeta.setFavorite(target, value), updated);
+  return apply(
+    ids,
+    (target) => assetMeta.setFavorite(target, value),
+    (count) => `Updated ${listedCount(ids, count)}`
+  );
 }
 
 export function setRejected(ids: string[], value: boolean): Promise<boolean> {
   return apply(
     ids,
     (target) => assetMeta.setRejected(target, value),
-    (count) => `${value ? 'Rejected' : 'Unrejected'} ${countOf(count, 'asset')}`,
+    (count) => `${value ? 'Rejected' : 'Unrejected'} ${listedCount(ids, count)}`,
     () => tagReady('reject', assetMeta.rejectTag)
   );
 }
@@ -68,7 +76,7 @@ async function applyTags(ids: string[], tags: TagRef[], add: boolean): Promise<b
   toasts.tally(
     failed,
     `${countOf(failed, 'tag update')} failed`,
-    `${add ? 'Added' : 'Removed'} tags on ${countOf(ids.length, 'asset')}`
+    `${add ? 'Added' : 'Removed'} tags on ${listedCount(ids, ids.length)}`
   );
   return true;
 }
@@ -89,8 +97,4 @@ async function tagReady(
 
 function silentTarget(id: string): assetMeta.MetaTarget {
   return assetMeta.browseTarget(id, () => {});
-}
-
-function updated(count: number): string {
-  return `Updated ${countOf(count, 'asset')}`;
 }

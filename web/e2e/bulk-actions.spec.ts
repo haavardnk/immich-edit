@@ -66,7 +66,7 @@ test('the bulk bar favorites every selected asset', async ({ page }) => {
   await expect(heart).toHaveAttribute('aria-pressed', 'false');
   await heart.click();
 
-  await expect(page.getByText('Updated 2 assets')).toBeVisible();
+  await expect(page.getByText('Updated 2 photos')).toBeVisible();
   expect(updates.map((update) => update.id).sort()).toEqual(ASSETS.map((a) => a.id).sort());
   expect(updates.every((update) => update.isFavorite === true)).toBe(true);
   await expect(page.getByRole('img', { name: 'Favorite' })).toHaveCount(2);
@@ -92,7 +92,7 @@ test('a mixed selection shows mixed state and sets every asset the same way', as
   await expect(bar.getByRole('radiogroup', { name: 'Rating, mixed' })).toBeVisible();
 
   await heart.click();
-  await expect(page.getByText('Updated 2 assets')).toBeVisible();
+  await expect(page.getByText('Updated 2 photos')).toBeVisible();
   expect(updates.map((update) => update.isFavorite)).toEqual([true, true]);
   await expect(bar.getByRole('button', { name: /^Unfavorite \(/ })).toHaveAttribute(
     'aria-pressed',
@@ -107,7 +107,7 @@ test('the bulk bar rates and then clears the rating of a selection', async ({ pa
   await selectBoth(page);
   const bar = bulkCullBar(page);
   await bar.getByRole('radio', { name: '3 stars', exact: true }).click();
-  await expect(page.getByText('Updated 2 assets')).toBeVisible();
+  await expect(page.getByText('Updated 2 photos')).toBeVisible();
   await expect(bar.getByRole('radio', { name: '3 stars', exact: true })).toBeChecked();
 
   await bar.getByRole('radio', { name: '3 stars', exact: true }).click();

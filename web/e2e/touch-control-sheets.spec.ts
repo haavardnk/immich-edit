@@ -25,7 +25,7 @@ async function expectUnchanged(page: Page): Promise<void> {
   await expect(bulkBar(page)).toBeVisible();
   await expect(bulkCullBar(page)).toBeVisible();
   await expect(tile(page, 'IMG_0003.ARW')).not.toHaveAttribute('data-selected');
-  await expect(page.getByText(/^Updated \d+ assets?$/)).toHaveCount(0);
+  await expect(page.getByText(/^Updated \d+ (photos?|videos?|items?)$/)).toHaveCount(0);
 }
 
 test.describe('touch control sheets', { tag: ['@touch', '@phone'] }, () => {

@@ -462,7 +462,7 @@ test.describe('touch selection', () => {
     const three = bulkCullBar(page).getByRole('radio', { name: '3 stars', exact: true });
     await three.tap();
 
-    await expect(page.getByText('Updated 2 assets')).toBeVisible();
+    await expect(page.getByText('Updated 2 photos')).toBeVisible();
     await expect(page.getByRole('img', { name: '3 stars' })).toHaveCount(2);
     await expect(appBar(page)).toContainText('2 selected');
 
