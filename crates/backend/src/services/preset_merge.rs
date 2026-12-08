@@ -50,20 +50,12 @@ pub async fn merge_preset(
 }
 
 async fn profile_fits(dcp: &DcpStore, id: &str, asset: &AssetDetail) -> Result<bool, AppError> {
-    let Some(profile) = dcp.meta(id).await? else {
-        return Ok(false);
-    };
-    let Some(camera) = profile.camera_model else {
-        return Ok(true);
-    };
     let exif = asset.exif_info.as_ref();
-    let Some(model) = exif.and_then(|e| e.model.as_deref()) else {
-        return Ok(false);
-    };
-    let matched = dcp
-        .match_exif(exif.and_then(|e| e.make.as_deref()), model)
-        .await?;
-    Ok(matched
-        .and_then(|meta| meta.camera_model)
-        .is_some_and(|auto| auto.eq_ignore_ascii_case(&camera)))
+    Ok(dcp
+        .fits_exif(
+            id,
+            exif.and_then(|e| e.make.as_deref()),
+            exif.and_then(|e| e.model.as_deref()),
+        )
+        .await?)
 }

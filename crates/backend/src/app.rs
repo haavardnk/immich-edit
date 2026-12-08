@@ -376,6 +376,7 @@ pub fn router_with_web_dir(state: AppState, web_dir: &Path) -> Router {
                 .route("/luts/{id}/cube", get(routes::luts::cube))
                 .route("/dcp", get(routes::dcp::list).post(routes::dcp::import))
                 .route("/dcp/match", get(routes::dcp::match_camera))
+                .route("/dcp/fitting", get(routes::dcp::fitting))
                 .route("/dcp/{id}", axum::routing::delete(routes::dcp::delete))
                 .route("/dcp/{id}/raw", get(routes::dcp::raw))
                 .route(

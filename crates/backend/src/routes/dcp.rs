@@ -40,6 +40,18 @@ pub async fn match_camera(
     ))
 }
 
+pub async fn fitting(
+    State(state): State<AppState>,
+    Query(params): Query<MatchParams>,
+) -> Result<Json<Vec<String>>, AppError> {
+    Ok(Json(
+        state
+            .dcp
+            .fitting_exif(params.make.as_deref(), &params.model)
+            .await?,
+    ))
+}
+
 pub async fn raw(
     State(state): State<AppState>,
     Path(id): Path<String>,

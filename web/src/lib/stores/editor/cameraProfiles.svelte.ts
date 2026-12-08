@@ -1,4 +1,4 @@
-import { listDcps, matchDcp, type DcpMeta } from '#lib/api/dcp.ts';
+import { fittingDcps, listDcps, matchDcp, type DcpMeta } from '#lib/api/dcp.ts';
 
 export interface CameraProfilesCtx {
   readonly asset: { exifInfo?: { make?: string | null; model?: string | null } | null } | null;
@@ -12,6 +12,7 @@ export class CameraProfiles {
   list = $state.raw<DcpMeta[]>([]);
   loaded = $state(false);
   autoMatch = $state.raw<DcpMeta | null>(null);
+  fitting = $state.raw<ReadonlySet<string>>(new Set());
   private listing: Promise<void> | null = null;
   private matching: Promise<void> | null = null;
   private matchedFor: string | null = null;
@@ -43,15 +44,19 @@ export class CameraProfiles {
     if (key === this.matchedFor && this.matching) return this.matching;
     this.matchedFor = key;
     this.autoMatch = null;
+    this.fitting = new Set();
     if (!model) {
       this.matching = Promise.resolve();
       return this.matching;
     }
-    const request = matchDcp(model, make)
-      .catch(() => null)
-      .then((match) => {
-        if (this.matchedFor === key) this.autoMatch = match;
-      });
+    const request = Promise.all([
+      matchDcp(model, make).catch(() => null),
+      fittingDcps(model, make).catch(() => [])
+    ]).then(([match, fitting]) => {
+      if (this.matchedFor !== key) return;
+      this.autoMatch = match;
+      this.fitting = new Set(fitting);
+    });
     this.matching = request;
     return request;
   };
@@ -68,7 +73,6 @@ export class CameraProfiles {
     const profile = this.profile(id);
     if (!profile) return false;
     if (!profile.camera_model) return true;
-    const camera = this.autoMatch?.camera_model;
-    return !!camera && camera.toLowerCase() === profile.camera_model.toLowerCase();
+    return this.fitting.has(id);
   }
 }

@@ -11,7 +11,9 @@ without that section. Click a panel's modified dot to reset the whole panel.
 
 1. **Camera Profile**: **Auto match** picks the matching DCP profile for most RAW files; **Default
    Color** and **Flat** give neutral starting points. Administrators can import custom `.dcp`
-   profiles here.
+   profiles here. When an upgrade replaces or drops a bundled profile, Auto moves to the newer
+   one. A photo that picked the old profile by name keeps it, labelled **Retired**, with **Use
+   newer** one click away.
 2. **White Balance**: RAW files adjust in absolute Kelvin and Tint; non-RAW files use relative
    offsets. Use **Auto WB** or the eyedropper — click a neutral spot or drag a box to average an
    area with a live temperature/tint readout.

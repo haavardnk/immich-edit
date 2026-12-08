@@ -318,6 +318,14 @@ export const DEFAULT_APPEARANCE: MockAppearance = {
   accents: {}
 };
 
+function autoFitting(opts: InstallOpts): string[] {
+  const camera = opts.dcpMatch?.camera_model;
+  if (typeof camera !== 'string') return [];
+  return (opts.dcpProfiles ?? [])
+    .filter((profile) => profile.camera_model === camera)
+    .map((profile) => String(profile.id));
+}
+
 export interface InstallOpts {
   assets?: MockAssetSummary[];
   searchPages?: MockAssetSummary[][];
@@ -326,6 +334,7 @@ export interface InstallOpts {
   presets?: Array<Record<string, unknown>>;
   dcpProfiles?: Array<Record<string, unknown>>;
   dcpMatch?: Record<string, unknown> | null;
+  dcpFitting?: string[];
   onPresetCreate?: (body: Record<string, unknown>) => void;
   onPresetDelete?: (id: string) => void;
   onPresetUpdate?: (id: string, body: Record<string, unknown>) => void;
@@ -1145,6 +1154,7 @@ export async function installMocks(
     }
     if (p === '/api/dcp') return route.fulfill(json(opts.dcpProfiles ?? []));
     if (p === '/api/dcp/match') return route.fulfill(json(opts.dcpMatch ?? null));
+    if (p === '/api/dcp/fitting') return route.fulfill(json(opts.dcpFitting ?? autoFitting(opts)));
     if (p === '/api/jobs' && method === 'POST') {
       const body = JSON.parse(route.request().postData() ?? '{}') as {
         kind?: string;
