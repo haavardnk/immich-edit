@@ -98,12 +98,18 @@
       hardware = true;
     }
   }
+  function inEntry(node: Node): boolean {
+    return (
+      target.owner.contains(node) ||
+      (node instanceof Element && node.closest('[data-tray-handle]') !== null)
+    );
+  }
 </script>
 
 <section
   aria-label="{label} keypad"
   class={KEYPAD_PANEL}
-  {@attach keypadDismiss(valueEntry.close, (node) => target.owner.contains(node))}
+  {@attach keypadDismiss(valueEntry.close, inEntry)}
 >
   <div class="flex items-center gap-2 pb-2">
     {#if setting}
