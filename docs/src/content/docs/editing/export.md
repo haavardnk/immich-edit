@@ -54,21 +54,13 @@ description, and rating:
 
 ## Export presets and batch jobs
 
-The menu at the top of the export panel names the current **export preset**. Pick a preset to
-apply its settings and destination, or **No preset** to go back to the app's default settings.
-After you change a setting the menu shows **Edited**: open it
-and choose **Update preset** to save the change into that preset, **Revert** to go back to it, or
-**Save as new preset…** to keep both. Preset names are unique, ignoring case. Rename or delete a
-preset from its **⋯** menu, there or under **Settings** > **Account** > **Export presets**.
-
-Choose **Set as default** in a preset's **⋯** menu in the export panel to make every new export
-window (the editor's Export panel, the grid's export panel and the **Share** sheets) open on that
-preset, including its destination and **Replace original**. Without a default, every new export
-window opens on the app's default settings with **No preset**.
-
-Choose **Export with several presets** to tick more than one and export with all of them at once —
-each destination runs as a persistent background job with progress, retry for failed photos, and
-optional browser completion notifications. A job exports each photo with the edits it had when the
-job started; later edits wait for the next export. A toast follows each job, from a selection or
-from the editor; **Details** opens it in **Jobs**, which never opens by itself. A preset that
-replaces the original runs on its own, not beside another upload preset.
+- **Pick and update**: the menu at the top of **Export** names the current preset (or **No preset**
+  for app defaults). After changing a setting, the menu shows **Edited** — open it to **Update
+  preset**, **Revert**, or **Save as new preset…** (names are unique, ignoring case). Rename or
+  delete presets from the **⋯** menu or under **Settings** > **Account** > **Export presets**.
+- **Default preset**: choose **Set as default** in a preset's **⋯** menu to open every new export
+  panel and **Share** sheet on that preset, including its destination and **Replace original**.
+- **Batch jobs**: choose **Export with several presets** to run multiple destinations at once
+  (a **Replace original** preset always runs on its own). Each destination runs as a persistent
+  background job using the edits active when it started, with progress, retry, and completion
+  toasts (**Details** opens **Jobs**).

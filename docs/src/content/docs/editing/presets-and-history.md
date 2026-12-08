@@ -26,11 +26,11 @@ on the current photo before applying.
 
 Transfer edits between photos without creating a preset:
 
-- **Copy settings** copies the current photo's edits; opt in to **Masks** or **Retouch** when you
-  want local adjustments included.
-- **Paste** applies everything copied; **Paste only…** lets you pick individual sections (such as
-  White Balance, Tone, or Lens Blur — note that Lens Blur copies settings, not the generated depth
-  map).
+- **Copy edits** opens **Copy settings** with the same tool checklist as presets; tick the tools to
+  carry (with **Camera Profile**, **White Balance**, **Lens Corrections**, **Geometry & crop**,
+  **Masks**, and **Retouch** unticked by default).
+- **Paste** applies everything copied; **Paste only…** lets you narrow the copied set further (note
+  that Lens Blur copies settings, not the generated depth map).
 - Works both from photo to photo in the editor and onto a bulk selection in the grid.
 
 ## History, snapshots, and versions

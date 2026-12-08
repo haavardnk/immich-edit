@@ -13,9 +13,9 @@ Browse **Photos**, **Albums**, **People**, **Tags**, **Folders**, **Map**, **Fav
 
 - **Search**: smart CLIP search (when enabled in Immich) plus filename, description, folder/path,
   and OCR text search.
-- **Filters**: combine media (photos, videos, or both), rating, favorite, color label, reject state, albums, people, tags, date
-  taken/added, camera/lens, place, file size, and visibility. Active filters stay in the URL for
-  bookmarks and browser navigation.
+- **Filters**: combine media (photos, videos, or both), rating, favorite, color label, reject
+  state, albums, people, tags, date taken/added, camera/lens, place, file size, and visibility.
+  Active filters stay in the URL for bookmarks and browser navigation.
 - **Saved views**: select **Save view** to store a filter, sort order, and thumbnail size under a
   name in your account.
 - **Thumbnail info**: open **Thumbnail info** in the toolbar (`I` cycles **Hover only**, **Icons**,
@@ -26,7 +26,7 @@ Browse **Photos**, **Albums**, **People**, **Tags**, **Folders**, **Map**, **Fav
   `W` over any grid tile to peek at a larger preview.
 
 <!-- SCREENSHOT: capture.cjs browse-desktop + compose.cjs browse-desktop -->
-![Desktop library grid with sidebar, filter bar, and multi-select culling](../../../assets/shots/browse-desktop.png)
+![Desktop library grid with sidebar, search bar, and toolbar controls](../../../assets/shots/browse-desktop.png)
 
 ## Albums and tags
 
@@ -72,7 +72,7 @@ bar with the **selection bar** and show the **culling bar**:
 - **Culling bar**: favorite, stars, reject, and color labels for every selected photo using the
   same keys as the loupe. Floats over the grid on desktop and replaces the tab bar on touch.
 - **Shared photos**: a photo owned by another Immich user shows their avatar on its tile and cannot
-  be rated, labelled, or tagged. Select **Deselect shared** to keep only your own photos.
+  be rated, labeled, or tagged. Select **Deselect shared** to keep only your own photos.
 - **Videos**: a video tile shows a play badge with its length. Videos take ratings, favorites,
   rejects, color labels, tags, and albums, but **Edit**, **Edits**, and **Export** are unavailable
   for them. Select **Deselect videos** to keep only the photos.
