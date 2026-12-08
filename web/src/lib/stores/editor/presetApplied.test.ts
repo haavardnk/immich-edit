@@ -32,7 +32,8 @@ vi.mock('#lib/api/dcp.ts', () => ({
   ),
   matchDcp: vi.fn(() =>
     Promise.resolve({ id: 'sony-a7iv', name: 'A7 IV', camera_model: 'SONY ILCE-7M4' })
-  )
+  ),
+  fittingDcps: vi.fn(() => Promise.resolve(['sony-a7iv']))
 }));
 vi.mock('#lib/api/preview.ts', async (original) => ({
   ...(await original<typeof import('#lib/api/preview.ts')>()),

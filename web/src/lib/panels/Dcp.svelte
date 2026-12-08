@@ -13,8 +13,9 @@
   import { ApiError } from '#lib/api/client.ts';
   import { toasts } from '#lib/stores/toasts.svelte.ts';
   import type { DcpIlluminant, DcpMode } from '#lib/types/edits.ts';
-  import { Icon, IconButton } from '@immich/ui';
+  import { Button, Icon, IconButton } from '@immich/ui';
   import { Collapsible } from 'bits-ui';
+  import { reveal } from '#lib/motion/reveal.ts';
 
   let optionsOpen = $state(false);
   let pendingDelete = $state(false);
@@ -28,6 +29,10 @@
   const selectedId = $derived(dcp.mode === 'profile' ? dcp.profile_id : null);
   const selected = $derived(dcps.find((profile) => profile.id === selectedId) ?? null);
   const missingSelected = $derived(loaded && !!selectedId && !selected);
+  const replacement = $derived.by(() => {
+    const id = selected?.retired ? selected.replacement : null;
+    return id ? (dcps.find((profile) => profile.id === id) ?? null) : null;
+  });
   const cameraModel = $derived(editor.asset?.exifInfo?.model ?? null);
 
   const illuminants: { value: DcpIlluminant; label: string }[] = [
@@ -141,17 +146,45 @@
   {/if}
 
   {#if missingSelected}
-    <Notice color="warning" message="Referenced profile is unavailable" class="mx-1">
-      <IconButton
-        size="tiny"
-        variant="ghost"
-        color="secondary"
-        icon={mdiClose}
-        title="Return to auto match"
-        aria-label="Return to auto match"
-        onclick={() => select('auto', null)}
-      />
-    </Notice>
+    <div transition:reveal>
+      <Notice color="warning" message="Referenced profile is unavailable" class="mx-1">
+        <IconButton
+          size="tiny"
+          variant="ghost"
+          color="secondary"
+          icon={mdiClose}
+          title="Return to auto match"
+          aria-label="Return to auto match"
+          onclick={() => select('auto', null)}
+        />
+      </Notice>
+    </div>
+  {/if}
+
+  {#if selected?.retired}
+    <div transition:reveal data-dcp-retired>
+      <Notice
+        color="info"
+        message={replacement
+          ? 'Retired profile. A newer one for this camera is available.'
+          : 'Retired profile. No longer bundled, still applied.'}
+        class="mx-1"
+      >
+        {#if replacement}
+          {@const next = replacement}
+          <Button
+            type="button"
+            size="tiny"
+            variant="ghost"
+            color="secondary"
+            class="shrink-0"
+            onclick={() => select('profile', next.id)}
+          >
+            Use newer
+          </Button>
+        {/if}
+      </Notice>
+    </div>
   {/if}
 
   {#if dcp.mode !== 'off' && dcp.mode !== 'flat'}

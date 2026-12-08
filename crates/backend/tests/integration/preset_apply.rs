@@ -29,7 +29,18 @@ fn look(profile: &str) -> Edits {
 
 enum ProfileFor {
     SameCamera,
+    RetiredSame,
     OtherCamera,
+}
+
+async fn retire_all_but_nikon(state: &immich_edit_backend::state::AppState) {
+    let bundle = tempfile::tempdir().unwrap();
+    std::fs::copy(
+        format!("{DCP_DIR}/NIKON D70.dcp"),
+        bundle.path().join("NIKON D70.dcp"),
+    )
+    .unwrap();
+    state.dcp.sync_bundled(bundle.path()).await.unwrap();
 }
 
 async fn apply(profile_for: ProfileFor, tools: Value) -> (Edits, String) {
@@ -42,6 +53,10 @@ async fn apply(profile_for: ProfileFor, tools: Value) -> (Edits, String) {
     let app = wrap_auth(app::router(state.clone()), token.clone());
     let profile = match profile_for {
         ProfileFor::SameCamera => sony,
+        ProfileFor::RetiredSame => {
+            retire_all_but_nikon(&state).await;
+            sony
+        }
         ProfileFor::OtherCamera => nikon,
     };
     let body = json!({
@@ -86,6 +101,10 @@ async fn a_camera_profile_applies_only_to_its_own_camera() {
     let (same, profile) = apply(ProfileFor::SameCamera, tools.clone()).await;
     assert_eq!(same.color.dcp.mode, DcpMode::Profile);
     assert_eq!(same.color.dcp.profile_id, Some(profile));
+
+    let (retired, profile) = apply(ProfileFor::RetiredSame, tools.clone()).await;
+    assert_eq!(retired.color.dcp.mode, DcpMode::Profile);
+    assert_eq!(retired.color.dcp.profile_id, Some(profile));
 
     let (other, _) = apply(ProfileFor::OtherCamera, tools).await;
     assert_eq!(other.color.dcp, Edits::default().color.dcp);

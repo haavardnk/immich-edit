@@ -30,10 +30,13 @@
 
   const selected = $derived(profiles.find((profile) => profile.id === selectedId) ?? null);
   const sortedProfiles = $derived(
-    [...profiles].sort((left, right) => {
-      if (left.bundled !== right.bundled) return left.bundled ? 1 : -1;
-      return profileLabel(left).localeCompare(profileLabel(right));
-    })
+    profiles
+      .filter((profile) => !profile.retired || profile.id === selectedId)
+      .sort((left, right) => {
+        if (left.retired !== right.retired) return left.retired ? 1 : -1;
+        if (left.bundled !== right.bundled) return left.bundled ? 1 : -1;
+        return profileLabel(left).localeCompare(profileLabel(right));
+      })
   );
   const autoDetail = $derived.by(() => {
     if (autoMatch) return profileLabel(autoMatch);
@@ -46,8 +49,14 @@
     if (mode === 'auto') {
       return autoMatch ? `Auto · ${profileLabel(autoMatch)}` : 'Auto · Default Color';
     }
-    return selected ? profileLabel(selected) : 'Profile missing';
+    if (!selected) return 'Profile missing';
+    return selected.retired ? `${profileLabel(selected)} · Retired` : profileLabel(selected);
   });
+
+  function profileGroup(profile: DcpMeta): string | null {
+    if (profile.retired) return 'Retired';
+    return profile.bundled ? null : 'Imported profiles';
+  }
 
   function pick(nextMode: DcpMode, id: string | null): void {
     onSelect(nextMode, id);
@@ -169,7 +178,7 @@
       selected={mode === 'profile' && selectedId ? [selectedId] : []}
       getId={(profile) => profile.id}
       getLabel={profileLabel}
-      getGroup={(profile) => (profile.bundled ? null : 'Imported profiles')}
+      getGroup={profileGroup}
       getSearchText={(profile) =>
         `${profile.name} ${profile.camera_model ?? ''} ${profile.copyright ?? ''}`}
       placeholder="Search camera profiles"

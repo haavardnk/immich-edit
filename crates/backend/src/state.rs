@@ -6,7 +6,7 @@ use crate::config::Config;
 use crate::services::asset_counts::AssetCountCache;
 use crate::services::auth_store::AuthStore;
 use crate::services::crypto::InstanceCrypto;
-use crate::services::dcp_store::DcpStore;
+use crate::services::dcp_store::{BundleSync, DcpStore};
 #[cfg(feature = "ml")]
 use crate::services::denoise::DenoiseService;
 use crate::services::denoise_store::DenoiseStore;
@@ -124,12 +124,17 @@ impl AppState {
         if !dcp_dir_path.exists() {
             tracing::warn!(dir = %dcp_dir, "DCP_DIR not found; no bundled camera profiles will be imported");
         }
-        let imported = dcp
-            .import_bundled(dcp_dir_path)
+        let bundle = dcp
+            .sync_bundled(dcp_dir_path)
             .await
             .map_err(|e| anyhow::anyhow!("dcp bundle import: {e}"))?;
-        if imported > 0 {
-            tracing::info!(count = imported, "imported bundled dcp profiles");
+        if bundle != BundleSync::default() {
+            tracing::info!(
+                imported = bundle.imported,
+                retired = bundle.retired,
+                restored = bundle.restored,
+                "synced bundled dcp profiles"
+            );
         }
         #[cfg(feature = "ml")]
         let models = ModelStore::new(edits.pool(), std::path::Path::new(&config.data_dir))
