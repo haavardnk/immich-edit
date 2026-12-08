@@ -33,6 +33,9 @@ const SAM3 = { ...MODEL, ...SAM3_PARTS_MODEL };
 
 type Installs = { id: string; body: unknown }[];
 
+const EMPTY_JSON_REJECTION =
+  'Failed to parse the request body as JSON: EOF while parsing a value at line 1 column 0';
+
 async function installSettingsMocks(
   page: Page,
   models: () => Array<typeof MODEL>,
@@ -72,6 +75,14 @@ async function installSettingsMocks(
       return route.fulfill({ status: 204 });
     }
     if (p.startsWith('/api/admin/models/')) {
+      const sent = route.request();
+      if (sent.headers()['content-type'] === 'application/json' && !sent.postData()) {
+        return route.fulfill({
+          status: 400,
+          contentType: 'text/plain',
+          body: EMPTY_JSON_REJECTION
+        });
+      }
       onInstall?.({
         id: p.slice('/api/admin/models/'.length),
         body: route.request().postDataJSON() as unknown

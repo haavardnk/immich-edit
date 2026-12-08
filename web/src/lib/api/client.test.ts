@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, ConflictError, NetworkError, isBackendDown, request, url } from './client';
+import {
+  ApiError,
+  ConflictError,
+  NetworkError,
+  isBackendDown,
+  request,
+  sendJson,
+  url
+} from './client';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 
 describe('isBackendDown', () => {
@@ -68,6 +76,36 @@ describe('server error reporting', () => {
     await expect(request('/api/edits')).rejects.toBeInstanceOf(ApiError);
 
     expect(toasts.items.at(-1)?.message).toContain(expected);
+  });
+});
+
+describe('sendJson', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  async function sentRequest(body: unknown): Promise<Request> {
+    const fetch = vi.fn(async (..._args: Parameters<typeof globalThis.fetch>) =>
+      Response.json({ ok: true }, { status: 202 })
+    );
+    vi.stubGlobal('fetch', fetch);
+    await sendJson('POST', '/api/admin/models/ormbg', body);
+    const [input, init] = fetch.mock.calls[0] ?? [''];
+    return new Request(new URL(String(input), 'http://localhost'), init);
+  }
+
+  it('sends no content type without a body', async () => {
+    const sent = await sentRequest(undefined);
+
+    expect(sent.headers.get('content-type')).toBeNull();
+    expect(await sent.text()).toBe('');
+  });
+
+  it('sends a json body with its content type', async () => {
+    const sent = await sentRequest({ accept_licence: true });
+
+    expect(sent.headers.get('content-type')).toBe('application/json');
+    expect(await sent.json()).toEqual({ accept_licence: true });
   });
 });
 
