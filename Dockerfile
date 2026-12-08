@@ -22,6 +22,18 @@ COPY --from=wasm /build/web/src/lib/wasm/ src/lib/wasm/
 RUN npm version --no-git-tag-version --allow-same-version "$APP_VERSION" && \
     npm run build
 
+FROM rust:1.100-trixie AS licenses
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends jq && \
+    rm -rf /var/lib/apt/lists/* && \
+    cargo install cargo-about --locked --version 0.9.3 --features cli
+WORKDIR /build
+COPY Cargo.toml Cargo.lock ./
+COPY crates/ crates/
+COPY licenses/ licenses/
+RUN --mount=type=cache,id=cargo-registry-licenses,target=/usr/local/cargo/registry,sharing=locked \
+    licenses/collect.sh /build/notices
+
 FROM rust:1.100-trixie AS chef
 RUN cargo install cargo-chef cargo-edit --locked
 WORKDIR /build
@@ -110,6 +122,7 @@ COPY --from=test /build/.tests-passed /app/.tests-passed
 COPY --from=backend --chown=10001:10001 /build/target/release/immich-edit /app/immich-edit
 COPY --from=backend --chown=10001:10001 /build/dylibs/ /app/
 COPY --from=frontend --chown=10001:10001 /build/web/build /app/web
+COPY --from=licenses --chown=10001:10001 /build/notices /app/web/licenses
 COPY --chown=10001:10001 crates/backend/assets/dcp /app/assets/dcp
 ENV WEB_DIR=/app/web \
     DCP_DIR=/app/assets/dcp \
