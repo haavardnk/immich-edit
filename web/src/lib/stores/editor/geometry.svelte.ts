@@ -331,15 +331,7 @@ function turnedAspect(aspect: AspectLock): AspectLock {
 
 export function rotateStep(ctx: GeometryCtx, delta: 90 | 270): void {
   const sess = ready(ctx);
-  if (!sess) {
-    const g = ctx.edits.geometry;
-    const clockwise = (delta === 90) !== (g.flip_h !== g.flip_v);
-    g.rotate = ((g.rotate + delta) % 360) as 0 | 90 | 180 | 270;
-    if (g.crop) g.crop = quarterTurnCrop(g.crop, clockwise);
-    g.aspect = turnedAspect(g.aspect);
-    void ctx.onCommit('Rotate');
-    return;
-  }
+  if (!sess) return;
   const clockwise = (delta === 90) !== (sess.draftFlipH !== sess.draftFlipV);
   sess.draftRotate = ((sess.draftRotate + delta) % 360) as 0 | 90 | 180 | 270;
   sess.draftAspect = turnedAspect(sess.draftAspect);

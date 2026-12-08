@@ -96,7 +96,9 @@ describe('live geometry', () => {
   it('ignores draft gestures until the frame has loaded', async () => {
     const c = session(false);
     updateDraftAngle(c, 5);
+    rotateStep(c, 90);
     await commit(c, 'Straighten');
+    expect(c.edits.geometry.rotate).toBe(0);
     expect(c.actions).toEqual([]);
   });
 
