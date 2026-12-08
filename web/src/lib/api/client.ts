@@ -137,16 +137,17 @@ export async function sendJson<T>(
   init?: RequestInit,
   opts?: { silent?: boolean }
 ): Promise<T> {
+  const hasBody = body !== undefined;
   const resp = await request(
     path,
     {
       ...init,
       method,
       headers: {
-        'content-type': 'application/json',
+        ...(hasBody ? { 'content-type': 'application/json' } : {}),
         ...(init?.headers ?? {})
       },
-      body: body === undefined ? undefined : JSON.stringify(body)
+      body: hasBody ? JSON.stringify(body) : undefined
     },
     opts
   );
