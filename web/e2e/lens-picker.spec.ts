@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ASSET_ID, gotoAsset, installMocks, json, NEUTRAL_RECORD } from './helpers';
+import { ASSET_ID, gotoAsset, installMocks, json, NEUTRAL_RECORD, numberedAssets } from './helpers';
 import { mockLibrary } from './touchShell';
 
 const AUTO_LENS = 'Sony FE 35mm f/1.8';
@@ -116,6 +116,61 @@ test('a lens profile picked by hand replaces the automatic match until undone', 
   await expect(page.getByRole('button', { name: `Auto · ${AUTO_LENS}` })).toBeVisible();
   await expect(page.getByText('· Auto')).toBeVisible();
   await cleared;
+});
+
+test("a pasted lens pick takes the target photo's coefficients", async ({ page }) => {
+  const [first, second] = numberedAssets(2);
+  const lensK1: Record<string, number> = { [first!.id]: -0.05, [second!.id]: -0.02 };
+  const saves: Array<{ id: string; k1: unknown; lens: unknown }> = [];
+  await installMocks(page, {
+    assets: [first!, second!],
+    previewMeta: { is_raw: true },
+    editRecord: { ...NEUTRAL_RECORD, manifest: { schema_version: 5, ops: {} } }
+  });
+  await page.route(
+    (url) => url.pathname.endsWith('/lens-profile'),
+    (route) => {
+      const url = new URL(route.request().url());
+      const id = url.pathname.split('/').at(-2) ?? '';
+      const lens = url.searchParams.get('lens');
+      return route.fulfill(json(profile(lens ?? AUTO_LENS, lensK1[id] ?? 0, lens !== null)));
+    }
+  );
+  await page.route(
+    (url) => url.pathname.endsWith('/lens-profiles'),
+    (route) => route.fulfill(json(CHOICES))
+  );
+  page.on('request', (request) => {
+    const saved = request.url().match(/\/assets\/([^/]+)\/edits$/);
+    if (!saved || request.method() !== 'PUT') return;
+    const body = request.postDataJSON() as {
+      manifest?: { ops?: { lens_profile?: { k1?: number; profile_lens?: string } } };
+    };
+    const op = body.manifest?.ops?.lens_profile;
+    saves.push({ id: saved[1]!, k1: op?.k1, lens: op?.profile_lens });
+  });
+  await page.goto('/photos');
+  await page.getByRole('link', { name: 'Edit', exact: true }).first().click();
+
+  await page.getByRole('button', { name: 'Lens Corrections', exact: true }).click();
+  await page.getByRole('button', { name: `Auto · ${AUTO_LENS}` }).click();
+  const search = page
+    .locator('[data-popover-content]')
+    .getByRole('combobox', { name: 'Lens profiles' });
+  await search.click();
+  await page.getByRole('option', { name: SIGMA }).click();
+  await expect.poll(() => saves.at(-1)).toEqual({ id: first!.id, k1: -0.05, lens: SIGMA });
+
+  await page.getByRole('button', { name: 'Copy edits', exact: true }).click();
+  const copy = page.getByRole('dialog', { name: 'Copy settings' });
+  await copy.getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(copy).toBeHidden();
+
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(new RegExp(`/assets/${second!.id}`));
+  await expect(page.getByRole('button', { name: 'Paste edits', exact: true })).toBeEnabled();
+  await page.keyboard.press('ControlOrMeta+v');
+  await expect.poll(() => saves.at(-1)).toEqual({ id: second!.id, k1: -0.02, lens: SIGMA });
 });
 
 test('a pick that does not fit the photo falls back to the automatic match', async ({ page }) => {

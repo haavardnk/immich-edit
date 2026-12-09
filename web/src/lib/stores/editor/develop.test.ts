@@ -4,7 +4,7 @@ import { keysFor } from '#lib/shortcuts/labels.ts';
 import { clipboard } from '#lib/stores/clipboard.svelte.ts';
 import { copyDialog } from '#lib/stores/copyDialog.svelte.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
-import { neutralEdits, type Edits } from '#lib/types/edits.ts';
+import { neutralEdits, type Edits, type LensEdits } from '#lib/types/edits.ts';
 import {
   autoAdjust,
   canPaste,
@@ -39,6 +39,7 @@ function context(edits: Edits): DevelopCtx {
     saving: false,
     autoRunning: null,
     error: null,
+    lensProfiles: { refit: vi.fn((lens: LensEdits) => Promise.resolve(lens)) },
     onLive: vi.fn(),
     onCommit: vi.fn(() => Promise.resolve())
   };
@@ -121,6 +122,22 @@ describe('develop feedback', () => {
     await pasteEdits(ctx);
 
     expect(ctx.edits.basic.exposure_ev).toBe(0);
+    expect(ctx.lensProfiles.refit).not.toHaveBeenCalled();
+  });
+
+  it("refits pasted lens corrections to this photo's lens", async () => {
+    const source = neutralEdits();
+    source.lens.profile_lens = 'Sigma 35mm';
+    source.lens.k1 = 0.5;
+    clipboard.copy(source, selectionOf(['lens']));
+    const ctx = context(neutralEdits());
+    ctx.lensProfiles.refit = vi.fn((lens: LensEdits) => Promise.resolve({ ...lens, k1: 0.07 }));
+
+    await pasteEdits(ctx);
+
+    expect(ctx.lensProfiles.refit).toHaveBeenCalledWith(source.lens);
+    expect(ctx.edits.lens.profile_lens).toBe('Sigma 35mm');
+    expect(ctx.edits.lens.k1).toBe(0.07);
   });
 });
 
@@ -158,6 +175,21 @@ describe('develop guards', () => {
     const ctx = saving(neutralEdits());
 
     expect(canPaste(ctx)).toBe(false);
+    await pasteEdits(ctx);
+
+    expect(ctx.edits.basic.exposure_ev).toBe(0);
+    expect(ctx.onCommit).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('drops a paste whose photo changed while its lens refit loaded', async () => {
+    clipboard.copy(edited(), { ...DEFAULT_COPY_SELECTION });
+    const ctx = context(neutralEdits());
+    ctx.lensProfiles.refit = vi.fn((lens: LensEdits) => {
+      ctx.assetId = 'asset-2';
+      return Promise.resolve(lens);
+    });
+
     await pasteEdits(ctx);
 
     expect(ctx.edits.basic.exposure_ev).toBe(0);
