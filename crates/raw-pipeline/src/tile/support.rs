@@ -1,7 +1,7 @@
 use std::iter::once;
 
 use super::Rect;
-use crate::cpu::demosaic::{RCD_BORDER, parse_xtrans};
+use crate::cpu::demosaic::{MARKESTEIJN_BORDER, RCD_BORDER, parse_xtrans};
 use crate::cpu::masked::SelectorTaps;
 use crate::gpu::passes::sharpen::SHARPEN_KERNEL_HALF;
 use crate::ops::capture_sharpen::ITERATIONS;
@@ -10,7 +10,6 @@ use crate::ops::denoise::{CHROMA_LEVELS, LUMA_LEVELS};
 pub const HIST_ALIGN: u32 = 4;
 const BAYER_PERIOD: u32 = 2;
 const XTRANS_PERIOD: u32 = 6;
-const XTRANS_DEMOSAIC: u32 = 3;
 const CHROMA_RESAMPLE: u32 = 4;
 const LANCZOS_LOBES: f32 = 3.0;
 const BICUBIC_BEFORE: f32 = 1.0;
@@ -46,7 +45,7 @@ pub fn alignment(cfa: &str, cpp: usize, block: usize) -> u32 {
 pub fn demosaic(cfa: &str, cpp: usize, block: usize) -> u32 {
     match cfa_period(cfa, cpp) {
         Some(_) if block > 1 => 0,
-        Some(XTRANS_PERIOD) => XTRANS_DEMOSAIC,
+        Some(XTRANS_PERIOD) => MARKESTEIJN_BORDER as u32,
         Some(_) => RCD_BORDER as u32,
         None => 0,
     }

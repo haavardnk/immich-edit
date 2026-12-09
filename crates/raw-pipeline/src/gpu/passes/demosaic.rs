@@ -1,9 +1,9 @@
-// color-space: Bayer f32 mosaic in → linear scene-referred Rgba16Float out
+// color-space: Bayer or X-Trans f32 mosaic in → linear scene-referred Rgba16Float out
 use std::sync::Arc;
 
 use wgpu::{BindGroupLayout, ComputePipeline, TextureFormat};
 
-use crate::cpu::demosaic::RCD_BORDER;
+use crate::cpu::demosaic::{MARKESTEIJN_BORDER, MARKESTEIJN_SLOTS, RCD_BORDER};
 use crate::gpu::context::GpuContext;
 
 use super::common::{
@@ -19,14 +19,39 @@ const RCD_GREEN_WGSL: &str = include_str!("../../../assets/shaders/rcd_green.wgs
 const RCD_CHROMA_WGSL: &str = include_str!("../../../assets/shaders/rcd_chroma.wgsl");
 const RCD_OUTPUT_WGSL: &str = include_str!("../../../assets/shaders/rcd_output.wgsl");
 
+const MARKESTEIJN_COMMON_WGSL: &str =
+    include_str!("../../../assets/shaders/markesteijn_common.wgsl");
+pub const MARKESTEIJN_PAD_WGSL: &str = include_str!("../../../assets/shaders/markesteijn_pad.wgsl");
+const MARKESTEIJN_GREEN_WGSL: &str = include_str!("../../../assets/shaders/markesteijn_green.wgsl");
+const MARKESTEIJN_CHROMA_WGSL: &str =
+    include_str!("../../../assets/shaders/markesteijn_chroma.wgsl");
+const MARKESTEIJN_DERIVATIVE_WGSL: &str =
+    include_str!("../../../assets/shaders/markesteijn_derivative.wgsl");
+const MARKESTEIJN_HOMOGENEITY_WGSL: &str =
+    include_str!("../../../assets/shaders/markesteijn_homogeneity.wgsl");
+const MARKESTEIJN_OUTPUT_WGSL: &str =
+    include_str!("../../../assets/shaders/markesteijn_output.wgsl");
+
 pub fn rcd_wgsl(pass: &str) -> String {
     format!("const PAD: i32 = {RCD_BORDER};\n{RCD_COMMON_WGSL}\n{pass}")
+}
+
+pub fn markesteijn_wgsl(pass: &str) -> String {
+    format!(
+        "const PAD: i32 = {MARKESTEIJN_BORDER};\nconst SLOTS: u32 = {MARKESTEIJN_SLOTS};\n{MARKESTEIJN_COMMON_WGSL}\n{pass}"
+    )
 }
 
 pub struct DemosaicPass {
     pub layout: BindGroupLayout,
     pub superpixel: ComputePipeline,
     pub rcd: RcdPass,
+    pub markesteijn: MarkesteijnPass,
+}
+
+pub struct MarkesteijnPass {
+    pub layout: BindGroupLayout,
+    pub stages: [ComputePipeline; 6],
 }
 
 pub struct RcdPass {
@@ -50,7 +75,39 @@ impl DemosaicPass {
             layout,
             superpixel,
             rcd: RcdPass::new(ctx),
+            markesteijn: MarkesteijnPass::new(ctx),
         }
+    }
+}
+
+impl MarkesteijnPass {
+    fn new(ctx: &Arc<GpuContext>) -> Self {
+        let layout = make_layout(
+            ctx,
+            "markesteijn-bgl",
+            &[
+                uniform_entry_unsized(0),
+                storage_buffer_entry(1),
+                storage_buffer_entry(2),
+                storage_buffer_entry_rw(3),
+                storage_buffer_entry_rw(4),
+                storage_buffer_entry_rw(5),
+                storage_buffer_entry_rw(6),
+                storage_buffer_entry_rw(7),
+                storage_buffer_entry_rw(8),
+                storage_entry(9, ctx.linear_format),
+            ],
+        );
+        let stages = [
+            ("markesteijn_pad.wgsl", MARKESTEIJN_PAD_WGSL),
+            ("markesteijn_green.wgsl", MARKESTEIJN_GREEN_WGSL),
+            ("markesteijn_chroma.wgsl", MARKESTEIJN_CHROMA_WGSL),
+            ("markesteijn_derivative.wgsl", MARKESTEIJN_DERIVATIVE_WGSL),
+            ("markesteijn_homogeneity.wgsl", MARKESTEIJN_HOMOGENEITY_WGSL),
+            ("markesteijn_output.wgsl", MARKESTEIJN_OUTPUT_WGSL),
+        ]
+        .map(|(label, pass)| make_pipeline(ctx, &layout, label, &markesteijn_wgsl(pass)));
+        Self { layout, stages }
     }
 }
 

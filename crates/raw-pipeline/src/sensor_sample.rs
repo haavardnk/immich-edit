@@ -3,7 +3,7 @@ use crate::frame::{FrameId, FrameMeta, OrientFlips, RawFrame};
 use crate::geom::GeometryTransform;
 
 pub(crate) const SAMPLE_TARGET: usize = 200_000;
-const PATCH_MARGIN: usize = crate::cpu::demosaic::RCD_BORDER;
+const PATCH_MARGIN: usize = crate::cpu::demosaic::DEMOSAIC_SUPPORT;
 
 pub(crate) fn camera_wb_coeffs(raw: [f32; 4]) -> [f32; 3] {
     if raw[0] == 0.0 && raw[1] == 0.0 && raw[2] == 0.0 {

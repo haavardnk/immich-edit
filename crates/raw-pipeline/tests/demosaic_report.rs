@@ -12,10 +12,10 @@ use rawler::imgop::{Dim2, Point, Rect};
 use rawler::pixarray::PixF32;
 
 const MARKESTEIJN: [(&str, Method); 2] = [
-    ("markesteijn 1 pass", |data, dim, cfa, gains| {
+    ("rawler markesteijn 1 pass", |data, dim, cfa, gains| {
         markesteijn(1, data, dim, cfa, gains)
     }),
-    ("markesteijn 3 pass", |data, dim, cfa, gains| {
+    ("rawler markesteijn 3 pass", |data, dim, cfa, gains| {
         markesteijn(3, data, dim, cfa, gains)
     }),
 ];
