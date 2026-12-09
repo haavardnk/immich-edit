@@ -1,8 +1,10 @@
-use raw_pipeline::cpu::demosaic::{bilinear, rcd};
+use raw_pipeline::cpu::demosaic::{bilinear, parse_xtrans, rcd, xtrans};
 
 use crate::color::{delta_e_2000, linear_rgb_to_lab};
 
 pub type Method = fn(&[f32], (usize, usize), &str, [f32; 3]) -> Vec<f32>;
+
+pub const XTRANS: &str = "GGRGGBGGBGGRBRGRBGGGBGGRGGRGGBRBGBRG";
 
 pub const BAYER_METHODS: [(&str, Method); 3] = [
     ("bilinear", |data, (w, h), cfa, _| bilinear(data, w, h, cfa)),
@@ -11,6 +13,17 @@ pub const BAYER_METHODS: [(&str, Method); 3] = [
     }),
     ("rcd", |data, (w, h), cfa, gains| {
         rcd(data, w, h, cfa, gains)
+    }),
+];
+
+pub const XTRANS_METHODS: [(&str, Method); 2] = [
+    ("colour difference unbalanced", |data, (w, h), cfa, _| {
+        xtrans(data, w, h, &xtrans_pattern(cfa))
+    }),
+    ("colour difference", |data, (w, h), cfa, gains| {
+        balance_around(data, w, cfa, gains, |balanced| {
+            xtrans(balanced, w, h, &xtrans_pattern(cfa))
+        })
     }),
 ];
 
@@ -28,8 +41,37 @@ pub fn mosaic(rgb: &[f32], w: usize, cfa: &str) -> Vec<f32> {
     Vec::from_fn(rgb.len() / 3, |i| rgb[i * 3 + channel(cfa, i % w, i / w)])
 }
 
+pub fn shifted(cfa: &str, sx: usize, sy: usize) -> String {
+    let period = period(cfa);
+    let bytes = cfa.as_bytes();
+    (0..bytes.len())
+        .map(|i| bytes[((i / period + sy) % period) * period + (i % period + sx) % period] as char)
+        .collect()
+}
+
+pub fn balance_around(
+    data: &[f32],
+    w: usize,
+    cfa: &str,
+    gains: [f32; 3],
+    demosaic: impl FnOnce(&[f32]) -> Vec<f32>,
+) -> Vec<f32> {
+    let balanced = Vec::from_fn(data.len(), |i| data[i] * gains[channel(cfa, i % w, i / w)]);
+    let out = demosaic(&balanced);
+    Vec::from_fn(out.len(), |i| out[i] / gains[i % 3])
+}
+
+fn xtrans_pattern(cfa: &str) -> [u8; 36] {
+    parse_xtrans(cfa).unwrap_or_else(|| panic!("{cfa} is not an X-Trans pattern"))
+}
+
+fn period(cfa: &str) -> usize {
+    cfa.len().isqrt()
+}
+
 fn channel(cfa: &str, x: usize, y: usize) -> usize {
-    match cfa.as_bytes()[(y & 1) * 2 + (x & 1)] {
+    let period = period(cfa);
+    match cfa.as_bytes()[(y % period) * period + x % period] {
         b'R' => 0,
         b'B' => 2,
         _ => 1,
