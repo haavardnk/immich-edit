@@ -18,12 +18,10 @@ pub const BAYER_METHODS: [(&str, Method); 3] = [
 
 pub const XTRANS_METHODS: [(&str, Method); 2] = [
     ("colour difference unbalanced", |data, (w, h), cfa, _| {
-        xtrans(data, w, h, &xtrans_pattern(cfa))
+        xtrans(data, w, h, &xtrans_pattern(cfa), [1.0; 3])
     }),
     ("colour difference", |data, (w, h), cfa, gains| {
-        balance_around(data, w, cfa, gains, |balanced| {
-            xtrans(balanced, w, h, &xtrans_pattern(cfa))
-        })
+        xtrans(data, w, h, &xtrans_pattern(cfa), gains)
     }),
 ];
 

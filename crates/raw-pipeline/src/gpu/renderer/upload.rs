@@ -240,7 +240,12 @@ impl GpuRenderer {
             ));
         }
         if let Some(pattern) = crate::cpu::demosaic::parse_xtrans(&frame.cfa_pattern) {
-            return self.xtrans_to_texture(&pattern, data, rect);
+            return self.xtrans_to_texture(
+                &pattern,
+                camera_wb_coeffs(frame.meta.wb_coeffs),
+                data,
+                rect,
+            );
         }
         if frame.cfa_pattern.len() != 4 {
             return Err(PipelineError::Unsupported(format!(
@@ -328,6 +333,7 @@ impl GpuRenderer {
     fn xtrans_to_texture(
         &self,
         pattern: &[u8; 36],
+        gains: [f32; 3],
         data: &[f32],
         rect: Rect,
     ) -> PipelineResult<Texture> {
@@ -341,6 +347,8 @@ impl GpuRenderer {
                 size: [w, h],
                 _pad: [0, 0],
                 pattern: xtrans_to_indices(pattern),
+                gains,
+                _pad_end: 0.0,
             },
             "xtrans-uniform",
         );

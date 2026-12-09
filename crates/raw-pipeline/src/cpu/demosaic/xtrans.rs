@@ -38,6 +38,7 @@ struct XtransMosaic<'a> {
     w: usize,
     h: usize,
     pattern: &'a [u8; XTRANS_LEN],
+    gains: [f32; 3],
     taps: XtransTaps,
 }
 
@@ -93,6 +94,7 @@ impl XtransMosaic<'_> {
             w,
             h,
             pattern,
+            gains,
             ..
         } = self;
         let interior_y = y >= 2 && y + 2 < h;
@@ -108,19 +110,20 @@ impl XtransMosaic<'_> {
                 if ch == own {
                     continue;
                 }
+                let gain = gains[ch];
                 let chroma = if interior {
                     let (sum, weight) = self.taps.chroma[xtrans_phase(x, y)][slot].iter().fold(
                         (0.0f32, 0.0f32),
                         |(sum, weight), &(offset, wgt)| {
                             let n = i.wrapping_add_signed(offset);
-                            (sum + (data[n] - green[n]) * wgt, weight + wgt)
+                            (sum + (data[n] * gain - green[n]) * wgt, weight + wgt)
                         },
                     );
                     if weight > 0.0 { sum / weight } else { 0.0 }
                 } else {
-                    xtrans_chroma(data, green, (w, h), pattern, (x, y), ch)
+                    xtrans_chroma(data, green, (w, h), pattern, (x, y), (ch, gain))
                 };
-                px[ch] = (green[i] + chroma).clamp(0.0, RAW_LINEAR_CEILING);
+                px[ch] = ((green[i] + chroma) / gain).clamp(0.0, RAW_LINEAR_CEILING);
             }
         }
     }
@@ -197,7 +200,7 @@ fn xtrans_chroma(
     dim: (usize, usize),
     pattern: &[u8; XTRANS_LEN],
     pos: (usize, usize),
-    ch: usize,
+    (ch, gain): (usize, f32),
 ) -> f32 {
     let (w, h) = dim;
     let (x, y) = pos;
@@ -217,19 +220,26 @@ fn xtrans_chroma(
             }
             let wgt = 1.0 / ((dx * dx + dy * dy) as f32);
             let n = ny * w + nx;
-            sum += (data[n] - green[n]) * wgt;
+            sum += (data[n] * gain - green[n]) * wgt;
             weight += wgt;
         }
     }
     if weight > 0.0 { sum / weight } else { 0.0 }
 }
 
-pub fn xtrans(data: &[f32], w: usize, h: usize, pattern: &[u8; XTRANS_LEN]) -> Vec<f32> {
+pub fn xtrans(
+    data: &[f32],
+    w: usize,
+    h: usize,
+    pattern: &[u8; XTRANS_LEN],
+    gains: [f32; 3],
+) -> Vec<f32> {
     let mosaic = XtransMosaic {
         data,
         w,
         h,
         pattern,
+        gains,
         taps: XtransTaps::new(pattern, w),
     };
     let green = mosaic.green();
@@ -245,6 +255,8 @@ pub(super) mod tests {
     use super::*;
 
     const XTRANS: &str = "GGRGGBGGBGGRBRGRBGGGBGGRGGRGGBRBGBRG";
+
+    const CAMERA_GAINS: [f32; 3] = [2.0, 1.0, 1.5];
 
     fn xtrans_reference(data: &[f32], w: usize, h: usize, pattern: &[u8; XTRANS_LEN]) -> Vec<f32> {
         let green: Vec<f32> = Vec::from_fn(w * h, |i| {
@@ -270,8 +282,9 @@ pub(super) mod tests {
                 px[own] = data[i];
             }
             for ch in [0usize, 2].into_iter().filter(|&ch| ch != own) {
-                px[ch] = (green[i] + xtrans_chroma(data, &green, (w, h), pattern, (x, y), ch))
-                    .clamp(0.0, RAW_LINEAR_CEILING);
+                let gain = CAMERA_GAINS[ch];
+                let chroma = xtrans_chroma(data, &green, (w, h), pattern, (x, y), (ch, gain));
+                px[ch] = ((green[i] + chroma) / gain).clamp(0.0, RAW_LINEAR_CEILING);
             }
         }
         out
@@ -288,7 +301,9 @@ pub(super) mod tests {
             let Some(pattern) = parse_xtrans(&shifted_xtrans(sx, sy)) else {
                 panic!("shifted pattern {sx},{sy} did not parse");
             };
-            if xtrans(&data, w, h, &pattern) != xtrans_reference(&data, w, h, &pattern) {
+            if xtrans(&data, w, h, &pattern, CAMERA_GAINS)
+                != xtrans_reference(&data, w, h, &pattern)
+            {
                 panic!("pattern shifted {sx},{sy}: tap tables differ from the per-pixel formula");
             }
         }
@@ -325,7 +340,7 @@ pub(super) mod tests {
         let h = 24;
         let color = [0.8f32, 0.5, 0.2];
         let (data, pattern) = xtrans_mosaic(color, w, h);
-        let out = xtrans(&data, w, h, &pattern);
+        let out = xtrans(&data, w, h, &pattern, CAMERA_GAINS);
         if out.len() != w * h * 3 {
             panic!("size mismatch");
         }
@@ -346,7 +361,7 @@ pub(super) mod tests {
         let w = 24;
         let h = 24;
         let (data, pattern) = xtrans_mosaic([2.5, 2.5, 2.5], w, h);
-        let out = xtrans(&data, w, h, &pattern);
+        let out = xtrans(&data, w, h, &pattern, CAMERA_GAINS);
         for y in 2..h - 2 {
             for x in 2..w - 2 {
                 let off = (y * w + x) * 3;

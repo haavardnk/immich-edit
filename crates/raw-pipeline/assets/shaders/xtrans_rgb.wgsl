@@ -1,6 +1,7 @@
 struct XtransParams {
     size: vec2<u32>,
     pattern: array<vec4<u32>, 9>,
+    gains: vec3<f32>,
 };
 
 const RAW_LINEAR_CEILING: f32 = 4.0;
@@ -15,7 +16,7 @@ fn channel_at(x: u32, y: u32) -> u32 {
     return p.pattern[i / 4u][i % 4u];
 }
 
-fn chroma(ix: i32, iy: i32, want: u32) -> f32 {
+fn chroma(ix: i32, iy: i32, want: u32, gain: f32) -> f32 {
     let w = i32(p.size.x);
     let h = i32(p.size.y);
     var sum: f32 = 0.0;
@@ -28,7 +29,7 @@ fn chroma(ix: i32, iy: i32, want: u32) -> f32 {
             if (channel_at(u32(nx), u32(ny)) != want) { continue; }
             let wgt = 1.0 / f32(dx * dx + dy * dy);
             let n = u32(ny) * p.size.x + u32(nx);
-            sum = sum + (raw_in[n] - green_in[n]) * wgt;
+            sum = sum + (raw_in[n] * gain - green_in[n]) * wgt;
             weight = weight + wgt;
         }
     }
@@ -50,12 +51,12 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (own == 0u) {
         rgb.x = raw_in[idx];
     } else {
-        rgb.x = clamp(g + chroma(ix, iy, 0u), 0.0, RAW_LINEAR_CEILING);
+        rgb.x = clamp((g + chroma(ix, iy, 0u, p.gains.x)) / p.gains.x, 0.0, RAW_LINEAR_CEILING);
     }
     if (own == 2u) {
         rgb.z = raw_in[idx];
     } else {
-        rgb.z = clamp(g + chroma(ix, iy, 2u), 0.0, RAW_LINEAR_CEILING);
+        rgb.z = clamp((g + chroma(ix, iy, 2u, p.gains.z)) / p.gains.z, 0.0, RAW_LINEAR_CEILING);
     }
 
     textureStore(rgb_out, vec2<i32>(ix, iy), vec4<f32>(rgb, 1.0));

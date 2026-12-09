@@ -1,6 +1,7 @@
 struct XtransParams {
     size: vec2<u32>,
     pattern: array<vec4<u32>, 9>,
+    gains: vec3<f32>,
 };
 
 const RAW_LINEAR_CEILING: f32 = 4.0;
