@@ -30,6 +30,8 @@ use crate::tile::{TilePlan, TilingReport};
 #[cfg(feature = "native")]
 mod cache_keys;
 mod dcp;
+#[cfg(feature = "native")]
+mod demosaic;
 mod detail;
 mod display;
 #[cfg(feature = "native")]

@@ -24,7 +24,6 @@ pub mod retouch;
 pub mod sensor;
 pub mod sharpen;
 pub mod wb_prepare;
-pub mod xtrans;
 
 use std::sync::Arc;
 
@@ -67,8 +66,6 @@ use sensor::SensorPass;
 use sharpen::OutputSharpenPass;
 #[cfg(feature = "native")]
 use wb_prepare::WbPreparePass;
-#[cfg(feature = "native")]
-use xtrans::XtransPasses;
 
 macro_rules! build_passes {
     ($($field:ident: $build:expr),* $(,)?) => {
@@ -110,7 +107,6 @@ pub struct GpuPasses {
 #[cfg(feature = "native")]
 pub struct SensorStagePasses {
     pub demosaic: DemosaicPass,
-    pub xtrans: XtransPasses,
     pub denoise_blend: DenoiseBlendPass,
     pub dng_warp: DngWarpPass,
     pub sensor: SensorPass,
@@ -125,7 +121,6 @@ impl SensorStagePasses {
     fn new(ctx: &Arc<GpuContext>, registry: &OpRegistry) -> Self {
         build_passes! {
             demosaic: DemosaicPass::new(ctx),
-            xtrans: XtransPasses::new(ctx),
             denoise_blend: DenoiseBlendPass::new(ctx),
             dng_warp: DngWarpPass::new(ctx),
             sensor: SensorPass::new(ctx),
@@ -136,7 +131,6 @@ impl SensorStagePasses {
         }
         Self {
             demosaic,
-            xtrans,
             denoise_blend,
             dng_warp,
             sensor,

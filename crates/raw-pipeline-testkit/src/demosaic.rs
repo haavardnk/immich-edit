@@ -1,4 +1,4 @@
-use raw_pipeline::cpu::demosaic::{bilinear, parse_xtrans, rcd, xtrans};
+use raw_pipeline::cpu::demosaic::{bilinear, markesteijn, parse_xtrans, rcd};
 
 use crate::color::{delta_e_2000, linear_rgb_to_lab};
 
@@ -17,11 +17,11 @@ pub const BAYER_METHODS: [(&str, Method); 3] = [
 ];
 
 pub const XTRANS_METHODS: [(&str, Method); 2] = [
-    ("colour difference unbalanced", |data, (w, h), cfa, _| {
-        xtrans(data, w, h, &xtrans_pattern(cfa), [1.0; 3])
+    ("markesteijn unbalanced", |data, (w, h), cfa, _| {
+        markesteijn(data, w, h, &xtrans_pattern(cfa), [1.0; 3])
     }),
-    ("colour difference", |data, (w, h), cfa, gains| {
-        xtrans(data, w, h, &xtrans_pattern(cfa), gains)
+    ("markesteijn", |data, (w, h), cfa, gains| {
+        markesteijn(data, w, h, &xtrans_pattern(cfa), gains)
     }),
 ];
 

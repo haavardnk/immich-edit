@@ -80,9 +80,9 @@ fn references() -> [Reference; 3] {
                 zipper: 0.152,
             },
             xtrans_floor: Score {
-                cpsnr: 25.4,
-                delta_e: 8.3,
-                zipper: 0.66,
+                cpsnr: 39.1,
+                delta_e: 1.4,
+                zipper: 0.078,
             },
         },
         Reference {
@@ -94,9 +94,9 @@ fn references() -> [Reference; 3] {
                 zipper: 0.044,
             },
             xtrans_floor: Score {
-                cpsnr: 32.7,
-                delta_e: 0.52,
-                zipper: 0.065,
+                cpsnr: 34.4,
+                delta_e: 0.35,
+                zipper: 0.045,
             },
         },
         Reference {
@@ -108,9 +108,9 @@ fn references() -> [Reference; 3] {
                 zipper: 0.235,
             },
             xtrans_floor: Score {
-                cpsnr: 21.8,
-                delta_e: 8.4,
-                zipper: 0.525,
+                cpsnr: 21.4,
+                delta_e: 8.7,
+                zipper: 0.6,
             },
         },
     ]
@@ -196,7 +196,5 @@ fn rcd_holds_its_quality_on_synthetic_references() {
 #[test]
 fn xtrans_holds_its_quality_on_synthetic_references() {
     let phases = XTRANS_SHIFTS.map(|(sx, sy)| shifted(XTRANS, sx, sy));
-    holds_floors(&XTRANS_METHODS, "colour difference", &phases, |r| {
-        r.xtrans_floor
-    });
+    holds_floors(&XTRANS_METHODS, "markesteijn", &phases, |r| r.xtrans_floor);
 }
