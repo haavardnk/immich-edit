@@ -36,6 +36,8 @@ pub(super) struct XtransParams {
     pub size: [u32; 2],
     pub _pad: [u32; 2],
     pub pattern: [[u32; 4]; 9],
+    pub gains: [f32; 3],
+    pub _pad_end: f32,
 }
 
 #[repr(C)]

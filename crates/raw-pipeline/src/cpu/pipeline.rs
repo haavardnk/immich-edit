@@ -290,18 +290,13 @@ pub(crate) fn full_demosaic(frame: &RawFrame) -> Vec<f32> {
     if frame.cpp != 1 || frame.cfa_pattern.is_empty() {
         return frame.data.clone();
     }
-    match demosaic::parse_xtrans(&frame.cfa_pattern) {
-        Some(pattern) => {
-            demosaic::xtrans(&frame.data, frame.meta.width, frame.meta.height, &pattern)
-        }
-        None => demosaic::rcd(
-            &frame.data,
-            frame.meta.width,
-            frame.meta.height,
-            &frame.cfa_pattern,
-            camera_wb_coeffs(frame.meta.wb_coeffs),
-        ),
-    }
+    demosaic::mosaic_to_rgb(
+        &frame.data,
+        frame.meta.width,
+        frame.meta.height,
+        &frame.cfa_pattern,
+        camera_wb_coeffs(frame.meta.wb_coeffs),
+    )
 }
 
 fn finish_render(
