@@ -51,7 +51,6 @@ RUN apt-get update && \
     libclang-dev \
     libheif-dev \
     libheif-plugins-all \
-    libturbojpeg0-dev \
     nasm \
     pkg-config && \
     rm -rf /var/lib/apt/lists/*
@@ -111,7 +110,6 @@ RUN apt-get update && \
     curl \
     libheif1 \
     libheif-plugins-all \
-    libturbojpeg0 \
     libvulkan1 \
     mesa-vulkan-drivers && \
     rm -rf /var/lib/apt/lists/*

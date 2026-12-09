@@ -37,7 +37,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             nasm cmake ninja-build pkg-config libclang-dev \
-            libturbojpeg0-dev libheif-dev libheif-plugins-all \
+            libheif-dev libheif-plugins-all \
             libimage-exiftool-perl libio-compress-brotli-perl qemu-user \
             libvulkan1 mesa-vulkan-drivers
           # Trixie's Vulkan loader races object naming against device teardown: https://github.com/KhronosGroup/Vulkan-Loader/pull/1866
