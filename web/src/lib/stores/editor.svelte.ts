@@ -81,7 +81,7 @@ import {
 } from '#lib/stores/editor/rangePicker.ts';
 import type { RangeSample } from '#lib/editor/rangeSample.ts';
 import type { Rgb } from '#lib/utils/oklab.ts';
-import type { ColorSpaceOpt } from '#lib/api/export.ts';
+import type { PreviewSpace } from '#lib/api/export.ts';
 
 function unsupportedAssetMessage(type: string): string {
   if (type === 'VIDEO') return 'Videos are not supported in the editor.';
@@ -136,7 +136,7 @@ class EditorStore {
   showingOriginal = $state(false);
   bypassedSection = $state<DevelopSection | null>(null);
   editsPreview = $state.raw<EditsPreview | null>(null);
-  proofSpace = $state<ColorSpaceOpt>('srgb');
+  proofSpace = $state<PreviewSpace>('srgb');
   gamutWarn = $state(false);
   isProofing = $derived(this.proofSpace !== 'srgb' || this.gamutWarn);
   compareUrl = $state<string | null>(null);
@@ -269,7 +269,7 @@ class EditorStore {
 
   panBy = (step: PanStep): void => this.viewport.panBy(step);
 
-  setProofSpace = (space: ColorSpaceOpt): void => {
+  setProofSpace = (space: PreviewSpace): void => {
     if (this.proofSpace === space) return;
     this.proofSpace = space;
     this.previews.reproof();

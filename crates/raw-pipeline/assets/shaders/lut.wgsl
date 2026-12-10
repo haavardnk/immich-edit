@@ -7,7 +7,7 @@ struct LutParams {
     cube_max: vec3<f32>,
     amount: f32,
     shaper_min: vec3<f32>,
-    display_p3: u32,
+    space: u32,
     shaper_max: vec3<f32>,
 };
 
@@ -25,19 +25,18 @@ fn srgb_decode(c: vec3<f32>) -> vec3<f32> {
 }
 
 fn srgb_encode(c: vec3<f32>) -> vec3<f32> {
-    let v = clamp(c, vec3<f32>(0.0), vec3<f32>(1.0));
-    return vec3<f32>(tone_srgb_oetf(v.x), tone_srgb_oetf(v.y), tone_srgb_oetf(v.z));
+    return tone_srgb_oetf3(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)));
 }
 
 fn to_lut_space(display: vec3<f32>) -> vec3<f32> {
-    if (p.display_p3 == 0u) { return display; }
-    let linear = tone_from_output_space(srgb_decode(display), 1u);
+    if (p.space == 0u) { return display; }
+    let linear = tone_from_output_space(srgb_decode(display), p.space);
     return srgb_encode(tone_map_to_gamut(linear, 0u));
 }
 
 fn from_lut_space(srgb: vec3<f32>) -> vec3<f32> {
-    if (p.display_p3 == 0u) { return srgb; }
-    return srgb_encode(tone_to_output_space(srgb_decode(srgb), 1u));
+    if (p.space == 0u) { return srgb; }
+    return srgb_encode(tone_to_output_space(srgb_decode(srgb), p.space));
 }
 
 fn shaper_at(i: u32) -> vec3<f32> {
@@ -122,7 +121,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (gid.x >= width || gid.y >= height) { return; }
     let coord = vec2<i32>(i32(gid.x), i32(gid.y));
     let src = load_display(coord);
-    let input = to_lut_space(src.rgb);
+    let input = to_lut_space(tone_decode_display(src.rgb, p.space));
     var graded = input;
     if (p.shaper_size > 0u) { graded = shaper_sample(graded); }
     if (p.cube_size > 0u) { graded = lut_sample(graded); }
@@ -132,5 +131,5 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (alpha != 0.0) {
         alpha = warn_clip_alpha(out);
     }
-    store_display(coord, vec4<f32>(out, alpha));
+    store_display(coord, vec4<f32>(tone_encode_display(out, p.space), alpha));
 }

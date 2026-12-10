@@ -72,6 +72,23 @@ for (const device of ['phone', 'tablet'] as const) {
       await expect(dialog).toBeHidden();
     });
 
+    test('ProPhoto takes 16 bits and leaves for Adobe RGB on JPEG', async ({ page }) => {
+      await openExport(page);
+      const dialog = sheet(page);
+      await dialog.getByRole('region', { name: 'File' }).getByRole('button').tap();
+      await dialog.getByRole('combobox', { name: 'Format' }).tap();
+      await page.getByRole('option', { name: 'PNG' }).tap();
+      await dialog.getByRole('combobox', { name: 'Color space' }).tap();
+      await page.getByRole('option', { name: 'ProPhoto RGB', exact: true }).tap();
+      await expect(dialog.getByRole('combobox', { name: 'Bit depth' })).toHaveText('16-bit');
+
+      await dialog.getByRole('combobox', { name: 'Format' }).tap();
+      await page.getByRole('option', { name: 'JPEG', exact: true }).tap();
+      await expect(dialog.getByRole('combobox', { name: 'Color space' })).toHaveText(
+        'Adobe RGB'
+      );
+    });
+
     test('picking a watermark lowers the sheet over its preview', async ({ page }) => {
       await openExport(page);
       const dialog = sheet(page);

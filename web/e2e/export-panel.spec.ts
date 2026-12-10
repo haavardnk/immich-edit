@@ -241,6 +241,48 @@ test('a download carries the metadata choice', async ({ page }) => {
   expect(sent[0]).not.toHaveProperty('include_exif');
 });
 
+test('a download carries a wide colour space, and ProPhoto only goes out at 16 bits', async ({
+  page
+}) => {
+  const sent: Array<Record<string, unknown>> = [];
+  await installMocks(page, {
+    onExport: (route) => {
+      const request = route.request();
+      const query = Object.fromEntries(new URL(request.url()).searchParams);
+      sent.push(
+        request.method() === 'POST' ? (request.postDataJSON() as Record<string, unknown>) : query
+      );
+      return route.fulfill({
+        status: 200,
+        contentType: 'image/jpeg',
+        headers: { 'content-disposition': 'attachment; filename="IMG_0001_edit.jpg"' },
+        body: JPEG_BLOB
+      });
+    }
+  });
+  await gotoAsset(page);
+  await openExportTab(page);
+  const space = page.getByRole('combobox', { name: 'Color space' });
+
+  await space.click();
+  await expect(
+    page.getByRole('option', { name: 'ProPhoto RGB (16-bit)' })
+  ).toHaveAttribute('data-disabled');
+  await page.getByRole('option', { name: 'Adobe RGB' }).click();
+  await page.getByRole('button', { name: /Export JPEG/ }).click();
+  await expect(exportedFile(page)).toBeVisible();
+  expect(sent[0]?.color_space).toBe('adobergb');
+
+  await page.getByRole('combobox', { name: 'Format' }).click();
+  await page.getByRole('option', { name: 'PNG' }).click();
+  await space.click();
+  await page.getByRole('option', { name: 'ProPhoto RGB', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Bit depth' })).toHaveText('16-bit');
+  await page.getByRole('button', { name: /Export PNG/ }).click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toMatchObject({ color_space: 'prophoto', bit_depth: '16' });
+});
+
 test('a download carries the output sharpening settings', async ({ page }) => {
   const sent: Array<Record<string, unknown>> = [];
   await installMocks(page, {

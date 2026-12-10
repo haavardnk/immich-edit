@@ -1,6 +1,7 @@
 mod dcp;
 mod hsv;
 mod matrix;
+mod output_space;
 mod temperature;
 mod white;
 
@@ -12,10 +13,11 @@ pub use dcp::{
     dcp_illuminant_cct, merge_huesat,
 };
 pub use matrix::{
-    cam_to_srgb_matrix, display_p3_to_srgb_lin, identity_3x3, is_unusable_matrix,
-    prophoto_to_srgb_lin_matrix, srgb_lin_to_display_p3, srgb_lin_to_prophoto_matrix,
+    cam_to_srgb_matrix, identity_3x3, is_unusable_matrix, prophoto_to_srgb_lin_matrix,
+    srgb_lin_to_prophoto_matrix,
 };
 pub(crate) use matrix::{inverse_3x3, mat3_mul, mat3_vec};
+pub use output_space::{OutputSpace, Transfer};
 pub use temperature::{KELVIN_MAX, KELVIN_MIN, TINT_LIMIT, Temperature};
 pub use white::{Calibration, CameraWhite, SceneWhite};
 

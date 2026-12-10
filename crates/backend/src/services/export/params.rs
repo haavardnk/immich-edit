@@ -85,6 +85,8 @@ pub enum ColorSpaceOpt {
     #[default]
     Srgb,
     Displayp3,
+    Adobergb,
+    Prophoto,
 }
 
 #[derive(Debug, Deserialize)]
@@ -210,11 +212,21 @@ impl ExportParams {
         )
     }
 
-    pub fn output_color_space(&self) -> OutputColorSpace {
-        match self.color_space {
+    pub fn output_color_space(&self) -> Result<OutputColorSpace, AppError> {
+        let space = match self.color_space {
             ColorSpaceOpt::Srgb => OutputColorSpace::SRgb,
             ColorSpaceOpt::Displayp3 => OutputColorSpace::DisplayP3,
+            ColorSpaceOpt::Adobergb => OutputColorSpace::AdobeRgb,
+            ColorSpaceOpt::Prophoto => OutputColorSpace::ProPhoto,
+        };
+        if space == OutputColorSpace::ProPhoto
+            && self.output_format().bit_depth() != BitDepth::Sixteen
+        {
+            return Err(AppError::BadRequest(
+                "ProPhoto RGB needs a 16-bit PNG, TIFF or JPEG XL export".into(),
+            ));
         }
+        Ok(space)
     }
 
     pub fn output_format(&self) -> OutputFormat {

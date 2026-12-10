@@ -128,6 +128,8 @@ pub enum OutputColorSpace {
     #[default]
     SRgb,
     DisplayP3,
+    AdobeRgb,
+    ProPhoto,
 }
 
 impl OutputColorSpace {
@@ -136,6 +138,8 @@ impl OutputColorSpace {
         match self {
             Self::SRgb => crate::encode::icc::SRGB_ICC,
             Self::DisplayP3 => crate::encode::icc::DISPLAY_P3_ICC,
+            Self::AdobeRgb => crate::encode::icc::ADOBE_RGB_ICC,
+            Self::ProPhoto => crate::encode::icc::PROPHOTO_ICC,
         }
     }
 }

@@ -179,7 +179,7 @@ pub fn block(
             Tag::ColorSpace,
             vec![match color_space {
                 OutputColorSpace::SRgb => 1,
-                OutputColorSpace::DisplayP3 => 0xffff,
+                _ => 0xffff,
             }],
         ),
         tags::long(Tag::PixelXDimension, vec![width]),

@@ -1,7 +1,7 @@
 use wgpu::{BindGroupEntry, CommandEncoder, Texture};
 
 use crate::edits::Edits;
-use crate::frame::{OutputColorSpace, PreviewMode, RenderOptions};
+use crate::frame::{PreviewMode, RenderOptions};
 use crate::gpu::dispatch::{bind_group, bind_group_indexed, dispatch_2d, tex};
 use crate::gpu::display_depth::DisplayDepth;
 use crate::gpu::passes::effects_tone::EffectsToneParams;
@@ -204,7 +204,7 @@ impl GpuRenderer {
                 (e.grain_size / 100.0) as f32,
                 (e.grain_roughness / 100.0) as f32,
             ],
-            display_p3: matches!(opts.output_color_space, OutputColorSpace::DisplayP3) as u32,
+            space: opts.output_color_space.index(),
             warn_flags: opts.gamut_warn as u32 | ((opts.clip_warn as u32) << 1),
             output_scale: display.scale,
             origin: [display.origin.0, display.origin.1],

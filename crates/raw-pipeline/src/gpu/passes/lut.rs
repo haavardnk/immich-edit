@@ -23,7 +23,7 @@ pub struct LutParams {
     pub cube_max: [f32; 3],
     pub amount: f32,
     pub shaper_min: [f32; 3],
-    pub display_p3: u32,
+    pub space: u32,
     pub shaper_max: [f32; 3],
     pub _pad0: u32,
 }

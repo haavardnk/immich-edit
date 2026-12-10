@@ -1,11 +1,11 @@
-import type { ColorSpaceOpt } from '#lib/api/export.ts';
+import type { PreviewSpace } from '#lib/api/export.ts';
 import type { PreviewMode, Roi } from '#lib/api/preview.ts';
 import type { Edits } from '#lib/types/edits.ts';
 import type { ScopeGrid } from '#lib/types/preview.ts';
 
 export interface RenderView {
   max_edge: number;
-  output_color_space?: ColorSpaceOpt;
+  output_color_space?: PreviewSpace;
   preview_mode?: PreviewMode;
   gamut_warn?: boolean;
   clip_warn?: boolean;

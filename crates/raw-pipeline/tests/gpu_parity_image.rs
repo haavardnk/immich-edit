@@ -125,6 +125,8 @@ fn gpu_lut_matches_cpu_across_a_ramp() {
         (TINT_LUT_ID, OutputColorSpace::SRgb),
         (SHAPED_LUT_ID, OutputColorSpace::SRgb),
         (TINT_LUT_ID, OutputColorSpace::DisplayP3),
+        (TINT_LUT_ID, OutputColorSpace::AdobeRgb),
+        (TINT_LUT_ID, OutputColorSpace::ProPhoto),
     ] {
         let opts = RenderOptions {
             max_edge: 1024,

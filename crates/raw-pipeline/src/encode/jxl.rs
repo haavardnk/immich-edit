@@ -1,7 +1,12 @@
 use jpegxl_rs::encode::{ColorEncoding, JxlEncoder, Metadata};
+use jpegxl_sys::color::color_encoding::{
+    JxlColorEncoding, JxlColorSpace, JxlPrimaries, JxlRenderingIntent, JxlTransferFunction,
+    JxlWhitePoint,
+};
 
 use super::ImageRgb8;
 use crate::PipelineError;
+use crate::color::Transfer;
 use crate::frame::OutputColorSpace;
 use crate::metadata::exif::ExifBlock;
 
@@ -45,23 +50,52 @@ fn encoder(
 }
 
 fn jxl_color_encoding(cs: OutputColorSpace) -> ColorEncoding {
-    use jpegxl_sys::color::color_encoding::{
-        JxlColorEncoding, JxlColorSpace, JxlPrimaries, JxlRenderingIntent, JxlTransferFunction,
-        JxlWhitePoint,
-    };
+    let transfer = cs.spec().transfer;
     match cs {
         OutputColorSpace::SRgb => ColorEncoding::Srgb,
-        OutputColorSpace::DisplayP3 => ColorEncoding::Custom(JxlColorEncoding {
-            color_space: JxlColorSpace::Rgb,
-            white_point: JxlWhitePoint::D65,
-            white_point_xy: [0.3127, 0.3290],
-            primaries: JxlPrimaries::P3,
-            primaries_red_xy: [0.680, 0.320],
-            primaries_green_xy: [0.265, 0.690],
-            primaries_blue_xy: [0.150, 0.060],
-            transfer_function: JxlTransferFunction::SRGB,
-            gamma: 0.0,
-            rendering_intent: JxlRenderingIntent::Perceptual,
-        }),
+        OutputColorSpace::DisplayP3 => custom_encoding(
+            (JxlWhitePoint::D65, D65_XY),
+            JxlPrimaries::P3,
+            [[0.680, 0.320], [0.265, 0.690], [0.150, 0.060]],
+            transfer,
+        ),
+        OutputColorSpace::AdobeRgb => custom_encoding(
+            (JxlWhitePoint::D65, D65_XY),
+            JxlPrimaries::Custom,
+            [[0.64, 0.33], [0.21, 0.71], [0.15, 0.06]],
+            transfer,
+        ),
+        OutputColorSpace::ProPhoto => custom_encoding(
+            (JxlWhitePoint::Custom, [0.3457, 0.3585]),
+            JxlPrimaries::Custom,
+            [[0.7347, 0.2653], [0.1596, 0.8404], [0.0366, 0.0001]],
+            transfer,
+        ),
     }
 }
+
+fn custom_encoding(
+    (white_point, white_point_xy): (JxlWhitePoint, [f64; 2]),
+    primaries: JxlPrimaries,
+    [red, green, blue]: [[f64; 2]; 3],
+    transfer: Transfer,
+) -> ColorEncoding {
+    let (transfer_function, gamma) = match transfer {
+        Transfer::Srgb => (JxlTransferFunction::SRGB, 0.0),
+        Transfer::Gamma(gamma) => (JxlTransferFunction::Gamma, 1.0 / f64::from(gamma)),
+    };
+    ColorEncoding::Custom(JxlColorEncoding {
+        color_space: JxlColorSpace::Rgb,
+        white_point,
+        white_point_xy,
+        primaries,
+        primaries_red_xy: red,
+        primaries_green_xy: green,
+        primaries_blue_xy: blue,
+        transfer_function,
+        gamma,
+        rendering_intent: JxlRenderingIntent::Perceptual,
+    })
+}
+
+const D65_XY: [f64; 2] = [0.3127, 0.3290];

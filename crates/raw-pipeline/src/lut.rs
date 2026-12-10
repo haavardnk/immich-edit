@@ -6,7 +6,6 @@ mod tests;
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use crate::color::{display_p3_to_srgb_lin, srgb_lin_to_display_p3};
 use crate::frame::OutputColorSpace;
 use crate::math::srgb_to_linear;
 use crate::tone::gamut::map_to_gamut;
@@ -154,27 +153,16 @@ impl CubeLut {
         let graded = self.sample(input);
         let blended =
             std::array::from_fn(|c| (input[c] + amount * (graded[c] - input[c])).clamp(0.0, 1.0));
-        from_lut_space(blended, cs)
+        cs.from_srgb_display(blended)
     }
 }
 
 fn to_lut_space(display: [f32; 3], cs: OutputColorSpace) -> [f32; 3] {
-    match cs {
-        OutputColorSpace::SRgb => display,
-        OutputColorSpace::DisplayP3 => {
-            let linear = display_p3_to_srgb_lin(display.map(srgb_to_linear));
-            map_to_gamut(linear, OutputColorSpace::SRgb)
-                .map(|v| srgb_oetf_scalar(v.clamp(0.0, 1.0)))
-        }
+    if cs == OutputColorSpace::SRgb {
+        return display;
     }
-}
-
-fn from_lut_space(srgb: [f32; 3], cs: OutputColorSpace) -> [f32; 3] {
-    match cs {
-        OutputColorSpace::SRgb => srgb,
-        OutputColorSpace::DisplayP3 => srgb_lin_to_display_p3(srgb.map(srgb_to_linear))
-            .map(|v| srgb_oetf_scalar(v.clamp(0.0, 1.0))),
-    }
+    let linear = cs.to_srgb_linear(display.map(srgb_to_linear));
+    map_to_gamut(linear, OutputColorSpace::SRgb).map(|v| srgb_oetf_scalar(v.clamp(0.0, 1.0)))
 }
 
 fn tetra_weights(fr: f32, fg: f32, fb: f32) -> (f32, f32, f32) {

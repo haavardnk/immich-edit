@@ -12,7 +12,7 @@ use raw_pipeline_testkit::lut::{TINT_LUT_ID, tint_luts};
 use std::path::PathBuf;
 
 const PSNR_FLOOR_DB: f64 = 34.0;
-const P3_PSNR_FLOOR_DB: f64 = 44.0;
+const WIDE_PSNR_FLOOR_DB: f64 = 44.0;
 const SSIM_FLOOR: f64 = 0.998;
 const DE2000_MEAN_CEIL: f64 = 2.2;
 const DE2000_P95_CEIL: f64 = 3.4;
@@ -183,20 +183,35 @@ fn gpu_vs_cpu_parity_per_fixture() {
 }
 
 #[test]
-fn gpu_vs_cpu_parity_display_p3() {
-    let opts = RenderOptions {
-        max_edge: 512,
-        output: OutputFormat::Rgb8,
-        output_color_space: OutputColorSpace::DisplayP3,
-        ..Default::default()
-    };
-    check_parity_above(
-        "p3",
-        &variant_fixtures(),
-        &Edits::default(),
-        &opts,
-        P3_PSNR_FLOOR_DB,
-    );
+fn gpu_vs_cpu_parity_wide_spaces() {
+    let mut flat = Edits::default();
+    flat.color.dcp.mode = raw_pipeline::edits::DcpMode::Flat;
+    let spaces = [
+        OutputColorSpace::DisplayP3,
+        OutputColorSpace::AdobeRgb,
+        OutputColorSpace::ProPhoto,
+    ];
+    let cases = spaces.into_iter().flat_map(|space| {
+        [
+            (space, "profile", Edits::default()),
+            (space, "flat", flat.clone()),
+        ]
+    });
+    for (space, look, edits) in cases {
+        let opts = RenderOptions {
+            max_edge: 512,
+            output: OutputFormat::Rgb8,
+            output_color_space: space,
+            ..Default::default()
+        };
+        check_parity_above(
+            &format!("{space:?} {look}"),
+            &variant_fixtures(),
+            &edits,
+            &opts,
+            WIDE_PSNR_FLOOR_DB,
+        );
+    }
 }
 
 #[test]
