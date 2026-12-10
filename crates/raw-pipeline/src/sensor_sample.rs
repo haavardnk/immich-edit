@@ -3,7 +3,7 @@ use crate::frame::{FrameId, FrameMeta, OrientFlips, RawFrame};
 use crate::geom::GeometryTransform;
 
 pub(crate) const SAMPLE_TARGET: usize = 200_000;
-const PATCH_MARGIN: usize = crate::cpu::demosaic::RCD_BORDER;
+const PATCH_MARGIN: usize = crate::cpu::demosaic::DEMOSAIC_SUPPORT;
 
 pub(crate) fn camera_wb_coeffs(raw: [f32; 4]) -> [f32; 3] {
     if raw[0] == 0.0 && raw[1] == 0.0 && raw[2] == 0.0 {
@@ -169,8 +169,11 @@ pub(crate) fn demosaic_patch(
     if frame.cpp != 1 || frame.cfa_pattern.is_empty() {
         return None;
     }
-    let xtrans = crate::cpu::demosaic::parse_xtrans(&frame.cfa_pattern);
-    let dim = if xtrans.is_some() { 6 } else { 2 };
+    let dim = if crate::cpu::demosaic::parse_xtrans(&frame.cfa_pattern).is_some() {
+        6
+    } else {
+        2
+    };
     let reach = radius + PATCH_MARGIN;
     let width = frame.meta.width;
     let x0 = (x as usize).saturating_sub(reach) / dim * dim;
@@ -189,16 +192,13 @@ pub(crate) fn demosaic_patch(
                 .copied()
         })
         .collect();
-    let data = match xtrans {
-        Some(pattern) => crate::cpu::demosaic::xtrans(&mosaic, w, h, &pattern),
-        None => crate::cpu::demosaic::rcd(
-            &mosaic,
-            w,
-            h,
-            &frame.cfa_pattern,
-            camera_wb_coeffs(frame.meta.wb_coeffs),
-        ),
-    };
+    let data = crate::cpu::demosaic::mosaic_to_rgb(
+        &mosaic,
+        w,
+        h,
+        &frame.cfa_pattern,
+        camera_wb_coeffs(frame.meta.wb_coeffs),
+    );
     let patch = RawFrame {
         meta: FrameMeta {
             width: w,

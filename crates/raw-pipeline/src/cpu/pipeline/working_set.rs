@@ -1,4 +1,3 @@
-use crate::cpu::demosaic::parse_xtrans;
 use crate::cpu::masked::{LayerEval, build_layer_evals};
 use crate::cpu::renderer::sensor_cacheable;
 use crate::edits::{Edits, RetouchMode};
@@ -12,7 +11,6 @@ use super::Prepared;
 const SMALL: u64 = 16 << 20;
 const RGB: u64 = 12;
 const SOURCE: u64 = 18;
-const XTRANS: u64 = 4;
 const WARP: u64 = 12;
 const COLOR_NR: u64 = 14;
 const LUMA_NR: u64 = 17;
@@ -141,15 +139,12 @@ fn retouch(edits: &Edits, (w, h): Dims) -> u64 {
 fn sensor_spike(frame: &RawFrame, prep: &Prepared) -> u64 {
     let edits = &prep.edits;
     let detail = &edits.detail;
-    let xtrans =
-        prep.block.is_none() && frame.cpp == 1 && parse_xtrans(&frame.cfa_pattern).is_some();
     let warps = frame.embedded_lens.warp().is_some()
         || edits.lens.distortion_active()
         || edits.lens.ca_active()
         || frame.meta.orientation != (false, false, false);
     let capture = detail.capture_sharpen && prep.ctx.render.capture_sigma.is_some();
     largest(&[
-        (xtrans, XTRANS),
         (warps, WARP),
         (detail.color_nr_active(), COLOR_NR),
         (detail.luma_nr_active(), LUMA_NR),

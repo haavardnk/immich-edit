@@ -13,7 +13,9 @@ use super::passes::dehaze::{
     AB_WGSL, APPLY_WGSL, BOX_WGSL, DOWNSAMPLE_WGSL, DehazeApplyParams, DehazeDownsampleParams,
     DehazeFilterParams, DehazeNormParams, DehazeSizeParams, MIN_WGSL, NORM_WGSL, PACK_WGSL,
 };
-use super::passes::demosaic::{RCD_PAD_WGSL, SUPERPIXEL_WGSL, rcd_wgsl};
+use super::passes::demosaic::{
+    MARKESTEIJN_PAD_WGSL, RCD_PAD_WGSL, SUPERPIXEL_WGSL, markesteijn_wgsl, rcd_wgsl,
+};
 use super::passes::denoise_blend::{DENOISE_BLEND_WGSL, DenoiseBlendParams};
 use super::passes::dng_warp::{DngWarpParams, dng_warp_wgsl};
 use super::passes::effects_tone::{EffectsToneParams, effects_tone_wgsl};
@@ -37,7 +39,6 @@ use super::passes::resample::{RESAMPLE_WGSL, ResampleParams};
 use super::passes::retouch::{RETOUCH_APPLY_WGSL, RETOUCH_PREP_WGSL, RetouchParams};
 use super::passes::sensor::{SensorParams, sensor_wgsl};
 use super::passes::sharpen::{SHARPEN_BLUR_WGSL, SHARPEN_WGSL, SharpenBlurParams, SharpenParams};
-use super::passes::xtrans::{XTRANS_GREEN_WGSL, XTRANS_RGB_WGSL};
 use super::shader_builder::{self, BuiltProcessShader, StageMask};
 use super::uniforms::ProcessHeader;
 use crate::edits::CurvesEdits;
@@ -158,7 +159,7 @@ fn uniform_structs_mirror_wgsl() {
     let depth = DisplayDepth::Eight;
     let filter = || layout!(DehazeFilterParams { size, radius, axis } pad {});
     let size_only = || layout!(DehazeSizeParams { size } pad { _pad });
-    let xtrans = || layout!(XtransParams { size, pattern } pad { _pad });
+    let xtrans = || layout!(XtransParams { size, pattern, gains } pad { _pad, _pad_end });
     let bins = || layout!(BinParams { core, origin, full, step } pad { _pad });
     let nr_size = || layout!(NrSizeParams { size } pad { _pad });
     let lens_blur = || {
@@ -263,8 +264,11 @@ fn uniform_structs_mirror_wgsl() {
             layout!(SuperpixelParams { size, block, period, pattern } pad {}),
             uniform_struct(SUPERPIXEL_WGSL),
         ),
-        ("xtrans_green", xtrans(), uniform_struct(XTRANS_GREEN_WGSL)),
-        ("xtrans_rgb", xtrans(), uniform_struct(XTRANS_RGB_WGSL)),
+        (
+            "markesteijn",
+            xtrans(),
+            uniform_struct(&markesteijn_wgsl(MARKESTEIJN_PAD_WGSL)),
+        ),
         (
             "effects_tone",
             layout!(EffectsToneParams {

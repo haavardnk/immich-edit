@@ -5,6 +5,7 @@ use raw_pipeline::frame::{
     RenderedImage, SharpenLevel, SharpenMedia, Watermark, WatermarkAnchor, WatermarkImage,
 };
 use raw_pipeline_testkit::color::luma;
+use raw_pipeline_testkit::demosaic::XTRANS;
 use raw_pipeline_testkit::fixtures::{any_fixture, fixture_path};
 use raw_pipeline_testkit::frames::{ramp_frame, synthetic_bayer_frame, synthetic_frame};
 use raw_pipeline_testkit::gpu::renderer;
@@ -218,12 +219,16 @@ fn gpu_xtrans_matches_cpu() {
     let renderer = renderer();
     let opts = rgb8_opts(96);
 
-    const XTRANS: &str = "GGRGGBGGBGGRBRGRBGGGBGGRGGRGGBRBGBRG";
-    let sizes: &[(usize, usize)] = &[(96, 66), (86, 58)];
+    let cases: &[(usize, usize, [f32; 4])] = &[
+        (96, 66, [1.0; 4]),
+        (86, 58, [1.0; 4]),
+        (90, 60, [2.1, 1.0, 1.6, 1.0]),
+    ];
 
     let mut ledger = ParityLedger::new("xtrans");
-    for (w, h) in sizes {
-        let frame = synthetic_bayer_frame(*w, *h, XTRANS);
+    for (w, h, wb) in cases {
+        let mut frame = synthetic_bayer_frame(*w, *h, XTRANS);
+        frame.meta.wb_coeffs = *wb;
         let cpu = raw_pipeline::cpu::render(&frame, &Edits::default(), &opts).unwrap();
         let gpu = renderer.render(&frame, &Edits::default(), &opts).unwrap();
         let label = format!("{w}x{h}");
@@ -237,10 +242,7 @@ fn gpu_xtrans_matches_cpu() {
 fn gpu_xtrans_fixture_matches_cpu() {
     let renderer = renderer();
     let path = fixture_path("Fujifilm_X-T2_14bit_14bit_compressed_3-2.raf");
-    let Ok(bytes) = std::fs::read(&path) else {
-        eprintln!("no X-Trans fixture; skipping");
-        return;
-    };
+    let bytes = std::fs::read(&path).expect("committed fixture");
     let frame = decode::decode(&bytes).unwrap();
     let opts = rgb8_opts(4096);
     let cpu = raw_pipeline::cpu::render(&frame, &Edits::default(), &opts).unwrap();

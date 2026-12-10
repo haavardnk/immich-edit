@@ -8,22 +8,18 @@ use wgpu::{
     WriteOnly,
 };
 
-use crate::cpu::demosaic::RCD_BORDER;
 use crate::frame::RawFrame;
 use crate::gpu::dispatch::{bind_group, buf, dispatch_2d, tex};
-use crate::gpu::helpers::{
-    RcdParams, SuperpixelParams, XtransParams, cfa_to_indices, mip_count, xtrans_to_indices,
-};
+use crate::gpu::helpers::{SuperpixelParams, cfa_to_indices, mip_count, xtrans_to_indices};
 use crate::gpu::limits::{check_storage_buffer, check_texture};
 use crate::gpu::texture::{STORAGE_SAMPLED, mip_view, texture_2d, write_texture_2d};
-use crate::sensor_sample::camera_wb_coeffs;
 use crate::tile::Rect;
 use crate::{PipelineError, PipelineResult};
 
 use super::{GpuRenderer, SensorFrame, SensorShape};
 
 const UPLOAD_CHUNK: usize = 1 << 20;
-const SENSOR_USAGE: TextureUsages = STORAGE_SAMPLED.union(TextureUsages::COPY_SRC);
+pub(super) const SENSOR_USAGE: TextureUsages = STORAGE_SAMPLED.union(TextureUsages::COPY_SRC);
 
 pub(super) fn sensor_dims(frame: &RawFrame, block: usize) -> (u32, u32) {
     (
@@ -50,7 +46,7 @@ fn window_data(frame: &RawFrame, window: Rect) -> Cow<'_, [f32]> {
     )
 }
 
-fn mosaic_buffer(
+pub(super) fn mosaic_buffer(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
     label: &str,
@@ -117,7 +113,7 @@ impl GpuRenderer {
         let texture = match shape.block {
             Some(block) => self.superpixel_to_texture(frame, block, &data, window, rect)?,
             None if frame.cpp == 3 => self.upload_rgb_texture(&data, rect),
-            None => self.demosaic_to_texture(frame, &data, rect)?,
+            None => self.mosaic_to_texture(frame, &data, rect)?,
         };
         Ok(Arc::new(SensorFrame {
             texture: Arc::new(texture),
@@ -224,190 +220,5 @@ impl GpuRenderer {
         self.encode_mipgen(&mut encoder, &texture, w, h);
         queue.submit(Some(encoder.finish()));
         texture
-    }
-
-    fn demosaic_to_texture(
-        &self,
-        frame: &RawFrame,
-        data: &[f32],
-        rect: Rect,
-    ) -> PipelineResult<Texture> {
-        let (w, h) = rect.dims();
-        let _span = tracing::debug_span!("gpu.demosaic", w, h).entered();
-        if frame.cpp != 1 {
-            return Err(PipelineError::Unsupported(
-                "gpu demosaic requires single-plane bayer frame".into(),
-            ));
-        }
-        if let Some(pattern) = crate::cpu::demosaic::parse_xtrans(&frame.cfa_pattern) {
-            return self.xtrans_to_texture(&pattern, data, rect);
-        }
-        if frame.cfa_pattern.len() != 4 {
-            return Err(PipelineError::Unsupported(format!(
-                "gpu demosaic requires a 2x2 or 6x6 CFA pattern, got '{}'",
-                frame.cfa_pattern
-            )));
-        }
-        let device = &self.ctx.device;
-        let queue = &self.ctx.queue;
-        let uniform_buf = self.uniform(
-            &RcdParams {
-                size: [w, h],
-                _pad: [0, 0],
-                cfa: cfa_to_indices(&frame.cfa_pattern),
-                gains: camera_wb_coeffs(frame.meta.wb_coeffs),
-                _pad_end: 0.0,
-            },
-            "rcd-uniform",
-        );
-        let raw_buf = mosaic_buffer(device, queue, "raw-storage", data)?;
-        let border = RCD_BORDER as u32;
-        let padded = (w + 2 * border, h + 2 * border);
-        let plane_bytes = u64::from(padded.0) * u64::from(padded.1) * 4;
-        check_storage_buffer(&device.limits(), "rcd plane", plane_bytes)?;
-        let planes = ["rcd-cfa", "rcd-vh", "rcd-pq", "rcd-green", "rcd-chroma"].map(|label| {
-            device.create_buffer(&BufferDescriptor {
-                label: Some(label),
-                size: plane_bytes,
-                usage: BufferUsages::STORAGE,
-                mapped_at_creation: false,
-            })
-        });
-        let texture = texture_2d(
-            device,
-            "linear-cached",
-            self.ctx.linear_format,
-            (w, h),
-            mip_count(w, h),
-            SENSOR_USAGE,
-        );
-        let view = mip_view(&texture, 0);
-        let rcd = &self.passes.sensor_stage.demosaic.rcd;
-        let bind = bind_group(
-            device,
-            "rcd-bg",
-            &rcd.layout,
-            &[
-                uniform_buf.as_entire_binding(),
-                buf(&raw_buf),
-                buf(&planes[0]),
-                buf(&planes[1]),
-                buf(&planes[2]),
-                buf(&planes[3]),
-                buf(&planes[4]),
-                tex(&view),
-            ],
-        );
-        let mut encoder = device.create_command_encoder(&CommandEncoderDescriptor {
-            label: Some("rcd-enc"),
-        });
-        let [pad, directions, green, chroma, output] = &rcd.stages;
-        for stage in [pad, directions, green, chroma] {
-            dispatch_2d(
-                &mut encoder,
-                "rcd-pass",
-                stage,
-                &bind,
-                padded.0.div_ceil(16),
-                padded.1.div_ceil(16),
-            );
-        }
-        dispatch_2d(
-            &mut encoder,
-            "rcd-output",
-            output,
-            &bind,
-            w.div_ceil(16),
-            h.div_ceil(16),
-        );
-        self.encode_mipgen(&mut encoder, &texture, w, h);
-        queue.submit(Some(encoder.finish()));
-        Ok(texture)
-    }
-
-    fn xtrans_to_texture(
-        &self,
-        pattern: &[u8; 36],
-        data: &[f32],
-        rect: Rect,
-    ) -> PipelineResult<Texture> {
-        let (w, h) = rect.dims();
-        let _span = tracing::debug_span!("gpu.xtrans", w, h).entered();
-        let device = &self.ctx.device;
-        let queue = &self.ctx.queue;
-
-        let uniform_buf = self.uniform(
-            &XtransParams {
-                size: [w, h],
-                _pad: [0, 0],
-                pattern: xtrans_to_indices(pattern),
-            },
-            "xtrans-uniform",
-        );
-
-        let raw_buf = mosaic_buffer(device, queue, "xtrans-raw-storage", data)?;
-        let green_buf = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("xtrans-green-storage"),
-            size: u64::from(w) * u64::from(h) * 4,
-            usage: BufferUsages::STORAGE,
-            mapped_at_creation: false,
-        });
-
-        let texture = texture_2d(
-            device,
-            "linear-cached",
-            self.ctx.linear_format,
-            (w, h),
-            mip_count(w, h),
-            SENSOR_USAGE,
-        );
-        let view = mip_view(&texture, 0);
-
-        let green_bind = bind_group(
-            device,
-            "xtrans-green-bg",
-            &self.passes.sensor_stage.xtrans.green.layout,
-            &[
-                uniform_buf.as_entire_binding(),
-                buf(&raw_buf),
-                buf(&green_buf),
-            ],
-        );
-        let rgb_bind = bind_group(
-            device,
-            "xtrans-rgb-bg",
-            &self.passes.sensor_stage.xtrans.rgb.layout,
-            &[
-                uniform_buf.as_entire_binding(),
-                buf(&raw_buf),
-                buf(&green_buf),
-                tex(&view),
-            ],
-        );
-
-        let gx = w.div_ceil(16);
-        let gy = h.div_ceil(16);
-        let mut encoder = device.create_command_encoder(&CommandEncoderDescriptor {
-            label: Some("xtrans-enc"),
-        });
-        dispatch_2d(
-            &mut encoder,
-            "xtrans-green-pass",
-            &self.passes.sensor_stage.xtrans.green.pipeline,
-            &green_bind,
-            gx,
-            gy,
-        );
-        dispatch_2d(
-            &mut encoder,
-            "xtrans-rgb-pass",
-            &self.passes.sensor_stage.xtrans.rgb.pipeline,
-            &rgb_bind,
-            gx,
-            gy,
-        );
-        self.encode_mipgen(&mut encoder, &texture, w, h);
-        queue.submit(Some(encoder.finish()));
-        Ok(texture)
     }
 }

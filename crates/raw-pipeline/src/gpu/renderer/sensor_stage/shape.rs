@@ -1,7 +1,7 @@
 use wgpu::Limits;
 
+use super::super::demosaic::DemosaicPad;
 use super::super::upload::sensor_dims;
-use crate::cpu::demosaic::{RCD_BORDER, parse_xtrans};
 use crate::edits::Edits;
 use crate::frame::{RawFrame, RenderOptions};
 use crate::geom;
@@ -99,9 +99,8 @@ impl SensorShape {
         rect.scaled(self.block.unwrap_or(1) as u32)
     }
 
-    pub fn rcd_border(&self, frame: &RawFrame) -> Option<u32> {
-        let bayer = frame.cpp == 1 && parse_xtrans(&frame.cfa_pattern).is_none();
-        (self.block.is_none() && bayer).then_some(RCD_BORDER as u32)
+    pub fn demosaic_pad(&self, frame: &RawFrame) -> Option<DemosaicPad> {
+        (self.block.is_none() && frame.cpp == 1).then(|| DemosaicPad::of(frame))
     }
 
     pub fn fits(&self, frame: &RawFrame, tile: &SensorTile, limits: &Limits) -> bool {
@@ -110,11 +109,10 @@ impl SensorShape {
             .max_storage_buffer_binding_size
             .min(limits.max_buffer_size);
         let window = self.mosaic_window(frame, tile.input());
-        let border = u64::from(self.rcd_border(frame).unwrap_or(0));
-        let mosaic = (u64::from(window.w) + 2 * border)
-            * (u64::from(window.h) + 2 * border)
-            * frame.cpp as u64
-            * MOSAIC_TEXEL;
+        let mosaic = match self.demosaic_pad(frame) {
+            Some(pad) => pad.texels(window.dims()) * pad.widest_texel,
+            None => u64::from(window.w) * u64::from(window.h) * frame.cpp as u64 * MOSAIC_TEXEL,
+        };
         let uploads_rgb = frame.cpp == 3 && self.block.is_none();
         tile.rects.iter().all(|rect| rect.w.max(rect.h) <= texture)
             && (uploads_rgb || mosaic <= storage)

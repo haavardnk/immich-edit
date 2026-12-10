@@ -6,6 +6,7 @@ import { keysFor } from '#lib/shortcuts/labels.ts';
 import { clipboard, NO_EDITS_TO_COPY, NOTHING_COPIED } from '#lib/stores/clipboard.svelte.ts';
 import { browsing } from '#lib/stores/browsing.svelte.ts';
 import { copyDialog } from '#lib/stores/copyDialog.svelte.ts';
+import type { LensProfiles } from '#lib/stores/editor/lensProfiles.svelte.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 import { isDevelopIdentity, isIdentity, resetDevelopEdits, type Edits } from '#lib/types/edits.ts';
 import { errorMessage } from '#lib/utils/errors.ts';
@@ -17,6 +18,7 @@ export interface DevelopCtx {
   saving: boolean;
   autoRunning: AutoScope | null;
   error: string | null;
+  readonly lensProfiles: Pick<LensProfiles, 'refit'>;
   onLive(): void;
   onCommit(action?: string): Promise<void>;
 }
@@ -74,7 +76,10 @@ export function pasteOnly(ctx: DevelopCtx): void {
 
 async function pasteTools(ctx: DevelopCtx, edits: Edits, tools: CopySelection): Promise<void> {
   if (!editable(ctx)) return;
-  ctx.edits = applyCopyTools($state.snapshot(ctx.edits) as Edits, edits, tools);
+  const assetId = ctx.assetId;
+  const lens = tools.lens ? await ctx.lensProfiles.refit(edits.lens) : edits.lens;
+  if (!editable(ctx) || ctx.assetId !== assetId) return;
+  ctx.edits = applyCopyTools($state.snapshot(ctx.edits) as Edits, { ...edits, lens }, tools);
   ctx.onLive();
   await ctx.onCommit('Paste');
   toasts.push('success', `Pasted settings. Undo with ${keysFor('undo')}.`);
