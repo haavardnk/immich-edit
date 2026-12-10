@@ -49,8 +49,9 @@ RAW decoding uses `rawler`. Rows marked **Tested** have committed end-to-end fix
 - PNG and TIFF input accept integer 8/16-bit RGB, RGBA, and grayscale (no float, CMYK, or
   unsupported tiled TIFF).
 - Animated or multipage containers decode a single still frame.
-- Exports support **sRGB** and **Display P3** (with embedded ICC profiles) and up to 65,535 px on
-  the long edge.
+- Exports support **sRGB**, **Display P3**, **Adobe RGB** and **ProPhoto RGB** (16-bit PNG,
+  TIFF and JPEG XL only), with embedded ICC profiles (JPEG XL encodes the space natively), and up
+  to 65,535 px on the long edge.
 
 ## Video playback
 

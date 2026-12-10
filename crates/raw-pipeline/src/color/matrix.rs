@@ -1,7 +1,4 @@
-use super::{
-    BRADFORD, BRADFORD_INV, D65_XY, DISPLAY_P3_TO_SRGB_LINEAR, SRGB_LINEAR_TO_DISPLAY_P3,
-    SRGB_TO_XYZ_D65, XYZ_TO_SRGB_D65,
-};
+use super::{BRADFORD, BRADFORD_INV, D65_XY, SRGB_TO_XYZ_D65, XYZ_TO_SRGB_D65};
 
 pub(crate) fn mat3_mul(a: &[[f32; 3]; 3], b: &[[f32; 3]; 3]) -> [[f32; 3]; 3] {
     let mut r = [[0.0f32; 3]; 3];
@@ -103,16 +100,8 @@ pub fn cam_to_srgb_matrix(xyz_to_cam: [[f32; 3]; 4]) -> [[f32; 3]; 3] {
     inverse_3x3(srgb_to_cam).unwrap_or_else(identity_3x3)
 }
 
-pub fn identity_3x3() -> [[f32; 3]; 3] {
+pub const fn identity_3x3() -> [[f32; 3]; 3] {
     [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
-}
-
-pub fn srgb_lin_to_display_p3(rgb: [f32; 3]) -> [f32; 3] {
-    mat3_vec(&SRGB_LINEAR_TO_DISPLAY_P3, rgb)
-}
-
-pub fn display_p3_to_srgb_lin(rgb: [f32; 3]) -> [f32; 3] {
-    mat3_vec(&DISPLAY_P3_TO_SRGB_LINEAR, rgb)
 }
 
 pub fn is_unusable_matrix(m: &[[f32; 3]; 4]) -> bool {

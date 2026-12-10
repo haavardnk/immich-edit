@@ -5,6 +5,7 @@ use super::shared::{
     SRGB_OETF_GAMMA, SRGB_OETF_GAMMA_OFFSET, SRGB_OETF_GAMMA_SCALE, SRGB_OETF_LINEAR_CUTOFF,
     SRGB_OETF_LINEAR_SLOPE,
 };
+use crate::color::Transfer;
 use crate::frame::OutputColorSpace;
 use crate::ops::wgsl::f32_lit;
 
@@ -14,6 +15,24 @@ fn vec3_lit(v: [f32; 3]) -> String {
         f32_lit(v[0]),
         f32_lit(v[1]),
         f32_lit(v[2])
+    )
+}
+
+fn per_space(name: &str, body: impl Fn(OutputColorSpace) -> String) -> String {
+    let [rest @ .., last] = OutputColorSpace::ALL;
+    let branches: String = rest
+        .iter()
+        .map(|space| {
+            format!(
+                "    if (space == {}u) {{ return {}; }}\n",
+                space.index(),
+                body(*space)
+            )
+        })
+        .collect();
+    format!(
+        "fn {name}(c: vec3<f32>, space: u32) -> vec3<f32> {{\n{branches}    return {};\n}}\n",
+        body(last)
     )
 }
 
@@ -27,8 +46,6 @@ fn mat_apply(m: &[[f32; 3]; 3], v: &str) -> String {
 }
 
 static TONE_WGSL_STR: LazyLock<String> = LazyLock::new(|| {
-    let srgb = lms_basis(OutputColorSpace::SRgb);
-    let p3 = lms_basis(OutputColorSpace::DisplayP3);
     format!(
         r#"
 fn tone_srgb_oetf(v: f32) -> f32 {{
@@ -43,37 +60,29 @@ fn tone_in_unit_cube(c: vec3<f32>) -> bool {{
     return all(c >= vec3<f32>(0.0)) && all(c <= vec3<f32>(1.0));
 }}
 
-fn tone_to_lms(c: vec3<f32>, p3: u32) -> vec3<f32> {{
-    if (p3 == 0u) {{ return {srgb_to_lms}; }}
-    return {p3_to_lms};
-}}
-
-fn tone_from_lms(c: vec3<f32>, p3: u32) -> vec3<f32> {{
-    if (p3 == 0u) {{ return {srgb_from_lms}; }}
-    return {p3_from_lms};
-}}
-
-fn tone_gamut_at(lms: vec3<f32>, l0: f32, t: f32, p3: u32) -> vec3<f32> {{
+{to_lms}
+{from_lms}
+fn tone_gamut_at(lms: vec3<f32>, l0: f32, t: f32, space: u32) -> vec3<f32> {{
     let x = vec3<f32>(l0) + t * (lms - vec3<f32>(l0));
-    return tone_from_lms(x * x * x, p3);
+    return tone_from_lms(x * x * x, space);
 }}
 
-fn tone_map_to_gamut(c: vec3<f32>, p3: u32) -> vec3<f32> {{
+fn tone_map_to_gamut(c: vec3<f32>, space: u32) -> vec3<f32> {{
     if (tone_in_unit_cube(c)) {{ return c; }}
-    let lin_lms = tone_to_lms(c, p3);
+    let lin_lms = tone_to_lms(c, space);
     let lms = sign(lin_lms) * pow(abs(lin_lms), vec3<f32>(1.0 / 3.0));
     let l0 = clamp(dot({oklab_l}, lms), 0.0, 1.0);
     var lo = 0.0;
     var hi = 1.0;
     for (var i = 0u; i < {gamut_steps}u; i = i + 1u) {{
         let mid = 0.5 * (lo + hi);
-        if (tone_in_unit_cube(tone_gamut_at(lms, l0, mid, p3))) {{
+        if (tone_in_unit_cube(tone_gamut_at(lms, l0, mid, space))) {{
             lo = mid;
         }} else {{
             hi = mid;
         }}
     }}
-    return tone_gamut_at(lms, l0, lo, p3);
+    return tone_gamut_at(lms, l0, lo, space);
 }}
 
 fn tone_dither_hash(x: u32, y: u32, c: u32) -> f32 {{
@@ -93,18 +102,28 @@ fn tone_dither_u8(c: vec3<f32>, x: u32, y: u32) -> vec3<f32> {{
     return clamp(c + vec3<f32>(dr, dg, db), vec3<f32>(0.0), vec3<f32>(1.0));
 }}
 
-fn tone_to_output_space(c: vec3<f32>, p3: u32) -> vec3<f32> {{
-    if (p3 == 0u) {{ return c; }}
-    return {srgb_to_p3};
+{to_output_space}
+{from_output_space}
+fn tone_srgb_eotf(v: f32) -> f32 {{
+    let c = clamp(v, 0.0, 1.0);
+    if (c <= 0.04045) {{
+        return c / 12.92;
+    }}
+    return pow((c + 0.055) / 1.055, 2.4);
 }}
 
-fn tone_from_output_space(c: vec3<f32>, p3: u32) -> vec3<f32> {{
-    if (p3 == 0u) {{ return c; }}
-    return {p3_to_srgb};
+fn tone_srgb_eotf3(c: vec3<f32>) -> vec3<f32> {{
+    return vec3<f32>(tone_srgb_eotf(c.x), tone_srgb_eotf(c.y), tone_srgb_eotf(c.z));
 }}
 
-fn tone_rgb_cs(c: vec3<f32>, p3: u32) -> vec3<f32> {{
-    let mapped = tone_map_to_gamut(tone_to_output_space(c, p3), p3);
+fn tone_srgb_oetf3(c: vec3<f32>) -> vec3<f32> {{
+    return vec3<f32>(tone_srgb_oetf(c.x), tone_srgb_oetf(c.y), tone_srgb_oetf(c.z));
+}}
+
+{encode_display}
+{decode_display}
+fn tone_rgb_cs(c: vec3<f32>, space: u32) -> vec3<f32> {{
+    let mapped = tone_map_to_gamut(tone_to_output_space(c, space), space);
     return vec3<f32>(
         tone_srgb_oetf(clamp(mapped.x, 0.0, 1.0)),
         tone_srgb_oetf(clamp(mapped.y, 0.0, 1.0)),
@@ -120,8 +139,8 @@ fn tone_below_gamut(c: vec3<f32>) -> bool {{
     return min(c.x, min(c.y, c.z)) < -1e-4;
 }}
 
-fn tone_is_out_of_gamut(c: vec3<f32>, p3: u32) -> bool {{
-    return tone_below_gamut(tone_to_output_space(c, p3));
+fn tone_is_out_of_gamut(c: vec3<f32>, space: u32) -> bool {{
+    return tone_below_gamut(tone_to_output_space(c, space));
 }}
 
 fn warn_clip_alpha(c: vec3<f32>) -> f32 {{
@@ -139,12 +158,36 @@ fn warn_clip_alpha(c: vec3<f32>) -> f32 {{
         srgb_scale = SRGB_OETF_GAMMA_SCALE,
         srgb_gamma = SRGB_OETF_GAMMA,
         srgb_offset = SRGB_OETF_GAMMA_OFFSET,
-        srgb_to_p3 = mat_apply(&crate::color::SRGB_LINEAR_TO_DISPLAY_P3, "c"),
-        p3_to_srgb = mat_apply(&crate::color::DISPLAY_P3_TO_SRGB_LINEAR, "c"),
-        srgb_to_lms = mat_apply(&srgb.to_lms, "c"),
-        p3_to_lms = mat_apply(&p3.to_lms, "c"),
-        srgb_from_lms = mat_apply(&srgb.from_lms, "c"),
-        p3_from_lms = mat_apply(&p3.from_lms, "c"),
+        to_lms = per_space("tone_to_lms", |space| mat_apply(
+            &lms_basis(space).to_lms,
+            "c"
+        )),
+        from_lms = per_space("tone_from_lms", |space| mat_apply(
+            &lms_basis(space).from_lms,
+            "c"
+        )),
+        to_output_space = per_space("tone_to_output_space", |space| match space {
+            OutputColorSpace::SRgb => "c".into(),
+            _ => mat_apply(&space.spec().from_srgb_linear, "c"),
+        }),
+        from_output_space = per_space("tone_from_output_space", |space| match space {
+            OutputColorSpace::SRgb => "c".into(),
+            _ => mat_apply(&space.spec().to_srgb_linear, "c"),
+        }),
+        encode_display = per_space("tone_encode_display", |space| match space.spec().transfer {
+            Transfer::Srgb => "c".into(),
+            Transfer::Gamma(gamma) => format!(
+                "pow(tone_srgb_eotf3(c), vec3<f32>({}))",
+                f32_lit(1.0 / gamma)
+            ),
+        }),
+        decode_display = per_space("tone_decode_display", |space| match space.spec().transfer {
+            Transfer::Srgb => "c".into(),
+            Transfer::Gamma(gamma) => format!(
+                "tone_srgb_oetf3(pow(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)), vec3<f32>({})))",
+                f32_lit(gamma)
+            ),
+        }),
         oklab_l = vec3_lit(OKLAB_L_WEIGHTS),
         gamut_steps = GAMUT_SEARCH_STEPS,
     )

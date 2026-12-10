@@ -38,19 +38,12 @@ pub fn srgb_oetf_scalar(v: f32) -> f32 {
     }
 }
 
-fn to_output_space(rgb: [f32; 3], cs: OutputColorSpace) -> [f32; 3] {
-    match cs {
-        OutputColorSpace::SRgb => rgb,
-        OutputColorSpace::DisplayP3 => crate::color::srgb_lin_to_display_p3(rgb),
-    }
-}
-
 pub fn apply_rgb(rgb: [f32; 3]) -> [f32; 3] {
     apply_rgb_cs(rgb, OutputColorSpace::SRgb)
 }
 
 pub fn apply_rgb_cs(rgb: [f32; 3], cs: OutputColorSpace) -> [f32; 3] {
-    let mapped = gamut::map_to_gamut(to_output_space(rgb, cs), cs);
+    let mapped = gamut::map_to_gamut(cs.from_srgb_linear(rgb), cs);
     [
         srgb_oetf(mapped[0].clamp(0.0, 1.0)),
         srgb_oetf(mapped[1].clamp(0.0, 1.0)),
@@ -63,7 +56,7 @@ fn below_gamut(c: [f32; 3]) -> bool {
 }
 
 pub fn is_out_of_gamut(rgb: [f32; 3], cs: OutputColorSpace) -> bool {
-    below_gamut(to_output_space(rgb, cs))
+    below_gamut(cs.from_srgb_linear(rgb))
 }
 
 #[cfg(test)]

@@ -58,6 +58,7 @@ pub(super) async fn validate_export_job(
     parsed: &ExportJobParams,
     asset_ids: &[String],
 ) -> Result<(), AppError> {
+    parsed.params.output_color_space()?;
     replace_fits(parsed.replace_original, parsed.stack_with_original)?;
     if parsed.replace_original {
         one_version_per_source(asset_ids)?;

@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   baseOptions,
+  bitDepthOptions,
+  changeColorSpace,
   changeFormat,
+  colorSpaceOptions,
   defaultExportForm,
   formatLabel,
   formInvalid,
@@ -250,7 +253,9 @@ describe('formatLabel', () => {
 describe('spaceLabel', () => {
   it.each([
     ['srgb', 'sRGB'],
-    ['displayp3', 'Display P3']
+    ['displayp3', 'Display P3'],
+    ['adobergb', 'Adobe RGB'],
+    ['prophoto', 'ProPhoto RGB']
   ] as const)('labels %s as %s', (space, label) => {
     expect(spaceLabel(space)).toBe(label);
   });
@@ -291,5 +296,51 @@ describe('immichOptions library ids', () => {
     ]);
     await library.ensure('tags');
     expect(immichOptions(form({ tagIds: ['kept', 'deleted'] })).tagIds).toEqual(['kept']);
+  });
+});
+
+describe('ProPhoto needs 16 bits', () => {
+  it('moves the form to 16 bits when ProPhoto is picked', () => {
+    const f = form({ format: 'png', bitDepth: '8' });
+    changeColorSpace(f, 'prophoto');
+    expect(f).toMatchObject({ colorSpace: 'prophoto', bitDepth: '16' });
+  });
+
+  it.each<ExportFormat>(['jpeg', 'webp', 'avif', 'heic'])(
+    'moves to Adobe RGB when %s cannot hold 16 bits',
+    (format) => {
+      const f = form({ format: 'tiff', bitDepth: '16', colorSpace: 'prophoto' });
+      changeFormat(f, format);
+      expect(f.colorSpace).toBe('adobergb');
+    }
+  );
+
+  it('keeps ProPhoto across 16-bit formats', () => {
+    const f = form({ format: 'tiff', bitDepth: '16', colorSpace: 'prophoto' });
+    changeFormat(f, 'jxl');
+    expect(f).toMatchObject({ colorSpace: 'prophoto', bitDepth: '16' });
+  });
+
+  it.each<[Record<string, unknown>, Partial<ExportFormValues>]>([
+    [{ format: 'jpeg', colorSpace: 'prophoto' }, { colorSpace: 'adobergb' }],
+    [{ format: 'png', bitDepth: '8', colorSpace: 'prophoto' }, { bitDepth: '16' }]
+  ])('restores %j as %j', (stored, want) => {
+    expect(restoreExportForm(stored)).toMatchObject(want);
+  });
+
+  it.each<[ExportFormat, boolean]>([
+    ['jpeg', true],
+    ['webp', true],
+    ['png', false],
+    ['tiff', false],
+    ['jxl', false]
+  ])('offers ProPhoto on %s disabled: %s', (format, disabled) => {
+    const prophoto = colorSpaceOptions(format).find((o) => o.value === 'prophoto');
+    expect(Boolean(prophoto?.disabled)).toBe(disabled);
+  });
+
+  it('disables 8 bits only for ProPhoto', () => {
+    expect(bitDepthOptions('prophoto').find((o) => o.value === '8')?.disabled).toBe(true);
+    expect(bitDepthOptions('adobergb').some((o) => o.disabled)).toBe(false);
   });
 });

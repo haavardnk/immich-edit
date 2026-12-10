@@ -78,6 +78,7 @@ export interface ExportFormValues {
 export interface Option<T extends string> {
   value: T;
   label: string;
+  disabled?: boolean;
 }
 
 export const FORMATS: Option<ExportFormat>[] = [
@@ -92,7 +93,9 @@ export const FORMATS: Option<ExportFormat>[] = [
 
 export const COLOR_SPACES: Option<ColorSpaceOpt>[] = [
   { value: 'srgb', label: 'sRGB' },
-  { value: 'displayp3', label: 'Display P3' }
+  { value: 'displayp3', label: 'Display P3' },
+  { value: 'adobergb', label: 'Adobe RGB' },
+  { value: 'prophoto', label: 'ProPhoto RGB' }
 ];
 
 export const METADATA_OPTIONS: Option<ExportMetadata>[] = [
@@ -198,6 +201,36 @@ export function changeFormat(form: ExportFormValues, next: ExportFormat): void {
   const incoming = form.qualities[next] ?? QUALITY_DEFAULTS[next];
   if (incoming !== undefined) form.quality = incoming;
   form.format = next;
+  fitColorSpace(form);
+}
+
+export function changeColorSpace(form: ExportFormValues, next: ColorSpaceOpt): void {
+  form.colorSpace = next;
+  fitColorSpace(form);
+}
+
+function fitColorSpace(form: ExportFormValues): void {
+  if (form.colorSpace !== 'prophoto') return;
+  if (bitDepthShown(form.format)) form.bitDepth = '16';
+  else form.colorSpace = 'adobergb';
+}
+
+export function colorSpaceOptions(format: ExportFormat): Option<ColorSpaceOpt>[] {
+  if (bitDepthShown(format)) return COLOR_SPACES;
+  return COLOR_SPACES.map((option) =>
+    option.value === 'prophoto'
+      ? { ...option, label: 'ProPhoto RGB (16-bit)', disabled: true }
+      : option
+  );
+}
+
+export function bitDepthOptions(colorSpace: ColorSpaceOpt): Option<BitDepthOpt>[] {
+  if (colorSpace !== 'prophoto') return BIT_DEPTHS;
+  return BIT_DEPTHS.map((option) =>
+    option.value === '8'
+      ? { ...option, label: '8-bit (not with ProPhoto)', disabled: true }
+      : option
+  );
 }
 
 function pickQuality(value: unknown): number | null {
@@ -263,7 +296,7 @@ export function restoreExportForm(
   const form = defaultExportForm();
   if (!stored) return form;
   const sharpenPpi = stored.sharpenPpi;
-  return {
+  const restored: ExportFormValues = {
     format: pickOption(stored.format, FORMATS, form.format),
     quality: pickQuality(stored.quality) ?? form.quality,
     qualities: pickQualities(stored.qualities),
@@ -301,6 +334,8 @@ export function restoreExportForm(
     watermarkAnchor: pickOption(stored.watermarkAnchor, WATERMARK_ANCHORS, form.watermarkAnchor),
     watermarkInset: pickPercent(stored.watermarkInset, WATERMARK_PERCENT.inset, form.watermarkInset)
   };
+  fitColorSpace(restored);
+  return restored;
 }
 
 export function formatLabel(format: ExportFormat): string {

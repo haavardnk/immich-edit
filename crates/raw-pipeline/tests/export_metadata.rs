@@ -388,7 +388,7 @@ fn check_rewritten(
     }
     let color_space = match cs {
         OutputColorSpace::SRgb => 1,
-        OutputColorSpace::DisplayP3 => 65535,
+        _ => 65535,
     };
     let expected = [
         ("ColorSpace", Value::from(color_space)),
