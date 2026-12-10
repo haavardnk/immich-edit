@@ -20,12 +20,12 @@ impl Database {
     }
 
     pub fn parse(files: &[(&str, &str)]) -> Self {
-        let options = ParsingOptions {
-            allow_dtd: true,
-            ..ParsingOptions::default()
-        };
         let mut database = Self::default();
         for (name, text) in files {
+            let options = ParsingOptions {
+                allow_dtd: true,
+                ..ParsingOptions::default()
+            };
             match Document::parse_with_options(text, options) {
                 Ok(document) => parse::document(&document, name, &mut database),
                 Err(error) => database.skipped.push(format!("{name}: {error}")),
@@ -125,6 +125,18 @@ mod tests {
             }
         );
         assert_eq!(lens.vignetting[0].k, [-0.5, 0.1, -0.02]);
+    }
+
+    #[test]
+    fn deeply_nested_file_parses_without_overflowing_the_stack() {
+        let depth = 100_000;
+        let text = format!(
+            "<lensdatabase>{}{}</lensdatabase>",
+            "<lens>".repeat(depth),
+            "</lens>".repeat(depth)
+        );
+        let database = Database::parse(&[("deep.xml", &text)]);
+        assert!(database.lenses.is_empty());
     }
 
     #[test]
