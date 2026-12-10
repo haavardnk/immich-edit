@@ -109,14 +109,14 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         pp = profile_tone(pp);
     }
     let lin = from_pp(pp);
-    let p3 = (warn >> 2u) & 1u;
-    let display = display_curves_apply(tone_rgb_cs(lin, p3));
+    let space = (warn >> 2u) & 3u;
+    let display = display_curves_apply(tone_rgb_cs(lin, space));
     var alpha = src.a;
     if ((warn & 1u) != 0u) {
-        alpha = select(1.0, 0.0, tone_is_out_of_gamut(lin, p3));
+        alpha = select(1.0, 0.0, tone_is_out_of_gamut(lin, space));
     }
     if (alpha != 0.0 && (warn & 2u) != 0u) {
         alpha = warn_clip_alpha(display);
     }
-    store_display(coord, vec4<f32>(display, alpha));
+    store_display(coord, vec4<f32>(tone_encode_display(display, space), alpha));
 }

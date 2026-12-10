@@ -1,6 +1,6 @@
 use std::sync::LazyLock;
 
-use crate::color::{DISPLAY_P3_TO_SRGB_LINEAR, SRGB_LINEAR_TO_DISPLAY_P3, mat3_mul, mat3_vec};
+use crate::color::{mat3_mul, mat3_vec};
 use crate::frame::OutputColorSpace;
 
 pub const GAMUT_SEARCH_STEPS: u32 = 16;
@@ -25,18 +25,13 @@ pub struct LmsBasis {
 }
 
 pub fn lms_basis(cs: OutputColorSpace) -> &'static LmsBasis {
-    static SRGB: LmsBasis = LmsBasis {
-        to_lms: SRGB_TO_LMS,
-        from_lms: LMS_TO_SRGB,
-    };
-    static P3: LazyLock<LmsBasis> = LazyLock::new(|| LmsBasis {
-        to_lms: mat3_mul(&SRGB_TO_LMS, &DISPLAY_P3_TO_SRGB_LINEAR),
-        from_lms: mat3_mul(&SRGB_LINEAR_TO_DISPLAY_P3, &LMS_TO_SRGB),
+    static BASES: LazyLock<[LmsBasis; 4]> = LazyLock::new(|| {
+        OutputColorSpace::ALL.map(|space| LmsBasis {
+            to_lms: mat3_mul(&SRGB_TO_LMS, &space.spec().to_srgb_linear),
+            from_lms: mat3_mul(&space.spec().from_srgb_linear, &LMS_TO_SRGB),
+        })
     });
-    match cs {
-        OutputColorSpace::SRgb => &SRGB,
-        OutputColorSpace::DisplayP3 => &P3,
-    }
+    &BASES[cs.index() as usize]
 }
 
 fn in_unit_cube(c: [f32; 3]) -> bool {

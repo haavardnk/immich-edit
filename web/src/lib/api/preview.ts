@@ -2,7 +2,7 @@ import { getJson, postForBlob, request, url } from './client';
 import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
 import type { Edits } from '#lib/types/edits.ts';
 import type { PreviewMeta, ScopeGrid, ScopeKind } from '#lib/types/preview.ts';
-import type { ColorSpaceOpt } from './export';
+import type { PreviewSpace } from './export';
 import type { ServerTiming } from './serverTiming';
 
 export type PreviewMode =
@@ -13,7 +13,7 @@ export type PreviewMode =
   | { mask_weight: { layer_id: string } };
 
 export interface ProofOptions {
-  colorSpace: ColorSpaceOpt;
+  colorSpace: PreviewSpace;
   gamutWarn: boolean;
   clipWarn: boolean;
 }

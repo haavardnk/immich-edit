@@ -7,7 +7,7 @@ import {
   type PreviewMode,
   type ProofOptions
 } from '#lib/api/preview.ts';
-import type { ColorSpaceOpt } from '#lib/api/export.ts';
+import type { PreviewSpace } from '#lib/api/export.ts';
 import { renderer } from '#lib/stores/renderer.svelte.ts';
 import { scopes } from '#lib/stores/scopes.svelte.ts';
 import { ui } from '#lib/stores/ui.svelte.ts';
@@ -76,7 +76,7 @@ export interface PreviewCtx extends MaskWeightCtx, CompareLeftCtx {
   editsPreview: EditsPreview | null;
   geometrySession: GeometrySession | null;
   rangePicker: RangePicker | null;
-  proofSpace: ColorSpaceOpt;
+  proofSpace: PreviewSpace;
   gamutWarn: boolean;
   readonly sourceRevision: string;
 }

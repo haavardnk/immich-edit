@@ -3,10 +3,7 @@ use rayon::prelude::*;
 
 use super::{FinalImage, FinalPixels, resize, scale_to_edge};
 use crate::PipelineError;
-use crate::color::srgb_lin_to_display_p3;
 use crate::frame::{Align, OutputColorSpace, Watermark, WatermarkImage};
-use crate::math::srgb_to_linear;
-use crate::tone::srgb_oetf_scalar;
 
 pub const WATERMARK_MAX_SOURCE_BYTES: usize = 16 * 1024 * 1024;
 pub const WATERMARK_MAX_EDGE: u32 = 4096;
@@ -114,11 +111,7 @@ fn overlay(
         .par_chunks_exact(4)
         .map(|p| {
             let srgb = [p[0], p[1], p[2]].map(|c| f32::from(c) / 255.0);
-            let rgb = match space {
-                OutputColorSpace::SRgb => srgb,
-                OutputColorSpace::DisplayP3 => srgb_lin_to_display_p3(srgb.map(srgb_to_linear))
-                    .map(|c| srgb_oetf_scalar(c.clamp(0.0, 1.0))),
-            };
+            let rgb = space.encode_display(space.from_srgb_display(srgb));
             [
                 rgb[0],
                 rgb[1],

@@ -1,4 +1,4 @@
-import type { ColorSpaceOpt } from '#lib/api/export.ts';
+import type { PreviewSpace } from '#lib/api/export.ts';
 
 export function displayGamutIsWide(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
@@ -6,10 +6,10 @@ export function displayGamutIsWide(): boolean {
 }
 
 export function previewColorSpace(
-  proofSpace: ColorSpaceOpt,
+  proofSpace: PreviewSpace,
   gamutWarn: boolean,
   wideGamut: boolean
-): ColorSpaceOpt {
+): PreviewSpace {
   if (proofSpace !== 'srgb' || gamutWarn) return proofSpace;
   return wideGamut ? 'displayp3' : 'srgb';
 }

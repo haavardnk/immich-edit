@@ -54,6 +54,7 @@ pub struct ExportToImmichBody {
 
 impl ExportToImmichBody {
     pub fn validate(&self) -> Result<(), AppError> {
+        self.params.output_color_space()?;
         replace_fits(self.replace_original, self.stack_with_original)
     }
 }

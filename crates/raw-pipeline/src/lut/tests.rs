@@ -162,20 +162,28 @@ fn rejects_malformed_sources() {
 }
 
 #[test]
-fn display_p3_grades_like_srgb() {
+fn wide_spaces_grade_like_srgb() {
     let lut = parse(&cube_source("", 17, tint));
     let encode = |c: [f32; 3]| c.map(|v| srgb_oetf_scalar(v.clamp(0.0, 1.0)));
-    for linear in [
-        [0.18f32, 0.18, 0.18],
-        [0.6, 0.2, 0.05],
-        [0.05, 0.3, 0.7],
-        [0.9, 0.85, 0.1],
-    ] {
+    let wide = [
+        OutputColorSpace::DisplayP3,
+        OutputColorSpace::AdobeRgb,
+        OutputColorSpace::ProPhoto,
+    ];
+    for (space, linear) in wide.into_iter().flat_map(|space| {
+        [
+            [0.18f32, 0.18, 0.18],
+            [0.6, 0.2, 0.05],
+            [0.05, 0.3, 0.7],
+            [0.9, 0.85, 0.1],
+        ]
+        .map(|linear| (space, linear))
+    }) {
         for amount in [0.4f32, 1.0] {
             let srgb = lut.apply(encode(linear), amount, OutputColorSpace::SRgb);
-            let want = encode(srgb_lin_to_display_p3(srgb.map(srgb_to_linear)));
-            let p3 = encode(srgb_lin_to_display_p3(linear));
-            let got = lut.apply(p3, amount, OutputColorSpace::DisplayP3);
+            let want = encode(space.from_srgb_linear(srgb.map(srgb_to_linear)));
+            let display = encode(space.from_srgb_linear(linear));
+            let got = lut.apply(display, amount, space);
             assert_close(got, want, 2e-4);
         }
     }
@@ -185,11 +193,9 @@ fn display_p3_grades_like_srgb() {
 fn display_p3_colours_outside_srgb_grade_at_the_srgb_boundary() {
     let lut = parse(&cube_source("", 17, |c| c));
     let encode = |c: [f32; 3]| c.map(|v| srgb_oetf_scalar(v.clamp(0.0, 1.0)));
-    let red = map_to_gamut(
-        display_p3_to_srgb_lin([1.0, 0.0, 0.0]),
-        OutputColorSpace::SRgb,
-    );
-    let got = lut.apply([1.0, 0.0, 0.0], 1.0, OutputColorSpace::DisplayP3);
-    assert_close(got, encode(srgb_lin_to_display_p3(red)), 2e-4);
+    let p3 = OutputColorSpace::DisplayP3;
+    let red = map_to_gamut(p3.to_srgb_linear([1.0, 0.0, 0.0]), OutputColorSpace::SRgb);
+    let got = lut.apply([1.0, 0.0, 0.0], 1.0, p3);
+    assert_close(got, encode(p3.from_srgb_linear(red)), 2e-4);
     assert!(got[0] < 0.99, "{got:?}");
 }

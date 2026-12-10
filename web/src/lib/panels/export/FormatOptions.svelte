@@ -3,10 +3,11 @@
   import { Field, Select } from '@immich/ui';
   import ExportSlider from '#lib/panels/export/ExportSlider.svelte';
   import {
-    BIT_DEPTHS,
+    bitDepthOptions,
     bitDepthShown,
+    changeColorSpace,
     changeFormat,
-    COLOR_SPACES,
+    colorSpaceOptions,
     FORMATS,
     METADATA_OPTIONS,
     PNG_COMPRESSIONS,
@@ -49,7 +50,7 @@
     <Select
       size="tiny"
       class="editor-compact-select editor-compact-field"
-      options={BIT_DEPTHS}
+      options={bitDepthOptions(form.colorSpace)}
       value={form.bitDepth}
       onChange={(v) => (form.bitDepth = v)}
     />
@@ -88,9 +89,9 @@
   <Select
     size="tiny"
     class="editor-compact-select editor-compact-field"
-    options={COLOR_SPACES}
+    options={colorSpaceOptions(form.format)}
     value={form.colorSpace}
-    onChange={(v) => (form.colorSpace = v)}
+    onChange={(v) => changeColorSpace(form, v)}
   />
 </Field>
 

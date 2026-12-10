@@ -154,7 +154,7 @@ impl Finish<'_> {
         let graded = opts.lut.map_or(display, |(lut, amount)| {
             lut.apply(display, amount, opts.color_space)
         });
-        (graded, clip)
+        (opts.color_space.encode_display(graded), clip)
     }
 }
 

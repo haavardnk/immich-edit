@@ -34,7 +34,7 @@ impl EditInputs {
 pub struct RenderView {
     pub max_edge: u32,
     #[serde(default)]
-    pub output_color_space: OutputColorSpace,
+    pub output_color_space: CanvasColorSpace,
     #[serde(default)]
     pub preview_mode: PreviewMode,
     #[serde(default)]
@@ -61,7 +61,7 @@ impl RenderView {
         RenderOptions {
             max_edge: self.max_edge,
             output: OutputFormat::Rgb8,
-            output_color_space: self.output_color_space,
+            output_color_space: self.output_color_space.output(),
             preview_mode: self.preview_mode.clone(),
             gamut_warn: self.gamut_warn,
             clip_warn: self.clip_warn,
@@ -77,8 +77,25 @@ impl RenderView {
 
     pub fn image_color_space(&self) -> &'static str {
         match self.output_color_space {
-            OutputColorSpace::SRgb => "srgb",
-            OutputColorSpace::DisplayP3 => "display-p3",
+            CanvasColorSpace::SRgb => "srgb",
+            CanvasColorSpace::DisplayP3 => "display-p3",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CanvasColorSpace {
+    #[default]
+    SRgb,
+    DisplayP3,
+}
+
+impl CanvasColorSpace {
+    fn output(self) -> OutputColorSpace {
+        match self {
+            Self::SRgb => OutputColorSpace::SRgb,
+            Self::DisplayP3 => OutputColorSpace::DisplayP3,
         }
     }
 }
@@ -161,6 +178,17 @@ mod tests {
         for (space, expected) in [("srgb", "srgb"), ("displayp3", "display-p3")] {
             let json = format!(r#"{{"max_edge":1,"output_color_space":"{space}"}}"#);
             assert_eq!(view(&json).image_color_space(), expected, "{space}");
+        }
+    }
+
+    #[test]
+    fn canvas_refuses_spaces_a_canvas_cannot_show() {
+        for space in ["adobergb", "prophoto"] {
+            let json = format!(r#"{{"max_edge":1,"output_color_space":"{space}"}}"#);
+            assert!(
+                serde_json::from_str::<RenderView>(&json).is_err(),
+                "{space}"
+            );
         }
     }
 
