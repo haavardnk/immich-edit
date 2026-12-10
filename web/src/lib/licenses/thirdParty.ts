@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import type { Plugin, Rolldown } from 'vite';
+import { refusedLicences, UNDECLARED } from './policy.ts';
 
 export interface BundledPackage {
   name: string;
@@ -60,7 +61,7 @@ export function readPackage(root: string): BundledPackage {
   return {
     name: pkg.name,
     version: pkg.version,
-    license: license ?? 'SEE LICENSE FILE',
+    license: license ?? UNDECLARED,
     author: texts.length === 0 ? author : undefined,
     texts
   };
@@ -138,7 +139,12 @@ export function thirdPartyNotices(
       applyToEnvironment: (environment) => environment.name === 'client',
       generateBundle(_, bundle) {
         collect(bundle);
-        const source = formatNotices([...roots, ...extras].map(readPackage));
+        const packages = [...roots, ...extras].map(readPackage);
+        const refused = refusedLicences(packages);
+        if (refused.length > 0) {
+          throw new Error(`Bundled licences outside the policy: ${refused.join(', ')}`);
+        }
+        const source = formatNotices(packages);
         this.emitFile({ type: 'asset', fileName, source });
       }
     }
