@@ -171,6 +171,30 @@ describe('thirdPartyNotices', () => {
     expect(source).not.toMatch(/^@types\/geojson /m);
   });
 
+  it('fails the build on a bundled licence outside the policy', () => {
+    const root = mkdtempSync(join(tmpdir(), 'notices-'));
+    try {
+      const gpl = join(root, 'node_modules/gpl');
+      mkdirSync(gpl, { recursive: true });
+      writeFileSync(
+        join(gpl, 'package.json'),
+        JSON.stringify({ name: 'gpl', version: '1.0.0', license: 'GPL-3.0-only' })
+      );
+      const notices = thirdPartyNotices('licenses/web.txt', []);
+      const emitted: unknown[] = [];
+      expect(() =>
+        run(
+          notices.client.generateBundle,
+          { emitFile: (file: unknown) => emitted.push(file) },
+          { c: chunk(join(gpl, 'index.js')) }
+        )
+      ).toThrow('Bundled licences outside the policy: gpl 1.0.0 (GPL-3.0-only)');
+      expect(emitted).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('runs only in the client environment', () => {
     const { client } = thirdPartyNotices('licenses/web.txt', []);
     const applies = client.applyToEnvironment;
