@@ -198,7 +198,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
 
     textureStore(out_lin, vec2<i32>(x, y), vec4<f32>(lin, 1.0));
     let outc = display_curves_apply(tone_rgb_cs(lin, p.space));
-    let outc_d = tone_dither_u8(tone_encode_display(outc, p.space), u32(gx), u32(gy));
+    let outc_d = tone_dither_u8(tone_store_display(outc, p.space, (p.warn_flags >> 4u) & 3u), u32(gx), u32(gy));
     var alpha = 1.0;
     if ((p.warn_flags & 1u) != 0u && tone_is_out_of_gamut(lin, p.space)) {
         alpha = 0.0;

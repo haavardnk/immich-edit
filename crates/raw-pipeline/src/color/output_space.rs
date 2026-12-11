@@ -2,7 +2,7 @@ use super::matrix::{identity_3x3, mat3_vec};
 use super::{DISPLAY_P3_TO_SRGB_LINEAR, SRGB_LINEAR_TO_DISPLAY_P3};
 use crate::frame::OutputColorSpace;
 use crate::math::srgb_to_linear;
-use crate::tone::srgb_oetf_scalar;
+use crate::tone::{apply_rgb_cs, srgb_oetf_scalar};
 
 pub const ADOBE_RGB_GAMMA: f32 = 563.0 / 256.0;
 pub const PROPHOTO_GAMMA: f32 = 1.8;
@@ -118,5 +118,13 @@ impl OutputColorSpace {
     pub fn encode_display(self, display: [f32; 3]) -> [f32; 3] {
         let transfer = self.spec().transfer;
         display.map(|v| transfer.from_srgb(v))
+    }
+
+    pub fn store_display(self, display: [f32; 3], target: Self) -> [f32; 3] {
+        if self == target {
+            return self.encode_display(display);
+        }
+        let linear = self.to_srgb_linear(display.map(srgb_to_linear));
+        target.encode_display(apply_rgb_cs(linear, target))
     }
 }

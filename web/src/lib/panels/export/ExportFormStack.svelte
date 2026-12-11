@@ -2,7 +2,6 @@
   import EarlierExport from '#lib/panels/export/EarlierExport.svelte';
   import ExportForm from '#lib/panels/export/ExportForm.svelte';
   import ExportResult from '#lib/panels/export/ExportResult.svelte';
-  import ProofMismatchNotice from '#lib/panels/export/ProofMismatchNotice.svelte';
   import SaveAutomatically from '#lib/panels/export/SaveAutomatically.svelte';
   import type { EditorExporter } from '#lib/panels/export/editorExport.svelte.ts';
   import type { Snippet } from 'svelte';
@@ -20,17 +19,12 @@
   } = $props();
 </script>
 
-{#snippet proofNotice()}
-  <ProofMismatchNotice />
-{/snippet}
-
 <ExportForm
   scope={exporter.scope}
   presets={presetMenu ? exporter : undefined}
   crop={exporter.crop}
   {onWatermarkPick}
   bind:replaceOriginal={exporter.replaceOriginal}
-  fileNotice={proofNotice}
 />
 <EarlierExport
   earlier={exporter.earlier}

@@ -1,4 +1,4 @@
-import type { PreviewSpace } from '#lib/api/export.ts';
+import type { ColorSpaceOpt } from '#lib/api/export.ts';
 import type { CompareTarget } from '#lib/stores/editor/compareLeft.svelte.ts';
 import type { Edits } from '#lib/types/edits.ts';
 import type { View } from '#lib/utils/imageViewport.ts';
@@ -20,7 +20,7 @@ export type ViewerRender = {
   name: string;
   edits: Edits;
   dragging: boolean;
-  proofSpace: PreviewSpace;
+  proofSpace: ColorSpaceOpt | null;
   gamutWarn: boolean;
   clipWarn: boolean;
   compare: ViewerCompare | null;

@@ -152,7 +152,7 @@ function context(): PreviewCtx {
     maskWeight: null,
     maskStroke: 'idle',
     rangePicker: null,
-    proofSpace: 'srgb',
+    proofSpace: null,
     gamutWarn: false,
     sourceRevision: ''
   };

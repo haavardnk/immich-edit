@@ -13,7 +13,7 @@ use crate::ops::blur::discrete_gaussian_kernel;
 use crate::ops::curves::display_curves_uniform;
 
 use super::GpuRenderer;
-use super::display::{DisplayTarget, FinishStage};
+use super::display::{DisplayTarget, FinishStage, finish_warn_flags};
 
 impl GpuRenderer {
     pub(super) fn encode_sharpen(
@@ -204,8 +204,8 @@ impl GpuRenderer {
                 (e.grain_size / 100.0) as f32,
                 (e.grain_roughness / 100.0) as f32,
             ],
-            space: opts.output_color_space.index(),
-            warn_flags: opts.gamut_warn as u32 | ((opts.clip_warn as u32) << 1),
+            space: opts.finish_color_space().index(),
+            warn_flags: finish_warn_flags(edits, opts),
             output_scale: display.scale,
             origin: [display.origin.0, display.origin.1],
             roi: [r.x, r.y, r.w, r.h],

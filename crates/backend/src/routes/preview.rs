@@ -46,6 +46,8 @@ pub struct LivePreviewBody {
     #[serde(default)]
     pub output_color_space: OutputColorSpace,
     #[serde(default)]
+    pub proof_color_space: Option<OutputColorSpace>,
+    #[serde(default)]
     pub gamut_warn: bool,
     #[serde(default)]
     pub clip_warn: bool,
@@ -93,6 +95,7 @@ pub async fn get_preview(
             max_edge,
             preview_mode: PreviewMode::None,
             output_color_space: OutputColorSpace::SRgb,
+            proof_color_space: None,
             gamut_warn: false,
             clip_warn: q.clip,
             lane: RenderLane::Base,
@@ -124,6 +127,7 @@ pub async fn post_preview(
             max_edge,
             preview_mode: body.preview_mode,
             output_color_space: body.output_color_space,
+            proof_color_space: body.proof_color_space,
             gamut_warn: body.gamut_warn,
             clip_warn: body.clip_warn,
             lane: body.lane,
@@ -176,6 +180,7 @@ struct PreviewRequest {
     max_edge: u32,
     preview_mode: PreviewMode,
     output_color_space: OutputColorSpace,
+    proof_color_space: Option<OutputColorSpace>,
     gamut_warn: bool,
     clip_warn: bool,
     lane: RenderLane,
@@ -195,6 +200,7 @@ async fn render_to_response(
         max_edge,
         preview_mode,
         output_color_space,
+        proof_color_space,
         gamut_warn,
         clip_warn,
         lane,
@@ -230,6 +236,7 @@ async fn render_to_response(
             subsampling: raw_pipeline::frame::JpegSubsampling::Chroma444,
         },
         output_color_space,
+        proof_color_space,
         preview_mode: preview_mode.clone(),
         gamut_warn,
         clip_warn,

@@ -118,5 +118,5 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (alpha != 0.0 && (warn & 2u) != 0u) {
         alpha = warn_clip_alpha(display);
     }
-    store_display(coord, vec4<f32>(tone_encode_display(display, space), alpha));
+    store_display(coord, vec4<f32>(tone_store_display(display, space, (warn >> 4u) & 3u), alpha));
 }

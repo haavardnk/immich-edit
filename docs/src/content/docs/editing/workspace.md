@@ -47,8 +47,11 @@ Override the automatic layout per browser under **Settings** > **Preferences** >
 - **Scope overlay** (`S`): floats a compact histogram, waveform, RGB parade, or vectorscope over
   the photo. Drag it to any corner; click it to toggle modes.
 - **Navigator**: appears automatically when zoomed in (`Z` or double-tap) to pan around the frame.
-- **Grey background**, clipping overlay (`J`), and **Soft proof** (sRGB / Display P3 with gamut
-  warning) live in **More editor actions**.
+- **Grey background** and the clipping overlay (`J`) live in **More editor actions**.
+- **Soft proof**, also in **More editor actions**, previews the photo in the export **Color space**
+  ([Export](export.md)), and changes with it. **Show gamut warning** marks colors that space cannot
+  hold in magenta, and turns **Soft proof** on. A space your screen cannot fully show can still be
+  proofed: the screen shows what it can, and a note under the checkboxes says so.
 - **Fullscreen** (`F`) hides chrome in the loupe, compare, survey, and editor views.
 
 ## Appearance, shortcuts, and installed app

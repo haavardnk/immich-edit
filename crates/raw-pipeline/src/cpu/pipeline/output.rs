@@ -26,6 +26,7 @@ pub(super) struct FinishOptions<'a> {
     pub curves: Option<&'a CurveLuts>,
     pub dcp_finish: Option<DcpFinish<'a>>,
     pub color_space: OutputColorSpace,
+    pub store_space: OutputColorSpace,
     pub gamut_warn: bool,
     pub clip_warn: bool,
     pub histogram: bool,
@@ -154,7 +155,10 @@ impl Finish<'_> {
         let graded = opts.lut.map_or(display, |(lut, amount)| {
             lut.apply(display, amount, opts.color_space)
         });
-        (opts.color_space.encode_display(graded), clip)
+        (
+            opts.color_space.store_display(graded, opts.store_space),
+            clip,
+        )
     }
 }
 

@@ -275,6 +275,9 @@ export interface PreviewRequest {
   lane?: string;
   roi?: [number, number, number, number] | null;
   scopes?: boolean;
+  output_color_space?: string;
+  proof_color_space?: string | null;
+  gamut_warn?: boolean;
 }
 
 export function recordViewPreviews(into: PreviewRequest[]): (req: PreviewRequest) => void {
