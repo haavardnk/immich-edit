@@ -4,6 +4,7 @@
   import { Icon } from '@immich/ui';
   import { mdiChevronDown, mdiChevronRight } from '@mdi/js';
   import { Collapsible } from 'bits-ui';
+  import CollapsibleTrigger from '#lib/components/CollapsibleTrigger.svelte';
   import type { Snippet } from 'svelte';
 
   let {
@@ -33,7 +34,7 @@
   >
     <TruncationTooltip text={summary}>
       {#snippet child({ props })}
-        <Collapsible.Trigger
+        <CollapsibleTrigger
           {...props}
           class="group flex h-9 w-full items-center gap-2 text-left text-xs outline-none select-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset touch:h-12 touch:text-sm"
         >
@@ -55,7 +56,7 @@
             class="shrink-0 text-dark/45 group-hover:text-dark/80"
             aria-hidden="true"
           />
-        </Collapsible.Trigger>
+        </CollapsibleTrigger>
       {/snippet}
     </TruncationTooltip>
     <RevealContent class="flex flex-col gap-1 pb-1.5 touch:gap-2 touch:pb-3">

@@ -4,6 +4,7 @@
   import type { Snippet } from 'svelte';
   import { Icon } from '@immich/ui';
   import { Collapsible } from 'bits-ui';
+  import CollapsibleTrigger from '#lib/components/CollapsibleTrigger.svelte';
   import { mdiChevronDown, mdiChevronRight } from '@mdi/js';
 
   type Props = {
@@ -44,13 +45,13 @@
     </a>
     <ElementTooltip text={toggleLabel}>
       {#snippet child({ props })}
-        <Collapsible.Trigger
+        <CollapsibleTrigger
           {...props}
           aria-label={toggleLabel}
           class="me-2 grid size-8 shrink-0 place-items-center rounded-full text-dark/65 outline-none hover:bg-subtle hover:text-primary focus-visible:ring-2 focus-visible:ring-primary touch:size-11"
         >
           <Icon icon={expanded ? mdiChevronDown : mdiChevronRight} size="1em" aria-hidden="true" />
-        </Collapsible.Trigger>
+        </CollapsibleTrigger>
       {/snippet}
     </ElementTooltip>
   </div>

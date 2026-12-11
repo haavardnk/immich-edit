@@ -3,10 +3,13 @@ export const CONTROL =
 const OWNS_ARROWS =
   'input[type="checkbox"], input[type="radio"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"]';
 const KEEPS_FOCUS = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+const OVERLAY = `${KEEPS_FOCUS}, [data-popover-content]`;
 const POINTER_FOCUS_MS = 100;
 
 let pointerAt = -Infinity;
 let pointerFocused: EventTarget | null = null;
+let pressed: HTMLElement | null = null;
+let opener: HTMLElement | null = null;
 
 function pointerControl(target: EventTarget | null): HTMLElement | null {
   if (!(target instanceof Element)) return null;
@@ -15,16 +18,29 @@ function pointerControl(target: EventTarget | null): HTMLElement | null {
   return el;
 }
 
+function inOverlay(target: EventTarget | null): boolean {
+  return target instanceof Element && !!target.closest(OVERLAY);
+}
+
 export function isPointerFocused(target: EventTarget | null): boolean {
   return target !== null && target === pointerFocused && target === document.activeElement;
 }
 
 function notePointer(e: PointerEvent): void {
   pointerAt = e.timeStamp;
+  pressed = pointerControl(e.target);
+}
+
+function noteKey(e: KeyboardEvent): void {
+  pressed = null;
+  if (e.key === 'Tab') opener = null;
 }
 
 function noteFocus(e: FocusEvent): void {
-  pointerFocused = e.timeStamp - pointerAt < POINTER_FOCUS_MS ? e.target : null;
+  const returned = e.target !== null && e.target === opener;
+  if (!inOverlay(e.target)) opener = null;
+  else if (!inOverlay(e.relatedTarget)) opener ??= pressed;
+  pointerFocused = returned || e.timeStamp - pointerAt < POINTER_FOCUS_MS ? e.target : null;
 }
 
 function releasePointerFocus(e: MouseEvent): void {
@@ -33,10 +49,25 @@ function releasePointerFocus(e: MouseEvent): void {
   if (el && isPointerFocused(el) && el.matches(OWNS_ARROWS)) el.blur();
 }
 
-function guardControlKeys(e: KeyboardEvent): void {
-  if (e.key !== 'Enter' && e.key !== ' ') return;
+function isPointerActivation(e: KeyboardEvent): boolean {
+  if (e.key !== 'Enter' && e.key !== ' ') return false;
   const el = pointerControl(e.target);
-  if (!el || !isPointerFocused(el)) return;
+  return !!el && isPointerFocused(el);
+}
+
+export function yieldPointerKeys(props: Record<string, unknown>): Record<string, unknown> {
+  const keydown = props.onkeydown;
+  if (typeof keydown !== 'function') return props;
+  return {
+    ...props,
+    onkeydown: (e: KeyboardEvent) => {
+      if (!isPointerActivation(e)) keydown(e);
+    }
+  };
+}
+
+function guardControlKeys(e: KeyboardEvent): void {
+  if (!isPointerActivation(e)) return;
   window.addEventListener(
     'keydown',
     (last) => {
@@ -51,10 +82,12 @@ export function installFocusPolicy(): () => void {
   document.addEventListener('focusin', noteFocus, { capture: true });
   document.addEventListener('click', releasePointerFocus);
   window.addEventListener('keydown', guardControlKeys, { capture: true });
+  window.addEventListener('keydown', noteKey, { capture: true });
   return () => {
     document.removeEventListener('pointerdown', notePointer, { capture: true });
     document.removeEventListener('focusin', noteFocus, { capture: true });
     document.removeEventListener('click', releasePointerFocus);
     window.removeEventListener('keydown', guardControlKeys, { capture: true });
+    window.removeEventListener('keydown', noteKey, { capture: true });
   };
 }

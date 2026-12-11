@@ -15,6 +15,7 @@
   import type { DcpIlluminant, DcpMode } from '#lib/types/edits.ts';
   import { Button, Icon, IconButton } from '@immich/ui';
   import { Collapsible } from 'bits-ui';
+  import CollapsibleTrigger from '#lib/components/CollapsibleTrigger.svelte';
   import { reveal } from '#lib/motion/reveal.ts';
 
   let optionsOpen = $state(false);
@@ -189,7 +190,7 @@
 
   {#if dcp.mode !== 'off' && dcp.mode !== 'flat'}
     <Collapsible.Root bind:open={optionsOpen} class="flex flex-col gap-1">
-      <Collapsible.Trigger
+      <CollapsibleTrigger
         class="flex h-7 items-center gap-1.5 rounded-md px-2 text-caption font-medium text-dark/65 transition-colors hover:bg-ghost hover:text-dark"
       >
         <Icon icon={mdiTuneVariant} size="14px" aria-hidden="true" />
@@ -200,7 +201,7 @@
           class="transition-transform {optionsOpen ? 'rotate-180' : ''}"
           aria-hidden="true"
         />
-      </Collapsible.Trigger>
+      </CollapsibleTrigger>
 
       <RevealContent class="flex flex-col gap-1 border-t border-hairline pt-1">
         <div class="flex flex-col gap-1">

@@ -3,6 +3,7 @@
   import { Icon, IconButton } from '@immich/ui';
   import { mdiChevronDown, mdiChevronRight, mdiPin, mdiPinOutline } from '@mdi/js';
   import { Collapsible } from 'bits-ui';
+  import CollapsibleTrigger from '#lib/components/CollapsibleTrigger.svelte';
   import ScopesPanel from '../Scopes.svelte';
   import ScopeModeSelect from './ScopeModeSelect.svelte';
   import { scopes } from '#lib/stores/scopes.svelte.ts';
@@ -23,7 +24,7 @@
         Scopes
       </div>
     {:else}
-      <Collapsible.Trigger
+      <CollapsibleTrigger
         class="group flex h-8 min-w-0 flex-1 items-center gap-2 px-3 text-caption font-semibold transition-colors select-none {open
           ? 'text-dark'
           : 'text-dark/65 hover:text-dark'}"
@@ -35,7 +36,7 @@
           aria-hidden="true"
         />
         Scopes
-      </Collapsible.Trigger>
+      </CollapsibleTrigger>
     {/if}
     {#if open}
       <ScopeModeSelect />

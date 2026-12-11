@@ -3,6 +3,7 @@
   import { Button, Icon } from '@immich/ui';
   import { mdiChevronDown, mdiChevronRight, mdiRestore } from '@mdi/js';
   import { Collapsible } from 'bits-ui';
+  import CollapsibleTrigger from '#lib/components/CollapsibleTrigger.svelte';
   import type { Snippet } from 'svelte';
 
   type Variant = 'section' | 'inline';
@@ -40,7 +41,7 @@
 </script>
 
 <Collapsible.Root bind:open={() => open, onOpenChange} class="relative {rootClass}">
-  <Collapsible.Trigger class={triggerClass}>
+  <CollapsibleTrigger class={triggerClass}>
     <Icon
       icon={open ? mdiChevronDown : mdiChevronRight}
       size={`${iconSize}px`}
@@ -54,7 +55,7 @@
     {#if modified && !onReset}
       <span class="ml-auto size-1.5 rounded-full bg-primary" aria-label="Modified"></span>
     {/if}
-  </Collapsible.Trigger>
+  </CollapsibleTrigger>
   {#if actions}
     <div
       class="absolute top-1 flex items-center {resetShown
