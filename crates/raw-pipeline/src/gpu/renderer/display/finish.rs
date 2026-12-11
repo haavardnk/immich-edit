@@ -38,7 +38,6 @@ impl GpuRenderer {
         } = stage;
         let (out_w, out_h) = display.dims;
         let sharpen_active = edits.detail.sharpen_active();
-        let p3_active = matches!(opts.output_color_space, OutputColorSpace::DisplayP3);
         let sharpen = final_pass_active(edits, opts, masks.has_masks, dcp.is_some())
             .then(|| pools::acquire_target(&self.sharpen_pool, &self.ctx, out_w, out_h))
             .transpose()?;
@@ -57,8 +56,9 @@ impl GpuRenderer {
         };
         let [uniform, curves] =
             self.encode_effects_tone(encoder, edits, opts, effects_src, s, display);
-        let warn_flags =
-            opts.gamut_warn as u32 | ((opts.clip_warn as u32) << 1) | ((p3_active as u32) << 2);
+        let warn_flags = opts.gamut_warn as u32
+            | ((opts.clip_warn as u32) << 1)
+            | (opts.output_color_space.index() << 2);
         scratch.extend(self.encode_dcp_finish(
             encoder,
             dcp,
@@ -84,7 +84,7 @@ pub(in crate::gpu::renderer) fn final_pass_active(
         || !edits.basic.curves.is_identity()
         || has_masks
         || has_dcp
-        || matches!(opts.output_color_space, OutputColorSpace::DisplayP3)
+        || opts.output_color_space != OutputColorSpace::SRgb
         || opts.gamut_warn
         || opts.clip_warn
 }

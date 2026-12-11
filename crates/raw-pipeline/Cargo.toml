@@ -76,6 +76,7 @@ ash = { version = "0.38", optional = true }
 
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
+moxcms = "0.8"
 naga = { version = "30", features = ["wgsl-in"] }
 raw-pipeline-testkit = { path = "../raw-pipeline-testkit" }
 

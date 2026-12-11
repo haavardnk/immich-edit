@@ -3,7 +3,7 @@
   import CheckboxRow from '#lib/components/CheckboxRow.svelte';
   import { segmented } from '#lib/components/segmented.ts';
   import { editor } from '#lib/stores/editor.svelte.ts';
-  import type { ColorSpaceOpt } from '#lib/api/export.ts';
+  import type { PreviewSpace } from '#lib/api/export.ts';
   import { RadioGroup } from 'bits-ui';
   import { MediaQuery } from 'svelte/reactivity';
   const wideGamut = new MediaQuery('color-gamut: p3');
@@ -14,7 +14,7 @@
   <div class="flex items-center justify-between gap-3 text-xs">
     <span>Proof space</span>
     <RadioGroup.Root
-      bind:value={() => editor.proofSpace, (v) => editor.setProofSpace(v as ColorSpaceOpt)}
+      bind:value={() => editor.proofSpace, (v) => editor.setProofSpace(v as PreviewSpace)}
       orientation="horizontal"
       aria-label="Proof space"
       class="{segmented.text.group} w-36"

@@ -3,7 +3,7 @@ struct EffectsToneParams {
     full: vec2<u32>,
     vignette: vec4<f32>,
     grain: vec3<f32>,
-    display_p3: u32,
+    space: u32,
     warn_flags: u32,
     output_scale: f32,
     origin: vec2<u32>,
@@ -197,10 +197,10 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     }
 
     textureStore(out_lin, vec2<i32>(x, y), vec4<f32>(lin, 1.0));
-    let outc = display_curves_apply(tone_rgb_cs(lin, p.display_p3));
-    let outc_d = tone_dither_u8(outc, u32(gx), u32(gy));
+    let outc = display_curves_apply(tone_rgb_cs(lin, p.space));
+    let outc_d = tone_dither_u8(tone_encode_display(outc, p.space), u32(gx), u32(gy));
     var alpha = 1.0;
-    if ((p.warn_flags & 1u) != 0u && tone_is_out_of_gamut(lin, p.display_p3)) {
+    if ((p.warn_flags & 1u) != 0u && tone_is_out_of_gamut(lin, p.space)) {
         alpha = 0.0;
     } else if ((p.warn_flags & 2u) != 0u) {
         alpha = warn_clip_alpha(outc);

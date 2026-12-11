@@ -10,7 +10,8 @@ export type ExportFormat = 'jpeg' | 'png' | 'webp' | 'avif' | 'heic' | 'tiff' | 
 export type BitDepthOpt = '8' | '16';
 export type PngCompressionOpt = 'fast' | 'default' | 'best';
 export type TiffCompressionOpt = 'none' | 'lzw' | 'deflate';
-export type ColorSpaceOpt = 'srgb' | 'displayp3';
+export type PreviewSpace = 'srgb' | 'displayp3';
+export type ColorSpaceOpt = PreviewSpace | 'adobergb' | 'prophoto';
 export type ExportMetadata = 'all' | 'no-location' | 'none';
 
 export interface ExportOptions {

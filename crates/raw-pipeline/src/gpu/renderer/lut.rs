@@ -6,7 +6,7 @@ use wgpu::{
 };
 
 use crate::edits::Edits;
-use crate::frame::{OutputColorSpace, RenderOptions};
+use crate::frame::RenderOptions;
 use crate::gpu::buffer::upload_buffer;
 use crate::gpu::dispatch::{bind_group, buf, dispatch_2d, tex};
 use crate::gpu::display_depth::DisplayDepth;
@@ -61,7 +61,7 @@ impl GpuRenderer {
             cube_max: cube_domain.max,
             amount: (l.amount / 100.0) as f32,
             shaper_min: shaper_domain.min,
-            display_p3: (opts.output_color_space == OutputColorSpace::DisplayP3) as u32,
+            space: opts.output_color_space.index(),
             shaper_max: shaper_domain.max,
             ..bytemuck::Zeroable::zeroed()
         };

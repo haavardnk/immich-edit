@@ -84,6 +84,7 @@ pub async fn render_export(
     let ExportSource { id, known } = source;
     let resize = params.resize()?;
     let output_sharpen = params.output_sharpen()?;
+    let output_color_space = params.output_color_space()?;
     let watermark = match params.watermark()? {
         Some(placement) => {
             let image = state
@@ -138,7 +139,7 @@ pub async fn render_export(
             watermark,
             quality: true,
             output,
-            output_color_space: params.output_color_space(),
+            output_color_space,
             metadata,
             denoise: denoise.plane,
             ..Default::default()

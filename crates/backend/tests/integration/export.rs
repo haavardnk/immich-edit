@@ -141,12 +141,24 @@ async fn export_rejects_invalid_options() {
             "output_sharpen_ppi": 20
         }),
         json!({ "edits": {}, "resize_mode": "dimensions" }),
+        json!({ "edits": {}, "format": "jpeg", "color_space": "prophoto" }),
+        json!({ "edits": {}, "format": "png", "bit_depth": "8", "color_space": "prophoto" }),
     ] {
         let server = MockServer::start().await;
         let resp = export(&server, body.clone()).await;
         if resp.status() != StatusCode::BAD_REQUEST {
             panic!("status {} for {body}", resp.status());
         }
+    }
+}
+
+#[tokio::test]
+async fn export_writes_the_wide_spaces() {
+    for body in [
+        json!({ "edits": {}, "format": "jpeg", "color_space": "adobergb" }),
+        json!({ "edits": {}, "format": "png", "bit_depth": "16", "color_space": "prophoto" }),
+    ] {
+        export_frame(body).await;
     }
 }
 

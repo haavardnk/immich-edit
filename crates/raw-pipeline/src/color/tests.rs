@@ -1,29 +1,80 @@
 use super::dcp::*;
 use super::hsv::*;
 use super::matrix::*;
+use super::output_space::{ADOBE_RGB_GAMMA, PROPHOTO_GAMMA};
 use crate::dcp::{HsvEncoding, HueSatMap, ToneCurve};
+use crate::frame::OutputColorSpace;
+
+const WIDE_SPACES: [OutputColorSpace; 3] = [
+    OutputColorSpace::DisplayP3,
+    OutputColorSpace::AdobeRgb,
+    OutputColorSpace::ProPhoto,
+];
 
 #[test]
-fn display_p3_roundtrip_is_identity() {
-    for c in [[0.2, 0.5, 0.8], [1.0, 0.0, 0.0], [0.3, 0.9, 0.1]] {
-        let back = display_p3_to_srgb_lin(srgb_lin_to_display_p3(c));
-        for i in 0..3 {
-            assert!((back[i] - c[i]).abs() < 1e-4, "roundtrip drift at {i}");
+fn output_space_roundtrip_is_identity() {
+    for space in OutputColorSpace::ALL {
+        for c in [[0.2, 0.5, 0.8], [1.0, 0.0, 0.0], [0.3, 0.9, 0.1]] {
+            let back = space.to_srgb_linear(space.from_srgb_linear(c));
+            for i in 0..3 {
+                assert!(
+                    (back[i] - c[i]).abs() < 1e-5,
+                    "{space:?} drift at {i}: {back:?}"
+                );
+            }
         }
     }
 }
 
 #[test]
-fn srgb_red_maps_inside_display_p3() {
-    let p3 = srgb_lin_to_display_p3([1.0, 0.0, 0.0]);
-    assert!(p3.iter().all(|&v| (0.0..=1.0).contains(&v)));
-    assert!(p3[0] < 1.0 && p3[0] > 0.8);
+fn output_spaces_keep_white_neutral() {
+    for space in OutputColorSpace::ALL {
+        let white = space.from_srgb_linear([1.0, 1.0, 1.0]);
+        assert!(
+            white.iter().all(|v| (v - 1.0).abs() < 1e-5),
+            "{space:?} {white:?}"
+        );
+    }
 }
 
 #[test]
-fn display_p3_red_is_outside_srgb() {
-    let srgb = display_p3_to_srgb_lin([1.0, 0.0, 0.0]);
-    assert!(srgb[0] > 1.0 || srgb[1] < 0.0 || srgb[2] < 0.0);
+fn srgb_primaries_land_inside_every_wide_space() {
+    for space in WIDE_SPACES {
+        for primary in [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]] {
+            let c = space.from_srgb_linear(primary);
+            assert!(
+                c.iter().all(|&v| (-1e-6..=1.0).contains(&v)),
+                "{space:?} {c:?}"
+            );
+            assert!(c.iter().any(|&v| v > 1e-3 && v < 0.999), "{space:?} {c:?}");
+        }
+    }
+}
+
+#[test]
+fn wide_space_red_is_outside_srgb() {
+    for space in WIDE_SPACES {
+        let srgb = space.to_srgb_linear([1.0, 0.0, 0.0]);
+        assert!(
+            srgb.iter().any(|&v| !(0.0..=1.0).contains(&v)),
+            "{space:?} {srgb:?}"
+        );
+    }
+}
+
+#[test]
+fn gamma_spaces_encode_mid_grey_by_their_power_law() {
+    let grey = crate::tone::srgb_oetf_scalar(0.18);
+    for (space, gamma) in [
+        (OutputColorSpace::AdobeRgb, ADOBE_RGB_GAMMA),
+        (OutputColorSpace::ProPhoto, PROPHOTO_GAMMA),
+    ] {
+        let [encoded, ..] = space.encode_display([grey; 3]);
+        assert!(
+            (encoded - 0.18f32.powf(1.0 / gamma)).abs() < 1e-4,
+            "{space:?} {encoded}"
+        );
+    }
 }
 
 #[test]
