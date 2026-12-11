@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   ASSET_DETAIL,
   ASSET_ID,
@@ -6,13 +6,17 @@ import {
   gotoAsset,
   installMocks,
   json,
-  ACCOUNT_NAME
+  ACCOUNT_NAME,
+  ZOOM_NAME
 } from './helpers';
+import { SOURCE_MOCKS } from './previewSource';
 
 const TAGS = [
   { id: 'tag-1', value: 'Landscape' },
   { id: 'tag-2', value: 'Portrait' }
 ];
+
+const PAST_POINTER_FOCUS_MS = 300;
 
 const NEXT_ASSET = {
   ...ASSET_SUMMARY,
@@ -160,4 +164,67 @@ test('menu rows step with the arrow keys and Tab stays in the menu', async ({ pa
   await page.keyboard.press('Enter');
   await expect(menu).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Radial center' })).toBeVisible();
+});
+
+async function gotoZoomable(page: Page): Promise<Locator> {
+  await installMocks(page, SOURCE_MOCKS);
+  await gotoAsset(page);
+  await expect(page.getByTestId('view-render')).toBeVisible();
+  return page.getByRole('button', { name: ZOOM_NAME });
+}
+
+for (const close of ['Escape', 'an outside click', 'a trigger click'] as const) {
+  test(`Space zooms after a menu opened with the mouse closes on ${close}`, async ({ page }) => {
+    const zoom = await gotoZoomable(page);
+    const more = page.getByRole('button', { name: 'More editor actions' });
+    const clip = page.getByRole('button', { name: 'Clipping overlay' });
+
+    await more.click();
+    await expect(clip).toBeVisible();
+    await page.waitForTimeout(PAST_POINTER_FOCUS_MS);
+    if (close === 'Escape') await page.keyboard.press('Escape');
+    else if (close === 'a trigger click') await more.click();
+    else await page.getByTestId('preview-image').click({ position: { x: 5, y: 5 } });
+    await expect(clip).toBeHidden();
+
+    await page.keyboard.press('Space');
+    await expect(zoom).toHaveText('100%');
+    await expect(clip).toBeHidden();
+  });
+}
+
+test('Space zooms after a section header is clicked with the mouse', async ({ page }) => {
+  const zoom = await gotoZoomable(page);
+  const detail = page.locator('[data-collapsible-trigger]', { hasText: /^\s*Detail\s*$/ });
+
+  await detail.click();
+  await expect(detail).toHaveAttribute('aria-expanded', 'true');
+
+  await page.keyboard.press('Space');
+  await expect(zoom).toHaveText('100%');
+  await expect(detail).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('a keyboard-focused trigger still takes Space', async ({ page }) => {
+  const zoom = await gotoZoomable(page);
+  const more = page.getByRole('button', { name: 'More editor actions' });
+  const clip = page.getByRole('button', { name: 'Clipping overlay' });
+  const detail = page.locator('[data-collapsible-trigger]', { hasText: /^\s*Detail\s*$/ });
+
+  await more.focus();
+  await page.keyboard.press('Space');
+  await expect(clip).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(clip).toBeHidden();
+  await expect(more).toBeFocused();
+  await page.waitForTimeout(PAST_POINTER_FOCUS_MS);
+  await page.keyboard.press('Space');
+  await expect(clip).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await detail.focus();
+  const expanded = await detail.getAttribute('aria-expanded');
+  await page.keyboard.press('Space');
+  await expect(detail).not.toHaveAttribute('aria-expanded', expanded ?? '');
+  await expect(zoom).toHaveText('Fit');
 });

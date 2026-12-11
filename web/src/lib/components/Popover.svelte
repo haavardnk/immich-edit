@@ -13,6 +13,7 @@
   import { holdEscape } from '#lib/stores/overlays.ts';
   import { canFocus, focusables } from '#lib/utils/focusable.ts';
   import { rowStep } from '#lib/utils/menuRows.ts';
+  import { yieldPointerKeys } from '#lib/utils/pointerFocus.ts';
 
   type Anchor = 'top' | 'bottom' | 'right' | 'left';
   type Align = 'start' | 'end' | 'center';
@@ -199,7 +200,7 @@
     {#if trigger}
       <Bits.Trigger openOnHover={hover} openDelay={HOVER_OPEN_MS} closeDelay={HOVER_CLOSE_MS}>
         {#snippet child({ props })}
-          {@render tooltipTrigger(props)}
+          {@render tooltipTrigger(yieldPointerKeys(props))}
         {/snippet}
       </Bits.Trigger>
     {/if}
