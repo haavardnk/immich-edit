@@ -7,13 +7,13 @@ import {
   type PreviewMode,
   type ProofOptions
 } from '#lib/api/preview.ts';
-import type { PreviewSpace } from '#lib/api/export.ts';
+import type { ColorSpaceOpt } from '#lib/api/export.ts';
 import { renderer } from '#lib/stores/renderer.svelte.ts';
 import { scopes } from '#lib/stores/scopes.svelte.ts';
 import { ui } from '#lib/stores/ui.svelte.ts';
 import type { DevelopSection, Edits } from '#lib/types/edits.ts';
 import type { PreviewMeta } from '#lib/types/preview.ts';
-import { displayGamutIsWide, previewColorSpace } from '#lib/utils/colorGamut.ts';
+import { displayGamutIsWide, screenSpace } from '#lib/utils/colorGamut.ts';
 import { errorMessage } from '#lib/utils/errors.ts';
 import { makeObjectUrl, revoke } from '#lib/utils/objectUrl.ts';
 import { SingleFlight } from '#lib/utils/singleFlight.ts';
@@ -76,7 +76,7 @@ export interface PreviewCtx extends MaskWeightCtx, CompareLeftCtx {
   editsPreview: EditsPreview | null;
   geometrySession: GeometrySession | null;
   rangePicker: RangePicker | null;
-  proofSpace: PreviewSpace;
+  proofSpace: ColorSpaceOpt | null;
   gamutWarn: boolean;
   readonly sourceRevision: string;
 }
@@ -428,7 +428,8 @@ export class PreviewEngine {
 
   private proofOptions(): ProofOptions {
     return {
-      colorSpace: previewColorSpace(this.ctx.proofSpace, this.ctx.gamutWarn, displayGamutIsWide()),
+      colorSpace: screenSpace(displayGamutIsWide()),
+      proofSpace: this.ctx.proofSpace,
       gamutWarn: this.ctx.gamutWarn,
       clipWarn: ui.clipWarn
     };

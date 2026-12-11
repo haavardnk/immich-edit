@@ -25,7 +25,7 @@ pub struct LutParams {
     pub shaper_min: [f32; 3],
     pub space: u32,
     pub shaper_max: [f32; 3],
-    pub _pad0: u32,
+    pub store_space: u32,
 }
 
 pub fn lut_wgsl(depth: DisplayDepth) -> String {

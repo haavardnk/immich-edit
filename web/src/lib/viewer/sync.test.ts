@@ -10,7 +10,7 @@ function render(dragging: boolean): ViewerRender {
     name: 'IMG_1.CR3',
     edits: neutralEdits(),
     dragging,
-    proofSpace: 'srgb',
+    proofSpace: null,
     gamutWarn: false,
     clipWarn: false,
     compare: null

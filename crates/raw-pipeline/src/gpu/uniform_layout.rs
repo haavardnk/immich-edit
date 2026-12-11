@@ -297,7 +297,8 @@ fn uniform_structs_mirror_wgsl() {
                 shaper_min,
                 space,
                 shaper_max,
-            } pad { _pad0 }),
+                store_space,
+            } pad {}),
             uniform_struct(&lut_wgsl(depth)),
         ),
         (

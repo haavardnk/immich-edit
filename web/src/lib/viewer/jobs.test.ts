@@ -16,7 +16,7 @@ function render(patch: Partial<ViewerRender> = {}): ViewerRender {
     name: 'IMG_1.CR3',
     edits: neutralEdits(),
     dragging: false,
-    proofSpace: 'srgb',
+    proofSpace: null,
     gamutWarn: false,
     clipWarn: false,
     compare: null,
@@ -68,7 +68,19 @@ describe('viewerJobs', () => {
       key: 'base|1|2560',
       edge: 2560,
       patient: false,
-      proof: { colorSpace: 'displayp3', gamutWarn: false, clipWarn: true }
+      proof: { colorSpace: 'displayp3', proofSpace: null, gamutWarn: false, clipWarn: true }
+    });
+  });
+
+  it('proofs the export space and shows it in the screen space', () => {
+    const [job] = viewerJobs(
+      input({ wide: false, render: render({ proofSpace: 'adobergb', gamutWarn: true }) })
+    );
+    expect(job?.proof).toEqual({
+      colorSpace: 'srgb',
+      proofSpace: 'adobergb',
+      gamutWarn: true,
+      clipWarn: false
     });
   });
 

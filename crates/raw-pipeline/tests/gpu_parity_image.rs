@@ -466,6 +466,61 @@ fn gpu_matches_cpu_for_clipping_warnings() {
     }
 }
 
+#[test]
+fn gpu_matches_cpu_for_gamut_warnings_against_the_proof_space() {
+    let renderer = renderer();
+    let frame = synthetic_frame(96, 64);
+    let edits = Edits {
+        basic: BasicEdits {
+            saturation: 100.0,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let warned = |proof: OutputColorSpace| {
+        let opts = RenderOptions {
+            max_edge: 96,
+            output: OutputFormat::Rgb8,
+            output_color_space: OutputColorSpace::DisplayP3,
+            proof_color_space: Some(proof),
+            gamut_warn: true,
+            ..Default::default()
+        };
+        let cpu = raw_pipeline::cpu::render(&frame, &edits, &opts).unwrap();
+        let gpu = renderer.render(&frame, &edits, &opts).unwrap();
+        let color = raw_pipeline::warn::GAMUT_WARN_RGB;
+        (
+            warn_pixels(&cpu.bytes, color),
+            warn_pixels(&gpu.bytes, color),
+        )
+    };
+    let (srgb_cpu, srgb_gpu) = warned(OutputColorSpace::SRgb);
+    let (wide_cpu, wide_gpu) = warned(OutputColorSpace::ProPhoto);
+    for (label, c, g) in [
+        ("srgb", &srgb_cpu, &srgb_gpu),
+        ("prophoto", &wide_cpu, &wide_gpu),
+    ] {
+        let disagree = c.iter().filter(|i| !g.contains(i)).count()
+            + g.iter().filter(|i| !c.contains(i)).count();
+        eprintln!(
+            "{label}: cpu={} gpu={} disagree={disagree}",
+            c.len(),
+            g.len()
+        );
+        assert!(
+            disagree as f64 <= 0.01 * c.len().max(1) as f64,
+            "{label} warning drift {disagree} of {}",
+            c.len()
+        );
+    }
+    assert!(
+        srgb_cpu.len() > 2 * wide_cpu.len().max(1),
+        "an sRGB proof warns {} px, ProPhoto {} px",
+        srgb_cpu.len(),
+        wide_cpu.len()
+    );
+}
+
 fn black_edge(img: &RenderedImage) -> Option<&'static str> {
     let (w, h) = (img.width as usize, img.height as usize);
     let px = img.bytes.as_chunks::<3>().0;

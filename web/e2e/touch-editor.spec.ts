@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { ASSET_ID } from './helpers';
+import { ASSET_ID, recordViewPreviews, type PreviewRequest } from './helpers';
 import {
   doubleTapCentre,
   drag,
@@ -329,5 +329,28 @@ test.describe('touch editor on a tablet', { tag: ['@touch', '@tablet'] }, () => 
     await expect(panel).toHaveCount(0);
     await modes(page).getByRole('tab', { name: 'Retouch' }).tap();
     await expect(panel).toBeVisible();
+  });
+});
+
+test.describe('touch soft proof', { tag: ['@touch'] }, () => {
+  test('the More sheet proofs the export space and keeps open', async ({ page }) => {
+    const previews: PreviewRequest[] = [];
+    await open(page, `/assets/${ASSET_ID}`, { onPreview: recordViewPreviews(previews) });
+    await expect(toolbar(page)).toBeVisible();
+    await toolbar(page).getByRole('button', { name: 'More editor actions' }).tap();
+    const proof = page.getByRole('checkbox', { name: 'Soft proof' });
+    const warn = page.getByRole('checkbox', { name: 'Show gamut warning' });
+    await warn.scrollIntoViewIfNeeded();
+    await expect(page.getByText('Soft proof · sRGB')).toBeVisible();
+    await warn.tap();
+    await expect(proof).toBeChecked();
+    await expect(warn).toBeChecked();
+    await expect
+      .poll(() => previews.at(-1))
+      .toMatchObject({ proof_color_space: 'srgb', gamut_warn: true });
+    await proof.tap();
+    await expect(warn).not.toBeChecked();
+    await expect(proof).toBeVisible();
+    await expect.poll(() => previews.at(-1)?.proof_color_space).toBeNull();
   });
 });

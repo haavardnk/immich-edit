@@ -1,6 +1,6 @@
 import type { ProofOptions } from '#lib/api/preview.ts';
 import type { Edits } from '#lib/types/edits.ts';
-import { previewColorSpace } from '#lib/utils/colorGamut.ts';
+import { screenSpace } from '#lib/utils/colorGamut.ts';
 import type { Size } from '#lib/utils/geom.ts';
 import { renderRequest, visibleRegion, type Rect, type Roi } from '#lib/utils/viewGeometry.ts';
 import type { ViewerRender } from '#lib/viewer/protocol.ts';
@@ -44,7 +44,8 @@ const FULL_ROI: Roi = [0, 0, 1, 1];
 
 export function viewerProof(render: ViewerRender, wide: boolean): ProofOptions {
   return {
-    colorSpace: previewColorSpace(render.proofSpace, render.gamutWarn, wide),
+    colorSpace: screenSpace(wide),
+    proofSpace: render.proofSpace,
     gamutWarn: render.gamutWarn,
     clipWarn: render.clipWarn
   };

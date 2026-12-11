@@ -4,7 +4,6 @@ import { BulkExporter } from '#lib/panels/export/bulkExport.svelte.ts';
 import { exportSettings } from '#lib/panels/export/exportSettings.svelte.ts';
 import { exportScope } from '#lib/panels/export/scope.ts';
 import { browsing } from '#lib/stores/browsing.svelte.ts';
-import { editor } from '#lib/stores/editor.svelte.ts';
 import { immichCapabilities } from '#lib/stores/immichCapabilities.svelte.ts';
 import { selection } from '#lib/stores/selection.svelte.ts';
 import { session } from '#lib/stores/session.svelte.ts';
@@ -22,7 +21,6 @@ import ExportForm from './ExportForm.svelte';
 import { EarlierExports } from './earlierExports.svelte';
 import ExportPresetMenu from './ExportPresetMenu.svelte';
 import { PresetSelection } from './presetSelection.svelte';
-import ProofMismatchNotice from './ProofMismatchNotice.svelte';
 
 vi.mock('$app/navigation', () => ({ afterNavigate: (): void => {}, goto: vi.fn() }));
 
@@ -102,7 +100,6 @@ beforeEach(() => {
 
 afterEach(() => {
   exportSettings.destination = 'download';
-  editor.proofSpace = 'srgb';
   immichCapabilities.trash = false;
   selection.clear();
   browsing.set([]);
@@ -124,32 +121,6 @@ describe('ExportForm layout parity', () => {
       expect(found['bulk export']).toEqual(mergeControls(found['zip body'], found['preset menu']));
     }
   );
-
-  it('adds the soft-proof notice body to the editor panel only', async () => {
-    editor.proofSpace = 'displayp3';
-    const found = await layoutControls([
-      presetMenu(),
-      layout(
-        'form',
-        ExportForm,
-        { scope: exportScope({ assets: [], count: 1, trashOn: false }) },
-        unfolded
-      ),
-      layout('notice', ProofMismatchNotice, {}),
-      layout(
-        'editor panel',
-        Export,
-        {},
-        { ...unfolded, exclude: [button('Export JPEG'), saveAutomatically] }
-      ),
-      layout('bulk export', BulkExport, { exporter: new BulkExporter(() => {}) }, unfolded)
-    ]);
-    expect(found.notice).toEqual([{ role: 'button', name: 'Export Display P3' }]);
-    expect(found['editor panel']).toEqual(
-      mergeControls(found.form, found.notice, found['preset menu'])
-    );
-    expect(found['bulk export']).not.toContainEqual(found.notice[0]);
-  });
 
   it.each([
     ['mixed ownership', ['me', 'other']],

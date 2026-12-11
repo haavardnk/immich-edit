@@ -124,6 +124,7 @@ export class ClientPreview {
     const proof = this.hooks.proof();
     return {
       output_color_space: proof.colorSpace,
+      proof_color_space: proof.proofSpace,
       gamut_warn: proof.gamutWarn,
       clip_warn: proof.clipWarn
     };
