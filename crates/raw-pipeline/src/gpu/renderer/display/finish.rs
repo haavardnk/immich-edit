@@ -5,6 +5,7 @@ use super::DisplayTarget;
 use crate::PipelineResult;
 use crate::edits::Edits;
 use crate::frame::{OutputColorSpace, PreviewMode, RenderOptions};
+use crate::gpu::renderer::lut::active_lut;
 use crate::gpu::renderer::masks::{MaskStageOutput, Retained};
 use crate::gpu::renderer::{GpuRenderer, pools};
 use crate::gpu::resources::{OutputTargets, SharpenTargets};
@@ -56,15 +57,12 @@ impl GpuRenderer {
         };
         let [uniform, curves] =
             self.encode_effects_tone(encoder, edits, opts, effects_src, s, display);
-        let warn_flags = opts.gamut_warn as u32
-            | ((opts.clip_warn as u32) << 1)
-            | (opts.output_color_space.index() << 2);
         scratch.extend(self.encode_dcp_finish(
             encoder,
             dcp,
             &s.post_lin,
             display,
-            warn_flags,
+            finish_warn_flags(edits, opts),
             &curves,
         ));
         retained.uniforms.extend([uniform, curves]);
@@ -85,8 +83,21 @@ pub(in crate::gpu::renderer) fn final_pass_active(
         || has_masks
         || has_dcp
         || opts.output_color_space != OutputColorSpace::SRgb
+        || opts.finish_color_space() != OutputColorSpace::SRgb
         || opts.gamut_warn
         || opts.clip_warn
+}
+
+pub(in crate::gpu::renderer) fn finish_warn_flags(edits: &Edits, opts: &RenderOptions) -> u32 {
+    let finish = opts.finish_color_space();
+    let store = match active_lut(edits, opts) {
+        Some(_) => finish,
+        None => opts.output_color_space,
+    };
+    opts.gamut_warn as u32
+        | ((opts.clip_warn as u32) << 1)
+        | (finish.index() << 2)
+        | (store.index() << 4)
 }
 
 fn sharpen_preview(opts: &RenderOptions) -> bool {

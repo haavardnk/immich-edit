@@ -73,6 +73,41 @@ async fn live_preview_renders_jpeg_and_returns_meta_id() {
 }
 
 #[tokio::test]
+async fn a_proofed_live_preview_renders_the_proof_in_the_screen_space() {
+    let server = MockServer::start().await;
+    let id = asset_id();
+    mock_original(&server, id).await;
+    let app = test_app(&server).await;
+    let preview = |proof: Option<&str>| {
+        let app = app.clone();
+        let body = json!({
+            "max_edge": 512,
+            "edits": {"basic": {"saturation": 80.0}},
+            "output_color_space": "displayp3",
+            "proof_color_space": proof,
+        });
+        async move {
+            let resp = app
+                .oneshot(json_request(
+                    "POST",
+                    &format!("/api/assets/{id}/preview"),
+                    body,
+                ))
+                .await
+                .unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            body_bytes(resp).await
+        }
+    };
+    let plain = preview(None).await;
+    let proofed = preview(Some("srgb")).await;
+    let p3 = raw_pipeline::encode::icc::DISPLAY_P3_ICC;
+    let tagged = |jpeg: &[u8]| jpeg.windows(p3.len()).any(|w| w == p3);
+    assert!(tagged(&plain) && tagged(&proofed));
+    assert!(plain != proofed, "the sRGB proof did not reach the render");
+}
+
+#[tokio::test]
 async fn live_previews_encode_lighter_than_persisted_ones() {
     let server = MockServer::start().await;
     let id = asset_id();

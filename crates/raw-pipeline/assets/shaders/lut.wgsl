@@ -9,6 +9,7 @@ struct LutParams {
     shaper_min: vec3<f32>,
     space: u32,
     shaper_max: vec3<f32>,
+    store_space: u32,
 };
 
 @group(0) @binding(0) var<uniform> p: LutParams;
@@ -131,5 +132,5 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (alpha != 0.0) {
         alpha = warn_clip_alpha(out);
     }
-    store_display(coord, vec4<f32>(tone_encode_display(out, p.space), alpha));
+    store_display(coord, vec4<f32>(tone_store_display(out, p.space, p.store_space), alpha));
 }

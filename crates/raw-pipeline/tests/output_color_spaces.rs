@@ -5,6 +5,7 @@ use raw_pipeline::edits::Edits;
 use raw_pipeline::frame::{
     BitDepth, OutputColorSpace, OutputFormat, PngCompression, RenderOptions,
 };
+use raw_pipeline::math::srgb_to_linear;
 use raw_pipeline_testkit::color::{delta_e_2000, linear_rgb_to_lab, mean_and_p95};
 use raw_pipeline_testkit::fixtures::fixture_path;
 
@@ -15,7 +16,12 @@ struct Png16 {
     icc: Option<Vec<u8>>,
 }
 
-fn render_png16(fixture: &str, space: OutputColorSpace) -> Png16 {
+fn render_png16(
+    fixture: &str,
+    edits: &Edits,
+    space: OutputColorSpace,
+    proof: Option<OutputColorSpace>,
+) -> Png16 {
     let bytes = std::fs::read(fixture_path(fixture)).unwrap();
     let frame = decode::decode(&bytes).unwrap();
     let options = RenderOptions {
@@ -25,11 +31,10 @@ fn render_png16(fixture: &str, space: OutputColorSpace) -> Png16 {
             compression: PngCompression::Fast,
         },
         output_color_space: space,
+        proof_color_space: proof,
         ..Default::default()
     };
-    let rendered = CpuRenderer::new()
-        .render(&frame, &Edits::default(), &options)
-        .unwrap();
+    let rendered = CpuRenderer::new().render(&frame, edits, &options).unwrap();
     let mut reader = png::Decoder::new(std::io::Cursor::new(rendered.bytes))
         .read_info()
         .unwrap();
@@ -88,9 +93,10 @@ fn inside_srgb(px: &[f32; 3]) -> bool {
 #[test]
 fn exports_read_back_as_the_srgb_export_through_their_icc() {
     for fixture in FIXTURES {
-        let reference = render_png16(fixture, OutputColorSpace::SRgb);
+        let edits = Edits::default();
+        let reference = render_png16(fixture, &edits, OutputColorSpace::SRgb, None);
         for space in OutputColorSpace::ALL {
-            let converted = to_srgb_through_icc(&render_png16(fixture, space), space);
+            let converted = to_srgb_through_icc(&render_png16(fixture, &edits, space, None), space);
             let deltas: Vec<f64> = reference
                 .pixels
                 .as_chunks::<3>()
@@ -112,5 +118,69 @@ fn exports_read_back_as_the_srgb_export_through_their_icc() {
                 "{fixture} {space:?} mean {mean} p95 {p95}"
             );
         }
+    }
+}
+
+fn vivid() -> Edits {
+    let mut edits = Edits::default();
+    edits.basic.saturation = 40.0;
+    edits.basic.vibrance = 30.0;
+    edits
+}
+
+fn share_outside_srgb(p3: &Png16) -> f64 {
+    let px = p3.pixels.as_chunks::<3>().0;
+    let outside = px
+        .iter()
+        .map(|p| OutputColorSpace::DisplayP3.to_srgb_linear(p.map(srgb_to_linear)))
+        .filter(|linear| linear.iter().any(|&v| v < -0.002))
+        .count();
+    outside as f64 / px.len() as f64
+}
+
+#[test]
+fn an_srgb_proof_on_a_p3_screen_holds_srgb_colour() {
+    let p3 = OutputColorSpace::DisplayP3;
+    for fixture in FIXTURES {
+        let edits = vivid();
+        let export = render_png16(fixture, &edits, OutputColorSpace::SRgb, None);
+        let proofed_png = render_png16(fixture, &edits, p3, Some(OutputColorSpace::SRgb));
+        let proofed = to_srgb_through_icc(&proofed_png, p3);
+        let unproofed_png = render_png16(fixture, &edits, p3, None);
+        let deltas: Vec<f64> = export
+            .pixels
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .zip(proofed.as_chunks::<3>().0)
+            .map(|(want, got)| delta_e_2000(lab(want), lab(&got.map(|v| v.clamp(0.0, 1.0)))))
+            .collect();
+        let (mean, p95) = mean_and_p95(deltas);
+        let (inside, outside) = (
+            share_outside_srgb(&proofed_png),
+            share_outside_srgb(&unproofed_png),
+        );
+        eprintln!(
+            "{fixture}: mean {mean:.3}, p95 {p95:.3}, outside sRGB {inside:.4} vs {outside:.4}"
+        );
+        assert!(mean < 0.1 && p95 < 0.2, "{fixture} mean {mean} p95 {p95}");
+        assert!(
+            inside < 0.0005,
+            "{fixture} proofed share outside sRGB {inside}"
+        );
+        assert!(
+            outside > 0.002,
+            "{fixture} unproofed share outside sRGB {outside}"
+        );
+    }
+}
+
+#[test]
+fn proofing_the_output_space_changes_nothing() {
+    let edits = vivid();
+    for space in OutputColorSpace::ALL {
+        let plain = render_png16(FIXTURES[0], &edits, space, None);
+        let proofed = render_png16(FIXTURES[0], &edits, space, Some(space));
+        assert!(plain.pixels == proofed.pixels, "{space:?}");
     }
 }

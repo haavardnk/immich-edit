@@ -59,6 +59,14 @@ export function runEditorRoute(id: () => string): void {
     if (!toolOpen('retouch')) editor.activeRetouchId = null;
   });
 
+  let proof = { space: editor.proofSpace, warn: editor.gamutWarn };
+  $effect(() => {
+    const next = { space: editor.proofSpace, warn: editor.gamutWarn };
+    if (next.space === proof.space && next.warn === proof.warn) return;
+    proof = next;
+    untrack(editor.reproof);
+  });
+
   $effect(() => on(window, 'beforeunload', guardPendingSave));
 
   publishToViewer();

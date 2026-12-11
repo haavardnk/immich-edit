@@ -131,6 +131,14 @@ fn tone_rgb_cs(c: vec3<f32>, space: u32) -> vec3<f32> {{
     );
 }}
 
+fn tone_store_display(c: vec3<f32>, space: u32, store: u32) -> vec3<f32> {{
+    if (space == store) {{
+        return tone_encode_display(c, space);
+    }}
+    let linear = tone_from_output_space(tone_srgb_eotf3(c), space);
+    return tone_encode_display(tone_rgb_cs(linear, store), store);
+}}
+
 fn tone_apply_rgb(c: vec3<f32>) -> vec3<f32> {{
     return tone_rgb_cs(c, 0u);
 }}

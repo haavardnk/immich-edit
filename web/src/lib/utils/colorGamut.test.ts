@@ -1,13 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { previewColorSpace } from './colorGamut';
+import { reachesBeyondScreen, screenSpace } from './colorGamut';
 
-describe('previewColorSpace', () => {
+describe('screenSpace', () => {
   it.each([
-    ['srgb', false, false, 'srgb'],
-    ['srgb', false, true, 'displayp3'],
-    ['srgb', true, true, 'srgb'],
-    ['displayp3', false, false, 'displayp3']
-  ] as const)('proof=%s warn=%s wide=%s -> %s', (proof, warn, wide, expected) => {
-    expect(previewColorSpace(proof, warn, wide)).toBe(expected);
+    [false, 'srgb'],
+    [true, 'displayp3']
+  ] as const)('wide=%s -> %s', (wide, expected) => {
+    expect(screenSpace(wide)).toBe(expected);
+  });
+});
+
+describe('reachesBeyondScreen', () => {
+  it.each([
+    ['srgb', false, false],
+    ['srgb', true, false],
+    ['displayp3', false, true],
+    ['displayp3', true, false],
+    ['adobergb', true, true],
+    ['prophoto', true, true]
+  ] as const)('%s on wide=%s -> %s', (space, wide, expected) => {
+    expect(reachesBeyondScreen(space, wide)).toBe(expected);
   });
 });
