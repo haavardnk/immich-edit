@@ -215,6 +215,66 @@ fn gpu_vs_cpu_parity_wide_spaces() {
 }
 
 #[test]
+fn gpu_vs_cpu_parity_soft_proof() {
+    let mut vivid = Edits::default();
+    vivid.color.dcp.mode = raw_pipeline::edits::DcpMode::Flat;
+    vivid.basic.saturation = 40.0;
+    vivid.basic.vibrance = 30.0;
+    let mut graded = vivid.clone();
+    graded.color.lut_3d.lut_id = Some(TINT_LUT_ID.to_string());
+    graded.color.lut_3d.amount = 100.0;
+    let cases = [
+        (
+            OutputColorSpace::SRgb,
+            OutputColorSpace::DisplayP3,
+            "vivid",
+            &vivid,
+        ),
+        (
+            OutputColorSpace::AdobeRgb,
+            OutputColorSpace::DisplayP3,
+            "profile",
+            &Edits::default(),
+        ),
+        (
+            OutputColorSpace::AdobeRgb,
+            OutputColorSpace::DisplayP3,
+            "graded",
+            &graded,
+        ),
+        (
+            OutputColorSpace::ProPhoto,
+            OutputColorSpace::SRgb,
+            "vivid",
+            &vivid,
+        ),
+        (
+            OutputColorSpace::DisplayP3,
+            OutputColorSpace::SRgb,
+            "graded",
+            &graded,
+        ),
+    ];
+    for (proof, display, look, edits) in cases {
+        let opts = RenderOptions {
+            max_edge: 512,
+            output: OutputFormat::Rgb8,
+            output_color_space: display,
+            proof_color_space: Some(proof),
+            luts: tint_luts(),
+            ..Default::default()
+        };
+        check_parity_above(
+            &format!("{proof:?} on {display:?} {look}"),
+            &variant_fixtures(),
+            edits,
+            &opts,
+            WIDE_PSNR_FLOOR_DB,
+        );
+    }
+}
+
+#[test]
 fn gpu_vs_cpu_parity_flat_profile() {
     let opts = RenderOptions {
         max_edge: 512,

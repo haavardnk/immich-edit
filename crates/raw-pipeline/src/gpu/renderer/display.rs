@@ -30,9 +30,9 @@ use crate::timing;
 use crate::{PipelineError, PipelineResult};
 pub(in crate::gpu) use context::GlobalContext;
 pub(super) use context::{GridView, HazeGrid, LevelView, Placed, PresenceLevels, ShadowLevels};
-pub(super) use finish::FinishStage;
 #[cfg(feature = "native")]
 pub(super) use finish::final_pass_active;
+pub(super) use finish::{FinishStage, finish_warn_flags};
 #[cfg(feature = "native")]
 pub(super) use linear::layer_presence;
 pub(super) use shape::OutputShape;

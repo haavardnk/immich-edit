@@ -15,7 +15,6 @@
   import type { ExportScope } from '#lib/panels/export/scope.ts';
   import type { PresetExporter } from '#lib/panels/export/presetExporter.ts';
   import type { PixelSize } from '#lib/panels/export/resize.ts';
-  import type { Snippet } from 'svelte';
   import {
     fileSummary,
     nameSummary,
@@ -29,15 +28,13 @@
     presets,
     replaceOriginal = $bindable(false),
     crop = null,
-    onWatermarkPick,
-    fileNotice
+    onWatermarkPick
   }: {
     scope: ExportScope;
     presets?: PresetExporter;
     replaceOriginal?: boolean;
     crop?: PixelSize | null;
     onWatermarkPick?: () => void;
-    fileNotice?: Snippet;
   } = $props();
 
   const form = $derived(exportSettings.form);
@@ -58,7 +55,6 @@
 
 <ExportSection title="File" summary={fileSummary(form)}>
   <FormatOptions bind:form={exportSettings.form} />
-  {@render fileNotice?.()}
 </ExportSection>
 
 <ExportSection title="Size" summary={sizeSummary(form, crop)}>

@@ -13,7 +13,8 @@ files on the server, either for one photo or a grid selection.
 - **Color space**: **sRGB**, **Display P3**, **Adobe RGB** or **ProPhoto RGB**, with an
   embedded ICC profile and automatic gamut mapping. ProPhoto RGB needs a 16-bit PNG, TIFF or JPEG
   XL export, since 8 bits band visibly in so wide a space; choosing it sets **16-bit**, and an
-  8-bit-only format moves the export to Adobe RGB.
+  8-bit-only format moves the export to Adobe RGB. **Soft proof** in the editor previews this
+  space ([viewing and proofing tools](workspace.md#viewing-and-proofing-tools)).
 - **Resize**: constrain by width × height, megapixels, or percentage, with optional upscaling.
 - **Output sharpening**: post-resize sharpening tuned for **Screen**, **Matte**, or **Glossy**
   paper at low, standard, or high strength.

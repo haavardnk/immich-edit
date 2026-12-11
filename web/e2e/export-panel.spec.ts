@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { JPEG_BLOB, gotoAsset, installMocks, presetMenuTrigger } from './helpers';
+import {
+  JPEG_BLOB,
+  gotoAsset,
+  installMocks,
+  presetMenuTrigger,
+  recordViewPreviews,
+  type PreviewRequest
+} from './helpers';
 import { openBulkExport } from './browse';
 import { settleAnimations } from './animations';
 import { openExportTab } from './exportSections';
@@ -265,9 +272,9 @@ test('a download carries a wide colour space, and ProPhoto only goes out at 16 b
   const space = page.getByRole('combobox', { name: 'Color space' });
 
   await space.click();
-  await expect(
-    page.getByRole('option', { name: 'ProPhoto RGB (16-bit)' })
-  ).toHaveAttribute('data-disabled');
+  await expect(page.getByRole('option', { name: 'ProPhoto RGB (16-bit)' })).toHaveAttribute(
+    'data-disabled'
+  );
   await page.getByRole('option', { name: 'Adobe RGB' }).click();
   await page.getByRole('button', { name: /Export JPEG/ }).click();
   await expect(exportedFile(page)).toBeVisible();
@@ -448,23 +455,21 @@ test('a download carries the chosen watermark', async ({ page }) => {
   expect(sent[1]).not.toHaveProperty('watermark_id');
 });
 
-test('export warns when it will not match the soft proof', async ({ page }) => {
-  await installMocks(page);
+test('changing the export colour space re-proofs the preview', async ({ page }) => {
+  const previews: PreviewRequest[] = [];
+  await installMocks(page, { onPreview: recordViewPreviews(previews) });
   await gotoAsset(page);
+
+  await page.getByRole('button', { name: 'More editor actions' }).click();
+  await page.getByRole('checkbox', { name: 'Soft proof' }).check();
+  await page.keyboard.press('Escape');
+  await expect.poll(() => previews.at(-1)?.proof_color_space).toBe('srgb');
+  await expect(page.getByText(/^Soft proofing/)).toHaveCount(0);
 
   await openExportTab(page);
   await page.getByRole('combobox', { name: 'Color space' }).click();
   await page.getByRole('option', { name: 'Display P3' }).click();
-
-  await page.getByRole('button', { name: 'More editor actions' }).click();
-  await page.getByRole('checkbox', { name: 'Show gamut warning' }).check();
-  await page.keyboard.press('Escape');
-
-  const warning = page.getByText('Soft proofing sRGB, exporting Display P3');
-  await expect(warning).toBeVisible();
-  await page.getByRole('button', { name: 'Export sRGB' }).click();
-  await expect(warning).toBeHidden();
-  await expect(page.getByRole('combobox', { name: 'Color space' })).toHaveText('sRGB');
+  await expect.poll(() => previews.at(-1)?.proof_color_space).toBe('displayp3');
 });
 
 test('export options sit in the same sections in the editor and the bulk dialog', async ({

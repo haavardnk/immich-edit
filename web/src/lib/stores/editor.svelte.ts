@@ -81,7 +81,8 @@ import {
 } from '#lib/stores/editor/rangePicker.ts';
 import type { RangeSample } from '#lib/editor/rangeSample.ts';
 import type { Rgb } from '#lib/utils/oklab.ts';
-import type { PreviewSpace } from '#lib/api/export.ts';
+import type { ColorSpaceOpt } from '#lib/api/export.ts';
+import { exportSettings } from '#lib/panels/export/exportSettings.svelte.ts';
 
 function unsupportedAssetMessage(type: string): string {
   if (type === 'VIDEO') return 'Videos are not supported in the editor.';
@@ -136,9 +137,11 @@ class EditorStore {
   showingOriginal = $state(false);
   bypassedSection = $state<DevelopSection | null>(null);
   editsPreview = $state.raw<EditsPreview | null>(null);
-  proofSpace = $state<PreviewSpace>('srgb');
+  softProof = $state(false);
   gamutWarn = $state(false);
-  isProofing = $derived(this.proofSpace !== 'srgb' || this.gamutWarn);
+  proofSpace = $derived<ColorSpaceOpt | null>(
+    this.softProof ? exportSettings.form.colorSpace : null
+  );
   compareUrl = $state<string | null>(null);
   viewUrl = $state<string | null>(null);
   viewFrame = $state.raw<PreviewFrame | null>(null);
@@ -269,16 +272,17 @@ class EditorStore {
 
   panBy = (step: PanStep): void => this.viewport.panBy(step);
 
-  setProofSpace = (space: PreviewSpace): void => {
-    if (this.proofSpace === space) return;
-    this.proofSpace = space;
-    this.previews.reproof();
+  toggleSoftProof = (): void => {
+    this.softProof = !this.softProof;
+    if (!this.softProof) this.gamutWarn = false;
   };
 
   toggleGamutWarn = (): void => {
     this.gamutWarn = !this.gamutWarn;
-    this.previews.reproof();
+    if (this.gamutWarn) this.softProof = true;
   };
+
+  reproof = (): void => this.previews.reproof();
 
   toggleClipWarn = (): void => {
     ui.toggleClipWarn();

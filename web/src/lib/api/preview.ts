@@ -2,7 +2,7 @@ import { getJson, postForBlob, request, url } from './client';
 import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
 import type { Edits } from '#lib/types/edits.ts';
 import type { PreviewMeta, ScopeGrid, ScopeKind } from '#lib/types/preview.ts';
-import type { PreviewSpace } from './export';
+import type { ColorSpaceOpt, PreviewSpace } from './export';
 import type { ServerTiming } from './serverTiming';
 
 export type PreviewMode =
@@ -14,6 +14,7 @@ export type PreviewMode =
 
 export interface ProofOptions {
   colorSpace: PreviewSpace;
+  proofSpace: ColorSpaceOpt | null;
   gamutWarn: boolean;
   clipWarn: boolean;
 }
@@ -61,6 +62,7 @@ export async function livePreview(
       edits,
       preview_mode: previewMode,
       output_color_space: proof?.colorSpace ?? 'srgb',
+      proof_color_space: proof?.proofSpace ?? null,
       gamut_warn: proof?.gamutWarn ?? false,
       clip_warn: proof?.clipWarn ?? false,
       lane,

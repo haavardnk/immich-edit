@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { restingBox } from './animations';
+import { openExportTab } from './exportSections';
 import {
   ASSET_SUMMARY,
   gotoAsset,
@@ -420,21 +421,33 @@ test('the auto adjust shortcut applies every suggested field', async ({ page }) 
   expect(auto).toBe(1);
 });
 
-test('the soft proof controls stay inside the editor menu', async ({ page }) => {
-  await installMocks(page);
+test('soft proof follows the export colour space', async ({ page }) => {
+  const previews: PreviewRequest[] = [];
+  await installMocks(page, { onPreview: recordViewPreviews(previews) });
   await gotoAsset(page);
+  await openExportTab(page);
+  await page.getByRole('combobox', { name: 'Color space' }).click();
+  await page.getByRole('option', { name: 'Adobe RGB' }).click();
 
   await page.getByRole('button', { name: 'More editor actions' }).click();
+  const proof = page.getByRole('checkbox', { name: 'Soft proof' });
   const warn = page.getByRole('checkbox', { name: 'Show gamut warning' });
-  await expect(warn).toBeVisible();
-
-  const space = page.getByRole('radiogroup', { name: 'Proof space' });
-  await space.getByRole('radio', { name: 'sRGB' }).click();
-  await expect(space.getByRole('radio', { name: 'sRGB' })).toBeChecked();
-
-  await expect(warn).toBeVisible();
+  await expect(page.getByText('Soft proof · Adobe RGB')).toBeVisible();
   await warn.check();
-  await expect(warn).toBeChecked();
+  await expect(proof).toBeChecked();
+  await expect(page.locator('[data-proof-beyond-screen]')).toContainText(
+    'Adobe RGB reaches beyond this screen (sRGB)'
+  );
+  await expect
+    .poll(() => previews.at(-1))
+    .toMatchObject({ output_color_space: 'srgb', proof_color_space: 'adobergb', gamut_warn: true });
+
+  await proof.uncheck();
+  await expect(warn).not.toBeChecked();
+  await expect(page.locator('[data-proof-beyond-screen]')).toBeHidden();
+  await expect
+    .poll(() => previews.at(-1))
+    .toMatchObject({ proof_color_space: null, gamut_warn: false });
 });
 
 test('color range eyedropper samples maskless preview', async ({ page }) => {

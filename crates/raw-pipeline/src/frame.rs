@@ -47,6 +47,7 @@ pub struct RenderOptions {
     pub roi: Option<crate::edits::CropRect>,
     pub output: OutputFormat,
     pub output_color_space: OutputColorSpace,
+    pub proof_color_space: Option<OutputColorSpace>,
     pub preview_mode: PreviewMode,
     pub gamut_warn: bool,
     pub clip_warn: bool,
@@ -241,6 +242,12 @@ impl OutputFormat {
     }
 }
 
+impl RenderOptions {
+    pub fn finish_color_space(&self) -> OutputColorSpace {
+        self.proof_color_space.unwrap_or(self.output_color_space)
+    }
+}
+
 impl Default for RenderOptions {
     fn default() -> Self {
         Self {
@@ -255,6 +262,7 @@ impl Default for RenderOptions {
                 subsampling: JpegSubsampling::Chroma420,
             },
             output_color_space: OutputColorSpace::SRgb,
+            proof_color_space: None,
             preview_mode: PreviewMode::None,
             gamut_warn: false,
             clip_warn: false,

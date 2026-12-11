@@ -23,6 +23,18 @@ pub(super) struct LutTextures {
     shaper: Texture,
 }
 
+pub(super) fn active_lut<'a>(
+    edits: &'a Edits,
+    opts: &'a RenderOptions,
+) -> Option<(&'a str, &'a CubeLut)> {
+    let l = &edits.color.lut_3d;
+    if !l.is_active() {
+        return None;
+    }
+    let id = l.lut_id.as_deref()?;
+    Some((id, opts.luts.get(id)?))
+}
+
 impl GpuRenderer {
     pub(super) fn maybe_encode_lut(
         &self,
@@ -31,12 +43,7 @@ impl GpuRenderer {
         opts: &RenderOptions,
         src: DisplayTarget<'_>,
     ) -> Option<PooledTexture> {
-        let l = &edits.color.lut_3d;
-        if !l.is_active() {
-            return None;
-        }
-        let id = l.lut_id.as_ref()?;
-        let lut = opts.luts.get(id)?;
+        let (id, lut) = active_lut(edits, opts)?;
         let textures = self.get_or_upload_lut_textures(id, lut);
         let (w, h) = src.dims;
         let target = self.texture_pool.acquire(
@@ -59,11 +66,11 @@ impl GpuRenderer {
             cube_min: cube_domain.min,
             shaper_width: textures.shaper.width(),
             cube_max: cube_domain.max,
-            amount: (l.amount / 100.0) as f32,
+            amount: (edits.color.lut_3d.amount / 100.0) as f32,
             shaper_min: shaper_domain.min,
-            space: opts.output_color_space.index(),
+            space: opts.finish_color_space().index(),
             shaper_max: shaper_domain.max,
-            ..bytemuck::Zeroable::zeroed()
+            store_space: opts.output_color_space.index(),
         };
         self.encode_lut(encoder, src, &textures, &target, &params);
         Some(target)

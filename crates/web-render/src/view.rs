@@ -36,6 +36,8 @@ pub struct RenderView {
     #[serde(default)]
     pub output_color_space: CanvasColorSpace,
     #[serde(default)]
+    pub proof_color_space: Option<OutputColorSpace>,
+    #[serde(default)]
     pub preview_mode: PreviewMode,
     #[serde(default)]
     pub gamut_warn: bool,
@@ -62,6 +64,7 @@ impl RenderView {
             max_edge: self.max_edge,
             output: OutputFormat::Rgb8,
             output_color_space: self.output_color_space.output(),
+            proof_color_space: self.proof_color_space,
             preview_mode: self.preview_mode.clone(),
             gamut_warn: self.gamut_warn,
             clip_warn: self.clip_warn,
@@ -120,6 +123,7 @@ mod tests {
         assert_eq!(opts.max_edge, 1024);
         assert_eq!(opts.output, OutputFormat::Rgb8);
         assert_eq!(opts.output_color_space, OutputColorSpace::SRgb);
+        assert_eq!(opts.proof_color_space, None);
         assert_eq!(opts.preview_mode, PreviewMode::None);
         assert!(!opts.gamut_warn && !opts.clip_warn && !opts.histogram && !opts.scopes);
         assert_eq!(opts.roi, None);
@@ -134,12 +138,14 @@ mod tests {
     #[test]
     fn view_fields_reach_the_render_options() {
         let view = view(
-            r#"{"max_edge":512,"output_color_space":"displayp3","gamut_warn":true,"clip_warn":true,
+            r#"{"max_edge":512,"output_color_space":"displayp3","proof_color_space":"prophoto",
+                "gamut_warn":true,"clip_warn":true,
                 "preview_mode":{"mask_weight":{"layer_id":"l1"}},"roi":[0.1,0.2,0.3,0.4],"tile":true}"#,
         );
         assert!(view.tile);
         let opts = view.options(RasterMap::new(), LutMap::new(), None);
         assert_eq!(opts.output_color_space, OutputColorSpace::DisplayP3);
+        assert_eq!(opts.proof_color_space, Some(OutputColorSpace::ProPhoto));
         assert!(opts.gamut_warn && opts.clip_warn);
         assert_eq!(
             opts.preview_mode,
