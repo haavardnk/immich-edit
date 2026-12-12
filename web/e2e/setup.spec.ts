@@ -85,6 +85,9 @@ test('an Immich that does not answer keeps setup on the server step', async ({ p
   degraded = false;
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('list', { name: 'Setup steps' }).getByRole('listitem').first()
+  ).toContainText('Immich server (done)');
   await page.getByRole('button', { name: 'Edit Immich server' }).click();
   await expect(page.getByLabel('Immich URL')).toHaveValue('https://immich.example.com');
   await expect(page.getByText("Immich didn't answer at this address.")).toHaveCount(0);

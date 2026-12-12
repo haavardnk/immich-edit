@@ -131,7 +131,7 @@
     onChange={onToggleProfile}
   >
     {#if isAuto}
-      <span class="text-dark/65"> · Auto</span>
+      <span class="text-dark/65">&nbsp;· Auto</span>
     {/if}
   </CheckboxRow>
 
