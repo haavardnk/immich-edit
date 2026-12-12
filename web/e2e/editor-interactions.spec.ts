@@ -1491,7 +1491,7 @@ test('a matched profile corrects a raw file until the user says otherwise', asyn
   await page.getByRole('button', { name: 'Lens Corrections', exact: true }).click();
   const toggle = page.getByLabel('Enable Profile Corrections');
   await expect(toggle).toBeChecked();
-  await expect(page.getByText('· Auto')).toBeVisible();
+  await expect(page.getByText('Enable Profile Corrections · Auto')).toBeVisible();
 
   await toggle.uncheck();
   await expect
@@ -1512,7 +1512,7 @@ test('an instance opt-out leaves a matched profile off until enabled', async ({ 
   await page.getByRole('button', { name: 'Lens Corrections', exact: true }).click();
   const toggle = page.getByLabel('Enable Profile Corrections');
   await expect(toggle).not.toBeChecked();
-  await expect(page.getByText('· Auto')).toHaveCount(0);
+  await expect(page.getByText('Enable Profile Corrections · Auto')).toHaveCount(0);
 
   await toggle.check();
   await expect

@@ -112,14 +112,16 @@
       </div>
       {#if table}
         <span class="text-end text-caption text-dark/65 tabular-nums">
-          {#if subtags > 0}{subtags}<span class="sr-only"> sub-tags</span>{:else}<span
+          {#if subtags > 0}{subtags}<span class="sr-only">&nbsp;sub-tags</span>{:else}<span
               aria-hidden="true"
             >
               –
             </span>{/if}
         </span>
         <span class="text-end text-caption text-dark/80 tabular-nums">
-          {#if tag?.assetCount != null}{tag.assetCount}<span class="sr-only"> photos</span>{/if}
+          {#if tag?.assetCount != null}{tag.assetCount}<span class="sr-only">
+              &nbsp;photos
+            </span>{/if}
         </span>
       {/if}
       {#if onPage && tag}

@@ -73,7 +73,7 @@ test('a lens profile picked by hand replaces the automatic match until undone', 
   const trigger = page.getByRole('button', { name: `Auto · ${AUTO_LENS}` });
   await expect(trigger).toBeVisible();
   await expect(page.locator('[data-lens-shot]')).toHaveText('35mm · f/1.8');
-  await expect(page.getByText('· Auto')).toBeVisible();
+  await expect(page.getByText('Enable Profile Corrections · Auto')).toBeVisible();
 
   await trigger.click();
   const content = page.locator('[data-popover-content]');
@@ -95,7 +95,7 @@ test('a lens profile picked by hand replaces the automatic match until undone', 
   await expect(picked).toBeVisible();
   await expect(content).toHaveCount(0);
   await expect(page.getByLabel('Enable Profile Corrections')).toBeChecked();
-  await expect(page.getByText('· Auto')).toHaveCount(0);
+  await expect(page.getByText('Enable Profile Corrections · Auto')).toHaveCount(0);
   expect(picks).toEqual([SIGMA]);
   await expect.poll(() => savedLens(saves)).toBe(SIGMA);
 
@@ -114,7 +114,7 @@ test('a lens profile picked by hand replaces the automatic match until undone', 
     .getByRole('button', { name: /^Auto match/ })
     .click();
   await expect(page.getByRole('button', { name: `Auto · ${AUTO_LENS}` })).toBeVisible();
-  await expect(page.getByText('· Auto')).toBeVisible();
+  await expect(page.getByText('Enable Profile Corrections · Auto')).toBeVisible();
   await cleared;
 });
 

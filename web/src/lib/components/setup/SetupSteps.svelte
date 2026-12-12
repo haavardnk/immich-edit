@@ -36,7 +36,7 @@
           {#if done}<Icon icon={mdiCheck} size="12px" />{:else}{index + 1}{/if}
         </span>
         <span class={active ? 'font-medium text-light-950' : 'text-dark/80'}>
-          {step.label}{#if done}<span class="sr-only"> (done)</span>{/if}
+          {step.label}{#if done}<span class="sr-only">&nbsp;(done)</span>{/if}
         </span>
       </span>
     </li>
