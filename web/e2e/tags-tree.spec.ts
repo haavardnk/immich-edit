@@ -31,8 +31,8 @@ test.describe('tag tree on the desktop', () => {
     await open(page, '/tags');
     await expect(page.getByRole('heading', { name: 'Tags' })).toBeVisible();
     expect(await names(tree(page))).toEqual(['Berries', 'Family', 'Film', 'Travel']);
-    await expect(row(page, 'Travel')).toContainText('1290');
-    await expect(row(page, 'Travel')).toContainText('5');
+    await expect(row(page, 'Travel')).toContainText('1290 photos');
+    await expect(row(page, 'Travel')).toContainText('5 sub-tags');
     await expect(page.locator('main').getByText('Sub-tags', { exact: true })).toBeVisible();
     await expect(row(page, 'Travel').locator('[style*="color"]')).toHaveCSS(
       'color',
