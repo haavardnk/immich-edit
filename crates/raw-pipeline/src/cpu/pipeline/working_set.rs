@@ -189,6 +189,6 @@ fn output(prep: &Prepared, options: &RenderOptions) -> u64 {
     };
     let sixteen = options.output.bit_depth() == BitDepth::Sixteen;
     let texel = if sixteen { OUTPUT_16 } else { OUTPUT_8 };
-    let finish = bytes(out, texel + gain) + finish_bytes(sixteen, prep.out_dims, options);
+    let finish = bytes(out, texel + gain) + finish_bytes(sixteen, prep.out_dims, options, gain > 0);
     bytes(out, RGB + sharpen.max(gain)).max(finish)
 }

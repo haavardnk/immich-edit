@@ -53,6 +53,7 @@ export interface ExportFormValues {
   tiffCompression: TiffCompressionOpt;
   lossless: boolean;
   colorSpace: ColorSpaceOpt;
+  hdr: boolean;
   albumIds: string[];
   tagIds: string[];
   favorite: boolean;
@@ -262,6 +263,7 @@ export function defaultExportForm(): ExportFormValues {
     tiffCompression: 'lzw',
     lossless: false,
     colorSpace: 'srgb',
+    hdr: true,
     albumIds: [],
     tagIds: [],
     favorite: false,
@@ -306,6 +308,7 @@ export function restoreExportForm(
     tiffCompression: pickOption(stored.tiffCompression, TIFF_COMPRESSIONS, form.tiffCompression),
     lossless: pickBoolean(stored.lossless, form.lossless),
     colorSpace: pickOption(stored.colorSpace, COLOR_SPACES, form.colorSpace),
+    hdr: pickBoolean(stored.hdr, form.hdr),
     albumIds: pickIds(stored.albumIds),
     tagIds: pickIds(stored.tagIds),
     favorite: pickBoolean(stored.favorite, form.favorite),
@@ -407,6 +410,7 @@ export function baseOptions(f: ExportFormValues): ExportOptions {
     tiffCompression: f.tiffCompression,
     lossless: f.lossless,
     colorSpace: f.colorSpace,
+    hdr: f.hdr,
     filenameTemplate: f.filenameTemplate,
     resize: formResize(f),
     sharpen: formSharpen(f),

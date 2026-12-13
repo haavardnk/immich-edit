@@ -15,6 +15,10 @@ files on the server, either for one photo or a grid selection.
   XL export, since 8 bits band visibly in so wide a space; choosing it sets **16-bit**, and an
   8-bit-only format moves the export to Adobe RGB. **Soft proof** in the editor previews this
   space ([viewing and proofing tools](workspace.md#viewing-and-proofing-tools)).
+- **Include HDR**: on by default. A JPEG of a photo with **Enable HDR** on
+  ([Develop](develop.md)) carries a gain map: SDR viewers see the normal photo, and HDR screens
+  show the highlights. Photos with HDR off export SDR. Other formats export SDR and show the box
+  disabled.
 - **Resize**: constrain by width × height, megapixels, or percentage, with optional upscaling.
 - **Output sharpening**: post-resize sharpening tuned for **Screen**, **Matte**, or **Glossy**
   paper at low, standard, or high strength.

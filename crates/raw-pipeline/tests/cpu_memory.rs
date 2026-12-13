@@ -119,6 +119,12 @@ fn unsharpened() -> Edits {
     edits
 }
 
+fn hdr() -> Edits {
+    let mut edits = unsharpened();
+    edits.hdr.enabled = true;
+    edits
+}
+
 fn export(output: OutputFormat) -> RenderOptions {
     RenderOptions {
         max_edge: u32::MAX,
@@ -214,7 +220,7 @@ fn source(name: &'static str, options: RenderOptions) -> Case {
     }
 }
 
-fn cases() -> [Case; 9] {
+fn cases() -> [Case; 10] {
     let png16 = OutputFormat::Png {
         bit_depth: BitDepth::Sixteen,
         compression: PngCompression::Fast,
@@ -243,6 +249,14 @@ fn cases() -> [Case; 9] {
         case("masked tiff export", masked(), export(tiff)),
         case("retouched jpeg export", retouched(), export(jpeg())),
         case("enlarged watermarked jpeg", unsharpened(), finished_jpeg()),
+        case(
+            "enlarged watermarked hdr jpeg",
+            hdr(),
+            RenderOptions {
+                hdr: true,
+                ..finished_jpeg()
+            },
+        ),
         case("cacheable masked preview", masked(), preview()),
         case("mask weight preview", masked(), mask_weight),
         Case {

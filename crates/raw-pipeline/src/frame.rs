@@ -229,6 +229,10 @@ impl OutputFormat {
         }
     }
 
+    pub fn carries_gain_map(&self) -> bool {
+        matches!(self, Self::Jpeg { .. })
+    }
+
     pub fn bit_depth(&self) -> BitDepth {
         match self {
             Self::Jpeg { .. }

@@ -11,6 +11,7 @@
   <ExportForm
     scope={exporter.scope}
     presets={presetMenu ? exporter : undefined}
+    hdrPhotos="mixed"
     bind:replaceOriginal={exporter.replaceOriginal}
   />
 

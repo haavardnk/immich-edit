@@ -23,7 +23,8 @@ without that section. Click a panel's modified dot to reset the whole panel.
 4. **HDR**: **Enable HDR** lets highlights brighter than white glow on an HDR screen, up to the
    **HDR Limit** (+1 to +4 stops). The normal version of the photo does not change. The preview
    shows HDR on an HDR screen in Chrome and Edge, and in Safari on iPhone and iPad; other browsers
-   and screens show the normal version.
+   and screens show the normal version. JPEG exports keep the HDR
+   ([Include HDR](export.md#formats-and-color)).
 
 <!-- SCREENSHOT: capture.cjs develop-desktop + compose.cjs develop-desktop -->
 ![Desktop Develop panel with Search settings, histogram, Camera Profile, and tone sliders](../../../assets/shots/develop-desktop.png)

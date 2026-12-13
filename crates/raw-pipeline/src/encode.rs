@@ -20,7 +20,9 @@ pub use self::png::{encode_png8, encode_png16};
 pub use self::tiff::{encode_tiff8, encode_tiff16};
 pub use self::webp::encode_webp_rgb;
 pub use self::working_set::working_bytes;
-pub(crate) use self::working_set::{EncodeInput, RGB8, RGB16, RGBA8, encode_bytes, pixel_bytes};
+pub(crate) use self::working_set::{
+    EncodeInput, RGB8, RGB16, RGBA8, encode_bytes, gain_map_bytes, pixel_bytes,
+};
 
 const OUTPUT_HEADROOM: usize = 1 << 20;
 

@@ -23,6 +23,7 @@ export interface ExportOptions {
   tiffCompression: TiffCompressionOpt;
   lossless: boolean;
   colorSpace: ColorSpaceOpt;
+  hdr: boolean;
   filenameTemplate: string;
   resize: ExportResize | null;
   sharpen: ExportSharpen | null;
@@ -121,6 +122,7 @@ function paramsObject(opts: ExportOptions): Record<string, string> {
     tiff_compression: opts.tiffCompression,
     lossless: String(opts.lossless),
     color_space: opts.colorSpace,
+    hdr: String(opts.hdr),
     filename_template: opts.filenameTemplate,
     ...Object.fromEntries(
       Object.entries(finishParams(opts)).map(([key, value]) => [key, String(value)])
@@ -207,6 +209,7 @@ export async function downloadExport(
       tiff_compression: opts.tiffCompression,
       lossless: opts.lossless,
       color_space: opts.colorSpace,
+      hdr: opts.hdr,
       filename_template: opts.filenameTemplate,
       ...finishParams(opts)
     })
@@ -256,6 +259,7 @@ export async function uploadToImmich(
       tiff_compression: opts.tiffCompression,
       lossless: opts.lossless,
       color_space: opts.colorSpace,
+      hdr: opts.hdr,
       album_ids: opts.albumIds,
       tag_ids: opts.tagIds,
       favorite: opts.favorite,

@@ -7,6 +7,7 @@ use crate::frame::RenderOptions;
 use crate::hdr::GainPlane;
 use crate::metadata::exif::ExifBlock;
 
+mod gain;
 mod sharpen;
 mod watermark;
 pub(crate) mod working_set;
@@ -79,18 +80,25 @@ fn enlarge(image: FinalImage, dims: (u32, u32)) -> crate::PipelineResult<FinalIm
     })
 }
 
-pub fn final_stage(image: FinalImage, opts: &RenderOptions) -> crate::PipelineResult<FinalImage> {
-    let mut image = match enlarged_dims(image.width, image.height, opts) {
-        Some(dims) => enlarge(image, dims)?,
-        None => image,
+pub fn final_stage(
+    image: FinalImage,
+    gain: Option<GainPlane>,
+    opts: &RenderOptions,
+) -> crate::PipelineResult<(FinalImage, Option<GainPlane>)> {
+    let (mut image, mut gain) = match enlarged_dims(image.width, image.height, opts) {
+        Some(dims) => (
+            enlarge(image, dims)?,
+            gain.map(|plane| gain::enlarge(plane, dims)).transpose()?,
+        ),
+        None => (image, gain),
     };
     if let Some(output_sharpen) = opts.output_sharpen {
         sharpen::sharpen(&mut image, output_sharpen);
     }
     if let Some(mark) = &opts.watermark {
-        watermark::composite(&mut image, mark, opts.output_color_space)?;
+        watermark::composite(&mut image, gain.as_mut(), mark, opts.output_color_space)?;
     }
-    Ok(image)
+    Ok((image, gain))
 }
 
 pub fn encode(
@@ -148,7 +156,7 @@ mod tests {
 
     #[test]
     fn enlarges_to_the_long_edge_keeping_the_aspect() {
-        let out = final_stage(gradient(40, 30), &opts(100, true)).unwrap();
+        let (out, _) = final_stage(gradient(40, 30), None, &opts(100, true)).unwrap();
         assert_eq!((out.width, out.height), (100, 75));
         let FinalPixels::Rgb8(rgb) = out.pixels else {
             panic!("expected rgb8");
@@ -164,7 +172,7 @@ mod tests {
             width: 20,
             height: 10,
         };
-        let out = final_stage(image, &opts(40, true)).unwrap();
+        let (out, _) = final_stage(image, None, &opts(40, true)).unwrap();
         let FinalPixels::Rgb16(rgb) = out.pixels else {
             panic!("expected rgb16");
         };
@@ -176,7 +184,7 @@ mod tests {
     fn leaves_the_image_alone_without_enlarge_or_when_already_large() {
         for options in [opts(100, false), opts(40, true), opts(30, true)] {
             assert!(!has_final_stage(40, 30, &options));
-            let out = final_stage(gradient(40, 30), &options).unwrap();
+            let (out, _) = final_stage(gradient(40, 30), None, &options).unwrap();
             assert_eq!((out.width, out.height), (40, 30));
         }
     }

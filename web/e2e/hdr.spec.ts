@@ -53,7 +53,7 @@ test('hdr turns on, opens its limit, saves with the photo and resets', async ({ 
   await expect(limit).toBeVisible();
   await expect.poll(() => lastHdr(requests)?.enabled).toBe(true);
   await expect(page.locator('[data-hdr-sdr="screen"]')).toHaveText(
-    'This screen shows SDR, so the preview does too.'
+    'This screen shows SDR, so the preview does too. Exports keep the HDR.'
   );
   await expect(page.locator('[data-hdr-flat]')).toHaveCount(0);
   await expect(page.locator('[data-hdr-badge]')).toHaveCount(0);

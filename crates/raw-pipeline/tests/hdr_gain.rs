@@ -1,9 +1,11 @@
 use std::sync::Arc;
 
 use raw_pipeline::dcp::{DcpProfile, HsvEncoding, HueSatMap, ToneCurve};
-use raw_pipeline::edits::{DcpMode, Edits};
+use raw_pipeline::edits::{CropRect, DcpMode, Edits};
 use raw_pipeline::frame::{
-    BitDepth, JpegSubsampling, OutputFormat, PngCompression, RawFrame, RenderOptions, RenderedImage,
+    Align, BitDepth, JpegSubsampling, OutputFormat, OutputSharpen, PngCompression, RawFrame,
+    RenderOptions, RenderedImage, SharpenLevel, SharpenMedia, Watermark, WatermarkAnchor,
+    WatermarkImage,
 };
 use raw_pipeline::hdr::GainPlane;
 use raw_pipeline::{GpuRenderer, cpu, decode};
@@ -190,27 +192,69 @@ fn rgb(label: &str, jpeg: &[u8]) -> Vec<u8> {
 fn hdr_jpeg_carries_a_gain_map_over_the_same_base() {
     let gpu = renderer();
     let frame = decoded(CLIPPED[0]);
-    let edits = Edits::default();
-    let opts = || RenderOptions {
+    let mut cropped = Edits::default();
+    cropped.geometry.crop = Some(CropRect {
+        x: 0.25,
+        y: 0.25,
+        w: 0.25,
+        h: 0.25,
+    });
+    let jpeg = OutputFormat::Jpeg {
+        quality: 90,
+        subsampling: JpegSubsampling::Chroma444,
+    };
+    let fit = || RenderOptions {
         max_edge: 512,
-        output: OutputFormat::Jpeg {
-            quality: 90,
-            subsampling: JpegSubsampling::Chroma444,
-        },
+        output: jpeg,
         ..Default::default()
     };
-    let off = renders(&gpu, &frame, &edits, &opts());
-    let on = renders(&gpu, &frame, &hdr_on(&edits, 2.0), &asked(opts()));
-    for ((side, off), (_, on)) in off.iter().zip(&on) {
-        let gain_map = [b"MPF\0".as_slice(), b"urn:iso:std:iso:ts:21496:-1"];
-        if gain_map.iter().any(|tag| contains(&off.bytes, tag)) {
-            panic!("{side}: an sdr jpeg carries gain map metadata");
-        }
-        if !gain_map.iter().all(|tag| contains(&on.bytes, tag)) {
-            panic!("{side}: the hdr jpeg has no gain map");
-        }
-        if rgb(side, &off.bytes) != rgb(side, &on.bytes) {
-            panic!("{side}: the hdr jpeg base differs from the sdr jpeg");
+    let finished = || RenderOptions {
+        max_edge: 1600,
+        enlarge: true,
+        output: jpeg,
+        output_sharpen: Some(OutputSharpen {
+            media: SharpenMedia::Screen,
+            level: SharpenLevel::Standard,
+        }),
+        watermark: Some(Watermark {
+            image: Arc::new(WatermarkImage {
+                width: 64,
+                height: 32,
+                rgba: [255, 255, 255, 200].repeat(64 * 32),
+            }),
+            size: 0.2,
+            opacity: 1.0,
+            anchor: WatermarkAnchor {
+                x: Align::End,
+                y: Align::End,
+            },
+            inset: 0.05,
+        }),
+        ..Default::default()
+    };
+    let cases: [(&str, Edits, &dyn Fn() -> RenderOptions); 2] = [
+        ("fit", Edits::default(), &fit),
+        ("enlarged and watermarked", cropped, &finished),
+    ];
+    for (case, edits, opts) in cases {
+        let off = renders(&gpu, &frame, &edits, &opts());
+        let on = renders(&gpu, &frame, &hdr_on(&edits, 2.0), &asked(opts()));
+        for ((side, off), (_, on)) in off.iter().zip(&on) {
+            let label = format!("{case} {side}");
+            let gain_map = [b"MPF\0".as_slice(), b"urn:iso:std:iso:ts:21496:-1"];
+            if gain_map.iter().any(|tag| contains(&off.bytes, tag)) {
+                panic!("{label}: an sdr jpeg carries gain map metadata");
+            }
+            if !gain_map.iter().all(|tag| contains(&on.bytes, tag)) {
+                panic!("{label}: the hdr jpeg has no gain map");
+            }
+            if rgb(side, &off.bytes) != rgb(side, &on.bytes) {
+                panic!("{label}: the hdr jpeg base differs from the sdr jpeg");
+            }
+            if case != "fit" && on.width.max(on.height) != 1600 {
+                panic!("{label}: not enlarged, {}x{}", on.width, on.height);
+            }
+            plane(&label, on);
         }
     }
 }

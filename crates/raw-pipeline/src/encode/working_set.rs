@@ -4,6 +4,7 @@ const MIB: u64 = 1024 * 1024;
 pub(crate) const RGB8: u64 = 3;
 pub(crate) const RGBA8: u64 = 4;
 pub(crate) const RGB16: u64 = 6;
+const GAIN_MAP: u64 = 4;
 
 #[derive(Clone, Copy)]
 pub(crate) enum EncodeInput {
@@ -27,6 +28,14 @@ pub(crate) fn encode_bytes(input: EncodeInput, format: &OutputFormat, dims: (u32
         EncodeInput::Rgb8 | EncodeInput::Rgb16 => 0,
     };
     pixel_bytes(dims, converted) + working_bytes(format, dims)
+}
+
+pub(crate) fn gain_map_bytes(gain: bool, format: &OutputFormat, dims: (u32, u32)) -> u64 {
+    if gain && format.carries_gain_map() {
+        pixel_bytes(dims, GAIN_MAP)
+    } else {
+        0
+    }
 }
 
 pub fn working_bytes(format: &OutputFormat, dims: (u32, u32)) -> u64 {

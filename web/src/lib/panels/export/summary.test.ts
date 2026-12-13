@@ -15,13 +15,23 @@ function form(patch: Partial<ExportFormValues> = {}): ExportFormValues {
 
 describe('export section summaries', () => {
   it('describe the file by format, quality or depth, space and metadata', () => {
-    expect(fileSummary(form())).toBe('JPEG · Quality 90 · sRGB · Metadata All');
-    expect(fileSummary(form({ format: 'tiff', bitDepth: '16', colorSpace: 'displayp3' }))).toBe(
-      'TIFF · 16-bit · Display P3 · Metadata All'
+    expect(fileSummary(form(), 'off')).toBe('JPEG · Quality 90 · sRGB · Metadata All');
+    expect(
+      fileSummary(form({ format: 'tiff', bitDepth: '16', colorSpace: 'displayp3' }), 'on')
+    ).toBe('TIFF · 16-bit · Display P3 · Metadata All');
+    expect(
+      fileSummary(form({ format: 'webp', lossless: true, metadata: 'no-location' }), 'off')
+    ).toBe('WebP · Lossless · sRGB · Metadata All but location');
+  });
+
+  it('end in hdr when the file will carry it', () => {
+    expect(fileSummary(form(), 'on')).toBe('JPEG · Quality 90 · sRGB · Metadata All · HDR');
+    expect(fileSummary(form(), 'mixed')).toMatch(/ · HDR$/);
+    expect(fileSummary(form({ hdr: false }), 'on')).not.toMatch(/HDR/);
+    expect(outputSummary(form({ colorSpace: 'displayp3' }), null, 'on').spec).toBe(
+      'JPEG · 90 · Display P3 · HDR'
     );
-    expect(fileSummary(form({ format: 'webp', lossless: true, metadata: 'no-location' }))).toBe(
-      'WebP · Lossless · sRGB · Metadata All but location'
-    );
+    expect(outputSummary(form(), null, 'off').spec).toBe('JPEG · 90 · sRGB');
   });
 
   it('give the output pixels and sharpening', () => {
@@ -54,11 +64,11 @@ describe('export section summaries', () => {
   });
 
   it('sum up the output for the touch footer', () => {
-    expect(outputSummary(form(), { w: 6000, h: 4000 })).toEqual({
+    expect(outputSummary(form(), { w: 6000, h: 4000 }, 'off')).toEqual({
       size: '6000 × 4000 px',
       spec: 'JPEG · 90 · sRGB'
     });
-    expect(outputSummary(form({ format: 'png', bitDepth: '16' }), null)).toEqual({
+    expect(outputSummary(form({ format: 'png', bitDepth: '16' }), null, 'on')).toEqual({
       size: null,
       spec: 'PNG · 16-bit · sRGB'
     });
