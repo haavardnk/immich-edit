@@ -21,7 +21,7 @@ async function turnHdrOn(page: Page): Promise<void> {
   await page.getByLabel('Enable HDR').check();
 }
 
-test('an hdr photo exports a gain map until the box is cleared or the format has none', async ({
+test('an hdr photo exports a gain map or pq until cleared or the format has neither', async ({
   page
 }) => {
   const sent: unknown[] = [];
@@ -56,6 +56,16 @@ test('an hdr photo exports a gain map until the box is cleared or the format has
   await expect(box).toBeChecked();
   await expect(hdrRow(panel)).toContainText('Include HDR (not with PNG)');
   await expect(panel.locator('[data-export-hdr-caption]')).toHaveCount(0);
+
+  await panel.getByRole('combobox', { name: 'Format' }).click();
+  await page.getByRole('option', { name: 'AVIF', exact: true }).click();
+  await expect(box).toBeEnabled();
+  await expect(hdrRow(panel)).toContainText('Include HDR · PQ');
+  await expect(panel.locator('[data-export-hdr-caption]')).toHaveText(
+    'HDR photos export as Rec.2020 PQ. SDR screens tone-map them, so check the result there.'
+  );
+  await panel.getByRole('button', { name: /Export AVIF/ }).click();
+  await expect.poll(() => sent.at(-1)).toBe(true);
 });
 
 test('a photo with hdr off says its export stays sdr', async ({ page }) => {

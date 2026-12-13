@@ -233,6 +233,17 @@ impl OutputFormat {
         matches!(self, Self::Jpeg { .. })
     }
 
+    pub fn carries_pq(&self) -> bool {
+        matches!(
+            self,
+            Self::Avif { .. } | Self::Heic { .. } | Self::Jxl { .. }
+        )
+    }
+
+    pub fn carries_hdr(&self) -> bool {
+        self.carries_gain_map() || self.carries_pq()
+    }
+
     pub fn bit_depth(&self) -> BitDepth {
         match self {
             Self::Jpeg { .. }
@@ -250,6 +261,24 @@ impl OutputFormat {
 impl RenderOptions {
     pub fn finish_color_space(&self) -> OutputColorSpace {
         self.proof_color_space.unwrap_or(self.output_color_space)
+    }
+}
+
+impl RenderOptions {
+    pub fn display_bit_depth(&self) -> BitDepth {
+        if self.hdr && self.output.carries_pq() {
+            BitDepth::Sixteen
+        } else {
+            self.output.bit_depth()
+        }
+    }
+
+    pub fn writes_pq(&self, gain: Option<&crate::hdr::GainPlane>) -> bool {
+        gain.is_some() && self.output.carries_pq()
+    }
+
+    pub fn exif_srgb(&self, gain: Option<&crate::hdr::GainPlane>) -> bool {
+        self.output_color_space == OutputColorSpace::SRgb && !self.writes_pq(gain)
     }
 }
 
@@ -299,4 +328,35 @@ pub struct RenderedImage {
     pub timings: Vec<crate::timing::StageTiming>,
     pub tiling: crate::tile::TilingReport,
     pub metadata_warnings: Vec<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hdr_pq_output_renders_sixteen_bits_and_stamps_no_srgb() {
+        let gain = crate::hdr::GainPlane {
+            width: 1,
+            height: 1,
+            log2: vec![half::f16::ZERO],
+            headroom_stops: 2.0,
+        };
+        let opts = |hdr, output| RenderOptions {
+            hdr,
+            output,
+            ..Default::default()
+        };
+        let avif = OutputFormat::Avif { quality: 60 };
+        let jpeg = OutputFormat::Jpeg {
+            quality: 90,
+            subsampling: JpegSubsampling::Chroma420,
+        };
+        assert_eq!(opts(true, avif).display_bit_depth(), BitDepth::Sixteen);
+        assert_eq!(opts(false, avif).display_bit_depth(), BitDepth::Eight);
+        assert_eq!(opts(true, jpeg).display_bit_depth(), BitDepth::Eight);
+        assert!(!opts(true, avif).exif_srgb(Some(&gain)));
+        assert!(opts(true, avif).exif_srgb(None));
+        assert!(opts(true, jpeg).exif_srgb(Some(&gain)));
+    }
 }

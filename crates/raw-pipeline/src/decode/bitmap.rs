@@ -386,8 +386,8 @@ fn decode_webp(data: &[u8]) -> crate::PipelineResult<Bitmap> {
 }
 
 fn decode_heif(data: &[u8], admit: Admit) -> crate::PipelineResult<Bitmap> {
-    use libheif_rs::{ColorSpace, HeifContext, HeifErrorCode, LibHeif, RgbChroma};
-    let lib_heif = LibHeif::new();
+    use libheif_rs::{ColorSpace, HeifContext, HeifErrorCode, RgbChroma};
+    let lib_heif = crate::libheif::libheif();
     let ctx = HeifContext::read_from_bytes(data)
         .map_err(|e| PipelineError::Decode(format!("heif: {e}")))?;
     let handle = ctx

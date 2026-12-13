@@ -1,11 +1,14 @@
 use libheif_rs::{
     Channel, ColorProfileRaw, ColorSpace, CompressionFormat, EncoderQuality, HeifContext,
-    Image as HeifImage, LibHeif, RgbChroma, color_profile_types,
+    Image as HeifImage, RgbChroma, color_profile_types,
 };
+
+mod pq;
 
 use super::ImageRgb8;
 use crate::PipelineError;
 use crate::frame::OutputColorSpace;
+use crate::libheif::libheif;
 use crate::metadata::exif::ExifBlock;
 
 fn heif_encoder_hint(format: CompressionFormat) -> &'static str {
@@ -25,7 +28,6 @@ fn encode_heif_rgb(
     cs: OutputColorSpace,
     exif: Option<&ExifBlock>,
 ) -> crate::PipelineResult<Vec<u8>> {
-    let lib_heif = LibHeif::new();
     let mut heif_image = HeifImage::new(img.width, img.height, ColorSpace::Rgb(RgbChroma::Rgb))
         .map_err(|e| PipelineError::Encode(format!("heif image: {e}")))?;
     heif_image
@@ -49,7 +51,7 @@ fn encode_heif_rgb(
                 .copy_from_slice(&img.rgb[src_off..src_off + row_bytes]);
         }
     }
-    let mut encoder = lib_heif.encoder_for_format(format).map_err(|e| {
+    let mut encoder = libheif().encoder_for_format(format).map_err(|e| {
         PipelineError::Encode(format!("heif encoder: {e}; {}", heif_encoder_hint(format)))
     })?;
     encoder
@@ -84,4 +86,24 @@ pub fn encode_heic_rgb(
     exif: Option<&ExifBlock>,
 ) -> crate::PipelineResult<Vec<u8>> {
     encode_heif_rgb(img, quality, CompressionFormat::Hevc, cs, exif)
+}
+
+pub fn encode_avif_pq(
+    pq: &[u16],
+    width: u32,
+    height: u32,
+    quality: u8,
+    exif: Option<&ExifBlock>,
+) -> crate::PipelineResult<Vec<u8>> {
+    pq::encode_heif_pq(pq, width, height, quality, CompressionFormat::Av1, exif)
+}
+
+pub fn encode_heic_pq(
+    pq: &[u16],
+    width: u32,
+    height: u32,
+    quality: u8,
+    exif: Option<&ExifBlock>,
+) -> crate::PipelineResult<Vec<u8>> {
+    pq::encode_heif_pq(pq, width, height, quality, CompressionFormat::Hevc, exif)
 }

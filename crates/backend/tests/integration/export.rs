@@ -56,12 +56,7 @@ fn jpeg_with_camera_and_gps() -> Vec<u8> {
         location: true,
         corrections: raw_pipeline::metadata::Corrections::default(),
     };
-    let (embedded, _) = raw_pipeline::encode::embedded(
-        Some(&source),
-        &format,
-        raw_pipeline::frame::OutputColorSpace::SRgb,
-        (64, 48),
-    );
+    let (embedded, _) = raw_pipeline::encode::embedded(Some(&source), &format, true, (64, 48));
     raw_pipeline::encode::encode_from_rgb8(
         &vec![128u8; 64 * 48 * 3],
         64,
@@ -370,6 +365,38 @@ async fn export_writes_a_gain_map_for_hdr_photos_in_jpeg_unless_turned_off() {
         let has_map = bytes.windows(4).any(|w| w == b"MPF\0");
         if has_map != expected {
             panic!("{body}: gain map {has_map}, expected {expected}");
+        }
+    }
+}
+
+fn pq_nclx(bytes: &[u8]) -> bool {
+    bytes
+        .windows(8)
+        .any(|w| &w[..4] == b"nclx" && w[4..8] == [0, 9, 0, 16])
+}
+
+#[tokio::test]
+async fn export_writes_rec2020_pq_for_hdr_photos_in_avif_and_heic() {
+    let (logs, _guard) = capture_logs(tracing::Level::ERROR);
+    let server = MockServer::start().await;
+    mock_original(&server, asset_id()).await;
+    mock_asset_detail(&server).await;
+    let hdr = json!({"basic": {"exposure_ev": 2.0}, "hdr": {"enabled": true}});
+    let sdr = json!({"basic": {"exposure_ev": 2.0}});
+    let cases = [
+        (json!({"edits": hdr, "format": "avif"}), true),
+        (json!({"edits": hdr, "format": "heic"}), true),
+        (json!({"edits": hdr, "format": "avif", "hdr": false}), false),
+        (json!({"edits": sdr, "format": "avif"}), false),
+    ];
+    for (body, expected) in cases {
+        let resp = export(&server, body.clone()).await;
+        if resp.status() != StatusCode::OK {
+            panic!("{body}: status {}\n{}", resp.status(), logs.text());
+        }
+        let pq = pq_nclx(&body_bytes(resp).await);
+        if pq != expected {
+            panic!("{body}: pq {pq}, expected {expected}");
         }
     }
 }

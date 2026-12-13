@@ -5,7 +5,7 @@ use kamadak_exif::{Context, Field, Tag, Value};
 use super::Corrections;
 use super::tags::{self, MAX_TAG_BYTES, Tags};
 use crate::PipelineError;
-use crate::frame::{OrientFlips, OutputColorSpace};
+use crate::frame::OrientFlips;
 
 pub use raw_metadata::from_raw_metadata;
 
@@ -152,7 +152,7 @@ pub fn block(
     location: bool,
     corrections: &Corrections,
     budget: Option<usize>,
-    color_space: OutputColorSpace,
+    srgb: bool,
     (width, height): (u32, u32),
 ) -> crate::PipelineResult<ExifBlock> {
     let source: Vec<&Field> = exif.primary().collect();
@@ -175,13 +175,7 @@ pub fn block(
         .filter(|field| !is_gps(field) || (location && moved));
     let rewritten: Vec<Field> = [
         tags::short(Tag::Orientation, vec![1]),
-        tags::short(
-            Tag::ColorSpace,
-            vec![match color_space {
-                OutputColorSpace::SRgb => 1,
-                _ => 0xffff,
-            }],
-        ),
+        tags::short(Tag::ColorSpace, vec![if srgb { 1 } else { 0xffff }]),
         tags::long(Tag::PixelXDimension, vec![width]),
         tags::long(Tag::PixelYDimension, vec![height]),
         tags::ascii(Tag::Software, &format!("immich-edit {}", crate::version())),

@@ -129,3 +129,13 @@ pub struct GainPlane {
     pub log2: Vec<f16>,
     pub headroom_stops: f32,
 }
+
+impl GainPlane {
+    pub fn peak_log2(&self) -> f32 {
+        self.log2
+            .iter()
+            .map(|v| v.to_f32())
+            .filter(|v| v.is_finite())
+            .fold(0.0f32, f32::max)
+    }
+}

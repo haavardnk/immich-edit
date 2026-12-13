@@ -34,19 +34,58 @@ pub fn encode_jxl16(
         .map_err(|e| PipelineError::Encode(format!("jxl: {e}")))
 }
 
+pub fn encode_jxl_pq(
+    pq: &[u16],
+    width: u32,
+    height: u32,
+    peak_nits: f32,
+    exif: Option<&ExifBlock>,
+) -> crate::PipelineResult<Vec<u8>> {
+    let encoder = jpegxl_rs::encoder_builder()
+        .color_encoding(pq_encoding())
+        .target_intensity(peak_nits)
+        .build()
+        .map_err(|e| PipelineError::Encode(format!("jxl: {e}")))?;
+    with_exif(encoder, exif)
+        .encode::<u16>(pq, width, height)
+        .map_err(|e| PipelineError::Encode(format!("jxl: {e}")))
+}
+
 fn encoder(
     cs: OutputColorSpace,
     exif: Option<&ExifBlock>,
 ) -> crate::PipelineResult<JxlEncoder<'static, 'static>> {
-    let mut encoder = jpegxl_rs::encoder_builder()
+    let encoder = jpegxl_rs::encoder_builder()
         .color_encoding(jxl_color_encoding(cs))
         .build()
         .map_err(|e| PipelineError::Encode(format!("jxl: {e}")))?;
+    Ok(with_exif(encoder, exif))
+}
+
+fn with_exif(
+    mut encoder: JxlEncoder<'static, 'static>,
+    exif: Option<&ExifBlock>,
+) -> JxlEncoder<'static, 'static> {
     if let Some(exif) = exif {
         let data = [EXIF_TIFF_OFFSET.as_slice(), &exif.tiff].concat();
         encoder.add_metadata(&Metadata::Exif(&data), false);
     }
-    Ok(encoder)
+    encoder
+}
+
+fn pq_encoding() -> ColorEncoding {
+    ColorEncoding::Custom(JxlColorEncoding {
+        color_space: JxlColorSpace::Rgb,
+        white_point: JxlWhitePoint::D65,
+        white_point_xy: D65_XY,
+        primaries: JxlPrimaries::Rec2100,
+        primaries_red_xy: [0.708, 0.292],
+        primaries_green_xy: [0.170, 0.797],
+        primaries_blue_xy: [0.131, 0.046],
+        transfer_function: JxlTransferFunction::PQ,
+        gamma: 0.0,
+        rendering_intent: JxlRenderingIntent::Perceptual,
+    })
 }
 
 fn jxl_color_encoding(cs: OutputColorSpace) -> ColorEncoding {

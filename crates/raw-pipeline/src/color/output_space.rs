@@ -38,6 +38,13 @@ pub enum Transfer {
 }
 
 impl Transfer {
+    pub fn to_linear(self, encoded: f32) -> f32 {
+        match self {
+            Self::Srgb => srgb_to_linear(encoded),
+            Self::Gamma(gamma) => encoded.clamp(0.0, 1.0).powf(gamma),
+        }
+    }
+
     pub fn from_srgb(self, encoded: f32) -> f32 {
         match self {
             Self::Srgb => encoded,

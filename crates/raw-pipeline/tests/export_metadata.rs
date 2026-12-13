@@ -471,7 +471,12 @@ fn export(
         location,
         corrections: Corrections::default(),
     });
-    let (embedded, _) = encode::embedded(meta.as_ref(), format, cs, (WIDTH, HEIGHT));
+    let (embedded, _) = encode::embedded(
+        meta.as_ref(),
+        format,
+        cs == OutputColorSpace::SRgb,
+        (WIDTH, HEIGHT),
+    );
     encode::encode_from_rgb8(rgb, WIDTH, HEIGHT, format, cs, embedded.as_ref()).unwrap()
 }
 
@@ -692,12 +697,7 @@ fn corrected_tags_replace_the_files_own() {
             location,
             corrections: corrections.clone(),
         };
-        let (embedded, warnings) = encode::embedded(
-            Some(&meta),
-            &format,
-            OutputColorSpace::SRgb,
-            (WIDTH, HEIGHT),
-        );
+        let (embedded, warnings) = encode::embedded(Some(&meta), &format, true, (WIDTH, HEIGHT));
         assert_eq!(warnings.is_empty(), meta.exif.is_some(), "{warnings:?}");
         let rgb = vec![128u8; (WIDTH * HEIGHT * 3) as usize];
         let bytes = encode::encode_from_rgb8(
@@ -769,12 +769,7 @@ fn an_unmoved_location_keeps_the_files_gps_and_cleared_tags_go() {
         quality: 90,
         subsampling: JpegSubsampling::Chroma420,
     };
-    let (embedded, _) = encode::embedded(
-        Some(&meta),
-        &format,
-        OutputColorSpace::SRgb,
-        (WIDTH, HEIGHT),
-    );
+    let (embedded, _) = encode::embedded(Some(&meta), &format, true, (WIDTH, HEIGHT));
     let tags = embedded.unwrap().tags;
     assert!(tags.get(ExifTag::GPSAltitude).is_some());
     assert!(tags.get(ExifTag::ImageDescription).is_none());

@@ -2,7 +2,6 @@
 
 use immich_edit_fuzz::abort_on_own_panics;
 use libfuzzer_sys::fuzz_target;
-use raw_pipeline::frame::OutputColorSpace;
 use raw_pipeline::metadata::exif::{block, orientation};
 use raw_pipeline::metadata::{Corrections, read};
 
@@ -18,7 +17,7 @@ fuzz_target!(init: abort_on_own_panics(), |data: &[u8]| {
         true,
         &Corrections::default(),
         Some(EXIF_BUDGET),
-        OutputColorSpace::SRgb,
+        true,
         (24, 16),
     );
     if let Ok(rewritten) = rewritten {

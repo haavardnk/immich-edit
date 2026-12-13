@@ -48,7 +48,7 @@ roadmap promise.
 | --- | :---: | --- |
 | Auto adjust, Auto Tone, Auto WB, WB point/box eyedropper | ✓ Yes | Kelvin + tint for RAW; face-weighted Auto |
 | Exposure, tone, presence (texture, clarity, dehaze), vibrance, saturation | ✓ Yes | — |
-| Per-photo HDR with an HDR limit, previewed on HDR screens | ✓ Yes | Preview in Chrome, Edge and iPhone or iPad Safari; JPEG exports carry a gain map, other formats stay SDR |
+| Per-photo HDR with an HDR limit, previewed on HDR screens | ✓ Yes | Preview in Chrome, Edge and iPhone or iPad Safari; JPEG exports carry a gain map; AVIF, HEIC and JPEG XL export Rec.2020 PQ; PNG, WebP and TIFF stay SDR |
 | RAW clipped-highlight reconstruction and hot/dead pixel repair | ✓ Yes | Automatic before demosaic |
 | RCD demosaic for Bayer sensors, Markesteijn-style demosaic for X-Trans | ✓ Yes | Automatic; same result in preview and export |
 | RGB and Luma curves (with pop-out editor), HSL, Color Grading, B&W mixer | ✓ Yes | [Develop](../editing/develop.md) |
@@ -91,7 +91,7 @@ roadmap promise.
 | Capability | Available | Notes |
 | --- | :---: | --- |
 | Full-resolution export up to 65,535 px (JPEG, PNG, TIFF, WebP, HEIC, AVIF, JXL) | ✓ Yes | 16-bit for PNG, TIFF, JXL |
-| sRGB, Display P3, Adobe RGB and ProPhoto RGB output with automatic gamut mapping and safe EXIF | ✓ Yes | ProPhoto at 16 bits only; writes corrected Immich time, GPS, and description; no Rec.2020 or linear output |
+| sRGB, Display P3, Adobe RGB and ProPhoto RGB output with automatic gamut mapping and safe EXIF | ✓ Yes | ProPhoto at 16 bits only; writes corrected Immich time, GPS, and description; Rec.2020 only as HDR PQ; no linear output |
 | Resize, output sharpening, watermarks, filename templates, export presets, batch jobs | ✓ Yes | [Export](../editing/export.md) |
 | Immich upload, stacking, replace original, conflict policy | ✓ Yes | — |
 | DNG/PSD export or XMP sidecar round-trip | ✗ No | — |
