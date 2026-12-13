@@ -1,0 +1,47 @@
+<script lang="ts">
+  import CheckboxRow from '#lib/components/CheckboxRow.svelte';
+  import ParamSlider from '#lib/components/editor/controls/ParamSlider.svelte';
+  import SectionHeader from '#lib/components/editor/controls/SectionHeader.svelte';
+  import { commitSectionReset } from '#lib/components/editor/controls/paramReset.ts';
+  import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
+  import { editsToManifest } from '#lib/edits/manifest.ts';
+  import { HDR, hdrHeadroom } from '#lib/editor/params/hdr.ts';
+  import { reveal } from '#lib/motion/reveal.ts';
+  import { editor } from '#lib/stores/editor.svelte.ts';
+
+  const enabled = $derived(editor.edits.hdr.enabled);
+  const modified = $derived('hdr' in editsToManifest(editor.edits).ops);
+  const viewer = $derived(!hdrDisplay.screen ? 'screen' : !hdrDisplay.browser ? 'browser' : null);
+
+  function onToggle(checked: boolean): void {
+    editor.edits.hdr.enabled = checked;
+    void editor.onCommit('HDR');
+  }
+</script>
+
+<div class="flex flex-col gap-1 pb-1" data-hdr-section>
+  <SectionHeader title="HDR" section="hdr" {modified} onReset={() => commitSectionReset(HDR)} />
+  <CheckboxRow label="Enable HDR" checked={enabled} onChange={onToggle} data-hdr-toggle />
+  {#if enabled}
+    <div transition:reveal class="flex flex-col gap-1">
+      {#if viewer}
+        <p
+          class="ps-5 text-caption leading-snug text-dark/65 touch:ps-7.5 touch:text-sm"
+          data-hdr-sdr={viewer}
+        >
+          This {viewer} shows SDR, so the preview does too.
+        </p>
+      {/if}
+      {#if !editor.isRaw}
+        <p
+          class="ps-5 text-caption leading-snug text-dark/65 touch:ps-7.5 touch:text-sm"
+          data-hdr-flat
+        >
+          This file holds no light above white. HDR lifts only what
+          <span class="text-dark">Exposure</span> pushes past it.
+        </p>
+      {/if}
+      <ParamSlider param={hdrHeadroom} />
+    </div>
+  {/if}
+</div>

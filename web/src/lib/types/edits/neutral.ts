@@ -2,6 +2,7 @@ import { neutralColor } from './color';
 import { NEUTRAL_DETAIL } from './detail';
 import { NEUTRAL_EFFECTS } from './effects';
 import { neutralGeometry } from './geometry';
+import { NEUTRAL_HDR } from './hdr';
 import { NEUTRAL_LENS } from './lens';
 import { NEUTRAL_LENS_BLUR, resetLensBlur } from './lensBlur';
 import type { Edits } from './model';
@@ -18,7 +19,8 @@ export function neutralEdits(): Edits {
     geometry: neutralGeometry(),
     masks: [],
     retouch: [],
-    lens_blur: { ...NEUTRAL_LENS_BLUR }
+    lens_blur: { ...NEUTRAL_LENS_BLUR },
+    hdr: { ...NEUTRAL_HDR }
   };
 }
 
@@ -48,7 +50,8 @@ export function originalPreviewEdits(edits: Edits): Edits {
     effects: neutral.effects,
     masks: [],
     retouch: [],
-    lens_blur: resetLensBlur(edits.lens_blur)
+    lens_blur: resetLensBlur(edits.lens_blur),
+    hdr: neutral.hdr
   };
 }
 
@@ -66,5 +69,6 @@ export type DevelopSection =
   | 'noise_reduction'
   | 'lens'
   | 'lens_blur'
+  | 'hdr'
   | 'vignette'
   | 'grain';

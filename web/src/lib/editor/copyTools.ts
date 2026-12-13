@@ -85,6 +85,7 @@ const TOOL_FIELDS: Readonly<Record<CopyTool, ToolFields>> = {
       'ai_denoise_detail'
     ]
   ),
+  hdr: whole('hdr'),
   lens: whole('lens'),
   lens_blur: part((e) => e.lens_blur, ['amount', 'focus_min', 'focus_max', 'shape', 'boost']),
   vignette: part(

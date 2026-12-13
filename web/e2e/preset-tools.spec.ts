@@ -28,7 +28,7 @@ async function expectSaveDefaults(dialog: Locator): Promise<void> {
     await expect(checkbox(dialog, name)).toBeChecked();
   }
   await expect(checkbox(dialog, 'Retouch')).toHaveCount(0);
-  await expect(dialog).toContainText('12 of 15');
+  await expect(dialog).toContainText('13 of 16');
 }
 
 function nikonPreset(): Record<string, unknown> {

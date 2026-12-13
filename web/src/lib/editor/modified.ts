@@ -11,6 +11,7 @@ export const SECTION_OPS: OpTable<DevelopSection> = {
   white_balance: ['white_balance'],
   tone: ['exposure', 'brightness', 'contrast', 'tone_regions'],
   presence: ['texture', 'clarity', 'dehaze', 'vibrance', 'saturation'],
+  hdr: ['hdr'],
   curves: ['curves'],
   hsl: ['hsl'],
   color_grading: ['color_grade'],
@@ -25,7 +26,11 @@ export const SECTION_OPS: OpTable<DevelopSection> = {
 };
 
 export const TOUCH_VIEW_OPS: Readonly<Record<TouchGroupId, OpTable<string>>> = {
-  light: { tone: ['exposure', 'brightness', 'contrast', 'tone_regions'], curve: ['curves'] },
+  light: {
+    tone: ['exposure', 'brightness', 'contrast', 'tone_regions'],
+    curve: ['curves'],
+    hdr: ['hdr']
+  },
   color: {
     basic: ['white_balance', 'vibrance', 'saturation'],
     mix: ['hsl'],

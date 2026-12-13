@@ -59,7 +59,8 @@ const SECTION_FIELDS: Record<DevelopSection, string[]> = {
     'lens_blur.focus_max',
     'lens_blur.shape',
     'lens_blur.boost'
-  ]
+  ],
+  hdr: ['hdr.enabled', 'hdr.headroom_stops']
 };
 
 function read(edits: Edits, path: string): unknown {
@@ -129,6 +130,7 @@ function graded(): Edits {
     boost: 40,
     depth_raster_id: 'depth'
   };
+  edits.hdr = { enabled: true, headroom_stops: 3 };
   edits.geometry.rotate = 90;
   return edits;
 }

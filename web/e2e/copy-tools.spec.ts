@@ -51,7 +51,7 @@ test.describe('copy and paste per section on desktop', () => {
     const dialog = copyDialog(page);
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Copy', exact: true })).toBeEnabled();
-    await expect(dialog).toContainText('15 of 15');
+    await expect(dialog).toContainText('16 of 16');
     await expect(dialog.getByRole('checkbox', { name: 'Masks', exact: true })).not.toBeChecked();
     await expect(dialog).toContainText('pastes these');
 
@@ -64,7 +64,7 @@ test.describe('copy and paste per section on desktop', () => {
       'data-state',
       'indeterminate'
     );
-    await expect(dialog).toContainText(/(^|\D)1 of 15/);
+    await expect(dialog).toContainText(/(^|\D)1 of 16/);
 
     const modified = dialog.getByRole('button', { name: 'Modified only', exact: true });
     await modified.click();

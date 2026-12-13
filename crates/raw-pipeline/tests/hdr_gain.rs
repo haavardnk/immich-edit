@@ -3,7 +3,7 @@ use std::sync::Arc;
 use raw_pipeline::dcp::{DcpProfile, HsvEncoding, HueSatMap, ToneCurve};
 use raw_pipeline::edits::{DcpMode, Edits};
 use raw_pipeline::frame::{
-    BitDepth, OutputFormat, PngCompression, RawFrame, RenderOptions, RenderedImage,
+    BitDepth, JpegSubsampling, OutputFormat, PngCompression, RawFrame, RenderOptions, RenderedImage,
 };
 use raw_pipeline::hdr::GainPlane;
 use raw_pipeline::{GpuRenderer, cpu, decode};
@@ -171,6 +171,46 @@ fn hdr_leaves_the_sdr_render_byte_identical() {
                     plane(&format!("{label} {side}"), on);
                 }
             }
+        }
+    }
+}
+
+fn contains(bytes: &[u8], needle: &[u8]) -> bool {
+    bytes.windows(needle.len()).any(|w| w == needle)
+}
+
+fn rgb(label: &str, jpeg: &[u8]) -> Vec<u8> {
+    match turbojpeg::decompress(jpeg, turbojpeg::PixelFormat::RGB) {
+        Ok(img) => img.pixels,
+        Err(e) => panic!("{label}: jpeg does not decode: {e}"),
+    }
+}
+
+#[test]
+fn hdr_jpeg_carries_a_gain_map_over_the_same_base() {
+    let gpu = renderer();
+    let frame = decoded(CLIPPED[0]);
+    let edits = Edits::default();
+    let opts = || RenderOptions {
+        max_edge: 512,
+        output: OutputFormat::Jpeg {
+            quality: 90,
+            subsampling: JpegSubsampling::Chroma444,
+        },
+        ..Default::default()
+    };
+    let off = renders(&gpu, &frame, &edits, &opts());
+    let on = renders(&gpu, &frame, &hdr_on(&edits, 2.0), &asked(opts()));
+    for ((side, off), (_, on)) in off.iter().zip(&on) {
+        let gain_map = [b"MPF\0".as_slice(), b"urn:iso:std:iso:ts:21496:-1"];
+        if gain_map.iter().any(|tag| contains(&off.bytes, tag)) {
+            panic!("{side}: an sdr jpeg carries gain map metadata");
+        }
+        if !gain_map.iter().all(|tag| contains(&on.bytes, tag)) {
+            panic!("{side}: the hdr jpeg has no gain map");
+        }
+        if rgb(side, &off.bytes) != rgb(side, &on.bytes) {
+            panic!("{side}: the hdr jpeg base differs from the sdr jpeg");
         }
     }
 }

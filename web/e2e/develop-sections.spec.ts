@@ -69,6 +69,7 @@ test.describe('develop sections on desktop', () => {
       .toEqual([
         'dcp',
         'basic',
+        'hdr',
         'curves',
         'hsl',
         'color-grading',
@@ -87,8 +88,8 @@ test.describe('develop sections on desktop', () => {
     await page.mouse.move(start.x, start.y - (row?.height ?? 32) * 3, { steps: 8 });
     await page.mouse.up();
     await expect
-      .poll(() => orderOf(saved).slice(0, 5))
-      .toEqual(['dcp', 'basic', 'curves', 'hsl', 'detail']);
+      .poll(() => orderOf(saved).slice(0, 6))
+      .toEqual(['dcp', 'basic', 'hdr', 'curves', 'hsl', 'detail']);
 
     await menu.getByRole('button', { name: 'Reset to default' }).click();
     await expect.poll(() => saved.at(-1)).toBeNull();
@@ -153,7 +154,7 @@ for (const tag of ['@phone', '@tablet']) {
 
       await sheet.getByRole('button', { name: 'Done' }).tap();
       await expect(sheet).toHaveCount(0);
-      await expect(views(page, 'Light')).toHaveText(['Curve', 'Tone']);
+      await expect(views(page, 'Light')).toHaveText(['Curve', 'Tone', 'HDR']);
       await pickGroup(page, 'Profile');
       await expect(views(page, 'Profile')).toHaveText(['Camera']);
     });

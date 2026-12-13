@@ -20,6 +20,10 @@ without that section. Click a panel's modified dot to reset the whole panel.
 3. **Basic**: **Auto** (`Ctrl+U`) sets white balance, tone, presence, and saturation (weighting
    detected faces); **Auto Tone** adjusts tone only. On desktop, hover the histogram to drag
    **Blacks**, **Shadows**, **Exposure**, **Highlights**, and **Whites** directly.
+4. **HDR**: **Enable HDR** lets highlights brighter than white glow on an HDR screen, up to the
+   **HDR Limit** (+1 to +4 stops). The normal version of the photo does not change. The preview
+   shows HDR on an HDR screen in Chrome and Edge, and in Safari on iPhone and iPad; other browsers
+   and screens show the normal version.
 
 <!-- SCREENSHOT: capture.cjs develop-desktop + compose.cjs develop-desktop -->
 ![Desktop Develop panel with Search settings, histogram, Camera Profile, and tone sliders](../../../assets/shots/develop-desktop.png)

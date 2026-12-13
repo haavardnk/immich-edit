@@ -7,6 +7,7 @@ import {
 } from '#lib/types/edits.ts';
 import { decodeColor, encodeColor } from './manifest/color';
 import { decodeTransform, encodeTransform } from './manifest/geometry';
+import { decodeHdr, encodeHdr } from './manifest/hdr';
 import { decodeLensBlur, encodeLensBlur } from './manifest/lensBlur';
 import { decodeMasks } from './manifest/masks';
 import { decodeRetouch } from './manifest/retouch';
@@ -27,6 +28,7 @@ export function editsToManifest(edits: Edits): EditManifest {
   if (edits.masks.length > 0) ops.masks = { layers: edits.masks };
   if (edits.retouch.length > 0) ops.retouch = { strokes: edits.retouch };
   encodeLensBlur(edits, ops);
+  encodeHdr(edits, ops);
   return { schema_version: 5, ops };
 }
 
@@ -46,5 +48,6 @@ export function manifestToEdits(doc: EditManifest): Edits {
   if (version < 5) negateLegacyMaskTints(edits);
   decodeRetouch(ops, edits);
   decodeLensBlur(ops, edits);
+  decodeHdr(ops, edits);
   return edits;
 }

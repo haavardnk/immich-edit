@@ -15,6 +15,7 @@ describe('splitColumns', () => {
     expect(left.map((r) => r.key)).toEqual([
       'dcp',
       'basic',
+      'hdr',
       'curves',
       'hsl',
       'color-grading',

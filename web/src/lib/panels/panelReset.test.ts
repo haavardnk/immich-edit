@@ -10,6 +10,7 @@ describe('resetDevelopPanel', () => {
     expect(PANELS).toEqual([
       'dcp',
       'basic',
+      'hdr',
       'curves',
       'hsl',
       'color-grading',

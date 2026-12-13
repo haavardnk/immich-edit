@@ -57,6 +57,8 @@ pub struct LivePreviewBody {
     pub roi: Option<[f32; 4]>,
     #[serde(default)]
     pub scopes: bool,
+    #[serde(default)]
+    pub hdr: bool,
 }
 
 pub async fn get_preview(
@@ -101,6 +103,7 @@ pub async fn get_preview(
             lane: RenderLane::Base,
             roi: None,
             scopes: false,
+            hdr: false,
             jpeg_quality: PERSISTED_JPEG_QUALITY,
         },
     )
@@ -133,6 +136,7 @@ pub async fn post_preview(
             lane: body.lane,
             roi,
             scopes: body.scopes,
+            hdr: body.hdr,
             jpeg_quality: LIVE_JPEG_QUALITY,
         },
     )
@@ -186,6 +190,7 @@ struct PreviewRequest {
     lane: RenderLane,
     roi: Option<CropRect>,
     scopes: bool,
+    hdr: bool,
     jpeg_quality: u8,
 }
 
@@ -206,6 +211,7 @@ async fn render_to_response(
         lane,
         roi,
         scopes,
+        hdr,
         jpeg_quality,
     } = req;
     let render = state.render.clone();
@@ -243,6 +249,7 @@ async fn render_to_response(
         roi,
         histogram: stores_meta,
         scopes: scopes && stores_meta,
+        hdr: hdr && !gamut_warn && !clip_warn,
         ..Default::default()
     };
     let work = render.render_timed(

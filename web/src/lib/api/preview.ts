@@ -17,6 +17,7 @@ export interface ProofOptions {
   proofSpace: ColorSpaceOpt | null;
   gamutWarn: boolean;
   clipWarn: boolean;
+  hdr: boolean;
 }
 
 export type RenderLane =
@@ -67,7 +68,8 @@ export async function livePreview(
       clip_warn: proof?.clipWarn ?? false,
       lane,
       roi: roi ?? null,
-      scopes
+      scopes,
+      hdr: proof?.hdr ?? false
     },
     signal
   );

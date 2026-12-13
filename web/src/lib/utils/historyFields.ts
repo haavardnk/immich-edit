@@ -40,6 +40,7 @@ const TOGGLES: readonly ToggleField[] = [
     get: (e) => e.color.dcp.use_baseline_exposure
   },
   { kind: 'boolean', section: 'bw', label: 'Black & White', get: (e) => e.color.bw.enabled },
+  { kind: 'boolean', section: 'hdr', label: 'HDR', get: (e) => e.hdr.enabled },
   {
     kind: 'boolean',
     section: 'sharpening',

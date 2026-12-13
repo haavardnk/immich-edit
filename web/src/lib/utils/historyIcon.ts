@@ -16,6 +16,7 @@ import {
 const GROUP_ICONS: Record<string, string> = {
   tone: mdiWhiteBalanceSunny,
   curves: mdiWhiteBalanceSunny,
+  hdr: mdiWhiteBalanceSunny,
   white_balance: mdiPaletteOutline,
   hsl: mdiPaletteOutline,
   color_grading: mdiPaletteOutline,

@@ -1,7 +1,7 @@
 import type { Edits } from '#lib/types/edits.ts';
 import type { ParamAccess, ParamDef, SectionDef } from './types';
 
-type FieldArea = 'basic' | 'tone' | 'detail' | 'effects' | 'lens' | 'lens_blur';
+type FieldArea = 'basic' | 'tone' | 'detail' | 'effects' | 'lens' | 'lens_blur' | 'hdr';
 
 type NumberKey<T> = { [K in keyof T]-?: T[K] extends number ? K : never }[keyof T];
 

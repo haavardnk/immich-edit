@@ -1,8 +1,10 @@
 use fast_image_resize::images::Image;
 use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer};
 
+use crate::encode::gain_map::attach_to_output;
 use crate::encode::{encode_from_rgb8, encode_from_rgb16};
 use crate::frame::RenderOptions;
+use crate::hdr::GainPlane;
 use crate::metadata::exif::ExifBlock;
 
 mod sharpen;
@@ -95,8 +97,9 @@ pub fn encode(
     image: &FinalImage,
     opts: &RenderOptions,
     exif: Option<&ExifBlock>,
+    gain: Option<&GainPlane>,
 ) -> crate::PipelineResult<Vec<u8>> {
-    match &image.pixels {
+    let bytes = match &image.pixels {
         FinalPixels::Rgb8(rgb) => encode_from_rgb8(
             rgb,
             image.width,
@@ -113,7 +116,8 @@ pub fn encode(
             opts.output_color_space,
             exif,
         ),
-    }
+    }?;
+    attach_to_output(bytes, (image.width, image.height), &opts.output, gain)
 }
 
 #[cfg(test)]
