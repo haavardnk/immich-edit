@@ -636,6 +636,7 @@ fn populated_edits() -> Edits {
             enabled: true,
         }],
         lens_blur: LensBlurEdits::default(),
+        hdr: HdrEdits::default(),
         unknown_ops: std::collections::BTreeMap::from([(
             "future_op".to_string(),
             serde_json::json!({ "amount": 42 }),
@@ -821,4 +822,16 @@ fn an_inactive_lens_blur_clamps_to_its_defaults_but_keeps_the_depth_map() {
     assert_eq!(clamped.shape, BokehShape::Circle);
     let active = LensBlurEdits { amount: 10.0, ..e }.clamped();
     assert_eq!((active.focus_min, active.focus_max), (0.2, 0.6));
+}
+
+#[test]
+fn hdr_limit_clamps_to_its_slider_range() {
+    for (stored, clamped) in [(0.0, 1.0), (9.0, 4.0), (f64::NAN, 2.0), (2.5, 2.5)] {
+        let mut e = Edits::default();
+        e.hdr.headroom_stops = stored;
+        let got = e.clamped().hdr.headroom_stops;
+        if got != clamped {
+            panic!("limit {stored} clamped to {got}, expected {clamped}");
+        }
+    }
 }

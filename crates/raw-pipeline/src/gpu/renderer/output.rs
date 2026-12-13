@@ -2,13 +2,16 @@ use super::GpuRenderer;
 use super::display::DisplayFrame;
 use super::meta::MetaCounts;
 use crate::PipelineResult;
+use crate::edits::Edits;
 use crate::encode::{encode_from_rgb16, encode_from_rgba8};
 use crate::finish::{FinalImage, FinalPixels, encode, final_stage, has_final_stage};
 use crate::frame::{RenderOptions, RenderedImage};
 use crate::gpu::readback::{
-    copy_texture_to_buffer, make_readback_buffer_wide, read_rgba8, read_rgba16uint_as_rgb,
+    copy_texture_to_buffer, make_readback_buffer, make_readback_buffer_wide, read_r32float_as_f16,
+    read_rgba8, read_rgba16uint_as_rgb,
 };
 use crate::gpu::timer::RenderTimings;
+use crate::hdr::{GainPlane, headroom_stops};
 use crate::tile::TilingReport;
 use crate::timing;
 
@@ -27,6 +30,7 @@ impl GpuRenderer {
             mut encoder,
             targets,
             slot,
+            gain,
             bins,
             dims,
             source_dims,
@@ -44,8 +48,13 @@ impl GpuRenderer {
             .then(|| make_readback_buffer_wide(&self.ctx.device, "readback-16", out_w, out_h));
         let display_dst = wide.as_ref().unwrap_or(&p.readback);
         copy_texture_to_buffer(&mut encoder, display_src, display_dst, out_w, out_h);
+        let gain_dst = gain.as_ref().map(|texture| {
+            let buffer = make_readback_buffer(&self.ctx.device, out_w, out_h);
+            copy_texture_to_buffer(&mut encoder, texture, &buffer, out_w, out_h);
+            buffer
+        });
         self.ctx.queue.submit(Some(encoder.finish()));
-        drop((sharpen, scratch, retained));
+        drop((gain, sharpen, scratch, retained));
 
         let display = match display_src.format() {
             wgpu::TextureFormat::Rgba16Uint => DisplayBuf::Rgb16(read_rgba16uint_as_rgb(
@@ -57,6 +66,9 @@ impl GpuRenderer {
             )?),
             _ => DisplayBuf::Rgba8(read_rgba8(&self.ctx, display_dst, out_w, out_h, cancel)?),
         };
+        let gain = gain_dst
+            .map(|buffer| read_r32float_as_f16(&self.ctx, &buffer, out_w, out_h, cancel))
+            .transpose()?;
         let counts = self.read_meta_counts(p, bins, cancel)?;
         timings
             .clock()
@@ -66,6 +78,7 @@ impl GpuRenderer {
         self.release_mask_atlas(layer_atlas);
         Ok(ReadbackImage {
             display,
+            gain,
             counts,
             dims,
             source_dims,
@@ -74,8 +87,17 @@ impl GpuRenderer {
     }
 }
 
+pub(super) struct TilePart<'a> {
+    pub display: DisplayBuf,
+    pub gain: Option<Vec<half::f16>>,
+    pub counts: MetaCounts,
+    pub source_dims: (u32, u32),
+    pub timings: RenderTimings<'a>,
+}
+
 pub(super) struct ReadbackImage<'a> {
     display: DisplayBuf,
+    gain: Option<Vec<half::f16>>,
     counts: MetaCounts,
     dims: (u32, u32),
     source_dims: (u32, u32),
@@ -85,6 +107,7 @@ pub(super) struct ReadbackImage<'a> {
 impl<'a> ReadbackImage<'a> {
     pub(super) fn stitched(
         display: DisplayBuf,
+        gain: Option<Vec<half::f16>>,
         counts: MetaCounts,
         dims: (u32, u32),
         source_dims: (u32, u32),
@@ -92,6 +115,7 @@ impl<'a> ReadbackImage<'a> {
     ) -> Self {
         Self {
             display,
+            gain,
             counts,
             dims,
             source_dims,
@@ -99,8 +123,14 @@ impl<'a> ReadbackImage<'a> {
         }
     }
 
-    pub(super) fn into_tile(self) -> (DisplayBuf, MetaCounts, (u32, u32), RenderTimings<'a>) {
-        (self.display, self.counts, self.source_dims, self.timings)
+    pub(super) fn into_tile(self) -> TilePart<'a> {
+        TilePart {
+            display: self.display,
+            gain: self.gain,
+            counts: self.counts,
+            source_dims: self.source_dims,
+            timings: self.timings,
+        }
     }
 }
 
@@ -108,12 +138,14 @@ impl ReadbackImage<'_> {
     pub(super) fn into_rendered(
         self,
         opts: &RenderOptions,
+        edits: &Edits,
         is_raw: bool,
         tiling: TilingReport,
         cancel: Option<&crate::cancel::CancelToken>,
     ) -> PipelineResult<RenderedImage> {
         let ReadbackImage {
             display,
+            gain,
             counts,
             dims: (out_w, out_h),
             source_dims,
@@ -128,6 +160,12 @@ impl ReadbackImage<'_> {
             other => other,
         };
         let (histogram, linear_histogram) = counts.histograms();
+        let hdr_gain = gain.map(|log2| GainPlane {
+            width: out_w,
+            height: out_h,
+            log2,
+            headroom_stops: headroom_stops(edits),
+        });
         let embedded = |size| {
             crate::encode::embedded(
                 opts.metadata.as_ref(),
@@ -192,6 +230,7 @@ impl ReadbackImage<'_> {
             histogram,
             linear_histogram,
             scopes,
+            hdr_gain,
             width,
             height,
             source_w: source_dims.0,

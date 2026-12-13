@@ -7,6 +7,7 @@ pub mod demosaic;
 pub mod denoise_blend;
 pub mod dng_warp;
 pub mod effects_tone;
+pub mod hdr_gain;
 pub mod lens_blur;
 pub mod luma_pyramid;
 pub mod lut;
@@ -45,6 +46,7 @@ use denoise_blend::DenoiseBlendPass;
 #[cfg(feature = "native")]
 use dng_warp::DngWarpPass;
 use effects_tone::EffectsTonePass;
+use hdr_gain::HdrGainPass;
 use lens_blur::LensBlurPasses;
 use luma_pyramid::LumaPyramidPass;
 use lut::LutPass;
@@ -102,6 +104,7 @@ pub struct GpuPasses {
     pub atlas_sampler: Sampler,
     pub registry: OpRegistry,
     depth16: std::sync::OnceLock<Depth16Passes>,
+    hdr_gain: std::sync::OnceLock<HdrGainPass>,
 }
 
 #[cfg(feature = "native")]
@@ -202,7 +205,12 @@ impl GpuPasses {
             atlas_sampler: mask_weight::make_atlas_sampler(ctx),
             registry,
             depth16: std::sync::OnceLock::new(),
+            hdr_gain: std::sync::OnceLock::new(),
         }
+    }
+
+    pub fn hdr_gain(&self, ctx: &Arc<GpuContext>) -> &HdrGainPass {
+        self.hdr_gain.get_or_init(|| HdrGainPass::new(ctx))
     }
 
     pub fn depth16(&self, ctx: &Arc<GpuContext>) -> &Depth16Passes {

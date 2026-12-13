@@ -6,7 +6,9 @@ use crate::dcp::{HsvEncoding, HueSatMap, ToneCurve};
 use crate::gpu::buffer::upload_buffer;
 use crate::gpu::dispatch::{bind_group, buf, copy_texture, dispatch_2d, tex};
 use crate::gpu::display_depth::DisplayDepth;
-use crate::gpu::passes::dcp_huesat::{DcpHueSatParams, huesat_table_view, upload_huesat_table};
+use crate::gpu::passes::dcp_huesat::{
+    DcpHueSatParams, huesat_table_view, profile_tone_lut, upload_huesat_table,
+};
 use crate::gpu::texture::full_view;
 use crate::gpu::uniform_pool::PooledUniform;
 use crate::ops::ResolvedDcp;
@@ -30,13 +32,6 @@ impl DcpHueSatParams {
                 [m[2][0], m[2][1], m[2][2], 0.0],
             ]
         };
-        let mut tone_lut = [[0.0f32; 4]; 64];
-        if let Some(curve) = tone_curve {
-            for i in 0..256 {
-                let x = i as f32 / 255.0;
-                tone_lut[i / 4][i % 4] = curve.eval(x);
-            }
-        }
         Self {
             dims: map.gpu_dims(),
             to_pp: mat(&resolved.to_pp),
@@ -47,12 +42,12 @@ impl DcpHueSatParams {
                 warn_flags,
                 0,
             ],
-            tone_lut,
+            tone_lut: profile_tone_lut(tone_curve),
         }
     }
 }
 
-fn identity_huesat_map() -> &'static HueSatMap {
+pub(super) fn identity_huesat_map() -> &'static HueSatMap {
     static MAP: std::sync::OnceLock<HueSatMap> = std::sync::OnceLock::new();
     MAP.get_or_init(|| HueSatMap {
         hue_div: 1,
@@ -147,7 +142,7 @@ impl GpuRenderer {
         Some(scratch)
     }
 
-    fn get_or_upload_huesat_texture(&self, map: &HueSatMap) -> Arc<Texture> {
+    pub(super) fn get_or_upload_huesat_texture(&self, map: &HueSatMap) -> Arc<Texture> {
         use std::hash::{Hash, Hasher};
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         map.hue_div.hash(&mut hasher);

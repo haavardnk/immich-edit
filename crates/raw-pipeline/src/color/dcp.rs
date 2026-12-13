@@ -195,6 +195,15 @@ pub(super) fn apply_profile_tone_curve(curve: &ToneCurve, rgb: [f32; 3]) -> [f32
     out
 }
 
+pub fn dcp_scene_pp(look: Option<&HueSatMap>, to_pp: &[[f32; 3]; 3], rgb: [f32; 3]) -> [f32; 3] {
+    let pp = mat3_vec(to_pp, rgb);
+    let scale = pp[0].max(pp[1]).max(pp[2]).max(1.0);
+    match look {
+        Some(map) => apply_huesat_in_space(map, pp.map(|v| v / scale), true).map(|v| v * scale),
+        None => pp,
+    }
+}
+
 pub fn apply_dcp_finish(
     look: Option<&HueSatMap>,
     tone_curve: Option<&ToneCurve>,

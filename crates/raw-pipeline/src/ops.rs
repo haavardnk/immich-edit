@@ -15,6 +15,7 @@ pub mod dehaze;
 pub(crate) mod denoise;
 pub mod exposure;
 pub mod grain;
+pub mod hdr;
 pub mod hsl;
 pub mod lens_blur;
 pub mod lens_ca;
@@ -329,6 +330,7 @@ pub fn default_registry() -> OpRegistry {
         Box::new(sharpen::SharpenOp),
         Box::new(vignette::VignetteOp),
         Box::new(grain::GrainOp),
+        Box::new(hdr::HdrOp),
         Box::new(masks::MasksOp),
     ])
 }

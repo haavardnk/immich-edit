@@ -132,6 +132,9 @@ fn require_identical(label: &str, single: &RenderedImage, tiled: &RenderedImage)
     if single.scopes != tiled.scopes {
         panic!("{label}: tiled scopes differ from the single pass");
     }
+    if single.hdr_gain != tiled.hdr_gain {
+        panic!("{label}: the tiled hdr gain differs from the single pass");
+    }
 }
 
 fn radial(center: (f32, f32), radius: (f32, f32)) -> MaskComponentKind {

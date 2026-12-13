@@ -39,6 +39,7 @@ mod display_tiles;
 mod effects;
 mod errors;
 mod geometry;
+mod hdr;
 mod lut;
 mod mask_weight_image;
 mod masks;
@@ -373,6 +374,7 @@ impl GpuRenderer {
             let display = self.display_chain(request, timings, cancel)?;
             self.read_display(display, cancel)?.into_rendered(
                 options,
+                edits,
                 source.meta().is_raw,
                 tiling,
                 cancel,
