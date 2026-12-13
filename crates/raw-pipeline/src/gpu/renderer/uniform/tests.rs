@@ -46,9 +46,9 @@ fn render(renderer: &GpuRenderer, raw: &RawFrame, edits: &Edits, contended: bool
     } else {
         Vec::new()
     };
-    let image = renderer
-        .read_display(display, None)
-        .and_then(|readback| readback.into_rendered(&opts, false, TilingReport::SINGLE_PASS, None));
+    let image = renderer.read_display(display, None).and_then(|readback| {
+        readback.into_rendered(&opts, edits, false, TilingReport::SINGLE_PASS, None)
+    });
     drop(held);
     match image {
         Ok(image) => image.bytes,

@@ -21,6 +21,7 @@ pub const MASKS: &str = "masks";
 pub const RESAMPLE: &str = "resample";
 pub const DISPLAY: &str = "display";
 pub const OUTPUT: &str = "output";
+pub const HDR_GAIN: &str = "hdr_gain";
 pub const FINISH: &str = "finish";
 pub const EXPORT_FINISH: &str = "export_finish";
 pub const READBACK: &str = "readback";

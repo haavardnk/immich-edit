@@ -22,6 +22,7 @@ pub struct MergeSections {
     pub noise_reduction: bool,
     pub lens: bool,
     pub lens_blur: bool,
+    pub hdr: bool,
     pub vignette: bool,
     pub grain: bool,
     pub geometry: bool,
@@ -42,6 +43,7 @@ impl MergeSections {
             sharpening: true,
             noise_reduction: true,
             lens_blur: true,
+            hdr: true,
             vignette: true,
             grain: true,
             ..Self::default()
@@ -72,6 +74,7 @@ impl MergeSections {
             noise_reduction,
             lens,
             lens_blur,
+            hdr,
             vignette,
             grain,
             geometry,
@@ -90,6 +93,7 @@ impl MergeSections {
             || noise_reduction
             || lens
             || lens_blur
+            || hdr
             || vignette
             || grain
             || geometry
@@ -238,6 +242,7 @@ pub fn merge_edits(current: Edits, incoming: Edits, tools: MergeSections) -> Edi
         masks,
         retouch,
         lens_blur,
+        hdr,
         unknown_ops: _,
     } = incoming;
     let mut merged = current;
@@ -248,6 +253,7 @@ pub fn merge_edits(current: Edits, incoming: Edits, tools: MergeSections) -> Edi
     merge_effects(&mut merged.effects, effects, tools);
     take(tools.lens, &mut merged.lens, lens);
     merge_lens_blur(&mut merged.lens_blur, lens_blur, tools);
+    take(tools.hdr, &mut merged.hdr, hdr);
     take(tools.geometry, &mut merged.geometry, geometry);
     take(tools.masks, &mut merged.masks, masks);
     take(tools.retouch, &mut merged.retouch, retouch);

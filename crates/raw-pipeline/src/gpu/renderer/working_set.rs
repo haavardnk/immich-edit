@@ -15,6 +15,7 @@ use crate::gpu::readback::readback_size;
 use crate::gpu::resources::{HISTOGRAM_BYTES, SCOPE_BYTES};
 use crate::gpu::source::{RenderSource, SourceExtent};
 use crate::gpu::texture::texture_size;
+use crate::hdr::wants_gain;
 use crate::ops::ResolvedDcp;
 use crate::ops::dehaze::DehazeGrid;
 use crate::ops::lens_blur::kernel::BlurScale;
@@ -346,6 +347,10 @@ impl WorkingSet {
         if edits.color.lut_3d.is_active() {
             self.texels(out, display_texel);
         }
+        if wants_gain(edits, opts) {
+            self.texels(out, R32);
+            self.bytes += readback_size(out.0, out.1, 4);
+        }
         if dcp.is_some_and(|dcp| dcp.look_table.is_some() || dcp.tone_curve.is_some()) {
             self.texels(out, display_texel);
         }
@@ -404,7 +409,8 @@ impl GpuRenderer {
             RenderSource::Linear(linear) => (linear.extent(), linear.kind),
         };
         let shape = OutputShape::new(source.meta(), &edits, options.max_edge, linear.0.full);
-        set.host = host::display(shape.dims(), display_depth(options), options);
+        let gain = wants_gain(&edits, options);
+        set.host = host::display(shape.dims(), display_depth(options), options, gain);
         set.display(
             source.meta(),
             linear,

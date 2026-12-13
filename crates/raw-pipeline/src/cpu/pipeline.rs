@@ -10,6 +10,7 @@ use crate::cpu::{demosaic, dng_warp, transform};
 use crate::edits::Edits;
 use crate::finish::{FinalImage, FinalPixels, encode, final_stage, has_final_stage};
 use crate::frame::{BitDepth, RawFrame, RenderOptions, RenderedImage};
+use crate::hdr::{GainPlane, HdrGain, headroom_stops};
 use crate::ops::LinearImage;
 use crate::ops::capture_sharpen::CaptureSigma;
 use crate::ops::curves::CurveLuts;
@@ -355,6 +356,13 @@ fn finish_render(
 
     let want_16bit = options.output.bit_depth() == BitDepth::Sixteen;
     cancel::check(cancel)?;
+    let hdr_gain =
+        HdrGain::for_render(edits, options, ctx.render.dcp.as_deref()).map(|gain| GainPlane {
+            width: w as u32,
+            height: h as u32,
+            log2: clock.time(timing::HDR_GAIN, || gain.log2_plane(&rgb)),
+            headroom_stops: headroom_stops(edits),
+        });
     let lut_resolved = resolve_lut(edits, options)?;
     let lut_ref = lut_resolved.as_ref().map(|(l, a)| (l.as_ref(), *a));
     let curves =
@@ -428,6 +436,7 @@ fn finish_render(
         histogram,
         linear_histogram,
         scopes,
+        hdr_gain,
         width: final_image.width,
         height: final_image.height,
         source_w: oriented_w as u32,

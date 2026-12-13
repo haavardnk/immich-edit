@@ -19,6 +19,7 @@ use super::passes::demosaic::{
 use super::passes::denoise_blend::{DENOISE_BLEND_WGSL, DenoiseBlendParams};
 use super::passes::dng_warp::{DngWarpParams, dng_warp_wgsl};
 use super::passes::effects_tone::{EffectsToneParams, effects_tone_wgsl};
+use super::passes::hdr_gain::{HdrGainParams, hdr_gain_wgsl};
 use super::passes::lens_blur::{LensBlurParams, apply_wgsl, down_wgsl, gather_wgsl};
 use super::passes::luma_pyramid::{LUMA_EXTRACT_WGSL, LumaExtractParams};
 use super::passes::lut::{LutParams, lut_wgsl};
@@ -218,6 +219,11 @@ fn uniform_structs_mirror_wgsl() {
             "dcp_huesat",
             layout!(DcpHueSatParams { dims, to_pp, from_pp, flags, tone_lut } pad {}),
             uniform_struct(&dcp_huesat_wgsl(wgpu::TextureFormat::Rgba16Float)),
+        ),
+        (
+            "hdr_gain",
+            layout!(HdrGainParams { dims, to_pp, flags, curve, tone_lut } pad {}),
+            uniform_struct(&hdr_gain_wgsl()),
         ),
         (
             "dehaze_downsample",

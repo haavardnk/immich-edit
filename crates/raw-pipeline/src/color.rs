@@ -10,7 +10,7 @@ mod tests;
 
 pub use dcp::{
     DCP_FALLBACK_TONE_CURVE, DEFAULT_COLOR_TONE_CURVE, apply_dcp_finish, apply_huesat,
-    dcp_illuminant_cct, merge_huesat,
+    dcp_illuminant_cct, dcp_scene_pp, merge_huesat,
 };
 pub use matrix::{
     cam_to_srgb_matrix, identity_3x3, is_unusable_matrix, prophoto_to_srgb_lin_matrix,

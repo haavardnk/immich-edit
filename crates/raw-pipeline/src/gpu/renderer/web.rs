@@ -36,6 +36,7 @@ impl GpuRenderer {
             encoder,
             targets,
             slot,
+            gain,
             bins,
             dims,
             source_dims,
@@ -46,7 +47,7 @@ impl GpuRenderer {
             retained,
         } = frame;
         self.ctx.queue.submit(Some(encoder.finish()));
-        drop((slot, sharpen, scratch, retained));
+        drop((slot, gain, sharpen, scratch, retained));
         SubmittedDisplay {
             renderer: self,
             targets,
