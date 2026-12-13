@@ -2,7 +2,8 @@ use fast_image_resize::images::Image;
 use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer};
 
 use crate::encode::gain_map::attach_to_output;
-use crate::encode::{encode_from_rgb8, encode_from_rgb16};
+use crate::encode::pq::encode_pq;
+use crate::encode::{encode_from_rgb8, encode_from_rgb16, encode_from_rgba8};
 use crate::frame::RenderOptions;
 use crate::hdr::GainPlane;
 use crate::metadata::exif::ExifBlock;
@@ -101,31 +102,59 @@ pub fn final_stage(
     Ok((image, gain))
 }
 
+#[derive(Clone, Copy)]
+pub enum Pixels<'a> {
+    Rgb8(&'a [u8]),
+    Rgba8(&'a [u8]),
+    Rgb16(&'a [u16]),
+}
+
+impl<'a> Pixels<'a> {
+    fn rgb16(self) -> std::borrow::Cow<'a, [u16]> {
+        match self {
+            Self::Rgb16(rgb) => rgb.into(),
+            Self::Rgb8(rgb) => rgb.iter().map(|&v| u16::from(v) * 257).collect(),
+            Self::Rgba8(rgba) => rgba
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .flat_map(|px| [px[0], px[1], px[2]].map(|v| u16::from(v) * 257))
+                .collect(),
+        }
+    }
+}
+
+pub fn encode_pixels(
+    pixels: Pixels<'_>,
+    size: (u32, u32),
+    opts: &RenderOptions,
+    exif: Option<&ExifBlock>,
+    gain: Option<&GainPlane>,
+) -> crate::PipelineResult<Vec<u8>> {
+    let (width, height) = size;
+    let (output, space) = (&opts.output, opts.output_color_space);
+    if let Some(gain) = gain.filter(|_| output.carries_pq()) {
+        return encode_pq(&pixels.rgb16(), size, output, space, exif, gain);
+    }
+    let bytes = match pixels {
+        Pixels::Rgb8(rgb) => encode_from_rgb8(rgb, width, height, output, space, exif),
+        Pixels::Rgba8(rgba) => encode_from_rgba8(rgba, width, height, output, space, exif),
+        Pixels::Rgb16(rgb) => encode_from_rgb16(rgb, width, height, output, space, exif),
+    }?;
+    attach_to_output(bytes, size, output, gain)
+}
+
 pub fn encode(
     image: &FinalImage,
     opts: &RenderOptions,
     exif: Option<&ExifBlock>,
     gain: Option<&GainPlane>,
 ) -> crate::PipelineResult<Vec<u8>> {
-    let bytes = match &image.pixels {
-        FinalPixels::Rgb8(rgb) => encode_from_rgb8(
-            rgb,
-            image.width,
-            image.height,
-            &opts.output,
-            opts.output_color_space,
-            exif,
-        ),
-        FinalPixels::Rgb16(rgb) => encode_from_rgb16(
-            rgb,
-            image.width,
-            image.height,
-            &opts.output,
-            opts.output_color_space,
-            exif,
-        ),
-    }?;
-    attach_to_output(bytes, (image.width, image.height), &opts.output, gain)
+    let pixels = match &image.pixels {
+        FinalPixels::Rgb8(rgb) => Pixels::Rgb8(rgb),
+        FinalPixels::Rgb16(rgb) => Pixels::Rgb16(rgb),
+    };
+    encode_pixels(pixels, (image.width, image.height), opts, exif, gain)
 }
 
 #[cfg(test)]

@@ -5,6 +5,8 @@ pub(crate) const RGB8: u64 = 3;
 pub(crate) const RGBA8: u64 = 4;
 pub(crate) const RGB16: u64 = 6;
 const GAIN_MAP: u64 = 4;
+const PQ_BUFFERS: u64 = 12;
+const TEN_BIT_ENCODER: u64 = 8;
 
 #[derive(Clone, Copy)]
 pub(crate) enum EncodeInput {
@@ -30,11 +32,22 @@ pub(crate) fn encode_bytes(input: EncodeInput, format: &OutputFormat, dims: (u32
     pixel_bytes(dims, converted) + working_bytes(format, dims)
 }
 
-pub(crate) fn gain_map_bytes(gain: bool, format: &OutputFormat, dims: (u32, u32)) -> u64 {
-    if gain && format.carries_gain_map() {
-        pixel_bytes(dims, GAIN_MAP)
-    } else {
-        0
+pub(crate) fn hdr_encode_bytes(gain: bool, format: &OutputFormat, dims: (u32, u32)) -> u64 {
+    if !gain {
+        return 0;
+    }
+    match *format {
+        OutputFormat::Jpeg { .. } => pixel_bytes(dims, GAIN_MAP),
+        OutputFormat::Jxl { .. } => {
+            let sixteen = OutputFormat::Jxl {
+                bit_depth: BitDepth::Sixteen,
+            };
+            pixel_bytes(dims, PQ_BUFFERS) + working_bytes(&sixteen, dims)
+        }
+        OutputFormat::Avif { .. } | OutputFormat::Heic { .. } => {
+            pixel_bytes(dims, PQ_BUFFERS + TEN_BIT_ENCODER) + working_bytes(format, dims)
+        }
+        _ => 0,
     }
 }
 

@@ -1,6 +1,6 @@
 use wgpu::TextureFormat;
 
-use crate::frame::{BitDepth, OutputFormat};
+use crate::frame::BitDepth;
 
 pub const DISPLAY_STORE_INJECT: &str = "// DISPLAY_STORE_INJECT";
 pub const DISPLAY_LOAD_INJECT: &str = "// DISPLAY_LOAD_INJECT";
@@ -12,8 +12,8 @@ pub enum DisplayDepth {
 }
 
 impl DisplayDepth {
-    pub fn for_output(format: &OutputFormat) -> Self {
-        match format.bit_depth() {
+    pub fn from_bits(bits: BitDepth) -> Self {
+        match bits {
             BitDepth::Eight => Self::Eight,
             BitDepth::Sixteen => Self::Sixteen,
         }

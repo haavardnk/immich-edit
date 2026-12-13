@@ -13,6 +13,7 @@ native = [
     "dep:jpegxl-rs",
     "dep:jpegxl-sys",
     "dep:libheif-rs",
+    "dep:libheif-sys",
     "dep:webp",
     "dep:png",
     "dep:tiff",
@@ -63,6 +64,7 @@ jpegxl-rs = { version = "0.17", features = ["vendored"], optional = true }
 jpegxl-sys = { version = "0.14", optional = true }
 image = { version = "0.25", default-features = false, features = ["gif", "bmp"], optional = true }
 libheif-rs = { version = "3.0", default-features = false, features = ["v1_19"], optional = true }
+libheif-sys = { version = "5.3", default-features = false, features = ["v1_19"], optional = true }
 futures-channel = { version = "0.3", optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]

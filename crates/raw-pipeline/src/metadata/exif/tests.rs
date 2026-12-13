@@ -34,7 +34,7 @@ fn sanitized(src: &Tags, location: bool, budget: Option<usize>) -> ExifBlock {
         location,
         &Corrections::default(),
         budget,
-        OutputColorSpace::SRgb,
+        true,
         (16, 16),
     )
     .unwrap()
@@ -222,14 +222,6 @@ fn block_keeps_a_signed_gps_position_that_did_not_move() {
         },
         ..Corrections::default()
     };
-    let exif = block(
-        &src,
-        true,
-        &corrections,
-        None,
-        OutputColorSpace::SRgb,
-        (16, 16),
-    )
-    .unwrap();
+    let exif = block(&src, true, &corrections, None, true, (16, 16)).unwrap();
     assert!(exif.tags.get(Tag::GPSAltitude).is_some());
 }

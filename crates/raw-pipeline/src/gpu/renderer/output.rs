@@ -3,9 +3,9 @@ use super::display::DisplayFrame;
 use super::meta::MetaCounts;
 use crate::PipelineResult;
 use crate::edits::Edits;
-use crate::encode::gain_map::attach_to_output;
-use crate::encode::{encode_from_rgb16, encode_from_rgba8};
-use crate::finish::{FinalImage, FinalPixels, encode, final_stage, has_final_stage};
+use crate::finish::{
+    FinalImage, FinalPixels, Pixels, encode, encode_pixels, final_stage, has_final_stage,
+};
 use crate::frame::{RenderOptions, RenderedImage};
 use crate::gpu::readback::{
     copy_texture_to_buffer, make_readback_buffer, make_readback_buffer_wide, read_r32float_as_f16,
@@ -167,14 +167,9 @@ impl ReadbackImage<'_> {
             log2,
             headroom_stops: headroom_stops(edits),
         });
-        let embedded = |size| {
-            crate::encode::embedded(
-                opts.metadata.as_ref(),
-                &opts.output,
-                opts.output_color_space,
-                size,
-            )
-        };
+        let srgb = opts.exif_srgb(hdr_gain.as_ref());
+        let embedded =
+            |size| crate::encode::embedded(opts.metadata.as_ref(), &opts.output, srgb, size);
         let (scopes, encoded) = if has_final_stage(out_w, out_h, opts) {
             let pixels = match display {
                 DisplayBuf::Rgb16(rgb) => FinalPixels::Rgb16(rgb),
@@ -208,25 +203,17 @@ impl ReadbackImage<'_> {
                 || counts.scopes(clock),
                 || {
                     clock.time(timing::ENCODE, || {
-                        let bytes = match &display {
-                            DisplayBuf::Rgb16(rgb) => encode_from_rgb16(
-                                rgb,
-                                out_w,
-                                out_h,
-                                &opts.output,
-                                opts.output_color_space,
-                                exif.as_ref(),
-                            ),
-                            DisplayBuf::Rgba8(rgba) => encode_from_rgba8(
-                                rgba,
-                                out_w,
-                                out_h,
-                                &opts.output,
-                                opts.output_color_space,
-                                exif.as_ref(),
-                            ),
-                        }?;
-                        attach_to_output(bytes, (out_w, out_h), &opts.output, hdr_gain.as_ref())
+                        let pixels = match &display {
+                            DisplayBuf::Rgb16(rgb) => Pixels::Rgb16(rgb),
+                            DisplayBuf::Rgba8(rgba) => Pixels::Rgba8(rgba),
+                        };
+                        encode_pixels(
+                            pixels,
+                            (out_w, out_h),
+                            opts,
+                            exif.as_ref(),
+                            hdr_gain.as_ref(),
+                        )
                     })
                 },
             );

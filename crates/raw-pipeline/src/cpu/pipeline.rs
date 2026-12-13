@@ -354,7 +354,7 @@ fn finish_render(
     let w = out_image.width;
     let h = out_image.height;
 
-    let want_16bit = options.output.bit_depth() == BitDepth::Sixteen;
+    let want_16bit = options.display_bit_depth() == BitDepth::Sixteen;
     cancel::check(cancel)?;
     let hdr_gain =
         HdrGain::for_render(edits, options, ctx.render.dcp.as_deref()).map(|gain| GainPlane {
@@ -426,7 +426,7 @@ fn finish_render(
     let (exif, metadata_warnings) = crate::encode::embedded(
         options.metadata.as_ref(),
         &options.output,
-        options.output_color_space,
+        options.exif_srgb(hdr_gain.as_ref()),
         (final_image.width, final_image.height),
     );
     let bytes = clock.time(timing::ENCODE, || {

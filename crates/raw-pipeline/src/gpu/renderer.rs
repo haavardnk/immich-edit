@@ -101,7 +101,7 @@ fn display_depth(opts: &RenderOptions) -> DisplayDepth {
     {
         return DisplayDepth::Eight;
     }
-    DisplayDepth::for_output(&opts.output)
+    DisplayDepth::from_bits(opts.display_bit_depth())
 }
 
 fn compose_edits(edits: &Edits, options: &RenderOptions) -> Edits {

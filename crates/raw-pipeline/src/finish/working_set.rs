@@ -1,6 +1,6 @@
 use super::enlarged_dims;
 use super::watermark::overlay_dims;
-use crate::encode::{EncodeInput, RGB8, RGB16, RGBA8, encode_bytes, gain_map_bytes, pixel_bytes};
+use crate::encode::{EncodeInput, RGB8, RGB16, RGBA8, encode_bytes, hdr_encode_bytes, pixel_bytes};
 use crate::frame::{RenderOptions, Watermark};
 use crate::hdr::GAIN_TEXEL_BYTES;
 
@@ -51,8 +51,11 @@ pub(crate) fn finish_bytes(
     } else {
         EncodeInput::Rgb8
     };
-    let encode =
-        encode_bytes(input, &options.output, last).max(gain_map_bytes(gain, &options.output, last));
+    let encode = encode_bytes(input, &options.output, last).max(hdr_encode_bytes(
+        gain,
+        &options.output,
+        last,
+    ));
     enlarge.max(grown + sharpen.max(watermark).max(encode))
 }
 

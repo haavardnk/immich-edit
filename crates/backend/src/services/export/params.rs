@@ -237,7 +237,7 @@ impl ExportParams {
     }
 
     pub fn writes_hdr(&self) -> bool {
-        self.hdr && self.output_format().carries_gain_map()
+        self.hdr && self.output_format().carries_hdr()
     }
 
     pub fn output_format(&self) -> OutputFormat {

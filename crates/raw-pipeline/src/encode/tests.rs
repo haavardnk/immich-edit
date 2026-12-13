@@ -36,7 +36,7 @@ fn tagged() -> ExifBlock {
         true,
         &crate::metadata::Corrections::default(),
         None,
-        OutputColorSpace::SRgb,
+        true,
         (16, 16),
     )
     .unwrap()
