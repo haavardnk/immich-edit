@@ -331,3 +331,45 @@ async fn export_download_carries_the_capture_time_corrected_in_immich() {
     assert_eq!(found(0x010e).as_deref(), Some("Fløyen"));
     assert_eq!(found(MAKE).as_deref(), Some("SONY"));
 }
+
+#[tokio::test]
+async fn export_writes_a_gain_map_for_hdr_photos_in_jpeg_unless_turned_off() {
+    let server = MockServer::start().await;
+    mock_original(&server, asset_id()).await;
+    mock_asset_detail(&server).await;
+    let hdr = json!({"basic": {"exposure_ev": 2.0}, "hdr": {"enabled": true}});
+    let cropped = json!({
+        "basic": {"exposure_ev": 2.0},
+        "hdr": {"enabled": true},
+        "geometry": { "crop": { "x": 0.4, "y": 0.4, "w": 0.1, "h": 0.1 } }
+    });
+    let cases = [
+        (json!({"edits": hdr}), true),
+        (json!({"edits": hdr, "hdr": true}), true),
+        (json!({"edits": hdr, "hdr": false}), false),
+        (json!({"edits": hdr, "format": "png"}), false),
+        (json!({"edits": {"basic": {"exposure_ev": 2.0}}}), false),
+        (
+            json!({
+                "edits": cropped,
+                "resize_mode": "dimensions",
+                "resize_width": 1500,
+                "resize_height": 1500,
+                "resize_enlarge": true,
+                "output_sharpen_media": "screen"
+            }),
+            true,
+        ),
+    ];
+    for (body, expected) in cases {
+        let resp = export(&server, body.clone()).await;
+        if resp.status() != StatusCode::OK {
+            panic!("{body}: status {}", resp.status());
+        }
+        let bytes = body_bytes(resp).await;
+        let has_map = bytes.windows(4).any(|w| w == b"MPF\0");
+        if has_map != expected {
+            panic!("{body}: gain map {has_map}, expected {expected}");
+        }
+    }
+}

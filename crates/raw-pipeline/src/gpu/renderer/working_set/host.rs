@@ -1,6 +1,6 @@
 use std::iter::once;
 
-use crate::encode::{EncodeInput, RGB8, RGB16, RGBA8, encode_bytes, pixel_bytes};
+use crate::encode::{EncodeInput, RGB8, RGB16, RGBA8, encode_bytes, gain_map_bytes, pixel_bytes};
 use crate::finish::has_final_stage;
 use crate::finish::working_set::finish_bytes;
 use crate::frame::{RawFrame, RenderOptions};
@@ -51,12 +51,16 @@ pub(super) fn display(
 ) -> u64 {
     let sixteen = depth == DisplayDepth::Sixteen;
     let finished = match (has_final_stage(out.0, out.1, options), sixteen) {
-        (true, true) => finish_bytes(true, out, options),
-        (true, false) => pixel_bytes(out, RGB8) + finish_bytes(false, out, options),
-        (false, true) => encode_bytes(EncodeInput::Rgb16, &options.output, out),
-        (false, false) => encode_bytes(EncodeInput::Rgba8, &options.output, out),
+        (true, true) => finish_bytes(true, out, options, gain),
+        (true, false) => pixel_bytes(out, RGB8) + finish_bytes(false, out, options, gain),
+        (false, true) => encoded(EncodeInput::Rgb16, out, options, gain),
+        (false, false) => encoded(EncodeInput::Rgba8, out, options, gain),
     };
     held(out, depth, gain) + finished
+}
+
+fn encoded(input: EncodeInput, out: (u32, u32), options: &RenderOptions, gain: bool) -> u64 {
+    encode_bytes(input, &options.output, out).max(gain_map_bytes(gain, &options.output, out))
 }
 
 pub(super) fn source(dims: (u32, u32)) -> u64 {

@@ -52,6 +52,8 @@ RAW decoding uses `rawler`. Rows marked **Tested** have committed end-to-end fix
 - Exports support **sRGB**, **Display P3**, **Adobe RGB** and **ProPhoto RGB** (16-bit PNG,
   TIFF and JPEG XL only), with embedded ICC profiles (JPEG XL encodes the space natively), and up
   to 65,535 px on the long edge.
+- A JPEG export of a photo with HDR on is a gain-map JPEG (ISO 21496-1, with Adobe `hdrgm` XMP
+  and an MPF index): the SDR image plus a full-resolution gain map. Other export formats are SDR.
 
 ## Video playback
 

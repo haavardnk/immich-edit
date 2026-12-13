@@ -506,6 +506,65 @@ fn cpu_render_embeds_the_requested_metadata() {
 }
 
 #[test]
+fn an_hdr_jpeg_keeps_its_metadata_beside_the_gain_map() {
+    exiftool_version();
+    let frame = synthetic_frame(WIDTH as usize, HEIGHT as usize);
+    let mut edits = Edits::default();
+    edits.hdr.enabled = true;
+    edits.basic.exposure_ev = 2.0;
+    let opts = RenderOptions {
+        max_edge: WIDTH,
+        hdr: true,
+        output: OutputFormat::Jpeg {
+            quality: 90,
+            subsampling: JpegSubsampling::Chroma420,
+        },
+        metadata: Some(ExportMetadata {
+            exif: Some(exif::camera_with_gps()),
+            location: true,
+            corrections: Corrections::default(),
+        }),
+        ..Default::default()
+    };
+    let out = cpu::render(&frame, &edits, &opts).unwrap();
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("export-metadata-hdr");
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("hdr.jpg");
+    std::fs::write(&path, &out.bytes).unwrap();
+    let gain_map = Command::new("exiftool")
+        .args(["-b", "-MPImage2"])
+        .arg(&path)
+        .output()
+        .unwrap()
+        .stdout;
+    let gain_path = dir.join("gain-map.jpg");
+    std::fs::write(&gain_path, gain_map).unwrap();
+    let mut read = read_tags(&dir, &[path.as_path(), gain_path.as_path()]);
+    let primary = read.remove(&path).unwrap_or_default();
+    let gain = read.remove(&gain_path).unwrap_or_default();
+    let value = |tags: &[Tag], name: &str| {
+        find(tags, |t| t.name == name)
+            .map(|t| t.value.clone())
+            .unwrap_or(Value::Null)
+    };
+    let expected = [
+        (&primary, "Make", Value::from("SONY")),
+        (&primary, "NumberOfImages", Value::from(2)),
+        (&primary, "Version", Value::from(1.0)),
+        (&gain, "Version", Value::from(1.0)),
+    ];
+    let wrong: Vec<String> = expected
+        .iter()
+        .filter(|(tags, name, want)| !same(&value(tags, name), want))
+        .map(|(tags, name, want)| format!("{name}: {} (want {want})", value(tags, name)))
+        .collect();
+    let gain_max = value(&gain, "GainMapMax").as_f64().unwrap_or(0.0);
+    if !wrong.is_empty() || gain_max <= 0.0 || !primary.iter().any(Tag::location) {
+        panic!("hdr jpeg tags: {wrong:?}, GainMapMax {gain_max}");
+    }
+}
+
+#[test]
 fn exports_carry_the_source_metadata() {
     let version = exiftool_version();
     if version < MIN_EXIFTOOL {

@@ -415,10 +415,12 @@ fn finish_render(
         width: w as u32,
         height: h as u32,
     };
-    let final_image = if has_final_stage(rendered.width, rendered.height, options) {
-        clock.time(timing::EXPORT_FINISH, || final_stage(rendered, options))?
+    let (final_image, hdr_gain) = if has_final_stage(rendered.width, rendered.height, options) {
+        clock.time(timing::EXPORT_FINISH, || {
+            final_stage(rendered, hdr_gain, options)
+        })?
     } else {
-        rendered
+        (rendered, hdr_gain)
     };
 
     let (exif, metadata_warnings) = crate::encode::embedded(

@@ -1,13 +1,21 @@
 use super::enlarged_dims;
 use super::watermark::overlay_dims;
-use crate::encode::{EncodeInput, RGB8, RGB16, RGBA8, encode_bytes, pixel_bytes};
+use crate::encode::{EncodeInput, RGB8, RGB16, RGBA8, encode_bytes, gain_map_bytes, pixel_bytes};
 use crate::frame::{RenderOptions, Watermark};
+use crate::hdr::GAIN_TEXEL_BYTES;
 
 const OUTPUT_SHARPEN: u64 = 12;
 const OVERLAY: u64 = 16;
+const GAIN_F32: u64 = 4;
 
-pub(crate) fn finish_bytes(sixteen: bool, out: (u32, u32), options: &RenderOptions) -> u64 {
+pub(crate) fn finish_bytes(
+    sixteen: bool,
+    out: (u32, u32),
+    options: &RenderOptions,
+    gain: bool,
+) -> u64 {
     let texel = if sixteen { RGB16 } else { RGB8 };
+    let held = |dims| pixel_bytes(dims, texel + if gain { GAIN_TEXEL_BYTES } else { 0 });
     let (enlarge, grown, last) = match enlarged_dims(out.0, out.1, options) {
         Some(enlarged) => {
             let staging = if sixteen {
@@ -16,8 +24,16 @@ pub(crate) fn finish_bytes(sixteen: bool, out: (u32, u32), options: &RenderOptio
                 0
             };
             let resized = pixel_bytes((enlarged.0, out.1), texel) + pixel_bytes(enlarged, texel);
-            let grown = pixel_bytes(enlarged, texel).saturating_sub(pixel_bytes(out, texel));
-            (staging + resized, grown, enlarged)
+            let gain_resize = if gain {
+                pixel_bytes(enlarged, texel)
+                    + pixel_bytes(out, GAIN_F32)
+                    + pixel_bytes((enlarged.0, out.1), GAIN_F32)
+                    + pixel_bytes(enlarged, GAIN_F32 + GAIN_TEXEL_BYTES)
+            } else {
+                0
+            };
+            let grown = held(enlarged).saturating_sub(held(out));
+            ((staging + resized).max(gain_resize), grown, enlarged)
         }
         None => (0, 0, out),
     };
@@ -35,7 +51,8 @@ pub(crate) fn finish_bytes(sixteen: bool, out: (u32, u32), options: &RenderOptio
     } else {
         EncodeInput::Rgb8
     };
-    let encode = encode_bytes(input, &options.output, last);
+    let encode =
+        encode_bytes(input, &options.output, last).max(gain_map_bytes(gain, &options.output, last));
     enlarge.max(grown + sharpen.max(watermark).max(encode))
 }
 

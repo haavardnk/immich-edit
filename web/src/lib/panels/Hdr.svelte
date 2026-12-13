@@ -29,7 +29,7 @@
           class="ps-5 text-caption leading-snug text-dark/65 touch:ps-7.5 touch:text-sm"
           data-hdr-sdr={viewer}
         >
-          This {viewer} shows SDR, so the preview does too.
+          This {viewer} shows SDR, so the preview does too. Exports keep the HDR.
         </p>
       {/if}
       {#if !editor.isRaw}

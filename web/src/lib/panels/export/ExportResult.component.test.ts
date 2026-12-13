@@ -37,7 +37,10 @@ describe('ExportResult layout parity', () => {
     editor.exports.lastDownload = failed;
     const found = await layoutControls([
       layout('result', ExportResult, { result: failed, busy: false, onRetry: (): void => {} }),
-      layout('form', ExportForm, { scope: exportScope({ assets: [], count: 1, trashOn: false }) }),
+      layout('form', ExportForm, {
+        scope: exportScope({ assets: [], count: 1, trashOn: false }),
+        hdrPhotos: 'off'
+      }),
       layout(
         'panel',
         Export,

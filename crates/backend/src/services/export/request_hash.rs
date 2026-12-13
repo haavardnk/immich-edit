@@ -6,6 +6,7 @@ use super::ExportToImmichBody;
 
 const ON_CONFLICT_KEY: &str = "on_conflict";
 const PRESET_KEY: &str = "preset";
+const HDR_KEY: &str = "hdr";
 
 pub fn hash_request(asset_id: AssetKey, body: &ExportToImmichBody, preset: Option<&str>) -> String {
     let mut album_ids = body.album_ids.clone();
@@ -51,6 +52,9 @@ pub fn hash_request(asset_id: AssetKey, body: &ExportToImmichBody, preset: Optio
         }
         if let Some(preset) = preset {
             fields.insert(PRESET_KEY.into(), preset.into());
+        }
+        if !body.params.hdr {
+            fields.insert(HDR_KEY.into(), false.into());
         }
     }
     let bytes = serde_json::to_vec(&canonical).unwrap_or_default();
@@ -106,6 +110,17 @@ mod tests {
         assert_ne!(skip, FULL_HASH);
         assert_ne!(replace, FULL_HASH);
         assert_ne!(skip, replace);
+    }
+
+    #[test]
+    fn only_turning_hdr_off_changes_the_hash() {
+        let mut on = full();
+        on["hdr"] = true.into();
+        let mut off = full();
+        off["hdr"] = false.into();
+
+        assert_eq!(hash_of(on, None), FULL_HASH);
+        assert_ne!(hash_of(off, None), FULL_HASH);
     }
 
     #[test]

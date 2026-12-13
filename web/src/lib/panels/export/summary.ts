@@ -1,4 +1,5 @@
 import { DEFAULT_FILENAME_TEMPLATE } from '#lib/editor/filenameTemplate.ts';
+import { carriesHdr, type HdrPhotos } from '#lib/panels/export/hdr.ts';
 import { resizedSize, type PixelSize } from '#lib/panels/export/resize.ts';
 import {
   BIT_DEPTHS,
@@ -24,14 +25,15 @@ export function pixelSize(size: PixelSize): string {
   return `${size.w} × ${size.h}`;
 }
 
-export function fileSummary(form: ExportFormValues): string {
+export function fileSummary(form: ExportFormValues, photos: HdrPhotos): string {
   return [
     formatLabel(form.format),
     qualityShown(form) ? `Quality ${form.quality}` : null,
     bitDepthShown(form.format) ? labelOf(BIT_DEPTHS, form.bitDepth) : null,
     form.format === 'webp' && form.lossless ? 'Lossless' : null,
     spaceLabel(form.colorSpace),
-    `Metadata ${labelOf(METADATA_OPTIONS, form.metadata)}`
+    `Metadata ${labelOf(METADATA_OPTIONS, form.metadata)}`,
+    carriesHdr(form, photos) ? 'HDR' : null
   ]
     .filter((part) => part !== null)
     .join(SEPARATOR);
@@ -69,7 +71,8 @@ export function watermarkSummary(form: ExportFormValues, name: string | null): s
 
 export function outputSummary(
   form: ExportFormValues,
-  crop: PixelSize | null
+  crop: PixelSize | null,
+  photos: HdrPhotos
 ): { size: string | null; spec: string } {
   return {
     size: crop ? `${pixelSize(resizedSize(crop, formResize(form)))} px` : null,
@@ -77,7 +80,8 @@ export function outputSummary(
       formatLabel(form.format),
       qualityShown(form) ? String(form.quality) : null,
       bitDepthShown(form.format) ? labelOf(BIT_DEPTHS, form.bitDepth) : null,
-      spaceLabel(form.colorSpace)
+      spaceLabel(form.colorSpace),
+      carriesHdr(form, photos) ? 'HDR' : null
     ]
       .filter((part) => part !== null)
       .join(SEPARATOR)

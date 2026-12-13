@@ -17,6 +17,7 @@ const base: ExportOptions = {
   tiffCompression: 'lzw',
   lossless: false,
   colorSpace: 'srgb',
+  hdr: true,
   filenameTemplate: '{name}_edit',
   resize: null,
   sharpen: null,
@@ -30,6 +31,11 @@ describe('exportUrlPersisted', () => {
   ] as const)('encodes %s color space', (colorSpace, expected) => {
     const url = exportUrlPersisted('a', { ...base, colorSpace });
     expect(url).toContain(expected);
+  });
+
+  it('encodes whether to include hdr', () => {
+    expect(exportUrlPersisted('a', base)).toContain('hdr=true');
+    expect(exportUrlPersisted('a', { ...base, hdr: false })).toContain('hdr=false');
   });
 
   it('encodes the filename template', () => {

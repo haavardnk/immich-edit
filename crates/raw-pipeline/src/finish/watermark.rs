@@ -1,9 +1,11 @@
 use fast_image_resize::PixelType;
+use half::f16;
 use rayon::prelude::*;
 
 use super::{FinalImage, FinalPixels, resize, scale_to_edge};
 use crate::PipelineError;
 use crate::frame::{Align, OutputColorSpace, Watermark, WatermarkImage};
+use crate::hdr::GainPlane;
 
 pub const WATERMARK_MAX_SOURCE_BYTES: usize = 16 * 1024 * 1024;
 pub const WATERMARK_MAX_EDGE: u32 = 4096;
@@ -152,8 +154,24 @@ where
         });
 }
 
+fn fade(gain: &mut GainPlane, overlay: &Overlay) {
+    let span = overlay.x..overlay.x + overlay.width;
+    gain.log2
+        .par_chunks_mut(gain.width as usize)
+        .skip(overlay.y)
+        .zip(overlay.pixels.par_chunks(overlay.width))
+        .for_each(|(row, src)| {
+            row[span.clone()]
+                .iter_mut()
+                .zip(src)
+                .filter(|(_, s)| s[3] > 0.0)
+                .for_each(|(g, s)| *g = f16::from_f32(g.to_f32() * (1.0 - s[3])));
+        });
+}
+
 pub(super) fn composite(
     image: &mut FinalImage,
+    gain: Option<&mut GainPlane>,
     watermark: &Watermark,
     space: OutputColorSpace,
 ) -> crate::PipelineResult<()> {
@@ -162,6 +180,9 @@ pub(super) fn composite(
     match &mut image.pixels {
         FinalPixels::Rgb8(rgb) => blend(rgb, width, &overlay, 255.0, |v| v as u8),
         FinalPixels::Rgb16(rgb) => blend(rgb, width, &overlay, 65535.0, |v| v as u16),
+    }
+    if let Some(gain) = gain {
+        fade(gain, &overlay);
     }
     Ok(())
 }
@@ -280,7 +301,7 @@ mod tests {
         for (anchor, (x, y)) in cases {
             let mut image = black(100, 50);
             let mark = watermark(mark(4, 4, [255; 4]), anchor, 1.0);
-            composite(&mut image, &mark, OutputColorSpace::SRgb).unwrap();
+            composite(&mut image, None, &mark, OutputColorSpace::SRgb).unwrap();
             let rgb = rgb8(&image);
             let lit: Vec<(usize, usize)> = (0..100 * 50)
                 .filter(|i| rgb[i * 3] > 0)
@@ -296,18 +317,39 @@ mod tests {
     fn opacity_blends_both_bit_depths() {
         let mark = watermark(mark(10, 10, [255; 4]), (Align::Start, Align::Start), 0.5);
         let mut eight = black(50, 50);
-        composite(&mut eight, &mark, OutputColorSpace::SRgb).unwrap();
+        composite(&mut eight, None, &mark, OutputColorSpace::SRgb).unwrap();
         assert_eq!(rgb8(&eight)[(5 * 50 + 5) * 3], 128);
         let mut sixteen = FinalImage {
             pixels: FinalPixels::Rgb16(vec![0; 50 * 50 * 3]),
             width: 50,
             height: 50,
         };
-        composite(&mut sixteen, &mark, OutputColorSpace::SRgb).unwrap();
+        composite(&mut sixteen, None, &mark, OutputColorSpace::SRgb).unwrap();
         let FinalPixels::Rgb16(rgb) = &sixteen.pixels else {
             panic!("expected rgb16");
         };
         assert_eq!(rgb[(5 * 50 + 5) * 3], 32768);
+    }
+
+    #[test]
+    fn the_hdr_gain_fades_under_the_mark_by_its_opacity() {
+        let mark = watermark(mark(10, 10, [255; 4]), (Align::Start, Align::Start), 0.5);
+        let mut gain = GainPlane {
+            width: 50,
+            height: 50,
+            log2: vec![f16::from_f32(2.0); 50 * 50],
+            headroom_stops: 2.0,
+        };
+        composite(
+            &mut black(50, 50),
+            Some(&mut gain),
+            &mark,
+            OutputColorSpace::SRgb,
+        )
+        .unwrap();
+        let at = |x: usize, y: usize| gain.log2[y * 50 + x].to_f32();
+        assert_eq!((at(5, 5), at(14, 14)), (1.0, 1.0));
+        assert_eq!((at(4, 5), at(15, 14), at(30, 30)), (2.0, 2.0, 2.0));
     }
 
     #[test]
@@ -329,7 +371,7 @@ mod tests {
             size: 0.1,
             ..watermark(source, (Align::Start, Align::Start), 1.0)
         };
-        composite(&mut image, &mark, OutputColorSpace::SRgb).unwrap();
+        composite(&mut image, None, &mark, OutputColorSpace::SRgb).unwrap();
         assert!(rgb8(&image).iter().all(|&v| v >= 128));
         assert!(rgb8(&image).iter().any(|&v| v > 240));
     }
@@ -342,7 +384,7 @@ mod tests {
             1.0,
         );
         let mut image = black(50, 50);
-        composite(&mut image, &mark, OutputColorSpace::DisplayP3).unwrap();
+        composite(&mut image, None, &mark, OutputColorSpace::DisplayP3).unwrap();
         let px = &rgb8(&image)[(5 * 50 + 5) * 3..][..3];
         assert!(px[0] < 250 && px[1] > 40 && px[2] > 20, "{px:?}");
     }

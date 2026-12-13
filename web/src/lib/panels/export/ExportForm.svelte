@@ -13,6 +13,7 @@
   import { exportSettings } from '#lib/panels/export/exportSettings.svelte.ts';
   import { ensureLibraryLoaded } from '#lib/panels/export/settings.ts';
   import type { ExportScope } from '#lib/panels/export/scope.ts';
+  import type { HdrPhotos } from '#lib/panels/export/hdr.ts';
   import type { PresetExporter } from '#lib/panels/export/presetExporter.ts';
   import type { PixelSize } from '#lib/panels/export/resize.ts';
   import {
@@ -28,12 +29,14 @@
     presets,
     replaceOriginal = $bindable(false),
     crop = null,
+    hdrPhotos,
     onWatermarkPick
   }: {
     scope: ExportScope;
     presets?: PresetExporter;
     replaceOriginal?: boolean;
     crop?: PixelSize | null;
+    hdrPhotos: HdrPhotos;
     onWatermarkPick?: () => void;
   } = $props();
 
@@ -53,8 +56,8 @@
 {/if}
 <DestinationToggle bind:value={exportSettings.destination} />
 
-<ExportSection title="File" summary={fileSummary(form)}>
-  <FormatOptions bind:form={exportSettings.form} />
+<ExportSection title="File" summary={fileSummary(form, hdrPhotos)}>
+  <FormatOptions bind:form={exportSettings.form} photos={hdrPhotos} />
 </ExportSection>
 
 <ExportSection title="Size" summary={sizeSummary(form, crop)}>

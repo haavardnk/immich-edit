@@ -66,13 +66,13 @@ function layouts(
     layout(
       'body',
       ExportForm,
-      { scope: exportScope({ assets: [], count: 1, trashOn: false }) },
+      { scope: exportScope({ assets: [], count: 1, trashOn: false }), hdrPhotos: 'off' },
       unfolded
     ),
     layout(
       'zip body',
       ExportForm,
-      { scope: exportScope({ assets: [], count: 0, trashOn: false }) },
+      { scope: exportScope({ assets: [], count: 0, trashOn: false }), hdrPhotos: 'mixed' },
       unfolded
     ),
     layout(
@@ -136,7 +136,7 @@ describe('ExportForm layout parity', () => {
       layout(
         'body',
         ExportForm,
-        { scope: exportScope({ assets, count: assets.length, trashOn: true }) },
+        { scope: exportScope({ assets, count: assets.length, trashOn: true }), hdrPhotos: 'mixed' },
         unfolded
       ),
       layout('bulk export', BulkExport, { exporter: new BulkExporter(() => {}) }, unfolded)

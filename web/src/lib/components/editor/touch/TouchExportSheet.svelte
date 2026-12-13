@@ -24,7 +24,7 @@
   });
 
   const ready = $derived(exporter.file !== null && !editing);
-  const output = $derived(outputSummary(exportSettings.form, exporter.crop));
+  const output = $derived(outputSummary(exportSettings.form, exporter.crop, exporter.hdrPhotos));
   const status = $derived.by(() => {
     const file = exporter.file;
     if (!file) return '';

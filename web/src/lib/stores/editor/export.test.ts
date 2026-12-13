@@ -28,6 +28,7 @@ const JPEG: ExportOptions = {
   tiffCompression: 'lzw',
   lossless: false,
   colorSpace: 'srgb',
+  hdr: true,
   filenameTemplate: '{name}_warm',
   resize: null,
   sharpen: null,

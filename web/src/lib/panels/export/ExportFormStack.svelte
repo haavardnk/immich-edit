@@ -23,6 +23,7 @@
   scope={exporter.scope}
   presets={presetMenu ? exporter : undefined}
   crop={exporter.crop}
+  hdrPhotos={exporter.hdrPhotos}
   {onWatermarkPick}
   bind:replaceOriginal={exporter.replaceOriginal}
 />

@@ -159,6 +159,7 @@ interface ExportJobParams extends FinishParams {
   tiff_compression: TiffCompressionOpt;
   lossless: boolean;
   color_space: ColorSpaceOpt;
+  hdr: boolean;
   filename_template: string;
 }
 
@@ -172,6 +173,7 @@ function baseParams(opts: ExportOptions): ExportJobParams {
     tiff_compression: opts.tiffCompression,
     lossless: opts.lossless,
     color_space: opts.colorSpace,
+    hdr: opts.hdr,
     filename_template: opts.filenameTemplate,
     ...finishParams(opts)
   };

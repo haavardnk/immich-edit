@@ -191,14 +191,16 @@ impl ReadbackImage<'_> {
                 width: out_w,
                 height: out_h,
             };
-            let finished = clock.time(timing::EXPORT_FINISH, || final_stage(rendered, opts))?;
+            let (finished, gain) = clock.time(timing::EXPORT_FINISH, || {
+                final_stage(rendered, hdr_gain, opts)
+            })?;
             let (exif, warnings) = embedded((finished.width, finished.height));
             let bytes = clock.time(timing::ENCODE, || {
-                encode(&finished, opts, exif.as_ref(), hdr_gain.as_ref())
+                encode(&finished, opts, exif.as_ref(), gain.as_ref())
             });
             (
                 counts.scopes(clock),
-                bytes.map(|b| (b, finished.width, finished.height, warnings)),
+                bytes.map(|b| (b, finished.width, finished.height, warnings, gain)),
             )
         } else {
             let (exif, warnings) = embedded((out_w, out_h));
@@ -228,9 +230,9 @@ impl ReadbackImage<'_> {
                     })
                 },
             );
-            (scopes, bytes.map(|b| (b, out_w, out_h, warnings)))
+            (scopes, bytes.map(|b| (b, out_w, out_h, warnings, hdr_gain)))
         };
-        let (bytes, width, height, metadata_warnings) = encoded?;
+        let (bytes, width, height, metadata_warnings, hdr_gain) = encoded?;
         Ok(RenderedImage {
             bytes,
             histogram,
