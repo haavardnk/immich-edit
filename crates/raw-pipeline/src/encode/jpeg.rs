@@ -4,8 +4,8 @@ use crate::frame::{JpegSubsampling, OutputColorSpace};
 use crate::metadata::exif::ExifBlock;
 
 const SOI: [u8; 2] = [0xFF, 0xD8];
-const APP1: u8 = 0xE1;
-const APP2: u8 = 0xE2;
+pub(super) const APP1: u8 = 0xE1;
+pub(super) const APP2: u8 = 0xE2;
 const SEGMENT_MAX: usize = u16::MAX as usize - 2;
 const EXIF_SIGNATURE: &[u8] = b"Exif\0\0";
 const ICC_SIGNATURE: &[u8] = b"ICC_PROFILE\0";
@@ -80,6 +80,12 @@ fn compress(
         segment(&mut out, APP2, &[ICC_SIGNATURE, &sequence, chunk])?;
     }
     out.extend_from_slice(body);
+    Ok(out)
+}
+
+pub(super) fn segment_bytes(marker: u8, parts: &[&[u8]]) -> crate::PipelineResult<Vec<u8>> {
+    let mut out = Vec::with_capacity(4 + parts.iter().map(|p| p.len()).sum::<usize>());
+    segment(&mut out, marker, parts)?;
     Ok(out)
 }
 

@@ -2,6 +2,7 @@ import type { ColorEdits } from './color';
 import type { DetailEdits } from './detail';
 import type { EffectsEdits } from './effects';
 import type { GeometryEdits } from './geometry';
+import type { HdrEdits } from './hdr';
 import type { LensEdits } from './lens';
 import type { LensBlurEdits } from './lensBlur';
 import type { MaskLayer } from './masks';
@@ -19,6 +20,7 @@ export interface Edits {
   masks: MaskLayer[];
   retouch: RetouchStroke[];
   lens_blur: LensBlurEdits;
+  hdr: HdrEdits;
 }
 
 export interface EditManifest {

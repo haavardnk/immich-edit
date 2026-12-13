@@ -14,6 +14,7 @@
   import SaveStatus from '#lib/components/editor/SaveStatus.svelte';
   import { mdiFilmstrip, mdiPaletteSwatchOutline } from '@mdi/js';
   import TargetStatus from '#lib/components/editor/desktop/TargetStatus.svelte';
+  import HdrBadge from '#lib/components/editor/desktop/HdrBadge.svelte';
   import { targetAdjust } from '#lib/stores/targetAdjust.svelte.ts';
 
   const cull = $derived(editor.asset ? cullState(editor.asset) : null);
@@ -55,6 +56,7 @@
     <SaveStatus />
 
     <div class="col-start-2 flex min-w-0 items-center justify-end gap-1 @xl:col-start-3">
+      <HdrBadge />
       <ZoomPopover
         open={ui.metaPopover === 'zoom'}
         zoom={ui.zoom}

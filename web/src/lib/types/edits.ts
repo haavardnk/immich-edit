@@ -3,6 +3,7 @@ export * from './edits/detail';
 export * from './edits/effects';
 export { decodeFlatOps, encodeFlatOps } from './edits/flatOps';
 export * from './edits/geometry';
+export * from './edits/hdr';
 export * from './edits/identity';
 export * from './edits/lens';
 export * from './edits/lensBlur';

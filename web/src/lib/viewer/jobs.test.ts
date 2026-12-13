@@ -68,7 +68,13 @@ describe('viewerJobs', () => {
       key: 'base|1|2560',
       edge: 2560,
       patient: false,
-      proof: { colorSpace: 'displayp3', proofSpace: null, gamutWarn: false, clipWarn: true }
+      proof: {
+        colorSpace: 'displayp3',
+        proofSpace: null,
+        gamutWarn: false,
+        clipWarn: true,
+        hdr: false
+      }
     });
   });
 
@@ -80,7 +86,8 @@ describe('viewerJobs', () => {
       colorSpace: 'srgb',
       proofSpace: 'adobergb',
       gamutWarn: true,
-      clipWarn: false
+      clipWarn: false,
+      hdr: false
     });
   });
 

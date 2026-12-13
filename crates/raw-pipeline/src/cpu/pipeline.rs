@@ -428,7 +428,7 @@ fn finish_render(
         (final_image.width, final_image.height),
     );
     let bytes = clock.time(timing::ENCODE, || {
-        encode(&final_image, options, exif.as_ref())
+        encode(&final_image, options, exif.as_ref(), hdr_gain.as_ref())
     })?;
 
     Ok(RenderedImage {

@@ -34,6 +34,7 @@ import {
 } from './previewEdge';
 import { budgetFor, type RenderBudget } from '#lib/render/budget.ts';
 import { layout } from '#lib/device/layout.svelte.ts';
+import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
 import { measureServerTick } from './serverTick';
 import { ViewTiles } from './viewTiles.svelte';
 import type { RangePicker } from '#lib/stores/editor/rangePicker.ts';
@@ -431,7 +432,8 @@ export class PreviewEngine {
       colorSpace: screenSpace(displayGamutIsWide()),
       proofSpace: this.ctx.proofSpace,
       gamutWarn: this.ctx.gamutWarn,
-      clipWarn: ui.clipWarn
+      clipWarn: ui.clipWarn,
+      hdr: hdrDisplay.shows && this.ctx.edits.hdr.enabled
     };
   }
 

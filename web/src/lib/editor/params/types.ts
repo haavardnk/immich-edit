@@ -51,6 +51,7 @@ export interface SectionDef {
 export type DesktopPanelId =
   | 'dcp'
   | 'basic'
+  | 'hdr'
   | 'curves'
   | 'hsl'
   | 'color-grading'

@@ -47,7 +47,8 @@ export function viewerProof(render: ViewerRender, wide: boolean): ProofOptions {
     colorSpace: screenSpace(wide),
     proofSpace: render.proofSpace,
     gamutWarn: render.gamutWarn,
-    clipWarn: render.clipWarn
+    clipWarn: render.clipWarn,
+    hdr: false
   };
 }
 

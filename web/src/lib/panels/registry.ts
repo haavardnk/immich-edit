@@ -3,6 +3,7 @@ import type { DesktopPanelId } from '#lib/editor/params/types.ts';
 import type { Component } from 'svelte';
 import BasicPanel from './Basic.svelte';
 import CurvesPanel from './Curves.svelte';
+import HdrPanel from './Hdr.svelte';
 import HslPanel from './Hsl.svelte';
 import ColorGradingPanel from './ColorGrading.svelte';
 import BwPanel from './Bw.svelte';
@@ -30,6 +31,7 @@ export const SCOPES_PANEL = 'scopes';
 const COMPONENTS: Record<DesktopPanelId, Component> = {
   dcp: DcpPanel,
   basic: BasicPanel,
+  hdr: HdrPanel,
   curves: CurvesPanel,
   hsl: HslPanel,
   'color-grading': ColorGradingPanel,

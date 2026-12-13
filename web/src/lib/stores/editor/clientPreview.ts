@@ -48,6 +48,7 @@ export class ClientPreview {
   }
 
   submitBase(args: BaseArgs): boolean {
+    if (this.hooks.proof().hdr) return false;
     const lane = this.lanes()?.base;
     if (!lane) return false;
     this.ctx.pending = true;
@@ -56,6 +57,7 @@ export class ClientPreview {
   }
 
   submitTile(request: RenderRequest, edits: Edits): boolean {
+    if (this.hooks.proof().hdr) return false;
     const lane = this.lanes()?.tile;
     if (!lane) return false;
     this.tileRequest = request;

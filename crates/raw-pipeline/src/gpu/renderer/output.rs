@@ -3,6 +3,7 @@ use super::display::DisplayFrame;
 use super::meta::MetaCounts;
 use crate::PipelineResult;
 use crate::edits::Edits;
+use crate::encode::gain_map::attach_to_output;
 use crate::encode::{encode_from_rgb16, encode_from_rgba8};
 use crate::finish::{FinalImage, FinalPixels, encode, final_stage, has_final_stage};
 use crate::frame::{RenderOptions, RenderedImage};
@@ -192,7 +193,9 @@ impl ReadbackImage<'_> {
             };
             let finished = clock.time(timing::EXPORT_FINISH, || final_stage(rendered, opts))?;
             let (exif, warnings) = embedded((finished.width, finished.height));
-            let bytes = clock.time(timing::ENCODE, || encode(&finished, opts, exif.as_ref()));
+            let bytes = clock.time(timing::ENCODE, || {
+                encode(&finished, opts, exif.as_ref(), hdr_gain.as_ref())
+            });
             (
                 counts.scopes(clock),
                 bytes.map(|b| (b, finished.width, finished.height, warnings)),
@@ -202,23 +205,26 @@ impl ReadbackImage<'_> {
             let (scopes, bytes) = rayon::join(
                 || counts.scopes(clock),
                 || {
-                    clock.time(timing::ENCODE, || match &display {
-                        DisplayBuf::Rgb16(rgb) => encode_from_rgb16(
-                            rgb,
-                            out_w,
-                            out_h,
-                            &opts.output,
-                            opts.output_color_space,
-                            exif.as_ref(),
-                        ),
-                        DisplayBuf::Rgba8(rgba) => encode_from_rgba8(
-                            rgba,
-                            out_w,
-                            out_h,
-                            &opts.output,
-                            opts.output_color_space,
-                            exif.as_ref(),
-                        ),
+                    clock.time(timing::ENCODE, || {
+                        let bytes = match &display {
+                            DisplayBuf::Rgb16(rgb) => encode_from_rgb16(
+                                rgb,
+                                out_w,
+                                out_h,
+                                &opts.output,
+                                opts.output_color_space,
+                                exif.as_ref(),
+                            ),
+                            DisplayBuf::Rgba8(rgba) => encode_from_rgba8(
+                                rgba,
+                                out_w,
+                                out_h,
+                                &opts.output,
+                                opts.output_color_space,
+                                exif.as_ref(),
+                            ),
+                        }?;
+                        attach_to_output(bytes, (out_w, out_h), &opts.output, hdr_gain.as_ref())
                     })
                 },
             );

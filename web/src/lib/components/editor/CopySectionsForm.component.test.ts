@@ -42,7 +42,7 @@ describe('CopySectionsForm layout parity', () => {
         }
       )
     ]);
-    expect(found.body).toHaveLength(24);
+    expect(found.body).toHaveLength(25);
     expect(found.dialog).toEqual(found.body);
   });
 

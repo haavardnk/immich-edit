@@ -32,6 +32,7 @@ export const STORED_PRESET_TOOLS: Record<string, boolean> = {
   white_balance: false,
   tone: true,
   presence: true,
+  hdr: false,
   curves: true,
   hsl: true,
   color_grading: true,

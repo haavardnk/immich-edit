@@ -325,3 +325,51 @@ async fn preview_of_video_returns_422_unsupported_format() {
         assert_eq!(body["code"], "unsupported_format");
     }
 }
+
+#[tokio::test]
+async fn live_preview_sends_a_gain_map_only_for_hdr_photos_asked_without_warnings() {
+    let server = MockServer::start().await;
+    let id = asset_id();
+    mock_original(&server, id).await;
+    let app = test_app(&server).await;
+    let hdr_edits =
+        json!({"basic": {"exposure_ev": 2.0}, "hdr": {"enabled": true, "headroom_stops": 3.0}});
+    let cases = [
+        (
+            json!({"max_edge": 256, "edits": hdr_edits, "hdr": true}),
+            true,
+        ),
+        (json!({"max_edge": 256, "edits": hdr_edits}), false),
+        (
+            json!({"max_edge": 256, "edits": {"basic": {"exposure_ev": 2.0}}, "hdr": true}),
+            false,
+        ),
+        (
+            json!({"max_edge": 256, "edits": hdr_edits, "hdr": true, "clip_warn": true}),
+            false,
+        ),
+        (
+            json!({"max_edge": 256, "edits": hdr_edits, "hdr": true, "gamut_warn": true}),
+            false,
+        ),
+    ];
+    for (body, expected) in cases {
+        let resp = app
+            .clone()
+            .oneshot(json_request(
+                "POST",
+                &format!("/api/assets/{id}/preview"),
+                body.clone(),
+            ))
+            .await
+            .unwrap();
+        if resp.status() != StatusCode::OK {
+            panic!("{body}: status {}", resp.status());
+        }
+        let bytes = body_bytes(resp).await;
+        let has_map = bytes.windows(4).any(|w| w == b"MPF\0");
+        if has_map != expected {
+            panic!("{body}: gain map {has_map}, expected {expected}");
+        }
+    }
+}
