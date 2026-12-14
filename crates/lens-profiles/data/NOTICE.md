@@ -7,7 +7,7 @@ lensfun project. immich-edit bundles them for automatic lens corrections.
 
 Source: [lensfun](https://github.com/lensfun/lensfun)
 Path: `data/db`
-Revision: `ae7230e47705d2f970df946171b544125c739642`
+Revision: `f6becae1fff2016dd4efeaef9373b4d43b995a4c`
 
 The files are copied unmodified. Run `update-db.sh <revision>` in the crate root
 to replace them with another revision. The weekly `Lens database` workflow does
