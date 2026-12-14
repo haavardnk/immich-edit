@@ -76,11 +76,14 @@ jobs:
           SHA: ${{ steps.upstream.outputs.sha }}
         run: '"$SCRIPT" "$SHA"'
       - id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git add -A "$DATA"
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-          elif git fetch -q origin "$BRANCH" 2> /dev/null && git diff --cached --quiet FETCH_HEAD -- "$DATA"; then
+          elif git fetch -q origin "$BRANCH" 2> /dev/null && git diff --cached --quiet FETCH_HEAD -- "$DATA" \
+            && [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
