@@ -8,10 +8,15 @@
   import { HDR, hdrHeadroom } from '#lib/editor/params/hdr.ts';
   import { reveal } from '#lib/motion/reveal.ts';
   import { editor } from '#lib/stores/editor.svelte.ts';
+  import { ui } from '#lib/stores/ui.svelte.ts';
 
   const enabled = $derived(editor.edits.hdr.enabled);
   const modified = $derived('hdr' in editsToManifest(editor.edits).ops);
   const viewer = $derived(!hdrDisplay.screen ? 'screen' : !hdrDisplay.browser ? 'browser' : null);
+
+  function onRange(checked: boolean): void {
+    if (checked !== ui.hdrRange) editor.toggleHdrRange();
+  }
 
   function onToggle(checked: boolean): void {
     editor.edits.hdr.enabled = checked;
@@ -42,6 +47,12 @@
         </p>
       {/if}
       <ParamSlider param={hdrHeadroom} />
+      <CheckboxRow
+        label="Show HDR range"
+        checked={ui.hdrRange}
+        onChange={onRange}
+        data-hdr-range-toggle
+      />
     </div>
   {/if}
 </div>

@@ -73,7 +73,8 @@ describe('viewerJobs', () => {
         proofSpace: null,
         gamutWarn: false,
         clipWarn: true,
-        hdr: false
+        hdr: false,
+        hdrRange: false
       }
     });
   });
@@ -87,7 +88,8 @@ describe('viewerJobs', () => {
       proofSpace: 'adobergb',
       gamutWarn: true,
       clipWarn: false,
-      hdr: false
+      hdr: false,
+      hdrRange: false
     });
   });
 

@@ -2,6 +2,7 @@ use std::num::NonZeroUsize;
 use std::sync::Arc;
 
 use lru::LruCache;
+use raw_pipeline::hdr::HdrHistogram;
 use raw_pipeline::histogram::Histogram;
 use serde::Serialize;
 use tokio::sync::Mutex;
@@ -25,6 +26,8 @@ pub struct PreviewMeta {
     pub histogram: Histogram,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub linear_histogram: Option<Histogram>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hdr_histogram: Option<HdrHistogram>,
     pub has_scopes: bool,
 }
 
@@ -97,6 +100,7 @@ mod tests {
             is_raw: true,
             histogram: Histogram::from_rgb_u8(&[0, 0, 0], 1, 1),
             linear_histogram: None,
+            hdr_histogram: None,
             has_scopes: false,
         }
     }

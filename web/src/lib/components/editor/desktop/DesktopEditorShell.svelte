@@ -17,6 +17,7 @@
   import CurvePopout from './CurvePopout.svelte';
   import CompareBar from '#lib/components/editor/compare/CompareBar.svelte';
   import FloatingScope from '#lib/components/editor/FloatingScope.svelte';
+  import HdrRangeLegend from '#lib/components/editor/HdrRangeLegend.svelte';
   import PhotoInfoPanel from '#lib/components/browse/info/PhotoInfoPanel.svelte';
   import { reveal } from '#lib/motion/reveal.ts';
   import { editorInfoAsset } from '#lib/editor/editorInfo.ts';
@@ -32,7 +33,7 @@
           <Notice message={editor.error} class="mx-4 my-2 text-xs" />
         {/if}
         {#if !ui.fullscreen}<ImageToolbar />{/if}
-        <Viewer><FloatingScope /></Viewer>
+        <Viewer><FloatingScope /><HdrRangeLegend /></Viewer>
         {#if ui.fullscreen}
           <IconButton
             size="small"

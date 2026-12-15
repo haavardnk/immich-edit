@@ -289,6 +289,11 @@ class EditorStore {
     this.previews.reproof();
   };
 
+  toggleHdrRange = (): void => {
+    ui.toggleHdrRange();
+    this.previews.reproof();
+  };
+
   async load(id: string): Promise<void> {
     if (this.assetId === id && this.initialised) return;
     await this.endGeometrySession();

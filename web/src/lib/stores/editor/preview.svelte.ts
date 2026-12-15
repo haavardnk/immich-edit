@@ -433,7 +433,8 @@ export class PreviewEngine {
       proofSpace: this.ctx.proofSpace,
       gamutWarn: this.ctx.gamutWarn,
       clipWarn: ui.clipWarn,
-      hdr: hdrDisplay.shows && this.ctx.edits.hdr.enabled
+      hdr: hdrDisplay.shows && this.ctx.edits.hdr.enabled,
+      hdrRange: ui.hdrRange && this.ctx.edits.hdr.enabled
     };
   }
 

@@ -59,6 +59,8 @@ pub struct LivePreviewBody {
     pub scopes: bool,
     #[serde(default)]
     pub hdr: bool,
+    #[serde(default)]
+    pub hdr_range: bool,
 }
 
 pub async fn get_preview(
@@ -104,6 +106,7 @@ pub async fn get_preview(
             roi: None,
             scopes: false,
             hdr: false,
+            hdr_range: false,
             jpeg_quality: PERSISTED_JPEG_QUALITY,
         },
     )
@@ -137,6 +140,7 @@ pub async fn post_preview(
             roi,
             scopes: body.scopes,
             hdr: body.hdr,
+            hdr_range: body.hdr_range,
             jpeg_quality: LIVE_JPEG_QUALITY,
         },
     )
@@ -191,6 +195,7 @@ struct PreviewRequest {
     roi: Option<CropRect>,
     scopes: bool,
     hdr: bool,
+    hdr_range: bool,
     jpeg_quality: u8,
 }
 
@@ -212,6 +217,7 @@ async fn render_to_response(
         roi,
         scopes,
         hdr,
+        hdr_range,
         jpeg_quality,
     } = req;
     let render = state.render.clone();
@@ -229,9 +235,9 @@ async fn render_to_response(
     } else {
         max_edge
     };
+    let warned = gamut_warn || clip_warn;
     let stores_meta = matches!(preview_mode, PreviewMode::None)
-        && !gamut_warn
-        && !clip_warn
+        && !warned
         && roi.is_none()
         && lane != RenderLane::Viewer;
     let opts = raw_pipeline::frame::RenderOptions {
@@ -249,7 +255,8 @@ async fn render_to_response(
         roi,
         histogram: stores_meta,
         scopes: scopes && stores_meta,
-        hdr: hdr && !gamut_warn && !clip_warn,
+        hdr: (hdr || hdr_range) && !warned,
+        hdr_range: hdr_range && !warned,
         ..Default::default()
     };
     let work = render.render_timed(
@@ -299,6 +306,7 @@ async fn render_to_response(
             is_raw: rendered.is_raw,
             histogram,
             linear_histogram: rendered.linear_histogram.clone(),
+            hdr_histogram: rendered.hdr_histogram.clone(),
             has_scopes,
         };
         state.preview_meta.put(meta_id, meta).await;

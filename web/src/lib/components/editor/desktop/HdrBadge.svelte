@@ -10,6 +10,7 @@
       !editor.showingOriginal &&
       !editor.gamutWarn &&
       !ui.clipWarn &&
+      !ui.hdrRange &&
       editor.maskOverlayLayerId === null
   );
 </script>
