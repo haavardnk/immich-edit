@@ -8,6 +8,7 @@ export interface PreviewMeta {
   is_raw: boolean;
   histogram: Histogram;
   linear_histogram?: Histogram;
+  hdr_histogram?: HdrHistogram;
   has_scopes: boolean;
 }
 
@@ -20,6 +21,11 @@ export interface ScopeGrid {
   channels: number;
   maxCount: number;
   data: Uint8Array;
+}
+
+export interface HdrHistogram {
+  bins: number[];
+  headroom_stops: number;
 }
 
 export interface Histogram {

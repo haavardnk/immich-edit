@@ -78,7 +78,7 @@
     <IconButton
       size="small"
       variant="ghost"
-      color={editor.softProof || ui.clipWarn || editor.compare.mode !== 'off'
+      color={editor.softProof || ui.clipWarn || ui.hdrRange || editor.compare.mode !== 'off'
         ? 'primary'
         : 'secondary'}
       {icon}

@@ -327,6 +327,68 @@ async fn preview_of_video_returns_422_unsupported_format() {
 }
 
 #[tokio::test]
+async fn the_hdr_range_view_is_a_plain_jpeg_whose_meta_carries_the_hdr_histogram() {
+    let server = MockServer::start().await;
+    let id = asset_id();
+    mock_original(&server, id).await;
+    let app = test_app(&server).await;
+    let hdr_edits =
+        json!({"basic": {"exposure_ev": 2.0}, "hdr": {"enabled": true, "headroom_stops": 3.0}});
+    let cases = [
+        (
+            json!({"max_edge": 256, "edits": hdr_edits, "hdr_range": true}),
+            true,
+        ),
+        (
+            json!({"max_edge": 256, "edits": hdr_edits, "hdr": true}),
+            true,
+        ),
+        (json!({"max_edge": 256, "edits": hdr_edits}), false),
+        (
+            json!({"max_edge": 256, "edits": {"basic": {"exposure_ev": 2.0}}, "hdr_range": true}),
+            false,
+        ),
+    ];
+    for (body, expected) in cases {
+        let resp = app
+            .clone()
+            .oneshot(json_request(
+                "POST",
+                &format!("/api/assets/{id}/preview"),
+                body.clone(),
+            ))
+            .await
+            .unwrap();
+        if resp.status() != StatusCode::OK {
+            panic!("{body}: status {}", resp.status());
+        }
+        let Some(meta_id) = header_str(&resp, "x-preview-meta-id") else {
+            panic!("{body}: no meta id");
+        };
+        let painted = body.get("hdr_range").is_some();
+        let has_map = body_bytes(resp).await.windows(4).any(|w| w == b"MPF\0");
+        if painted && has_map {
+            panic!("{body}: the range view carries a gain map");
+        }
+        let resp = app
+            .clone()
+            .oneshot(get(&format!("/api/assets/{id}/preview/meta/{meta_id}")))
+            .await
+            .unwrap();
+        let meta = body_json(resp).await;
+        let hdr = &meta["hdr_histogram"];
+        if hdr.is_null() == expected {
+            panic!("{body}: hdr histogram {hdr}, expected one: {expected}");
+        }
+        if expected
+            && (hdr["bins"].as_array().map(Vec::len) != Some(64) || hdr["headroom_stops"] != 3.0)
+        {
+            panic!("{body}: hdr histogram {hdr}");
+        }
+    }
+}
+
+#[tokio::test]
 async fn live_preview_sends_a_gain_map_only_for_hdr_photos_asked_without_warnings() {
     let server = MockServer::start().await;
     let id = asset_id();

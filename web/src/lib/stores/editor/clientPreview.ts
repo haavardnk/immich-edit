@@ -39,6 +39,11 @@ export class ClientPreview {
     return !!this.base?.busy;
   }
 
+  private serverOnly(): boolean {
+    const proof = this.hooks.proof();
+    return proof.hdr || proof.hdrRange;
+  }
+
   get unbound(): boolean {
     return this.bound === undefined;
   }
@@ -48,7 +53,7 @@ export class ClientPreview {
   }
 
   submitBase(args: BaseArgs): boolean {
-    if (this.hooks.proof().hdr) return false;
+    if (this.serverOnly()) return false;
     const lane = this.lanes()?.base;
     if (!lane) return false;
     this.ctx.pending = true;
@@ -57,7 +62,7 @@ export class ClientPreview {
   }
 
   submitTile(request: RenderRequest, edits: Edits): boolean {
-    if (this.hooks.proof().hdr) return false;
+    if (this.serverOnly()) return false;
     const lane = this.lanes()?.tile;
     if (!lane) return false;
     this.tileRequest = request;

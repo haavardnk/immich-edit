@@ -149,6 +149,7 @@ class UiStore {
   cropGrid = $state<CropGrid>('thirds');
   cropGuideTurn = $state(0);
   clipWarn = $state(false);
+  hdrRange = $state(false);
   greyCanvas = $state(false);
   brushTool = $state<BrushTool>(DEFAULT_BRUSH_TOOL);
   retouchTool = $state<RetouchTool>(DEFAULT_RETOUCH_TOOL);
@@ -237,6 +238,12 @@ class UiStore {
 
   toggleClipWarn = (): void => {
     this.clipWarn = !this.clipWarn;
+    if (this.clipWarn) this.hdrRange = false;
+  };
+
+  toggleHdrRange = (): void => {
+    this.hdrRange = !this.hdrRange;
+    if (this.hdrRange) this.clipWarn = false;
   };
 
   toggleGreyCanvas = (): void => {

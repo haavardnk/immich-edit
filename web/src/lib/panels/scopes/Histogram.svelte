@@ -1,18 +1,22 @@
 <script lang="ts">
-  import type { Histogram } from '#lib/types/preview.ts';
+  import type { HdrHistogram, Histogram } from '#lib/types/preview.ts';
   import ElementTooltip from '#lib/components/ElementTooltip.svelte';
+  import { HDR_RANGE_LIMIT, reachesLimit, SDR_SHARE } from '#lib/editor/hdrRange.ts';
   import { mergeProps } from 'bits-ui';
+  import HistogramHdrZone from './HistogramHdrZone.svelte';
   import HistogramZones from './HistogramZones.svelte';
 
   let {
     hist,
     linear,
+    hdr = null,
     gain,
     height,
     mini = false
   }: {
     hist: Histogram;
     linear: Histogram | null;
+    hdr?: HdrHistogram | null;
     gain: number;
     height: number;
     mini?: boolean;
@@ -43,76 +47,104 @@
   }
 
   const shadowClip = $derived(linear ? clippingPct(linear, 0) : 0);
-  const highlightClip = $derived(linear ? clippingPct(linear, 255) : 0);
+  const highlightClip = $derived(linear && !hdr ? clippingPct(linear, 255) : 0);
+  const atLimit = $derived(
+    hdr !== null &&
+      reachesLimit(
+        hdr,
+        hist.l.reduce((a, b) => a + b, 0)
+      )
+  );
 </script>
 
 <div
-  class="relative w-full {mini ? '' : 'bg-plot-surface'}"
+  class="relative flex w-full {mini ? '' : 'bg-plot-surface'}"
   style:height="{height}px"
   role="img"
   aria-label="Histogram"
 >
-  <svg
-    viewBox="0 0 {W} {H}"
-    preserveAspectRatio="none"
-    aria-hidden="true"
-    class="absolute inset-0 h-full w-full"
-  >
-    <path
-      d={path(hist.r, gain)}
-      fill="color-mix(in srgb, var(--color-channel-red) 45%, transparent)"
-    />
-    <path
-      d={path(hist.g, gain)}
-      fill="color-mix(in srgb, var(--color-channel-green) 45%, transparent)"
-    />
-    <path
-      d={path(hist.b, gain)}
-      fill="color-mix(in srgb, var(--color-channel-blue) 45%, transparent)"
-    />
-    <path
-      d={path(hist.l, gain)}
-      fill="none"
-      stroke="color-mix(in srgb, var(--color-channel-luma) 60%, transparent)"
-      stroke-width="1"
-      vector-effect="non-scaling-stroke"
-    />
-  </svg>
-  {#if !mini}
+  <div class="relative h-full" style:width="{hdr ? SDR_SHARE * 100 : 100}%">
     <svg
-      viewBox="0 0 100 100"
+      viewBox="0 0 {W} {H}"
       preserveAspectRatio="none"
       aria-hidden="true"
-      class="pointer-events-none absolute inset-0 h-full w-full"
+      class="absolute inset-0 h-full w-full"
     >
-      {#each levels as level (level)}
-        <line
-          x1={level}
-          x2={level}
-          y1="0"
-          y2="100"
-          stroke="var(--color-plot-line)"
-          stroke-opacity="0.14"
-          stroke-width="0.4"
-        />
-      {/each}
+      <path
+        d={path(hist.r, gain)}
+        fill="color-mix(in srgb, var(--color-channel-red) 45%, transparent)"
+      />
+      <path
+        d={path(hist.g, gain)}
+        fill="color-mix(in srgb, var(--color-channel-green) 45%, transparent)"
+      />
+      <path
+        d={path(hist.b, gain)}
+        fill="color-mix(in srgb, var(--color-channel-blue) 45%, transparent)"
+      />
+      <path
+        d={path(hist.l, gain)}
+        fill="none"
+        stroke="color-mix(in srgb, var(--color-channel-luma) 60%, transparent)"
+        stroke-width="1"
+        vector-effect="non-scaling-stroke"
+      />
     </svg>
-    <div
-      class="pointer-events-none absolute inset-x-0 bottom-0 flex justify-between px-0.5 text-nano font-mono text-plot-ink/45"
-    >
-      {#each levels as level (level)}
-        <span>{level}</span>
-      {/each}
-    </div>
-    <HistogramZones />
-    {#if shadowClip > 0.1}
-      <ElementTooltip text="Shadow clipping">
+    {#if !mini}
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 h-full w-full"
+      >
+        {#each levels as level (level)}
+          <line
+            x1={level}
+            x2={level}
+            y1="0"
+            y2="100"
+            stroke="var(--color-plot-line)"
+            stroke-opacity="0.14"
+            stroke-width="0.4"
+          />
+        {/each}
+      </svg>
+      <div
+        class="pointer-events-none absolute inset-x-0 bottom-0 flex justify-between px-0.5 text-nano font-mono text-plot-ink/45"
+      >
+        {#each levels as level (level)}
+          <span>{level}</span>
+        {/each}
+      </div>
+      <HistogramZones />
+      {#if shadowClip > 0.1}
+        <ElementTooltip text="Shadow clipping">
+          {#snippet child({ props })}
+            <div
+              {...mergeProps(props, { tabindex: -1 })}
+              class="absolute left-1 top-0.5 text-nano font-mono text-blue-400"
+            >
+              ▼
+            </div>
+          {/snippet}
+        </ElementTooltip>
+      {/if}
+    {/if}
+  </div>
+  {#if hdr}
+    <HistogramHdrZone {hdr} {gain} {mini} />
+  {/if}
+  {#if !mini}
+    {#if atLimit}
+      <ElementTooltip text="Pixels at the HDR limit">
         {#snippet child({ props })}
           <div
             {...mergeProps(props, { tabindex: -1 })}
-            class="absolute left-1 top-0.5 text-nano font-mono text-blue-400"
+            class="absolute right-1 top-0.5 font-mono text-nano"
+            style:color={HDR_RANGE_LIMIT}
+            data-testid="hdr-limit-indicator"
           >
-            ▼
+            ▲
           </div>
         {/snippet}
       </ElementTooltip>

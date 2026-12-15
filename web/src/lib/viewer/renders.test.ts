@@ -64,7 +64,8 @@ const PROOF = {
   proofSpace: null,
   gamutWarn: false,
   clipWarn: false,
-  hdr: false
+  hdr: false,
+  hdrRange: false
 };
 
 function job(patch: Partial<ViewerJob>): ViewerJob {

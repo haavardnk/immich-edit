@@ -406,6 +406,14 @@ fn finish_render(
         })
     });
 
+    let hdr_histogram = hdr_gain.as_ref().filter(|_| options.histogram).map(|gain| {
+        crate::hdr::range::hdr_histogram(
+            crate::finish::Pixels::Rgb8(&rgb_u8),
+            options.output_color_space.spec().transfer,
+            gain,
+        )
+    });
+
     let pixels = match rgb_u16 {
         Some(rgb16) if want_16bit => FinalPixels::Rgb16(rgb16),
         _ => FinalPixels::Rgb8(rgb_u8),
@@ -439,6 +447,7 @@ fn finish_render(
         linear_histogram,
         scopes,
         hdr_gain,
+        hdr_histogram,
         width: final_image.width,
         height: final_image.height,
         source_w: oriented_w as u32,

@@ -18,6 +18,7 @@ export interface ProofOptions {
   gamutWarn: boolean;
   clipWarn: boolean;
   hdr: boolean;
+  hdrRange: boolean;
 }
 
 export type RenderLane =
@@ -69,7 +70,8 @@ export async function livePreview(
       lane,
       roi: roi ?? null,
       scopes,
-      hdr: proof?.hdr ?? false
+      hdr: proof?.hdr ?? false,
+      hdr_range: proof?.hdrRange ?? false
     },
     signal
   );

@@ -133,6 +133,10 @@ pub fn encode_pixels(
 ) -> crate::PipelineResult<Vec<u8>> {
     let (width, height) = size;
     let (output, space) = (&opts.output, opts.output_color_space);
+    if let Some(gain) = gain.filter(|_| opts.hdr_range) {
+        let painted = crate::hdr::range::paint(pixels, space.spec().transfer, gain);
+        return encode_from_rgb8(&painted, width, height, output, space, exif);
+    }
     if let Some(gain) = gain.filter(|_| output.carries_pq()) {
         return encode_pq(&pixels.rgb16(), size, output, space, exif, gain);
     }

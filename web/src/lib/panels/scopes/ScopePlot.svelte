@@ -10,6 +10,7 @@
   const grid = $derived(scopes.grid);
   const hist = $derived(editor.meta?.histogram ?? null);
   const linearHist = $derived(editor.meta?.linear_histogram ?? null);
+  const hdrHist = $derived(editor.edits.hdr.enabled ? (editor.meta?.hdr_histogram ?? null) : null);
 </script>
 
 {#snippet placeholder(pending: boolean)}
@@ -28,7 +29,7 @@
   {#if hist === null}
     {@render placeholder(editor.meta === null)}
   {:else}
-    <Histogram {hist} linear={linearHist} gain={scopes.gain} {height} {mini} />
+    <Histogram {hist} linear={linearHist} hdr={hdrHist} gain={scopes.gain} {height} {mini} />
   {/if}
 {:else if grid === null}
   {@render placeholder(scopes.loading)}

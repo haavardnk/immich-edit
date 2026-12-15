@@ -14,6 +14,7 @@ import {
 import {
   beforeAfter,
   editorClipWarn,
+  editorHdrRange,
   editorFullscreen,
   editorInfo,
   floatScope,
@@ -84,6 +85,7 @@ export const EDITOR_VIEW_MENU: Menu = [
     holdOriginal,
     beforeAfter,
     editorClipWarn,
+    editorHdrRange,
     floatScope,
     greyCanvas,
     viewerWindow
@@ -107,6 +109,7 @@ export const EDITOR_PALETTE_MENU: Menu = [
   [
     beforeAfter,
     editorClipWarn,
+    editorHdrRange,
     floatScope,
     editorInfo,
     editorFullscreen,

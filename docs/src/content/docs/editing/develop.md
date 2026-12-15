@@ -24,7 +24,12 @@ without that section. Click a panel's modified dot to reset the whole panel.
    **HDR Limit** (+1 to +4 stops). The normal version of the photo does not change. The preview
    shows HDR on an HDR screen in Chrome and Edge, and in Safari on iPhone and iPad; other browsers
    and screens show the normal version. JPEG exports keep the HDR
-   ([Include HDR](export.md#formats-and-color)).
+   ([Include HDR](export.md#formats-and-color)). **Show HDR range** works on any screen: it turns
+   everything within normal white grey and colors what rises above it by stop, amber, orange,
+   rose and violet, with cyan where it reaches the limit. **HDR range overlay** (`Shift+J`) in **More editor
+   actions** toggles the same view; one overlay shows at a time, so it trades places with the
+   clipping overlay. With HDR on, the histogram adds an HDR zone right of 100, one column per stop
+   up to the limit, and its ▲ marks pixels at the limit.
 
 <!-- SCREENSHOT: capture.cjs develop-desktop + compose.cjs develop-desktop -->
 ![Desktop Develop panel with Search settings, histogram, Camera Profile, and tone sliders](../../../assets/shots/develop-desktop.png)

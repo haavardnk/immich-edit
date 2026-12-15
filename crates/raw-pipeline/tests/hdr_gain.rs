@@ -8,6 +8,7 @@ use raw_pipeline::frame::{
     WatermarkImage,
 };
 use raw_pipeline::hdr::GainPlane;
+use raw_pipeline::hdr::range::{HDR_HISTOGRAM_BINS, RANGE_BANDS, RANGE_LIMIT};
 use raw_pipeline::{GpuRenderer, cpu, decode};
 use raw_pipeline_testkit::fixtures::fixture_path;
 use raw_pipeline_testkit::gpu::renderer;
@@ -256,6 +257,75 @@ fn hdr_jpeg_carries_a_gain_map_over_the_same_base() {
             }
             plane(&label, on);
         }
+    }
+}
+
+#[test]
+fn the_range_view_paints_stops_on_a_plain_jpeg_with_an_hdr_histogram() {
+    let gpu = renderer();
+    let frame = decoded(CLIPPED[0]);
+    let mut lifted = Edits::default();
+    lifted.basic.exposure_ev = 1.0;
+    let edits = hdr_on(&lifted, 2.0);
+    let opts = |hdr_range| RenderOptions {
+        max_edge: 512,
+        output: OutputFormat::Jpeg {
+            quality: 95,
+            subsampling: JpegSubsampling::Chroma444,
+        },
+        hdr: true,
+        hdr_range,
+        histogram: true,
+        ..Default::default()
+    };
+    let painted = renders(&gpu, &frame, &edits, &opts(true));
+    let shown = renders(&gpu, &frame, &edits, &opts(false));
+    let colours: Vec<[u8; 3]> = RANGE_BANDS.iter().copied().chain([RANGE_LIMIT]).collect();
+    let near = |px: &[u8; 3], c: &[u8; 3]| px.iter().zip(c).all(|(a, b)| a.abs_diff(*b) <= 12);
+    let mut decoded = Vec::new();
+    for ((side, img), (_, shown)) in painted.iter().zip(&shown) {
+        if contains(&img.bytes, b"MPF\0") {
+            panic!("{side}: the range view carries a gain map");
+        }
+        let pixels = rgb(side, &img.bytes);
+        let banded = pixels
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .filter(|px| colours.iter().any(|c| near(px, c)))
+            .count();
+        if banded == 0 {
+            panic!("{side}: no pixel took a band colour");
+        }
+        let Some(hist) = &img.hdr_histogram else {
+            panic!("{side}: the range view sent no hdr histogram");
+        };
+        if hist.bins.len() != HDR_HISTOGRAM_BINS || hist.headroom_stops != 2.0 {
+            panic!(
+                "{side}: hdr histogram {} bins at {}",
+                hist.bins.len(),
+                hist.headroom_stops
+            );
+        }
+        if shown.hdr_histogram.as_ref() != Some(hist) {
+            panic!("{side}: painting changed the hdr histogram");
+        }
+        decoded.push((pixels, hist.bins.iter().sum::<u32>()));
+    }
+    let [(cpu, cpu_above), (gpu_px, gpu_above)] = [&decoded[0], &decoded[1]].map(|d| d.clone());
+    let differ = cpu
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .zip(gpu_px.as_chunks::<3>().0)
+        .filter(|(a, b)| a.iter().zip(*b).any(|(x, y)| x.abs_diff(*y) > 24))
+        .count();
+    let total = cpu.len() / 3;
+    if differ * 100 > total {
+        panic!("{differ} of {total} painted pixels differ between cpu and gpu");
+    }
+    if cpu_above.abs_diff(gpu_above) * 50 > cpu_above.max(1) {
+        panic!("pixels above white: cpu {cpu_above}, gpu {gpu_above}");
     }
 }
 

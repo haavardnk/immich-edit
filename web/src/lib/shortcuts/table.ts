@@ -467,6 +467,13 @@ export const KEYBINDS = [
     group: 'View',
     label: 'Show or hide the scope overlay'
   },
+  {
+    id: 'hdrRange',
+    keys: ['Shift+j'],
+    contexts: ['editor'],
+    group: 'View',
+    label: 'Show or hide the HDR range overlay'
+  },
 
   {
     id: 'loupeClickZoom',

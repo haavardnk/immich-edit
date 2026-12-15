@@ -8,6 +8,8 @@ use crate::ops::ResolvedDcp;
 
 #[cfg(feature = "native")]
 mod cpu;
+#[cfg(feature = "native")]
+pub mod range;
 #[cfg(test)]
 mod tests;
 
@@ -127,6 +129,12 @@ pub struct GainPlane {
     pub width: u32,
     pub height: u32,
     pub log2: Vec<f16>,
+    pub headroom_stops: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct HdrHistogram {
+    pub bins: Vec<u32>,
     pub headroom_stops: f32,
 }
 

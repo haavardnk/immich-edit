@@ -167,6 +167,13 @@ impl ReadbackImage<'_> {
             log2,
             headroom_stops: headroom_stops(edits),
         });
+        let hdr_histogram = hdr_gain.as_ref().filter(|_| opts.histogram).map(|gain| {
+            let pixels = match &display {
+                DisplayBuf::Rgb16(rgb) => Pixels::Rgb16(rgb),
+                DisplayBuf::Rgba8(rgba) => Pixels::Rgba8(rgba),
+            };
+            crate::hdr::range::hdr_histogram(pixels, opts.output_color_space.spec().transfer, gain)
+        });
         let srgb = opts.exif_srgb(hdr_gain.as_ref());
         let embedded =
             |size| crate::encode::embedded(opts.metadata.as_ref(), &opts.output, srgb, size);
@@ -226,6 +233,7 @@ impl ReadbackImage<'_> {
             linear_histogram,
             scopes,
             hdr_gain,
+            hdr_histogram,
             width,
             height,
             source_w: source_dims.0,
