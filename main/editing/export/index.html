@@ -62,8 +62,10 @@ files on the server, either for one photo or a grid selection.</p>
 <ul>
 <li><strong>Formats</strong>: JPEG (8-bit), PNG (8/16-bit), TIFF (8/16-bit), WebP (8-bit lossy or lossless), HEIC
 (8-bit), AVIF (8-bit), and JPEG XL (8/16-bit).</li>
-<li><strong>Color space</strong>: <strong>sRGB</strong> or <strong>Display P3</strong> with embedded ICC profile and automatic gamut
-mapping.</li>
+<li><strong>Color space</strong>: <strong>sRGB</strong>, <strong>Display P3</strong>, <strong>Adobe RGB</strong> or <strong>ProPhoto RGB</strong>, with an
+embedded ICC profile and automatic gamut mapping. ProPhoto RGB needs a 16-bit PNG, TIFF or JPEG
+XL export, since 8 bits band visibly in so wide a space; choosing it sets <strong>16-bit</strong>, and an
+8-bit-only format moves the export to Adobe RGB.</li>
 <li><strong>Resize</strong>: constrain by width × height, megapixels, or percentage, with optional upscaling.</li>
 <li><strong>Output sharpening</strong>: post-resize sharpening tuned for <strong>Screen</strong>, <strong>Matte</strong>, or <strong>Glossy</strong>
 paper at low, standard, or high strength.</li>
