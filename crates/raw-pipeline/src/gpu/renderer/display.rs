@@ -311,10 +311,13 @@ impl GpuRenderer {
             Some(guard) => &guard[0].post_lin,
             None => &p.linear_texture,
         };
-        let gain =
-            HdrGain::for_render(&edits, opts, plan.ctx_op.render.dcp.as_deref()).map(|gain| {
-                self.encode_hdr_gain(&mut encoder, &gain, linear_src, out_dims, &mut retained)
-            });
+        let gain = HdrGain::for_render(
+            &edits,
+            opts,
+            plan.ctx_op.render.dcp.as_deref(),
+            meta.source_hdr.as_ref(),
+        )
+        .map(|gain| self.encode_hdr_gain(&mut encoder, &gain, linear_src, out_dims, &mut retained));
         let lut = self.maybe_encode_lut(&mut encoder, &edits, opts, display);
         let graded = lut.as_deref().unwrap_or(display.texture);
         let overlay = masks.preview_weight.map(|weight| {

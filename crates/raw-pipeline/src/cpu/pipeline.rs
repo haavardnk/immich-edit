@@ -10,7 +10,7 @@ use crate::cpu::{demosaic, dng_warp, transform};
 use crate::edits::Edits;
 use crate::finish::{FinalImage, FinalPixels, encode, final_stage, has_final_stage};
 use crate::frame::{BitDepth, RawFrame, RenderOptions, RenderedImage};
-use crate::hdr::{GainPlane, HdrGain, headroom_stops};
+use crate::hdr::{GainPlane, HdrGain, SourceHdr, follow_source, headroom_stops};
 use crate::ops::LinearImage;
 use crate::ops::capture_sharpen::CaptureSigma;
 use crate::ops::curves::CurveLuts;
@@ -356,13 +356,24 @@ fn finish_render(
 
     let want_16bit = options.display_bit_depth() == BitDepth::Sixteen;
     cancel::check(cancel)?;
-    let hdr_gain =
-        HdrGain::for_render(edits, options, ctx.render.dcp.as_deref()).map(|gain| GainPlane {
-            width: w as u32,
-            height: h as u32,
-            log2: clock.time(timing::HDR_GAIN, || gain.log2_plane(&rgb)),
-            headroom_stops: headroom_stops(edits),
-        });
+    let hdr_gain = HdrGain::for_render(
+        edits,
+        options,
+        ctx.render.dcp.as_deref(),
+        frame.meta.source_hdr.as_ref(),
+    )
+    .map(|gain| {
+        clock.time(timing::HDR_GAIN, || {
+            let mut plane = GainPlane {
+                width: w as u32,
+                height: h as u32,
+                log2: gain.log2_plane(&rgb),
+                headroom_stops: headroom_stops(edits, frame.meta.source_hdr.as_ref()),
+            };
+            follow_source(&mut plane, &frame.meta, edits);
+            plane
+        })
+    });
     let lut_resolved = resolve_lut(edits, options)?;
     let lut_ref = lut_resolved.as_ref().map(|(l, a)| (l.as_ref(), *a));
     let curves =
@@ -454,6 +465,7 @@ fn finish_render(
         source_h: oriented_h as u32,
         renderer: "cpu".into(),
         is_raw: frame.meta.is_raw,
+        source_hdr: frame.meta.source_hdr.as_ref().map(SourceHdr::info),
         timings: clock.finish(),
         tiling: TilingReport::SINGLE_PASS,
         metadata_warnings,

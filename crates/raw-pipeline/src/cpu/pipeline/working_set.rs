@@ -3,7 +3,7 @@ use crate::cpu::renderer::sensor_cacheable;
 use crate::edits::{Edits, RetouchMode};
 use crate::finish::working_set::finish_bytes;
 use crate::frame::{BitDepth, PreviewMode, RawFrame, RenderOptions};
-use crate::hdr::{GAIN_TEXEL_BYTES, wants_gain};
+use crate::hdr::{GAIN_TEXEL_BYTES, SourceHdr, wants_gain};
 use crate::ops::presence::has_shadows;
 use crate::ops::retouch::stroke_geometry;
 
@@ -64,7 +64,12 @@ pub(super) fn render(
         stage.scene
     };
     let scene = bytes(scene, held + pinned + spike);
-    with_margin(stage.bytes.max(scene).max(output(prep, options)))
+    with_margin(
+        stage
+            .bytes
+            .max(scene)
+            .max(output(prep, options, frame.meta.source_hdr.as_ref())),
+    )
 }
 
 pub(super) fn source(
@@ -171,7 +176,7 @@ fn effects_spike(edits: &Edits, options: &RenderOptions) -> u64 {
     ])
 }
 
-fn output(prep: &Prepared, options: &RenderOptions) -> u64 {
+fn output(prep: &Prepared, options: &RenderOptions, source: Option<&SourceHdr>) -> u64 {
     let out = (prep.out_dims.0 as usize, prep.out_dims.1 as usize);
     let edits = &prep.edits;
     let detail = &edits.detail;
@@ -182,7 +187,7 @@ fn output(prep: &Prepared, options: &RenderOptions) -> u64 {
     };
     let sharpens = detail.sharpen_active() || edits.masked_sharpen_active();
     let sharpen = largest(&[(sharpens, SHARPEN + masking)]);
-    let gain = if wants_gain(edits, options) {
+    let gain = if wants_gain(edits, options, source) {
         GAIN_TEXEL_BYTES
     } else {
         0

@@ -51,7 +51,7 @@ export const editorHdrRange = {
   label: 'HDR range overlay',
   icon: mdiWhiteBalanceSunny,
   bind: 'hdrRange',
-  shown: () => editor.edits.hdr.enabled,
+  shown: () => editor.hdr.enabled,
   pressed: () => ui.hdrRange,
   run: () => editor.toggleHdrRange()
 } satisfies Command;

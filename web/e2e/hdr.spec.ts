@@ -3,8 +3,8 @@ import { ASSET_ID, gotoAsset, installMocks, type PreviewRequest } from './helper
 import { mockLibrary } from './touchShell';
 
 interface HdrSent {
-  enabled: boolean;
-  headroom_stops: number;
+  enabled?: boolean;
+  headroom_stops?: number;
 }
 
 type HdrPreview = PreviewRequest & { hdr?: boolean; hdr_range?: boolean; clip_warn?: boolean };
@@ -79,7 +79,81 @@ test('hdr turns on, opens its limit, saves with the photo and resets', async ({ 
   await page.getByRole('button', { name: 'Reset HDR', exact: true }).click();
   await expect(toggle).not.toBeChecked();
   await expect(limit).toHaveCount(0);
-  await expect.poll(() => lastHdr(requests)).toEqual({ enabled: false, headroom_stops: 2 });
+  await expect.poll(() => lastHdr(requests)).toEqual({});
+});
+
+const HDR_FILE_META = { is_raw: false, source_hdr: { kind: 'gain_map', headroom_stops: 2.57 } };
+
+test('an hdr file opens with hdr on at its own headroom and resets back on', async ({ page }) => {
+  const requests: HdrPreview[] = [];
+  const saves: Array<Record<string, unknown>> = [];
+  await installMocks(page, {
+    previewMeta: HDR_FILE_META,
+    onPreview: (req) => requests.push(req),
+    onSave: (body) => saves.push(body)
+  });
+  await emulateHdrScreen(page);
+  await gotoAsset(page);
+
+  await page.getByRole('button', { name: 'HDR', exact: true }).click();
+  const toggle = page.getByLabel('Enable HDR');
+  const caption = page.locator('[data-hdr-file="gain_map"]');
+  const limit = page.getByRole('slider', { name: 'HDR Limit', exact: true });
+  await expect(toggle).toBeChecked();
+  await expect(caption).toHaveText('This photo is HDR. The file reaches +2.6 stops.');
+  await expect(limit).toHaveValue('2.6');
+  await expect(page.locator('[data-hdr-flat]')).toHaveCount(0);
+  await expect(page.locator('[data-hdr-badge]')).toBeVisible();
+  await expect.poll(() => requests.at(-1)?.hdr).toBe(true);
+  const reset = page.getByRole('button', { name: 'Reset HDR', exact: true });
+  await expect(reset).toBeDisabled();
+
+  await toggle.uncheck();
+  await expect(caption).toHaveText(
+    "This photo is HDR. Off, it shows and exports the file's SDR version."
+  );
+  await expect(limit).toHaveCount(0);
+  await expect.poll(() => lastHdr(requests)).toEqual({ enabled: false });
+  await expect.poll(() => requests.at(-1)?.hdr).toBe(false);
+  await expect
+    .poll(() => saves.some((s) => JSON.stringify(s).includes('"enabled":false')))
+    .toBe(true);
+
+  await reset.click();
+  await expect(toggle).toBeChecked();
+  await expect(limit).toHaveValue('2.6');
+  await expect.poll(() => lastHdr(requests)).toEqual({});
+});
+
+test('an hdr file previews as hdr from its first frame', async ({ page }) => {
+  const requests: HdrPreview[] = [];
+  await installMocks(page, {
+    previewMeta: { ...HDR_META, ...HDR_FILE_META },
+    onPreview: (req) => requests.push(req)
+  });
+  await emulateHdrScreen(page);
+  await gotoAsset(page);
+
+  const base = () => requests.filter((req) => req.lane === 'base');
+  await expect.poll(() => base().at(-1)?.hdr).toBe(true);
+  expect(base()[0]?.hdr).toBe(false);
+  await expect(page.getByTestId('histogram-hdr-zone')).toBeVisible();
+  await expect(page.locator('[data-hdr-badge]')).toBeVisible();
+});
+
+test('a pq file says its sdr comes from the profile tone curve', async ({ page }) => {
+  await installMocks(page, {
+    previewMeta: { is_raw: false, source_hdr: { kind: 'pq', headroom_stops: 3.2 } }
+  });
+  await gotoAsset(page);
+
+  await page.getByRole('button', { name: 'HDR', exact: true }).click();
+  await expect(page.getByLabel('Enable HDR')).toBeChecked();
+  await expect(page.locator('[data-hdr-file="pq"]')).toHaveText(
+    'This file is PQ HDR with no SDR version, so its SDR uses the Camera Profile tone curve.'
+  );
+  await expect(page.locator('[data-hdr-sdr="screen"]')).toBeVisible();
+  await expect(page.getByRole('slider', { name: 'HDR Limit', exact: true })).toHaveValue('3.2');
 });
 
 test('an hdr screen previews hdr from the server and shows the badge', async ({ page }) => {
@@ -154,6 +228,18 @@ async function rangeByTouch(page: Page, corner: string): Promise<void> {
   await expect(page.getByTestId('hdr-range-legend')).toHaveAttribute('data-corner', corner);
 }
 
+async function hdrFileByTouch(page: Page): Promise<void> {
+  await mockLibrary(page, { previewMeta: HDR_FILE_META });
+  await page.goto(`/assets/${ASSET_ID}`);
+  await expect(page.getByRole('slider', { name: 'Exposure' })).toBeVisible();
+  await page.getByRole('tab', { name: 'HDR', exact: true }).tap();
+  await expect(page.getByLabel('Enable HDR')).toBeChecked();
+  await expect(page.locator('[data-hdr-file="gain_map"]')).toHaveText(
+    'This photo is HDR. The file reaches +2.6 stops.'
+  );
+  await expect(page.getByRole('slider', { name: 'HDR Limit', exact: true })).toHaveValue('2.6');
+}
+
 async function hdrByTouch(page: Page): Promise<void> {
   const requests: HdrPreview[] = [];
   await mockLibrary(page, {
@@ -179,6 +265,10 @@ test.describe('hdr on touch', { tag: '@touch' }, () => {
     await hdrByTouch(page);
   });
 
+  test('an hdr file opens with hdr on and its caption', async ({ page }) => {
+    await hdrFileByTouch(page);
+  });
+
   test('show hdr range puts its legend clear of the bars', async ({ page }) => {
     await mockLibrary(page, { previewMeta: HDR_META });
     await page.goto(`/assets/${ASSET_ID}`);
@@ -194,6 +284,10 @@ test.describe('hdr in phone landscape', { tag: ['@touch', '@phone'] }, () => {
 
   test('the light group holds the hdr view', async ({ page }) => {
     await hdrByTouch(page);
+  });
+
+  test('an hdr file opens with hdr on and its caption', async ({ page }) => {
+    await hdrFileByTouch(page);
   });
 
   test('show hdr range keeps its legend at the bottom', async ({ page }) => {

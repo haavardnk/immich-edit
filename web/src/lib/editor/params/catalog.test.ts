@@ -28,7 +28,6 @@ const OWNED_ELSEWHERE = [
   'lens_blur.shape',
   'lens_blur.depth_raster_id',
   'color.bw.enabled',
-  'hdr.enabled',
   'color.lut_3d.lut_id',
   'color.dcp',
   'geometry',

@@ -375,7 +375,7 @@ impl GpuRenderer {
             self.read_display(display, cancel)?.into_rendered(
                 options,
                 edits,
-                source.meta().is_raw,
+                source.meta(),
                 tiling,
                 cancel,
             )

@@ -25,6 +25,7 @@ export interface ParamDef extends ParamRange, ParamAccess {
   subgroup?: string;
   defaultValue: number;
   rawDefaultValue?: number;
+  fileDefault?: () => number;
   inactive?: (edits: Edits, isRaw: boolean) => boolean;
   previewMode?: PreviewMode;
   liveGradient?: (edits: Edits) => string;

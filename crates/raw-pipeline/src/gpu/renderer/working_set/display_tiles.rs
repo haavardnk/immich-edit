@@ -112,7 +112,7 @@ impl WorkingSet {
         }
         self.bytes += partition.max(tiles).max(cores).unwrap_or(0);
         let (out, depth) = (layout.shape.dims(), display_depth(options));
-        let gain = wants_gain(&edits, options);
+        let gain = wants_gain(&edits, options, frame.meta.source_hdr.as_ref());
         let stitched = host::held(out, depth, gain) + self.upload.get();
         self.host = host::display(out, depth, options, gain).max(stitched);
     }

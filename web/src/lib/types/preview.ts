@@ -1,3 +1,5 @@
+import type { SourceHdr } from '#lib/types/edits.ts';
+
 export interface PreviewMeta {
   asset_id: string;
   width: number;
@@ -6,6 +8,7 @@ export interface PreviewMeta {
   source_h: number;
   renderer: string;
   is_raw: boolean;
+  source_hdr?: SourceHdr | null;
   histogram: Histogram;
   linear_histogram?: Histogram;
   hdr_histogram?: HdrHistogram;

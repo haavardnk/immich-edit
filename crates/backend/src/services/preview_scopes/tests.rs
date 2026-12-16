@@ -17,6 +17,7 @@ fn meta(owner: Uuid, asset_id: AssetKey) -> PreviewMeta {
         source_h: 1,
         renderer: "cpu".into(),
         is_raw: true,
+        source_hdr: None,
         histogram: Histogram::from_rgb_u8(&[0, 0, 0], 1, 1),
         linear_histogram: None,
         hdr_histogram: None,

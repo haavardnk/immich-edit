@@ -11,7 +11,7 @@ import type { ColorSpaceOpt } from '#lib/api/export.ts';
 import { renderer } from '#lib/stores/renderer.svelte.ts';
 import { scopes } from '#lib/stores/scopes.svelte.ts';
 import { ui } from '#lib/stores/ui.svelte.ts';
-import type { DevelopSection, Edits } from '#lib/types/edits.ts';
+import type { DevelopSection, Edits, SourceHdr } from '#lib/types/edits.ts';
 import type { PreviewMeta } from '#lib/types/preview.ts';
 import { displayGamutIsWide, screenSpace } from '#lib/utils/colorGamut.ts';
 import { errorMessage } from '#lib/utils/errors.ts';
@@ -35,6 +35,7 @@ import {
 import { budgetFor, type RenderBudget } from '#lib/render/budget.ts';
 import { layout } from '#lib/device/layout.svelte.ts';
 import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
+import { fileHdr } from '#lib/editor/fileHdr.svelte.ts';
 import { measureServerTick } from './serverTick';
 import { ViewTiles } from './viewTiles.svelte';
 import type { RangePicker } from '#lib/stores/editor/rangePicker.ts';
@@ -427,14 +428,21 @@ export class PreviewEngine {
     );
   }
 
+  learnSourceHdr(source: SourceHdr | null): void {
+    const before = this.proofOptions();
+    fileHdr.current = source;
+    const after = this.proofOptions();
+    if (after.hdr !== before.hdr || after.hdrRange !== before.hdrRange) this.reproof();
+  }
+
   private proofOptions(): ProofOptions {
     return {
       colorSpace: screenSpace(displayGamutIsWide()),
       proofSpace: this.ctx.proofSpace,
       gamutWarn: this.ctx.gamutWarn,
       clipWarn: ui.clipWarn,
-      hdr: hdrDisplay.shows && this.ctx.edits.hdr.enabled,
-      hdrRange: ui.hdrRange && this.ctx.edits.hdr.enabled
+      hdr: hdrDisplay.shows && fileHdr.resolve(this.ctx.edits.hdr).enabled,
+      hdrRange: ui.hdrRange && fileHdr.resolve(this.ctx.edits.hdr).enabled
     };
   }
 

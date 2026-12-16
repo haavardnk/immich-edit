@@ -7,6 +7,7 @@ const DENOMINATOR: u32 = 1 << 20;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct GainMapMetadata {
+    pub min_log2: f32,
     pub max_log2: f32,
 }
 
@@ -24,7 +25,9 @@ fn rational(value: f32) -> [u8; 8] {
 
 impl GainMapMetadata {
     pub fn for_plane(plane: &GainPlane) -> Self {
+        let lowest = plane.log2.iter().map(|v| v.to_f32()).fold(0.0, f32::min);
         Self {
+            min_log2: lowest.max(-plane.headroom_stops),
             max_log2: plane.headroom_stops,
         }
     }
@@ -33,7 +36,7 @@ impl GainMapMetadata {
         plane
             .log2
             .iter()
-            .map(|v| (v.to_f32() / self.max_log2).clamp(0.0, 1.0))
+            .map(|v| ((v.to_f32() - self.min_log2) / self.span()).clamp(0.0, 1.0))
             .map(|recovery| (recovery * 255.0).round() as u8)
             .collect()
     }
@@ -41,26 +44,39 @@ impl GainMapMetadata {
     pub fn gain_map_iso(&self) -> Vec<u8> {
         let mut out = primary_iso();
         out.push(ISO_USE_BASE_COLOUR_SPACE);
-        let fields = [0.0, self.max_log2, 0.0, self.max_log2, 1.0, 0.0, 0.0];
+        let fields = [
+            0.0,
+            self.max_log2,
+            self.min_log2,
+            self.max_log2,
+            1.0,
+            0.0,
+            0.0,
+        ];
         fields
             .iter()
             .for_each(|v| out.extend_from_slice(&rational(*v)));
         out
     }
 
+    fn span(&self) -> f32 {
+        (self.max_log2 - self.min_log2).max(f32::MIN_POSITIVE)
+    }
+
     pub fn gain_map_xmp(&self) -> String {
-        let max = self.max_log2;
+        let (min, max) = (self.min_log2, self.max_log2);
         format!(
             concat!(
                 r#"<x:xmpmeta xmlns:x="adobe:ns:meta/">"#,
                 r#"<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">"#,
                 r#"<rdf:Description rdf:about="" xmlns:hdrgm="http://ns.adobe.com/hdr-gain-map/1.0/""#,
-                r#" hdrgm:Version="1.0" hdrgm:GainMapMin="0" hdrgm:GainMapMax="{max}""#,
+                r#" hdrgm:Version="1.0" hdrgm:GainMapMin="{min}" hdrgm:GainMapMax="{max}""#,
                 r#" hdrgm:Gamma="1" hdrgm:OffsetSDR="0" hdrgm:OffsetHDR="0""#,
                 r#" hdrgm:HDRCapacityMin="0" hdrgm:HDRCapacityMax="{max}""#,
                 r#" hdrgm:BaseRenditionIsHDR="False"/>"#,
                 r#"</rdf:RDF></x:xmpmeta>"#,
             ),
+            min = min,
             max = max,
         )
     }

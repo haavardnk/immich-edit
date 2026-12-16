@@ -6,7 +6,7 @@
 
   const shown = $derived(
     hdrDisplay.shows &&
-      editor.edits.hdr.enabled &&
+      editor.hdr.enabled &&
       !editor.showingOriginal &&
       !editor.gamutWarn &&
       !ui.clipWarn &&

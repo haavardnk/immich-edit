@@ -21,7 +21,11 @@ without that section. Click a panel's modified dot to reset the whole panel.
    detected faces); **Auto Tone** adjusts tone only. On desktop, hover the histogram to drag
    **Blacks**, **Shadows**, **Exposure**, **Highlights**, and **Whites** directly.
 4. **HDR**: **Enable HDR** lets highlights brighter than white glow on an HDR screen, up to the
-   **HDR Limit** (+1 to +4 stops). The normal version of the photo does not change. The preview
+   **HDR Limit** (+1 to +4 stops). The normal version of the photo does not change. An HDR photo
+   opens with HDR on and the limit at the file's own headroom, and the panel says how far the file
+   reaches. A gain-map photo keeps the file's normal version, and turning HDR off shows and exports
+   it; PQ and HLG files have none, so their normal version uses the Camera Profile tone curve. A
+   limit below the file's headroom scales its HDR down instead of clipping it. The preview
    shows HDR on an HDR screen in Chrome and Edge, and in Safari on iPhone and iPad; other browsers
    and screens show the normal version. JPEG exports keep the HDR
    ([Include HDR](export.md#formats-and-color)). **Show HDR range** works on any screen: it turns

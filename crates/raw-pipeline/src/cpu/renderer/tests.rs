@@ -29,6 +29,7 @@ fn mosaic(width: usize, height: usize) -> RawFrame {
             is_raw: true,
             capture_sigma: None,
             model: String::new(),
+            source_hdr: None,
         },
         cfa_pattern: "RGGB".into(),
         bps: 16,

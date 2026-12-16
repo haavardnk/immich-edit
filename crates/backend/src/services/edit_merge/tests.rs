@@ -120,8 +120,8 @@ fn everything() -> Edits {
             depth_raster_id: "theirs".to_string(),
         },
         hdr: HdrEdits {
-            enabled: true,
-            headroom_stops: 3.0,
+            enabled: Some(true),
+            headroom_stops: Some(3.0),
         },
         unknown_ops,
     }

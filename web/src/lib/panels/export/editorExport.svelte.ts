@@ -58,7 +58,7 @@ export class EditorExporter implements PresetExporter {
       : null
   );
 
-  hdrPhotos = $derived<HdrPhotos>(editor.edits.hdr.enabled ? 'on' : 'off');
+  hdrPhotos = $derived<HdrPhotos>(editor.hdr.enabled ? 'on' : 'off');
 
   private download = $derived(exportSettings.destination === 'download');
 

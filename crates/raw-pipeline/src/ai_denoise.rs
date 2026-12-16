@@ -38,6 +38,7 @@ fn raw_frame(width: usize, height: usize, data: Vec<f32>) -> RawFrame {
             is_raw: true,
             capture_sigma: None,
             model: String::new(),
+            source_hdr: None,
         },
         cfa_pattern: String::new(),
         bps: 16,

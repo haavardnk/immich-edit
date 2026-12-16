@@ -1,4 +1,5 @@
 use crate::geom::dng_warp::EmbeddedLens;
+use crate::hdr::SourceHdr;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 pub type OrientFlips = (bool, bool, bool);
@@ -24,6 +25,17 @@ pub struct FrameMeta {
     pub is_raw: bool,
     pub capture_sigma: Option<f32>,
     pub model: String,
+    pub source_hdr: Option<crate::hdr::SourceHdr>,
+}
+
+impl FrameMeta {
+    pub fn is_scene_linear(&self) -> bool {
+        self.is_raw
+            || self
+                .source_hdr
+                .as_ref()
+                .is_some_and(SourceHdr::is_scene_linear)
+    }
 }
 
 pub struct RawFrame {
@@ -328,6 +340,7 @@ pub struct RenderedImage {
     pub source_h: u32,
     pub renderer: String,
     pub is_raw: bool,
+    pub source_hdr: Option<crate::hdr::SourceHdrInfo>,
     pub timings: Vec<crate::timing::StageTiming>,
     pub tiling: crate::tile::TilingReport,
     pub metadata_warnings: Vec<String>,

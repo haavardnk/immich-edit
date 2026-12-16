@@ -1,5 +1,6 @@
 use js_sys::{Array, Object, Reflect, Uint8Array, Uint32Array};
 use raw_pipeline::gpu::DisplayMeta;
+use raw_pipeline::hdr::{SourceHdr, SourceHdrKind};
 use raw_pipeline::histogram::Histogram;
 use raw_pipeline::scopes::ScopeGrid;
 use raw_pipeline::source::SourceHeader;
@@ -16,7 +17,23 @@ pub fn source(header: &SourceHeader) -> JsValue {
         ("frame_height", (meta.height as u32).into()),
         ("is_raw", meta.is_raw.into()),
         ("model", meta.model.as_str().into()),
+        ("source_hdr", source_hdr(meta.source_hdr.as_ref())),
         ("context", header.context.is_some().into()),
+    ])
+}
+
+fn source_hdr(source: Option<&SourceHdr>) -> JsValue {
+    let Some(source) = source else {
+        return JsValue::NULL;
+    };
+    let kind = match source.kind {
+        SourceHdrKind::GainMap => "gain_map",
+        SourceHdrKind::Pq => "pq",
+        SourceHdrKind::Hlg => "hlg",
+    };
+    object(&[
+        ("kind", kind.into()),
+        ("headroom_stops", source.headroom_stops.into()),
     ])
 }
 

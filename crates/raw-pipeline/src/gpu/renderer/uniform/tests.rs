@@ -47,7 +47,7 @@ fn render(renderer: &GpuRenderer, raw: &RawFrame, edits: &Edits, contended: bool
         Vec::new()
     };
     let image = renderer.read_display(display, None).and_then(|readback| {
-        readback.into_rendered(&opts, edits, false, TilingReport::SINGLE_PASS, None)
+        readback.into_rendered(&opts, edits, &source.meta, TilingReport::SINGLE_PASS, None)
     });
     drop(held);
     match image {

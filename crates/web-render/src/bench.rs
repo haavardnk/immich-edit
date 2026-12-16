@@ -33,6 +33,7 @@ pub fn synthetic_source(edge: u32) -> SourceImage {
                 is_raw: false,
                 capture_sigma: None,
                 model: String::new(),
+                source_hdr: None,
             },
             kind: LinearKind::PostWb,
             dims: (width, height),

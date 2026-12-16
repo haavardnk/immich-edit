@@ -260,7 +260,7 @@ describe('manifest codec', () => {
     expect(edits.lens_blur.focus_max).toBe(0.3);
   });
 
-  it('writes hdr only when it differs from off at +2 and clamps the limit it reads', () => {
+  it('writes hdr only when it stops following the file and clamps the limit it reads', () => {
     expect(editsToManifest(neutralEdits()).ops).not.toHaveProperty('hdr');
     const edits = neutralEdits();
     edits.hdr = { enabled: true, headroom_stops: 3.5 };
@@ -271,7 +271,10 @@ describe('manifest codec', () => {
       schema_version: 5,
       ops: { hdr: { enabled: 'yes', headroom_stops: 9 } }
     });
-    expect(read.hdr).toEqual({ enabled: false, headroom_stops: 4 });
+    expect(read.hdr).toEqual({ headroom_stops: 4 });
+    expect(roundTrip({ ...neutralEdits(), hdr: { enabled: false } }).hdr).toEqual({
+      enabled: false
+    });
   });
 
   it('preserves retouch strokes', () => {

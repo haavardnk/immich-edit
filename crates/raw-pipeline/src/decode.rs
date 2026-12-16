@@ -19,6 +19,8 @@ use rawler::rawsource::RawSource;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 #[cfg(fuzzing)]
+pub use bitmap::fuzz_hdr_metadata;
+#[cfg(fuzzing)]
 pub use dng::fuzz_opcodes;
 
 type DevelopFn =

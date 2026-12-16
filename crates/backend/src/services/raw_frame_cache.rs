@@ -21,7 +21,9 @@ pub struct RawFrameCache {
 
 fn frame_bytes(frame: &RawFrame) -> u64 {
     let data = (frame.data.len() as u64).saturating_mul(size_of::<f32>() as u64);
-    data.saturating_add(FRAME_OVERHEAD_BYTES)
+    let hdr = frame.meta.source_hdr.as_ref().map_or(0, |s| s.bytes());
+    data.saturating_add(hdr)
+        .saturating_add(FRAME_OVERHEAD_BYTES)
 }
 
 impl RawFrameCache {
@@ -97,6 +99,7 @@ mod tests {
                 is_raw: true,
                 capture_sigma: None,
                 model: String::new(),
+                source_hdr: None,
             },
             cfa_pattern: String::new(),
             bps: 16,

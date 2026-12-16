@@ -210,7 +210,7 @@ fn display_tiles_stitch_the_hdr_gain_like_the_single_pass() {
     let frame = decoded(CANON_5D);
     let mut edits = local_edits();
     edits.basic.exposure_ev = 1.5;
-    edits.hdr.enabled = true;
+    edits.hdr.enabled = Some(true);
     let opts = RenderOptions {
         hdr: true,
         ..rgb8_opts(1600)

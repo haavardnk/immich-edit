@@ -515,7 +515,7 @@ fn an_hdr_jpeg_keeps_its_metadata_beside_the_gain_map() {
     exiftool_version();
     let frame = synthetic_frame(WIDTH as usize, HEIGHT as usize);
     let mut edits = Edits::default();
-    edits.hdr.enabled = true;
+    edits.hdr.enabled = Some(true);
     edits.basic.exposure_ev = 2.0;
     let opts = RenderOptions {
         max_edge: WIDTH,

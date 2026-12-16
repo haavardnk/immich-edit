@@ -24,6 +24,7 @@ export function field<A extends FieldArea>(area: A, key: NumberKey<Edits[A]>): P
 }
 
 export function paramDefault(param: ParamDef, isRaw: boolean): number {
+  if (param.fileDefault) return param.fileDefault();
   return isRaw ? (param.rawDefaultValue ?? param.defaultValue) : param.defaultValue;
 }
 
