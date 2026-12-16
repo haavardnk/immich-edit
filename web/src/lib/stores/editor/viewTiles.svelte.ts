@@ -9,7 +9,6 @@ import {
   type RenderRequest,
   type Roi
 } from '#lib/utils/viewGeometry.ts';
-import type { PreviewFrame } from './preview.svelte';
 import type { ViewSnapshot } from './previewEdge';
 
 const VIEW_MAX_EDGE = 65535;
@@ -17,7 +16,7 @@ const VIEW_MAX_EDGE = 65535;
 export interface ViewTileCtx {
   assetId: string | null;
   edits: Edits;
-  previewFrame: PreviewFrame | null;
+  clientEdge: number;
   viewUrl: string | null;
   viewRoi: Roi | null;
   viewNat: { w: number; h: number } | null;
@@ -99,8 +98,7 @@ export class ViewTiles {
       haveFullEdge: this.fullEdge
     });
     if (!req) return;
-    const drawn = this.ctx.previewFrame?.bitmap;
-    if (drawn && req.fullEdge <= Math.max(drawn.width, drawn.height)) return;
+    if (this.ctx.clientEdge && req.fullEdge <= this.ctx.clientEdge) return;
     const key = `${req.roi.join(',')}:${req.maxEdge}`;
     if (key === this.key) return;
     this.key = key;

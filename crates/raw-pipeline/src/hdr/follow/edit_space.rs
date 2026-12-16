@@ -3,6 +3,7 @@ use rayon::prelude::*;
 use crate::edits::{Edits, RetouchMode, RetouchStroke};
 use crate::frame::OrientFlips;
 use crate::hdr::SourceGain;
+use crate::hdr::source::sensor_uv;
 use crate::ops::lens_distortion::{LensWarpParams, mask_uv_to_scene_uv};
 use crate::ops::retouch::{
     Level, coverage, membrane_fill, point_polyline_distance, stroke_geometry,
@@ -114,15 +115,4 @@ impl EditSpacePlane {
             *value += (source - *value) * cover;
         }
     }
-}
-
-fn sensor_uv((transposed, flip_h, flip_v): OrientFlips, [u, v]: [f32; 2]) -> [f32; 2] {
-    let (mut u, mut v) = if transposed { (v, u) } else { (u, v) };
-    if flip_h {
-        u = 1.0 - u;
-    }
-    if flip_v {
-        v = 1.0 - v;
-    }
-    [u, v]
 }

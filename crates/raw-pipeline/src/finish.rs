@@ -1,10 +1,10 @@
 use fast_image_resize::images::Image;
 use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer};
 
-use crate::encode::gain_map::attach_to_output;
+use crate::encode::jpeg::attach_to_output;
 use crate::encode::pq::encode_pq;
 use crate::encode::{encode_from_rgb8, encode_from_rgb16, encode_from_rgba8};
-use crate::frame::RenderOptions;
+use crate::frame::{Pixels, RenderOptions};
 use crate::hdr::GainPlane;
 use crate::metadata::exif::ExifBlock;
 
@@ -100,13 +100,6 @@ pub fn final_stage(
         watermark::composite(&mut image, gain.as_mut(), mark, opts.output_color_space)?;
     }
     Ok((image, gain))
-}
-
-#[derive(Clone, Copy)]
-pub enum Pixels<'a> {
-    Rgb8(&'a [u8]),
-    Rgba8(&'a [u8]),
-    Rgb16(&'a [u16]),
 }
 
 impl<'a> Pixels<'a> {

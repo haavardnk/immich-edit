@@ -2,7 +2,7 @@ use half::f16;
 use raw_pipeline_testkit::fixtures::fixture_path;
 
 use super::{MPF, find, gain_map};
-use crate::encode::gain_map::attach_gain_map;
+use crate::encode::jpeg::attach_gain_map;
 use crate::encode::{ImageRgb8, encode_jpeg_rgb};
 use crate::frame::{JpegSubsampling, OutputColorSpace};
 use crate::hdr::GainPlane;

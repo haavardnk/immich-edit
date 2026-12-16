@@ -101,7 +101,7 @@ async fn a_proofed_live_preview_renders_the_proof_in_the_screen_space() {
     };
     let plain = preview(None).await;
     let proofed = preview(Some("srgb")).await;
-    let p3 = raw_pipeline::encode::icc::DISPLAY_P3_ICC;
+    let p3 = raw_pipeline::icc::DISPLAY_P3_ICC;
     let tagged = |jpeg: &[u8]| jpeg.windows(p3.len()).any(|w| w == p3);
     assert!(tagged(&plain) && tagged(&proofed));
     assert!(plain != proofed, "the sRGB proof did not reach the render");

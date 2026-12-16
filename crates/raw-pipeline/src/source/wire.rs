@@ -2,6 +2,9 @@ use std::borrow::Cow;
 use std::io::Read;
 #[cfg(feature = "native")]
 use std::io::Write;
+use std::sync::Arc;
+
+use half::f16;
 
 #[cfg(feature = "native")]
 use rayon::prelude::*;
@@ -9,6 +12,7 @@ use rayon::prelude::*;
 #[cfg(feature = "native")]
 use super::SourceCoding;
 use super::{SourceImage, header};
+use crate::hdr::SourceGain;
 use crate::{PipelineError, PipelineResult};
 
 const MAGIC: &[u8; 4] = b"IESR";
@@ -48,15 +52,35 @@ pub fn encode(image: &SourceImage, coding: SourceCoding) -> PipelineResult<Vec<u
             image.context.len()
         )));
     }
+    let full = image.header.window.map_or(image.header.dims, |w| w.full);
+    let gain = image
+        .header
+        .meta
+        .source_hdr
+        .as_ref()
+        .and_then(|source| source.gain.as_deref())
+        .map(|gain| gain.within(full.0.max(full.1)));
     let mut head = Vec::new();
-    header::write(&image.header, &mut head)?;
+    header::write(&image.header, gain.as_ref(), &mut head)?;
     let planes = to_planes(&image.rgb_f16, w as usize, h as usize);
     let grids: Vec<u8> = image.context.iter().flat_map(|v| v.to_le_bytes()).collect();
+    let gains: Vec<u8> = gain
+        .iter()
+        .flat_map(|g| g.log2.iter().flat_map(|v| v.to_bits().to_le_bytes()))
+        .collect();
     match coding {
-        SourceCoding::Framed => Ok(assemble(MAGIC, &head, &compress(&[&planes, &grids])?)),
-        SourceCoding::ZstdContent => {
-            compress(&[&prefix(PLAIN_MAGIC, head.len()), &head, &planes, &grids])
-        }
+        SourceCoding::Framed => Ok(assemble(
+            MAGIC,
+            &head,
+            &compress(&[&planes, &grids, &gains])?,
+        )),
+        SourceCoding::ZstdContent => compress(&[
+            &prefix(PLAIN_MAGIC, head.len()),
+            &head,
+            &planes,
+            &grids,
+            &gains,
+        ]),
     }
 }
 
@@ -110,7 +134,7 @@ pub fn decode(bytes: &[u8]) -> PipelineResult<SourceImage> {
         return Err(invalid("header length out of range"));
     }
     let (head, payload) = bytes[PREFIX_BYTES..].split_at(head_len);
-    let header = header::read(head, version)?;
+    let mut header = header::read(head, version)?;
     let (w, h) = header.dims;
     let Some(pixels) = wire_pixels(w.into(), h.into()) else {
         return Err(invalid(&format!("dims {w}x{h} out of range")));
@@ -122,7 +146,14 @@ pub fn decode(bytes: &[u8]) -> PipelineResult<SourceImage> {
             "context of {context} samples out of range"
         )));
     }
-    let payload_len = expected + context as usize * 4;
+    let gain_samples = header
+        .meta
+        .source_hdr
+        .as_ref()
+        .and_then(|source| source.gain.as_deref())
+        .map_or(0, |gain| gain.width as usize * gain.height as usize);
+    let grid_bytes = context as usize * 4;
+    let payload_len = expected + grid_bytes + gain_samples * 2;
     let payload = if compressed {
         let mut plain = Vec::with_capacity(payload_len);
         ruzstd::decoding::StreamingDecoder::new(payload)
@@ -137,7 +168,29 @@ pub fn decode(bytes: &[u8]) -> PipelineResult<SourceImage> {
     if payload.len() != payload_len {
         return Err(invalid("payload size does not match dims"));
     }
-    let (planes, grids) = payload.split_at(expected);
+    let (planes, rest) = payload.split_at(expected);
+    let (grids, gains) = rest.split_at(grid_bytes);
+    if let Some(gain) = header
+        .meta
+        .source_hdr
+        .as_mut()
+        .and_then(|source| source.gain.as_mut())
+    {
+        let log2: Vec<f16> = gains
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|b| f16::from_le_bytes(*b))
+            .collect();
+        if log2.iter().any(|v| !v.is_finite()) {
+            return Err(invalid("hdr gain is not finite"));
+        }
+        *gain = Arc::new(SourceGain {
+            width: gain.width,
+            height: gain.height,
+            log2,
+        });
+    }
     Ok(SourceImage {
         header,
         rgb_f16: from_planes(planes, w as usize, h as usize),
@@ -295,25 +348,69 @@ mod tests {
         }
     }
 
-    #[test]
-    fn an_hdr_summary_crosses_the_wire_without_its_plane() {
-        let mut original = image(37, 11);
-        original.header.meta.source_hdr = Some(crate::hdr::SourceHdr {
+    fn gain_source(gain: crate::hdr::SourceGain) -> SourceImage {
+        let mut image = image(37, 11);
+        image.header.meta.source_hdr = Some(crate::hdr::SourceHdr {
             kind: crate::hdr::SourceHdrKind::GainMap,
             headroom_stops: 2.6,
-            gain: Some(std::sync::Arc::new(crate::hdr::SourceGain {
-                width: 1,
-                height: 1,
-                log2: vec![half::f16::ONE],
-            })),
+            gain: Some(std::sync::Arc::new(gain)),
         });
+        image
+    }
+
+    fn ramp_gain(width: u32, height: u32) -> crate::hdr::SourceGain {
+        crate::hdr::SourceGain {
+            width,
+            height,
+            log2: (0..width * height)
+                .map(|i| half::f16::from_f32(i as f32 / 64.0))
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn an_hdr_source_crosses_the_wire_with_its_gain() {
+        let original = gain_source(ramp_gain(9, 4));
+        for coding in [SourceCoding::Framed, SourceCoding::ZstdContent] {
+            let body = encode(&original, coding).unwrap();
+            let bytes = match coding {
+                SourceCoding::Framed => body,
+                SourceCoding::ZstdContent => zstd::decode_all(body.as_slice()).unwrap(),
+            };
+            let decoded = decode(&bytes).unwrap();
+            if decoded.header.meta.source_hdr != original.header.meta.source_hdr
+                || decoded.rgb_f16 != original.rgb_f16
+            {
+                panic!("an hdr source changed across the wire ({coding:?})");
+            }
+        }
+    }
+
+    #[test]
+    fn a_gain_larger_than_the_source_is_halved_until_it_fits() {
+        let mut original = gain_source(ramp_gain(150, 60));
+        original.header.window = None;
+        original.header.context = None;
+        original.context.clear();
         let bytes = encode(&original, SourceCoding::Framed).unwrap();
-        let decoded = decode(&bytes).unwrap().header.meta.source_hdr.unwrap();
-        if decoded.kind != crate::hdr::SourceHdrKind::GainMap
-            || decoded.headroom_stops != 2.6
-            || decoded.gain.is_some()
+        let source = decode(&bytes).unwrap().header.meta.source_hdr.unwrap();
+        let gain = source.gain.unwrap();
+        if (gain.width, gain.height) != (19, 8) || gain.log2[0] != half::f16::from_f32(528.5 / 64.0)
         {
-            panic!("hdr summary changed across the wire: {decoded:?}");
+            panic!(
+                "gain reached the wire as {}x{}, first {}",
+                gain.width, gain.height, gain.log2[0]
+            );
+        }
+    }
+
+    #[test]
+    fn a_gain_that_is_not_finite_is_rejected() {
+        let mut gain = ramp_gain(4, 4);
+        gain.log2[5] = half::f16::NAN;
+        let bytes = encode(&gain_source(gain), SourceCoding::Framed).unwrap();
+        if decode(&bytes).is_ok() {
+            panic!("a NaN gain decoded");
         }
     }
 
@@ -361,7 +458,7 @@ mod tests {
             let mut header = source.header.clone();
             change(&mut header);
             let mut head = Vec::new();
-            header::write(&header, &mut head).unwrap();
+            header::write(&header, None, &mut head).unwrap();
             assemble(MAGIC, &head, payload)
         };
         let grid = |level, origin| ContextGrid {
@@ -476,7 +573,7 @@ mod tests {
             header.window = None;
             header.context = None;
             let mut head = Vec::new();
-            header::write(&header, &mut head).unwrap();
+            header::write(&header, None, &mut head).unwrap();
             assemble(MAGIC, &head, payload)
         };
         let at_target = format!("{:?}", decode(&restamp((12000, 9000))).err());

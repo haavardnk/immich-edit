@@ -1,13 +1,19 @@
-use super::wire::HDR_SINCE;
+use std::sync::Arc;
+
+use super::wire::{HDR_SINCE, wire_pixels};
 use super::{ContextGrid, ContextPart, LinearKind, SourceContext, SourceHeader, SourceWindow};
 use crate::frame::FrameMeta;
-use crate::hdr::{SourceHdr, SourceHdrKind};
+use crate::hdr::{SourceGain, SourceHdr, SourceHdrKind};
 use crate::{PipelineError, PipelineResult};
 
 const MAX_COLOR_MATRICES: usize = 8;
 
 #[cfg(feature = "native")]
-pub(super) fn write(header: &SourceHeader, out: &mut Vec<u8>) -> PipelineResult<()> {
+pub(super) fn write(
+    header: &SourceHeader,
+    gain: Option<&SourceGain>,
+    out: &mut Vec<u8>,
+) -> PipelineResult<()> {
     let meta = &header.meta;
     let too_long = |what: &str| PipelineError::Encode(format!("source header: {what} too long"));
     let matrices = u8::try_from(meta.color_matrices.len())
@@ -36,6 +42,9 @@ pub(super) fn write(header: &SourceHeader, out: &mut Vec<u8>) -> PipelineResult<
     );
     if let Some(source) = &meta.source_hdr {
         put_f32s(out, &[source.headroom_stops]);
+        let (width, height) = gain.map_or((0, 0), |g| (g.width, g.height));
+        put_u32(out, width);
+        put_u32(out, height);
     }
     out.push(match header.kind {
         LinearKind::PreWb => 0,
@@ -101,7 +110,7 @@ pub(super) fn read(bytes: &[u8], version: u32) -> PipelineResult<SourceHeader> {
         code => Some(SourceHdr {
             kind: hdr_kind(code)?,
             headroom_stops: r.f32s::<1>()?[0],
-            gain: None,
+            gain: gain_shape(r.u32()?, r.u32()?)?.map(Arc::new),
         }),
     };
     if source_hdr
@@ -199,6 +208,19 @@ fn hdr_kind_code(kind: SourceHdrKind) -> u8 {
         SourceHdrKind::Pq => 2,
         SourceHdrKind::Hlg => 3,
     }
+}
+
+fn gain_shape(width: u32, height: u32) -> PipelineResult<Option<SourceGain>> {
+    if (width, height) == (0, 0) {
+        return Ok(None);
+    }
+    wire_pixels(width.into(), height.into())
+        .ok_or_else(|| invalid(&format!("hdr gain {width}x{height} out of range")))?;
+    Ok(Some(SourceGain {
+        width,
+        height,
+        log2: Vec::new(),
+    }))
 }
 
 fn hdr_kind(code: u8) -> PipelineResult<SourceHdrKind> {

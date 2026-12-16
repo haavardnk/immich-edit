@@ -17,6 +17,8 @@ immich-edit builds on these projects:
 - [rawler](https://github.com/dnglab/dnglab) parses RAW files.
 - [libjpeg-turbo](https://libjpeg-turbo.org/) encodes and decodes JPEG in the Linux build. This
   software is based in part on the work of the Independent JPEG Group.
+- [jpeg-encoder](https://github.com/vstroebel/jpeg-encoder) encodes HDR previews in the in-browser
+  renderer. It is based in part on the work of the Independent JPEG Group.
 - [wgpu](https://wgpu.rs/) runs GPU rendering on Vulkan and Metal.
 - [ONNX Runtime](https://onnxruntime.ai/) runs local AI models.
 - [nind-denoise](https://github.com/trougnouf/nind-denoise) provides the optional AI Denoise model.

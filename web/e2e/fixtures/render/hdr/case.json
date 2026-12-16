@@ -1,0 +1,32 @@
+{
+  "adapter": "Apple M4 Max (IntegratedGpu, Metal)",
+  "dcp": "Canon EOS 5D.dcp",
+  "edits": {
+    "basic": {
+      "exposure_ev": 0.4
+    },
+    "geometry": {
+      "crop": {
+        "h": 0.85,
+        "w": 0.8,
+        "x": 0.1,
+        "y": 0.05
+      },
+      "rotate": 90
+    },
+    "hdr": {
+      "headroom_stops": 3.0
+    }
+  },
+  "height": 54,
+  "lut_id": "warm",
+  "rasters": [],
+  "view": {
+    "hdr_range": true,
+    "histogram": true,
+    "max_edge": 384,
+    "roi": null,
+    "tile": false
+  },
+  "width": 77
+}

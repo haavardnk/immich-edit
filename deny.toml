@@ -33,6 +33,7 @@ allow = [
 ]
 exceptions = [
     { crate = "rawler", allow = ["LGPL-2.1"] },
+    { crate = "jpeg-encoder", allow = ["IJG"] },
     { crate = "jpegxl-rs", allow = ["GPL-3.0-or-later"] },
     { crate = "jpegxl-sys", allow = ["GPL-3.0-or-later"] },
 ]

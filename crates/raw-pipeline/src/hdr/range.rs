@@ -2,7 +2,7 @@ use rayon::prelude::*;
 
 use super::{GainPlane, HdrHistogram};
 use crate::color::Transfer;
-use crate::finish::Pixels;
+use crate::frame::Pixels;
 
 pub const RANGE_BANDS: [[u8; 3]; 4] = [
     [240, 190, 70],

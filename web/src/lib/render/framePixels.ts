@@ -19,7 +19,10 @@ export const pixelBitmap: MakeBitmap = (frame) => {
 };
 
 export async function withBitmap(value: unknown, make: MakeBitmap): Promise<unknown> {
-  const { pixels, color_space, ...rest } = value as PixelFrame & Record<string, unknown>;
+  const { pixels, jpeg, color_space, ...rest } = value as Partial<PixelFrame> & {
+    jpeg?: Uint8Array<ArrayBuffer>;
+  } & Record<string, unknown>;
+  if (jpeg) return { ...rest, jpeg: new Blob([jpeg], { type: 'image/jpeg' }) };
   const bitmap = await make({ ...rest, pixels, color_space } as PixelFrame);
   return { ...rest, bitmap };
 }
