@@ -65,6 +65,7 @@ export interface PreviewCtx extends MaskWeightCtx, CompareLeftCtx {
   meta: PreviewMeta | null;
   previewUrl: string | null;
   previewFrame: PreviewFrame | null;
+  clientEdge: number;
   viewUrl: string | null;
   viewFrame: PreviewFrame | null;
   viewRoi: Roi | null;

@@ -1,7 +1,5 @@
 pub mod codecs;
-pub mod gain_map;
 mod heif;
-pub mod icc;
 pub mod jpeg;
 mod jxl;
 mod png;

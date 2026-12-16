@@ -3,23 +3,21 @@ use half::f16;
 use crate::color::srgb_lin_to_prophoto_matrix;
 use crate::dcp::{HueSatMap, ToneCurve};
 use crate::edits::Edits;
-use crate::frame::{PreviewMode, RenderOptions};
+use crate::frame::{FrameMeta, PreviewMode, RenderOptions};
 use crate::ops::ResolvedDcp;
 
+#[cfg(any(feature = "web", test))]
+pub mod browser;
 #[cfg(feature = "native")]
 mod cpu;
-#[cfg(feature = "native")]
 mod follow;
-#[cfg(feature = "native")]
 pub mod range;
-mod source;
+pub(crate) mod source;
 #[cfg(test)]
 mod tests;
 
 #[cfg(feature = "native")]
 pub(crate) use cpu::GAIN_TEXEL_BYTES;
-#[cfg(feature = "native")]
-pub(crate) use follow::follow_source;
 pub use source::{SourceGain, SourceHdr, SourceHdrInfo, SourceHdrKind};
 
 const CLIP_REFERENCE_STOPS: f32 = 1.0;
@@ -155,6 +153,22 @@ pub struct HdrHistogram {
 }
 
 impl GainPlane {
+    pub(crate) fn followed(
+        log2: Vec<f16>,
+        (width, height): (u32, u32),
+        meta: &FrameMeta,
+        edits: &Edits,
+    ) -> Self {
+        let mut plane = Self {
+            width,
+            height,
+            log2,
+            headroom_stops: headroom_stops(edits, meta.source_hdr.as_ref()),
+        };
+        follow::follow_source(&mut plane, meta, edits);
+        plane
+    }
+
     pub fn peak_log2(&self) -> f32 {
         self.log2
             .iter()

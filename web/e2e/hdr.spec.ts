@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { emulateHdrScreen } from './hdrScreen';
 import { ASSET_ID, gotoAsset, installMocks, type PreviewRequest } from './helpers';
 import { mockLibrary } from './touchShell';
 
@@ -22,26 +23,6 @@ const HDR_META = {
 
 function lastHdr(requests: HdrPreview[]): HdrSent | undefined {
   return (requests.at(-1)?.edits as { hdr?: HdrSent } | undefined)?.hdr;
-}
-
-async function emulateHdrScreen(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const native = window.matchMedia.bind(window);
-    window.matchMedia = (query: string): MediaQueryList => {
-      if (!query.includes('dynamic-range: high')) return native(query);
-      const quiet = (): void => {};
-      return {
-        matches: true,
-        media: query,
-        onchange: null,
-        addEventListener: quiet,
-        removeEventListener: quiet,
-        addListener: quiet,
-        removeListener: quiet,
-        dispatchEvent: () => false
-      };
-    };
-  });
 }
 
 test('hdr turns on, opens its limit, saves with the photo and resets', async ({ page }) => {

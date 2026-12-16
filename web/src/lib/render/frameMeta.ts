@@ -29,6 +29,10 @@ export function frameMeta(
     source_hdr: source.source_hdr,
     histogram: frame.histogram ? histogram(frame.histogram) : EMPTY_BINS,
     linear_histogram: frame.linear_histogram ? histogram(frame.linear_histogram) : undefined,
+    hdr_histogram: frame.hdr_histogram && {
+      bins: Array.from(frame.hdr_histogram.bins),
+      headroom_stops: frame.hdr_histogram.headroom_stops
+    },
     has_scopes: !!frame.scopes
   };
 }

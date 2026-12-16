@@ -5,40 +5,23 @@ mod read;
 #[cfg(test)]
 mod tests;
 
+use super::segment::{APP1, APP2, segment_bytes};
 use crate::PipelineError;
-use crate::frame::OutputFormat;
 use crate::hdr::GainPlane;
-
-use super::jpeg::{APP1, APP2, segment_bytes};
 use metadata::GainMapMetadata;
 
 const XMP_SIGNATURE: &[u8] = b"http://ns.adobe.com/xap/1.0/\0";
 
-pub fn attach_to_output(
-    bytes: Vec<u8>,
-    size: (u32, u32),
-    output: &OutputFormat,
-    plane: Option<&GainPlane>,
-) -> crate::PipelineResult<Vec<u8>> {
-    let (Some(plane), OutputFormat::Jpeg { quality, .. }) = (plane, output) else {
-        return Ok(bytes);
-    };
-    if (plane.width, plane.height) != size {
-        return Err(PipelineError::Encode(format!(
-            "gain map: {}x{} plane for a {}x{} image",
-            plane.width, plane.height, size.0, size.1
-        )));
-    }
-    attach_gain_map(&bytes, plane, i32::from(*quality))
-}
+pub type GrayEncoder = fn(&[u8], u32, u32, i32) -> crate::PipelineResult<Vec<u8>>;
 
-pub fn attach_gain_map(
+pub fn attach(
     primary: &[u8],
     plane: &GainPlane,
     quality: i32,
+    gray: GrayEncoder,
 ) -> crate::PipelineResult<Vec<u8>> {
     let meta = GainMapMetadata::for_plane(plane);
-    let gain_map = encode_gain_map(plane, &meta, quality)?;
+    let gain_map = encode_gain_map(plane, &meta, quality, gray)?;
     let xmp = segment_bytes(
         APP1,
         &[XMP_SIGNATURE, meta.primary_xmp(gain_map.len()).as_bytes()],
@@ -67,17 +50,9 @@ fn encode_gain_map(
     plane: &GainPlane,
     meta: &GainMapMetadata,
     quality: i32,
+    gray: GrayEncoder,
 ) -> crate::PipelineResult<Vec<u8>> {
-    let pixels = meta.quantize(plane);
-    let image = turbojpeg::Image {
-        pixels: pixels.as_slice(),
-        width: plane.width as usize,
-        pitch: plane.width as usize,
-        height: plane.height as usize,
-        format: turbojpeg::PixelFormat::GRAY,
-    };
-    let jpeg = turbojpeg::compress(image, quality, turbojpeg::Subsamp::Gray)
-        .map_err(|e| PipelineError::Encode(format!("gain map: {e}")))?;
+    let jpeg = gray(&meta.quantize(plane), plane.width, plane.height, quality)?;
     let xmp = segment_bytes(APP1, &[XMP_SIGNATURE, meta.gain_map_xmp().as_bytes()])?;
     let iso = segment_bytes(APP2, &[&meta.gain_map_iso()])?;
     let mut out = Vec::with_capacity(jpeg.len() + xmp.len() + iso.len());

@@ -121,8 +121,8 @@ jobs:
       - name: Check the wasm size budget
         run: |
           size=$(gzip -9 -c web/src/lib/wasm/web_render_bg.wasm | wc -c)
-          echo "web_render_bg.wasm: $size bytes gzipped, budget 614400"
-          test "$size" -le 614400
+          echo "web_render_bg.wasm: $size bytes gzipped, budget 655360"
+          test "$size" -le 655360
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: web-render-wasm

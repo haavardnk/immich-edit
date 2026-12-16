@@ -98,6 +98,7 @@ class EditorStore {
   edits = $state<Edits>(neutralEdits());
   previewUrl = $state<string | null>(null);
   previewFrame = $state.raw<PreviewFrame | null>(null);
+  clientEdge = 0;
   private previewMeta = $state<PreviewMeta | null>(null);
 
   get meta(): PreviewMeta | null {

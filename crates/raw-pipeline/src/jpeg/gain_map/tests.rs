@@ -2,6 +2,7 @@ use half::f16;
 
 use super::read::{find, iso_gain_map, mp_entries, segments, xmp_attr};
 use super::*;
+use crate::encode::jpeg::{attach_gain_map, attach_to_output};
 use crate::encode::{ImageRgb8, encode_jpeg_rgb};
 use crate::frame::{JpegSubsampling, OutputColorSpace, OutputFormat};
 

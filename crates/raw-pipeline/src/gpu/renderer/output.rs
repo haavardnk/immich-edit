@@ -3,16 +3,14 @@ use super::display::DisplayFrame;
 use super::meta::MetaCounts;
 use crate::PipelineResult;
 use crate::edits::Edits;
-use crate::finish::{
-    FinalImage, FinalPixels, Pixels, encode, encode_pixels, final_stage, has_final_stage,
-};
-use crate::frame::{FrameMeta, RenderOptions, RenderedImage};
+use crate::finish::{FinalImage, FinalPixels, encode, encode_pixels, final_stage, has_final_stage};
+use crate::frame::{FrameMeta, Pixels, RenderOptions, RenderedImage};
 use crate::gpu::readback::{
     copy_texture_to_buffer, make_readback_buffer, make_readback_buffer_wide, read_r32float_as_f16,
     read_rgba8, read_rgba16uint_as_rgb,
 };
 use crate::gpu::timer::RenderTimings;
-use crate::hdr::{GainPlane, SourceHdr, follow_source, headroom_stops};
+use crate::hdr::{GainPlane, SourceHdr};
 use crate::tile::TilingReport;
 use crate::timing;
 
@@ -161,16 +159,7 @@ impl ReadbackImage<'_> {
             other => other,
         };
         let (histogram, linear_histogram) = counts.histograms();
-        let hdr_gain = gain.map(|log2| {
-            let mut plane = GainPlane {
-                width: out_w,
-                height: out_h,
-                log2,
-                headroom_stops: headroom_stops(edits, meta.source_hdr.as_ref()),
-            };
-            follow_source(&mut plane, meta, edits);
-            plane
-        });
+        let hdr_gain = gain.map(|log2| GainPlane::followed(log2, (out_w, out_h), meta, edits));
         let hdr_histogram = hdr_gain.as_ref().filter(|_| opts.histogram).map(|gain| {
             let pixels = match &display {
                 DisplayBuf::Rgb16(rgb) => Pixels::Rgb16(rgb),

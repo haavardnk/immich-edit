@@ -147,4 +147,23 @@ describe('render dispatcher', () => {
     await dispatch({ op: 'dropLut', id: 'l' });
     expect(renderer.calls).toEqual(['drop-lut:l']);
   });
+
+  it('hands an hdr frame over as a jpeg blob without a bitmap', async () => {
+    const renderer = fakeRenderer();
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+    renderer.render = async () => ({ jpeg, color_space: 'srgb', width: 4, height: 2 });
+    const dispatch = createDispatcher(async () => wasmOf(renderer), makeBitmap);
+    await dispatch({ op: 'init' });
+    made.length = 0;
+
+    const out = await dispatch({ op: 'render', edits: {} as never, view: { max_edge: 64 } });
+    const value = out.value as { jpeg: Blob; bitmap?: ImageBitmap; width: number };
+
+    expect(made).toEqual([]);
+    expect(out.transfer).toEqual([]);
+    expect(value.bitmap).toBeUndefined();
+    expect(value.width).toBe(4);
+    expect(value.jpeg.type).toBe('image/jpeg');
+    expect(new Uint8Array(await value.jpeg.arrayBuffer())).toEqual(jpeg);
+  });
 });

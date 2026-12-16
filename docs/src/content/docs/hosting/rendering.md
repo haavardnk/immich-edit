@@ -44,7 +44,8 @@ mode under **Settings** > **Preferences** > **Preview renderer**:
 - **Browser**: always renders previews locally when WebGPU is available.
 - **Server**: disables the browser renderer completely.
 
-Exports always run at full resolution on the server.
+The browser renders HDR previews and **Show HDR range** too. Exports always run at full resolution
+on the server.
 
 ### Browser previews on a local network
 

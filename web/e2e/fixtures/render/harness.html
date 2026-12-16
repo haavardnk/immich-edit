@@ -42,6 +42,18 @@
         const started = performance.now();
         const frame = await renderer.render(edits, view);
         const renderMs = performance.now() - started;
+        let gainMap = null;
+        if (spec.view.hdr_range) {
+          const hdrView = JSON.stringify({ ...spec.view, hdr_range: false, hdr: true });
+          const hdr = await renderer.render(edits, hdrView);
+          const text = new TextDecoder('latin1').decode(hdr.jpeg ?? new Uint8Array());
+          gainMap = {
+            jpeg: !!hdr.jpeg && !hdr.pixels,
+            hdrgm: text.includes('hdrgm:Version'),
+            iso: text.includes('urn:iso:std:iso:ts:21496:-1'),
+            headroom: hdr.hdr_histogram?.headroom_stops ?? null
+          };
+        }
 
         const rgba = frame.pixels;
         const expected = await bytes(`${name}/expected.rgb`);
@@ -67,6 +79,7 @@
           meanAbs: sum / (pixels * 3),
           mse: squares / (pixels * 3),
           max,
+          gainMap,
           initMs,
           renderMs
         };

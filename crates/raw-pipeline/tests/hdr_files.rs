@@ -1,6 +1,7 @@
 use raw_pipeline::edits::{CropRect, Edits};
 use raw_pipeline::frame::{BitDepth, OutputFormat, RawFrame, RenderOptions, RenderedImage};
 use raw_pipeline::hdr::{GainPlane, SourceGain, SourceHdrKind};
+use raw_pipeline::source::{self, SourceCoding};
 use raw_pipeline::{cpu, decode};
 use raw_pipeline_testkit::fixtures::fixture_path;
 use raw_pipeline_testkit::gpu::renderer;
@@ -276,6 +277,60 @@ fn cpu_and_gpu_follow_the_file_gain_through_geometry_alike() {
         spread > 0.5,
         "the cropped gain lost its structure: {spread}"
     );
+}
+
+#[test]
+fn a_portable_source_carries_the_file_gain_turned_like_its_pixels() {
+    let gpu = renderer();
+    let cpu = cpu::CpuRenderer::new();
+    let frame = decoded("imageio_gainmap_rot.jpg");
+    assert_ne!(frame.meta.orientation, (false, false, false));
+    let mut edits = Edits::default();
+    edits.geometry.rotate = 90;
+    edits.geometry.crop = Some(CropRect {
+        x: 0.1,
+        y: 0.2,
+        w: 0.7,
+        h: 0.6,
+    });
+    let opts = hdr_opts();
+    let direct = gain("direct", &gpu.render(&frame, &edits, &opts).unwrap());
+    let sensor = edits.sensor_stage();
+    let sources = [
+        (
+            "cpu",
+            cpu.render_source(&frame, &sensor, &opts, None)
+                .unwrap()
+                .image,
+        ),
+        (
+            "gpu",
+            gpu.render_source(&frame, &sensor, &opts, None)
+                .unwrap()
+                .image,
+        ),
+    ];
+    for (label, image) in sources {
+        let bytes = source::encode(&image, SourceCoding::Framed).unwrap();
+        let linear = gpu.upload_source(&source::decode(&bytes).unwrap()).unwrap();
+        let carried = gain(label, &gpu.render(&linear, &edits, &opts).unwrap());
+        assert_eq!(
+            (carried.width, carried.height),
+            (direct.width, direct.height),
+            "{label}"
+        );
+        let diff = mean(
+            carried
+                .log2
+                .iter()
+                .zip(&direct.log2)
+                .map(|(a, b)| (a.to_f32() - b.to_f32()).abs()),
+        );
+        assert!(
+            diff < 0.05,
+            "{label}: the carried gain differs by {diff} stops"
+        );
+    }
 }
 
 #[test]

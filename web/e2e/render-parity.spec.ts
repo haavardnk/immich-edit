@@ -5,7 +5,7 @@ import { webgpu } from './webgpu';
 
 const web = path.resolve(import.meta.dirname, '..');
 const fixtures = path.join(web, 'e2e/fixtures/render');
-const cases = ['fit', 'tile', 'lens_blur'];
+const cases = ['fit', 'tile', 'lens_blur', 'hdr'];
 const dcp = JSON.parse(fs.readFileSync(path.join(fixtures, 'fit/case.json'), 'utf8')).dcp;
 const MIN_PSNR = 50;
 
@@ -44,13 +44,14 @@ declare global {
       meanAbs: number;
       mse: number;
       max: number;
+      gainMap: { jpeg: boolean; hdrgm: boolean; iso: boolean; headroom: number | null } | null;
       initMs: number;
       renderMs: number;
     }>;
   }
 }
 
-test('the wasm renderer draws the fit, tile and lens_blur views like the server', async ({
+test('the wasm renderer draws the fit, tile, lens_blur and hdr views like the server', async ({
   page
 }) => {
   const complaints: string[] = [];
@@ -80,6 +81,9 @@ test('the wasm renderer draws the fit, tile and lens_blur views like the server'
       expect([result.width, result.height]).toEqual(result.expected);
       expect(result.histogramCount).toBeGreaterThan(0);
       expect(psnr).toBeGreaterThanOrEqual(MIN_PSNR);
+      expect(result.gainMap).toEqual(
+        name === 'hdr' ? { jpeg: true, hdrgm: true, iso: true, headroom: 3 } : null
+      );
     });
   }
 });

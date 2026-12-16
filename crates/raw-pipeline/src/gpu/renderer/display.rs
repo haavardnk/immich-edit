@@ -133,6 +133,8 @@ pub struct DisplayFrame<'a> {
     pub(super) targets: MutexGuard<'a, Vec<OutputTargets>>,
     pub(super) slot: DisplaySlot,
     pub(super) gain: Option<PooledTexture>,
+    #[cfg(feature = "web")]
+    pub(super) follow: Option<(FrameMeta, Edits)>,
     pub(super) bins: MetaRequest,
     pub(super) dims: (u32, u32),
     pub(super) source_dims: (u32, u32),
@@ -318,6 +320,8 @@ impl GpuRenderer {
             meta.source_hdr.as_ref(),
         )
         .map(|gain| self.encode_hdr_gain(&mut encoder, &gain, linear_src, out_dims, &mut retained));
+        #[cfg(feature = "web")]
+        let follow = gain.is_some().then(|| (meta.clone(), edits.clone()));
         let lut = self.maybe_encode_lut(&mut encoder, &edits, opts, display);
         let graded = lut.as_deref().unwrap_or(display.texture);
         let overlay = masks.preview_weight.map(|weight| {
@@ -345,6 +349,8 @@ impl GpuRenderer {
             targets,
             slot,
             gain,
+            #[cfg(feature = "web")]
+            follow,
             bins,
             dims: out_dims,
             source_dims: plan.geom.source,

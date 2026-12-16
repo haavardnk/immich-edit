@@ -21,6 +21,8 @@ pub mod geom;
 pub mod gpu;
 pub mod hdr;
 pub mod histogram;
+pub mod icc;
+pub mod jpeg;
 #[cfg(feature = "native")]
 mod libheif;
 pub mod lut;

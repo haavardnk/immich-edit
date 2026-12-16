@@ -2,6 +2,8 @@ use std::sync::Arc;
 
 use half::f16;
 
+use crate::frame::OrientFlips;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SourceHdrKind {
@@ -51,6 +53,69 @@ impl SourceGain {
         let bottom = at(x0, y1) + (at(x1, y1) - at(x0, y1)) * tx;
         top + (bottom - top) * ty
     }
+    pub fn oriented(&self, orientation: OrientFlips) -> Self {
+        let (width, height) = if orientation.0 {
+            (self.height, self.width)
+        } else {
+            (self.width, self.height)
+        };
+        let (sw, sh) = (self.width as usize, self.height as usize);
+        let log2 = (0..height)
+            .flat_map(|y| (0..width).map(move |x| (x, y)))
+            .map(|(x, y)| {
+                let uv = [
+                    (x as f32 + 0.5) / width as f32,
+                    (y as f32 + 0.5) / height as f32,
+                ];
+                let [u, v] = sensor_uv(orientation, uv);
+                let sx = ((u * sw as f32) as usize).min(sw - 1);
+                let sy = ((v * sh as f32) as usize).min(sh - 1);
+                self.log2[sy * sw + sx]
+            })
+            .collect();
+        Self {
+            width,
+            height,
+            log2,
+        }
+    }
+
+    pub fn within(&self, long_edge: u32) -> Self {
+        let mut gain = self.clone();
+        while gain.width.max(gain.height) > long_edge.max(1) && gain.width.min(gain.height) > 1 {
+            gain = gain.halved();
+        }
+        gain
+    }
+
+    fn halved(&self) -> Self {
+        let (sw, sh) = (self.width as usize, self.height as usize);
+        let (width, height) = (sw.div_ceil(2), sh.div_ceil(2));
+        let at = |x: usize, y: usize| self.log2[y.min(sh - 1) * sw + x.min(sw - 1)].to_f32();
+        let log2 = (0..height)
+            .flat_map(|y| (0..width).map(move |x| (x, y)))
+            .map(|(x, y)| {
+                let (x, y) = (2 * x, 2 * y);
+                f16::from_f32((at(x, y) + at(x + 1, y) + at(x, y + 1) + at(x + 1, y + 1)) / 4.0)
+            })
+            .collect();
+        Self {
+            width: width as u32,
+            height: height as u32,
+            log2,
+        }
+    }
+}
+
+pub(crate) fn sensor_uv((transposed, flip_h, flip_v): OrientFlips, [u, v]: [f32; 2]) -> [f32; 2] {
+    let (mut u, mut v) = if transposed { (v, u) } else { (u, v) };
+    if flip_h {
+        u = 1.0 - u;
+    }
+    if flip_v {
+        v = 1.0 - v;
+    }
+    [u, v]
 }
 
 impl SourceHdr {
@@ -67,5 +132,15 @@ impl SourceHdr {
 
     pub fn bytes(&self) -> u64 {
         self.gain.as_ref().map_or(0, |gain| gain.bytes())
+    }
+
+    pub fn oriented(&self, orientation: OrientFlips) -> Self {
+        Self {
+            gain: self
+                .gain
+                .as_ref()
+                .map(|gain| Arc::new(gain.oriented(orientation))),
+            ..self.clone()
+        }
     }
 }

@@ -1,9 +1,11 @@
 use js_sys::{Array, Object, Reflect, Uint8Array, Uint32Array};
 use raw_pipeline::gpu::DisplayMeta;
+use raw_pipeline::hdr::browser::{BrowserFrame, BrowserImage};
 use raw_pipeline::hdr::{SourceHdr, SourceHdrKind};
 use raw_pipeline::histogram::Histogram;
 use raw_pipeline::scopes::ScopeGrid;
 use raw_pipeline::source::SourceHeader;
+use raw_pipeline::timing::StageTiming;
 use wasm_bindgen::JsValue;
 
 use crate::view::EditInputs;
@@ -71,16 +73,29 @@ pub fn inputs(inputs: &EditInputs) -> JsValue {
     ])
 }
 
-pub fn frame(meta: &DisplayMeta, rgba: &[u8], color_space: &str) -> JsValue {
+pub fn frame(meta: &DisplayMeta, frame: &BrowserFrame, color_space: &str) -> JsValue {
+    let image = match &frame.image {
+        BrowserImage::Rgba(rgba) => ("pixels", Uint8Array::from(rgba.as_slice()).into()),
+        BrowserImage::Jpeg(jpeg) => ("jpeg", Uint8Array::from(jpeg.as_slice()).into()),
+    };
     let mut fields = vec![
-        ("pixels", Uint8Array::from(rgba).into()),
+        image,
         ("color_space", color_space.into()),
         ("width", meta.dims.0.into()),
         ("height", meta.dims.1.into()),
         ("source_w", meta.source_dims.0.into()),
         ("source_h", meta.source_dims.1.into()),
-        ("timings", timings(meta)),
+        ("timings", timings(meta.timings.iter().chain(&frame.timing))),
     ];
+    if let Some(h) = &frame.hdr_histogram {
+        fields.push((
+            "hdr_histogram",
+            object(&[
+                ("bins", Uint32Array::from(h.bins.as_slice()).into()),
+                ("headroom_stops", h.headroom_stops.into()),
+            ]),
+        ));
+    }
     if let Some(h) = &meta.histogram {
         fields.push(("histogram", histogram(h)));
     }
@@ -121,9 +136,8 @@ fn scope(kind: &str, grid: &ScopeGrid) -> JsValue {
     ])
 }
 
-fn timings(meta: &DisplayMeta) -> JsValue {
-    meta.timings
-        .iter()
+fn timings<'a>(stages: impl Iterator<Item = &'a StageTiming>) -> JsValue {
+    stages
         .map(|t| {
             let mut fields = vec![
                 ("stage", t.stage.into()),

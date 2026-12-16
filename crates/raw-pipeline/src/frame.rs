@@ -148,13 +148,12 @@ pub enum OutputColorSpace {
 }
 
 impl OutputColorSpace {
-    #[cfg(feature = "native")]
     pub fn icc_profile(&self) -> &'static [u8] {
         match self {
-            Self::SRgb => crate::encode::icc::SRGB_ICC,
-            Self::DisplayP3 => crate::encode::icc::DISPLAY_P3_ICC,
-            Self::AdobeRgb => crate::encode::icc::ADOBE_RGB_ICC,
-            Self::ProPhoto => crate::encode::icc::PROPHOTO_ICC,
+            Self::SRgb => crate::icc::SRGB_ICC,
+            Self::DisplayP3 => crate::icc::DISPLAY_P3_ICC,
+            Self::AdobeRgb => crate::icc::ADOBE_RGB_ICC,
+            Self::ProPhoto => crate::icc::PROPHOTO_ICC,
         }
     }
 }
@@ -344,6 +343,13 @@ pub struct RenderedImage {
     pub timings: Vec<crate::timing::StageTiming>,
     pub tiling: crate::tile::TilingReport,
     pub metadata_warnings: Vec<String>,
+}
+
+#[derive(Clone, Copy)]
+pub enum Pixels<'a> {
+    Rgb8(&'a [u8]),
+    Rgba8(&'a [u8]),
+    Rgb16(&'a [u16]),
 }
 
 #[cfg(test)]

@@ -140,6 +140,7 @@ function context(): PreviewCtx {
     meta: null,
     previewUrl: null,
     previewFrame: null,
+    clientEdge: 0,
     compareUrl: null,
     compare: { mode: 'off', source: ORIGINAL_SOURCE },
     snapshots: { items: [] },
@@ -547,27 +548,36 @@ describe('preview lanes with the browser renderer', () => {
     expect(ctx.meta?.renderer).toBe('browser');
   });
 
-  it('sends hdr photos to the server lane only on a screen that shows hdr', async () => {
+  it('renders hdr photos in the browser and asks for a gain map only on a screen that shows hdr', async () => {
     const fake = fakeClient(async () => browserFrame());
     browser.current = fake.client;
     ctx.edits = { ...ctx.edits, hdr: { enabled: true, headroom_stops: 2 } };
 
     engine.live();
     await vi.advanceTimersByTimeAsync(1000);
-    expect(renders).toEqual([]);
-
     hdrScreen.shows = true;
     engine.live();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(renders.map((render) => [render.lane, render.hdr])).toEqual([['base', true]]);
-    await landLatest();
-
+    await vi.advanceTimersByTimeAsync(1000);
     ctx.edits = { ...ctx.edits, hdr: { enabled: false, headroom_stops: 2 } };
     engine.live();
     await vi.advanceTimersByTimeAsync(1000);
-    expect(renders).toHaveLength(1);
-    expect(fake.views.length).toBe(2);
+
+    expect(renders).toEqual([]);
+    expect(fake.views.map((view) => view.hdr)).toEqual([false, true, false]);
     hdrScreen.shows = false;
+  });
+
+  it('shows a gain-map frame from the browser as an image', async () => {
+    const jpeg = new Blob([new Uint8Array([0xff, 0xd8])], { type: 'image/jpeg' });
+    const fake = fakeClient(async () => ({ ...browserFrame(), bitmap: undefined, jpeg }));
+    browser.current = fake.client;
+
+    engine.live();
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(ctx.previewFrame).toBeNull();
+    expect(ctx.previewUrl).toMatch(/^blob:/);
+    expect(renders).toEqual([]);
   });
 
   it('falls back to the server lane when the browser render fails', async () => {

@@ -12,6 +12,8 @@ export interface RenderView {
   clip_warn?: boolean;
   histogram?: boolean;
   scopes?: boolean;
+  hdr?: boolean;
+  hdr_range?: boolean;
   roi?: Roi;
   tile?: boolean;
 }
@@ -63,14 +65,21 @@ export interface StageTiming {
   gpu_ms?: number;
 }
 
+export interface HdrHistogramBins {
+  bins: Uint32Array;
+  headroom_stops: number;
+}
+
 export interface RenderedFrame {
-  bitmap: ImageBitmap;
+  bitmap?: ImageBitmap;
+  jpeg?: Blob;
   width: number;
   height: number;
   source_w: number;
   source_h: number;
   histogram?: HistogramBins;
   linear_histogram?: HistogramBins;
+  hdr_histogram?: HdrHistogramBins;
   scopes?: { waveform: ScopeGrid; parade: ScopeGrid; vectorscope: ScopeGrid };
   timings: StageTiming[];
 }

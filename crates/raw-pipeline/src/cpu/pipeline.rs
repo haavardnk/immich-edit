@@ -10,7 +10,7 @@ use crate::cpu::{demosaic, dng_warp, transform};
 use crate::edits::Edits;
 use crate::finish::{FinalImage, FinalPixels, encode, final_stage, has_final_stage};
 use crate::frame::{BitDepth, RawFrame, RenderOptions, RenderedImage};
-use crate::hdr::{GainPlane, HdrGain, SourceHdr, follow_source, headroom_stops};
+use crate::hdr::{GainPlane, HdrGain, SourceHdr};
 use crate::ops::LinearImage;
 use crate::ops::capture_sharpen::CaptureSigma;
 use crate::ops::curves::CurveLuts;
@@ -364,14 +364,12 @@ fn finish_render(
     )
     .map(|gain| {
         clock.time(timing::HDR_GAIN, || {
-            let mut plane = GainPlane {
-                width: w as u32,
-                height: h as u32,
-                log2: gain.log2_plane(&rgb),
-                headroom_stops: headroom_stops(edits, frame.meta.source_hdr.as_ref()),
-            };
-            follow_source(&mut plane, &frame.meta, edits);
-            plane
+            GainPlane::followed(
+                gain.log2_plane(&rgb),
+                (w as u32, h as u32),
+                &frame.meta,
+                edits,
+            )
         })
     });
     let lut_resolved = resolve_lut(edits, options)?;
@@ -419,7 +417,7 @@ fn finish_render(
 
     let hdr_histogram = hdr_gain.as_ref().filter(|_| options.histogram).map(|gain| {
         crate::hdr::range::hdr_histogram(
-            crate::finish::Pixels::Rgb8(&rgb_u8),
+            crate::frame::Pixels::Rgb8(&rgb_u8),
             options.output_color_space.spec().transfer,
             gain,
         )

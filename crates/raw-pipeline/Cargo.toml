@@ -32,7 +32,12 @@ native = [
     "wgpu/vulkan",
     "wgpu/gles",
 ]
-web = ["wgpu/webgpu", "wgpu/fragile-send-sync-non-atomic-wasm", "dep:futures-channel"]
+web = [
+    "wgpu/webgpu",
+    "wgpu/fragile-send-sync-non-atomic-wasm",
+    "dep:futures-channel",
+    "dep:jpeg-encoder",
+]
 
 [dependencies]
 serde = { workspace = true }
@@ -68,6 +73,7 @@ libheif-rs = { version = "3.0", default-features = false, features = ["v1_19"], 
 roxmltree = { version = "=0.21.2", optional = true }
 libheif-sys = { version = "5.3", default-features = false, features = ["v1_19"], optional = true }
 futures-channel = { version = "0.3", optional = true }
+jpeg-encoder = { version = "=0.7.1", default-features = false, features = ["std"], optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 turbojpeg = { version = "1", default-features = false, features = ["cmake"], optional = true }
@@ -80,6 +86,7 @@ ash = { version = "0.38", optional = true }
 
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
+jpeg-encoder = { version = "=0.7.1", default-features = false, features = ["std"] }
 moxcms = "0.8"
 naga = { version = "30", features = ["wgsl-in"] }
 raw-pipeline-testkit = { path = "../raw-pipeline-testkit" }
