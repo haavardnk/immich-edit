@@ -12,12 +12,12 @@
 
   const shown = $derived(
     ui.hdrRange &&
-      editor.edits.hdr.enabled &&
+      editor.hdr.enabled &&
       !editor.showingOriginal &&
       !editor.geometrySession &&
       editor.maskOverlayLayerId === null
   );
-  const entries = $derived(rangeLegend(editor.edits.hdr.headroom_stops));
+  const entries = $derived(rangeLegend(editor.hdr.headroom_stops));
   const preferred = $derived(layout.phone && !layout.landscape ? 'tl' : 'bl');
   const corner = $derived(
     scopes.floating && scopes.corner === preferred ? (preferred === 'tl' ? 'bl' : 'tl') : preferred

@@ -3459,6 +3459,7 @@ dependencies = [
  "raw-pipeline-testkit",
  "rawler",
  "rayon",
+ "roxmltree",
  "ruzstd",
  "serde",
  "serde_json",

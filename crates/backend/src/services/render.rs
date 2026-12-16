@@ -318,6 +318,8 @@ impl RenderService {
         if options.denoise.is_none() {
             options.denoise = self.denoise.plane(identity, source, &edits, &frame).await;
         }
+        options.hdr =
+            raw_pipeline::hdr::wants_gain(&edits, &options, frame.meta.source_hdr.as_ref());
         options.rasters = self.inputs.rasters_for(identity, &edits).await;
         options.luts = self.inputs.luts_for(&edits).await?;
         options.dcp = self

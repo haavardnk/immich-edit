@@ -24,6 +24,7 @@ fn make_frame_with<F: Fn(usize, usize) -> [f32; 3]>(w: usize, h: usize, f: F) ->
             is_raw: false,
             capture_sigma: None,
             model: String::new(),
+            source_hdr: None,
         },
         cfa_pattern: String::new(),
         bps: 16,

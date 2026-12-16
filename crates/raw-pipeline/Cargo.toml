@@ -18,6 +18,7 @@ native = [
     "dep:png",
     "dep:tiff",
     "dep:image",
+    "dep:roxmltree",
     "dep:kamadak_exif",
     "dep:brotli-decompressor",
     "dep:flate2",
@@ -64,6 +65,7 @@ jpegxl-rs = { version = "0.17", features = ["vendored"], optional = true }
 jpegxl-sys = { version = "0.14", optional = true }
 image = { version = "0.25", default-features = false, features = ["gif", "bmp"], optional = true }
 libheif-rs = { version = "3.0", default-features = false, features = ["v1_19"], optional = true }
+roxmltree = { version = "=0.21.2", optional = true }
 libheif-sys = { version = "5.3", default-features = false, features = ["v1_19"], optional = true }
 futures-channel = { version = "0.3", optional = true }
 

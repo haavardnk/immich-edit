@@ -13,7 +13,9 @@ use crate::{PipelineError, PipelineResult};
 
 const MAGIC: &[u8; 4] = b"IESR";
 const PLAIN_MAGIC: &[u8; 4] = b"IESP";
-const VERSION: u32 = 3;
+const VERSION: u32 = 4;
+const OLDEST_VERSION: u32 = 3;
+pub(super) const HDR_SINCE: u32 = 4;
 const PREFIX_BYTES: usize = 12;
 const MAX_HEADER_BYTES: usize = 4096;
 pub(crate) const MAX_PIXELS: u64 = 128 * 1024 * 1024;
@@ -100,7 +102,7 @@ pub fn decode(bytes: &[u8]) -> PipelineResult<SourceImage> {
         _ => return Err(invalid("not a source stream")),
     };
     let version = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
-    if version != VERSION {
+    if !(OLDEST_VERSION..=VERSION).contains(&version) {
         return Err(invalid(&format!("unsupported version {version}")));
     }
     let head_len = u32::from_le_bytes([bytes[8], bytes[9], bytes[10], bytes[11]]) as usize;
@@ -108,7 +110,7 @@ pub fn decode(bytes: &[u8]) -> PipelineResult<SourceImage> {
         return Err(invalid("header length out of range"));
     }
     let (head, payload) = bytes[PREFIX_BYTES..].split_at(head_len);
-    let header = header::read(head)?;
+    let header = header::read(head, version)?;
     let (w, h) = header.dims;
     let Some(pixels) = wire_pixels(w.into(), h.into()) else {
         return Err(invalid(&format!("dims {w}x{h} out of range")));
@@ -232,6 +234,7 @@ mod tests {
                     is_raw: true,
                     capture_sigma: Some(0.7),
                     model: "Camera Ø".into(),
+                    source_hdr: None,
                 },
                 kind: LinearKind::PostWb,
                 dims: (w, h),
@@ -269,6 +272,48 @@ mod tests {
         }
         if !decoded.header.meta.xyz_to_cam[3][0].is_nan() {
             panic!("a NaN matrix entry did not survive the wire");
+        }
+    }
+
+    #[test]
+    fn a_version_three_source_without_an_hdr_field_still_decodes() {
+        let original = image(37, 11);
+        let mut bytes = encode(&original, SourceCoding::Framed).unwrap();
+        let model = "Camera Ø".as_bytes();
+        let at = bytes.windows(model.len()).position(|w| w == model).unwrap() + model.len();
+        assert_eq!(bytes.remove(at), 0);
+        bytes[4..8].copy_from_slice(&3u32.to_le_bytes());
+        let head_len = u32::from_le_bytes(bytes[8..12].try_into().unwrap()) - 1;
+        bytes[8..12].copy_from_slice(&head_len.to_le_bytes());
+        let decoded = decode(&bytes).unwrap();
+        if decoded.rgb_f16 != original.rgb_f16 || decoded.header.meta.source_hdr.is_some() {
+            panic!("a version 3 source changed across the wire");
+        }
+        bytes[4..8].copy_from_slice(&2u32.to_le_bytes());
+        if decode(&bytes).is_ok() {
+            panic!("a version 2 source decoded");
+        }
+    }
+
+    #[test]
+    fn an_hdr_summary_crosses_the_wire_without_its_plane() {
+        let mut original = image(37, 11);
+        original.header.meta.source_hdr = Some(crate::hdr::SourceHdr {
+            kind: crate::hdr::SourceHdrKind::GainMap,
+            headroom_stops: 2.6,
+            gain: Some(std::sync::Arc::new(crate::hdr::SourceGain {
+                width: 1,
+                height: 1,
+                log2: vec![half::f16::ONE],
+            })),
+        });
+        let bytes = encode(&original, SourceCoding::Framed).unwrap();
+        let decoded = decode(&bytes).unwrap().header.meta.source_hdr.unwrap();
+        if decoded.kind != crate::hdr::SourceHdrKind::GainMap
+            || decoded.headroom_stops != 2.6
+            || decoded.gain.is_some()
+        {
+            panic!("hdr summary changed across the wire: {decoded:?}");
         }
     }
 

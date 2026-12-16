@@ -207,7 +207,7 @@ impl GpuRenderer {
         let tiling = TilingReport::new(tile_plan, layout.tiles.len());
         stitch
             .finish(timings)?
-            .into_rendered(options, edits, frame.meta.is_raw, tiling, cancel)
+            .into_rendered(options, edits, &frame.meta, tiling, cancel)
     }
 
     fn copy_window(&self, whole: &LinearSource, window: Rect) -> LinearSource {

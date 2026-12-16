@@ -12,6 +12,7 @@ pub fn rgb_frame(w: usize, h: usize, data: Vec<f32>) -> RawFrame {
             is_raw: false,
             capture_sigma: None,
             model: String::new(),
+            source_hdr: None,
         },
         cfa_pattern: String::new(),
         bps: 16,

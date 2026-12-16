@@ -15,7 +15,7 @@ use crate::gpu::readback::readback_size;
 use crate::gpu::resources::{HISTOGRAM_BYTES, SCOPE_BYTES};
 use crate::gpu::source::{RenderSource, SourceExtent};
 use crate::gpu::texture::texture_size;
-use crate::hdr::wants_gain;
+use crate::hdr::{SourceHdr, wants_gain};
 use crate::ops::ResolvedDcp;
 use crate::ops::dehaze::DehazeGrid;
 use crate::ops::lens_blur::kernel::BlurScale;
@@ -253,7 +253,14 @@ impl WorkingSet {
         edits.detail.sharpen_amount = Some(edits.detail.sharpen_amount_for(meta.is_raw));
         let dcp = crate::dcp::setup::resolve(meta, &edits, opts.dcp.as_deref()).resolved;
         let long_edge = full.0.max(full.1);
-        self.output(out, long_edge, &edits, opts, dcp.as_deref());
+        self.output(
+            out,
+            long_edge,
+            &edits,
+            opts,
+            dcp.as_deref(),
+            meta.source_hdr.as_ref(),
+        );
     }
 
     fn spatial(
@@ -320,6 +327,7 @@ impl WorkingSet {
         edits: &Edits,
         opts: &RenderOptions,
         dcp: Option<&ResolvedDcp>,
+        source: Option<&SourceHdr>,
     ) {
         let rounded = (round_up_256(out.0), round_up_256(out.1));
         self.texels(rounded, RGBA8 + RGBA16);
@@ -347,7 +355,7 @@ impl WorkingSet {
         if edits.color.lut_3d.is_active() {
             self.texels(out, display_texel);
         }
-        if wants_gain(edits, opts) {
+        if wants_gain(edits, opts, source) {
             self.texels(out, R32);
             self.bytes += readback_size(out.0, out.1, 4);
         }
@@ -409,7 +417,7 @@ impl GpuRenderer {
             RenderSource::Linear(linear) => (linear.extent(), linear.kind),
         };
         let shape = OutputShape::new(source.meta(), &edits, options.max_edge, linear.0.full);
-        let gain = wants_gain(&edits, options);
+        let gain = wants_gain(&edits, options, source.meta().source_hdr.as_ref());
         set.host = host::display(shape.dims(), display_depth(options), options, gain);
         set.display(
             source.meta(),

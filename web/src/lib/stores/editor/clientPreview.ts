@@ -172,7 +172,7 @@ export class ClientPreview {
       this.ctx.rangePicker = { ...this.ctx.rangePicker, ready: true };
     }
     if (!job.view.histogram || !this.ctx.assetId) return;
-    this.ctx.meta = frameMeta(this.ctx.assetId, frame, source.is_raw, 'browser');
+    this.ctx.meta = frameMeta(this.ctx.assetId, frame, source, 'browser');
     const long = Math.max(frame.source_w, frame.source_h);
     if (long > 0) this.hooks.onSourceLong(long);
     scopes.onGrids(frame.scopes ?? null);

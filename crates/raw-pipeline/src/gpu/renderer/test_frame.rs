@@ -27,6 +27,7 @@ pub(super) fn checker_frame() -> RawFrame {
             is_raw: false,
             capture_sigma: None,
             model: String::new(),
+            source_hdr: None,
         },
         cfa_pattern: String::new(),
         bps: 16,

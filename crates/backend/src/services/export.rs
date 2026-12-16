@@ -140,7 +140,7 @@ pub async fn render_export(
             quality: true,
             output,
             output_color_space,
-            hdr: params.writes_hdr() && edits.hdr.enabled,
+            hdr: params.writes_hdr(),
             metadata,
             denoise: denoise.plane,
             ..Default::default()

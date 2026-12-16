@@ -139,8 +139,8 @@ fn roundtrip_preserves_fields() {
             depth_raster_id: "depth-1".into(),
         },
         hdr: HdrEdits {
-            enabled: true,
-            headroom_stops: 3.5,
+            enabled: Some(true),
+            headroom_stops: Some(3.5),
         },
         unknown_ops: Default::default(),
     };
@@ -525,7 +525,10 @@ fn hdr_is_one_op_that_keeps_its_limit_while_switched_off() {
     if EditManifest::from_edits(&edits).ops.contains_key("hdr") {
         panic!("default edits wrote an hdr op");
     }
-    edits.hdr.headroom_stops = 3.0;
+    edits.hdr = HdrEdits {
+        enabled: Some(false),
+        headroom_stops: Some(3.0),
+    };
     let manifest = EditManifest::from_edits(&edits);
     let doc = serde_json::json!({ "enabled": false, "headroom_stops": 3.0 });
     if manifest.ops.get("hdr") != Some(&doc) {
@@ -538,11 +541,28 @@ fn hdr_is_one_op_that_keeps_its_limit_while_switched_off() {
     let back = manifest.to_edits().hdr;
     if back
         != (HdrEdits {
-            enabled: true,
-            headroom_stops: 2.0,
+            enabled: Some(true),
+            headroom_stops: None,
         })
     {
         panic!("a missing limit decoded to {back:?}");
+    }
+    if back.resolve(None).headroom_stops != 2.0 {
+        panic!("a missing limit resolved to {:?}", back.resolve(None));
+    }
+}
+
+#[test]
+fn an_hdr_op_that_only_sets_the_limit_keeps_following_the_file() {
+    let mut edits = Edits::default();
+    edits.hdr.headroom_stops = Some(1.5);
+    let manifest = EditManifest::from_edits(&edits);
+    let doc = serde_json::json!({ "headroom_stops": 1.5 });
+    if manifest.ops.get("hdr") != Some(&doc) {
+        panic!("unexpected hdr doc: {:?}", manifest.ops.get("hdr"));
+    }
+    if manifest.to_edits().hdr != edits.hdr {
+        panic!("limit-only hdr op did not round trip");
     }
 }
 

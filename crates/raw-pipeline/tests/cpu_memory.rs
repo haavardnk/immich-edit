@@ -121,7 +121,7 @@ fn unsharpened() -> Edits {
 
 fn hdr() -> Edits {
     let mut edits = unsharpened();
-    edits.hdr.enabled = true;
+    edits.hdr.enabled = Some(true);
     edits
 }
 

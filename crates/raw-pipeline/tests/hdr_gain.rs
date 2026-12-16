@@ -34,8 +34,8 @@ fn decoded(name: &str) -> RawFrame {
 
 fn hdr_on(edits: &Edits, headroom_stops: f64) -> Edits {
     let mut out = edits.clone();
-    out.hdr.enabled = true;
-    out.hdr.headroom_stops = headroom_stops;
+    out.hdr.enabled = Some(true);
+    out.hdr.headroom_stops = Some(headroom_stops);
     out
 }
 

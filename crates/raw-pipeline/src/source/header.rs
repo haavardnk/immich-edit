@@ -1,5 +1,7 @@
+use super::wire::HDR_SINCE;
 use super::{ContextGrid, ContextPart, LinearKind, SourceContext, SourceHeader, SourceWindow};
 use crate::frame::FrameMeta;
+use crate::hdr::{SourceHdr, SourceHdrKind};
 use crate::{PipelineError, PipelineResult};
 
 const MAX_COLOR_MATRICES: usize = 8;
@@ -27,6 +29,14 @@ pub(super) fn write(header: &SourceHeader, out: &mut Vec<u8>) -> PipelineResult<
     put_optional(out, meta.capture_sigma.map(|s| [s]).as_ref());
     out.push(model_len);
     out.extend_from_slice(meta.model.as_bytes());
+    out.push(
+        meta.source_hdr
+            .as_ref()
+            .map_or(0, |s| hdr_kind_code(s.kind)),
+    );
+    if let Some(source) = &meta.source_hdr {
+        put_f32s(out, &[source.headroom_stops]);
+    }
     out.push(match header.kind {
         LinearKind::PreWb => 0,
         LinearKind::PostWb => 1,
@@ -66,7 +76,7 @@ pub(super) fn write(header: &SourceHeader, out: &mut Vec<u8>) -> PipelineResult<
     Ok(())
 }
 
-pub(super) fn read(bytes: &[u8]) -> PipelineResult<SourceHeader> {
+pub(super) fn read(bytes: &[u8], version: u32) -> PipelineResult<SourceHeader> {
     let mut r = Reader { bytes, pos: 0 };
     let width = r.u32()? as usize;
     let height = r.u32()? as usize;
@@ -85,6 +95,21 @@ pub(super) fn read(bytes: &[u8]) -> PipelineResult<SourceHeader> {
     let model_len = r.u8()? as usize;
     let model = String::from_utf8(r.take(model_len)?.to_vec())
         .map_err(|_| invalid("model is not utf-8"))?;
+    let carried = if version >= HDR_SINCE { r.u8()? } else { 0 };
+    let source_hdr = match carried {
+        0 => None,
+        code => Some(SourceHdr {
+            kind: hdr_kind(code)?,
+            headroom_stops: r.f32s::<1>()?[0],
+            gain: None,
+        }),
+    };
+    if source_hdr
+        .as_ref()
+        .is_some_and(|s| !s.headroom_stops.is_finite() || s.headroom_stops < 0.0)
+    {
+        return Err(invalid("hdr headroom out of range"));
+    }
     let kind = match r.u8()? {
         0 => LinearKind::PreWb,
         1 => LinearKind::PostWb,
@@ -138,6 +163,7 @@ pub(super) fn read(bytes: &[u8]) -> PipelineResult<SourceHeader> {
             orientation,
             is_raw,
             capture_sigma,
+            source_hdr,
             model,
         },
         kind,
@@ -164,6 +190,24 @@ fn put_u32(out: &mut Vec<u8>, v: u32) {
 #[cfg(feature = "native")]
 fn put_f32s(out: &mut Vec<u8>, values: &[f32]) {
     out.extend(values.iter().flat_map(|v| v.to_bits().to_le_bytes()));
+}
+
+#[cfg(feature = "native")]
+fn hdr_kind_code(kind: SourceHdrKind) -> u8 {
+    match kind {
+        SourceHdrKind::GainMap => 1,
+        SourceHdrKind::Pq => 2,
+        SourceHdrKind::Hlg => 3,
+    }
+}
+
+fn hdr_kind(code: u8) -> PipelineResult<SourceHdrKind> {
+    match code {
+        1 => Ok(SourceHdrKind::GainMap),
+        2 => Ok(SourceHdrKind::Pq),
+        3 => Ok(SourceHdrKind::Hlg),
+        other => Err(invalid(&format!("unknown hdr kind {other}"))),
+    }
 }
 
 #[cfg(feature = "native")]

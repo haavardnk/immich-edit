@@ -178,7 +178,7 @@ fn pq_exports_render_alike_on_cpu_and_gpu() {
     let bytes = std::fs::read(fixture_path("DJI_FC7303_16-9.dng")).unwrap();
     let frame = decode::decode(&bytes).unwrap();
     let mut edits = Edits::default();
-    edits.hdr.enabled = true;
+    edits.hdr.enabled = Some(true);
     for format in &FORMATS {
         let opts = || RenderOptions {
             max_edge: 512,

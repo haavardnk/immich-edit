@@ -129,25 +129,25 @@ fn profile_curves_start_where_they_compress_highlights() {
 #[test]
 fn only_a_requested_render_of_an_hdr_photo_gains() {
     let mut edits = Edits::default();
-    edits.hdr.enabled = true;
+    edits.hdr.enabled = Some(true);
     let asked = RenderOptions {
         hdr: true,
         ..Default::default()
     };
-    if HdrGain::for_render(&edits, &asked, None).is_none() {
+    if HdrGain::for_render(&edits, &asked, None, None).is_none() {
         panic!("an hdr photo rendered with hdr asked had no gain");
     }
-    if HdrGain::for_render(&edits, &RenderOptions::default(), None).is_some() {
+    if HdrGain::for_render(&edits, &RenderOptions::default(), None, None).is_some() {
         panic!("a render that did not ask for hdr got a gain");
     }
-    if HdrGain::for_render(&Edits::default(), &asked, None).is_some() {
+    if HdrGain::for_render(&Edits::default(), &asked, None, None).is_some() {
         panic!("a photo with hdr off got a gain");
     }
     let masked = RenderOptions {
         preview_mode: PreviewMode::SharpenMask,
         ..asked
     };
-    if HdrGain::for_render(&edits, &masked, None).is_some() {
+    if HdrGain::for_render(&edits, &masked, None, None).is_some() {
         panic!("a preview mode got a gain");
     }
 }
@@ -160,12 +160,14 @@ fn raised_exposure_moves_the_clip_reference_with_it() {
     };
     let curve = |ev: f64| {
         let mut edits = Edits::default();
-        edits.hdr.enabled = true;
+        edits.hdr.enabled = Some(true);
         edits.basic.exposure_ev = ev;
-        HdrGain::for_render(&edits, &opts, None).unwrap().curve
+        HdrGain::for_render(&edits, &opts, None, None)
+            .unwrap()
+            .curve
     };
     let (base, raised, lowered) = (curve(0.0), curve(1.5), curve(-1.0));
-    let limit = headroom_stops(&Edits::default()) - CLIP_MARGIN_STOPS;
+    let limit = headroom_stops(&Edits::default(), None) - CLIP_MARGIN_STOPS;
     let at = |c: &GainCurve, stops: f32| c.hdr_log2(2f32.powf(stops));
     let landed = [at(&base, 1.0), at(&raised, 2.5), at(&lowered, 1.0)];
     if landed.iter().any(|y| (y - limit).abs() > 1e-3) {

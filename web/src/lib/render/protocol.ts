@@ -1,6 +1,6 @@
 import type { ColorSpaceOpt, PreviewSpace } from '#lib/api/export.ts';
 import type { PreviewMode, Roi } from '#lib/api/preview.ts';
-import type { Edits } from '#lib/types/edits.ts';
+import type { Edits, SourceHdr } from '#lib/types/edits.ts';
 import type { ScopeGrid } from '#lib/types/preview.ts';
 
 export interface RenderView {
@@ -23,6 +23,7 @@ export interface SourceInfo {
   frame_height: number;
   is_raw: boolean;
   model: string;
+  source_hdr: SourceHdr | null;
   context: boolean;
 }
 

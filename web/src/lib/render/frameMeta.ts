@@ -1,4 +1,4 @@
-import type { HistogramBins, RenderedFrame } from './protocol';
+import type { HistogramBins, RenderedFrame, SourceInfo } from './protocol';
 import type { Histogram, PreviewMeta } from '#lib/types/preview.ts';
 
 const EMPTY_BINS: Histogram = { r: [], g: [], b: [], l: [] };
@@ -15,7 +15,7 @@ function histogram(bins: HistogramBins): Histogram {
 export function frameMeta(
   assetId: string,
   frame: RenderedFrame,
-  isRaw: boolean,
+  source: SourceInfo,
   renderer: string
 ): PreviewMeta {
   return {
@@ -25,7 +25,8 @@ export function frameMeta(
     source_w: frame.source_w,
     source_h: frame.source_h,
     renderer,
-    is_raw: isRaw,
+    is_raw: source.is_raw,
+    source_hdr: source.source_hdr,
     histogram: frame.histogram ? histogram(frame.histogram) : EMPTY_BINS,
     linear_histogram: frame.linear_histogram ? histogram(frame.linear_histogram) : undefined,
     has_scopes: !!frame.scopes

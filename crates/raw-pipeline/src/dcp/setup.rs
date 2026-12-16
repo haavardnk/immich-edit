@@ -26,7 +26,7 @@ pub fn resolve(meta: &FrameMeta, edits: &Edits, profile: Option<&DcpProfile>) ->
     }
 
     let white = matrix_white(meta);
-    let resolved = if meta.is_raw && !edits.color.dcp.is_flat() {
+    let resolved = if meta.is_scene_linear() && !edits.color.dcp.is_flat() {
         Some(Arc::new(ResolvedDcp::default_color()))
     } else {
         None

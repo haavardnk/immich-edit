@@ -304,6 +304,7 @@ async fn render_to_response(
             source_h: rendered.source_h,
             renderer: rendered.renderer.clone(),
             is_raw: rendered.is_raw,
+            source_hdr: rendered.source_hdr,
             histogram,
             linear_histogram: rendered.linear_histogram.clone(),
             hdr_histogram: rendered.hdr_histogram.clone(),

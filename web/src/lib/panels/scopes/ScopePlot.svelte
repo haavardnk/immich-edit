@@ -10,7 +10,7 @@
   const grid = $derived(scopes.grid);
   const hist = $derived(editor.meta?.histogram ?? null);
   const linearHist = $derived(editor.meta?.linear_histogram ?? null);
-  const hdrHist = $derived(editor.edits.hdr.enabled ? (editor.meta?.hdr_histogram ?? null) : null);
+  const hdrHist = $derived(editor.hdr.enabled ? (editor.meta?.hdr_histogram ?? null) : null);
 </script>
 
 {#snippet placeholder(pending: boolean)}

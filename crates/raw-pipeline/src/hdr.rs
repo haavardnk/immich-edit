@@ -9,12 +9,18 @@ use crate::ops::ResolvedDcp;
 #[cfg(feature = "native")]
 mod cpu;
 #[cfg(feature = "native")]
+mod follow;
+#[cfg(feature = "native")]
 pub mod range;
+mod source;
 #[cfg(test)]
 mod tests;
 
 #[cfg(feature = "native")]
 pub(crate) use cpu::GAIN_TEXEL_BYTES;
+#[cfg(feature = "native")]
+pub(crate) use follow::follow_source;
+pub use source::{SourceGain, SourceHdr, SourceHdrInfo, SourceHdrKind};
 
 const CLIP_REFERENCE_STOPS: f32 = 1.0;
 const CLIP_MARGIN_STOPS: f32 = 0.5;
@@ -86,16 +92,21 @@ fn profile_knee(curve: &ToneCurve) -> (f32, f32) {
         .unwrap_or_else(|| (KNEE_FLOOR, log_slope(curve, KNEE_FLOOR, step)))
 }
 
-pub(crate) fn wants_gain(edits: &Edits, opts: &RenderOptions) -> bool {
-    opts.hdr && edits.hdr.enabled && matches!(opts.preview_mode, PreviewMode::None)
+pub fn wants_gain(edits: &Edits, opts: &RenderOptions, source: Option<&SourceHdr>) -> bool {
+    opts.hdr && edits.hdr.resolve(source).enabled && matches!(opts.preview_mode, PreviewMode::None)
 }
 
-pub(crate) fn headroom_stops(edits: &Edits) -> f32 {
-    edits.hdr.clamped().headroom_stops as f32
+pub(crate) fn headroom_stops(edits: &Edits, source: Option<&SourceHdr>) -> f32 {
+    edits.hdr.resolve(source).headroom_stops as f32
 }
 
-fn clip_stops(edits: &Edits) -> f32 {
-    CLIP_REFERENCE_STOPS + (edits.basic.exposure_ev as f32).max(0.0)
+fn clip_stops(edits: &Edits, source: Option<&SourceHdr>) -> f32 {
+    let scene = source
+        .filter(|s| s.is_scene_linear())
+        .map_or(CLIP_REFERENCE_STOPS, |s| {
+            s.headroom_stops.max(CLIP_REFERENCE_STOPS)
+        });
+    scene + (edits.basic.exposure_ev as f32).max(0.0)
 }
 
 pub(crate) struct HdrGain<'a> {
@@ -110,13 +121,18 @@ impl<'a> HdrGain<'a> {
         edits: &Edits,
         opts: &RenderOptions,
         dcp: Option<&'a ResolvedDcp>,
+        source: Option<&SourceHdr>,
     ) -> Option<Self> {
-        if !wants_gain(edits, opts) {
+        if !wants_gain(edits, opts, source) {
             return None;
         }
         let tone = dcp.and_then(|d| d.tone_curve.as_deref());
         Some(Self {
-            curve: GainCurve::new(headroom_stops(edits), clip_stops(edits), tone),
+            curve: GainCurve::new(
+                headroom_stops(edits, source),
+                clip_stops(edits, source),
+                tone,
+            ),
             look: dcp.and_then(|d| d.look_table.as_deref()),
             tone,
             to_pp: dcp.map_or_else(srgb_lin_to_prophoto_matrix, |d| d.to_pp),

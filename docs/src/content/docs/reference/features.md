@@ -48,7 +48,7 @@ roadmap promise.
 | --- | :---: | --- |
 | Auto adjust, Auto Tone, Auto WB, WB point/box eyedropper | ✓ Yes | Kelvin + tint for RAW; face-weighted Auto |
 | Exposure, tone, presence (texture, clarity, dehaze), vibrance, saturation | ✓ Yes | — |
-| Per-photo HDR with an HDR limit, previewed on HDR screens | ✓ Yes | Preview in Chrome, Edge and iPhone or iPad Safari; an HDR range overlay and histogram zone on any screen; JPEG exports carry a gain map; AVIF, HEIC and JPEG XL export Rec.2020 PQ; PNG, WebP and TIFF stay SDR |
+| Per-photo HDR with an HDR limit, previewed on HDR screens | ✓ Yes | Gain-map, PQ and HLG photos open as HDR; preview in Chrome, Edge and iPhone or iPad Safari; an HDR range overlay and histogram zone on any screen; JPEG exports carry a gain map; AVIF, HEIC and JPEG XL export Rec.2020 PQ; PNG, WebP and TIFF stay SDR |
 | RAW clipped-highlight reconstruction and hot/dead pixel repair | ✓ Yes | Automatic before demosaic |
 | RCD demosaic for Bayer sensors, Markesteijn-style demosaic for X-Trans | ✓ Yes | Automatic; same result in preview and export |
 | RGB and Luma curves (with pop-out editor), HSL, Color Grading, B&W mixer | ✓ Yes | [Develop](../editing/develop.md) |

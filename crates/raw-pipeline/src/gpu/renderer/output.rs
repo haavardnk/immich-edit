@@ -6,13 +6,13 @@ use crate::edits::Edits;
 use crate::finish::{
     FinalImage, FinalPixels, Pixels, encode, encode_pixels, final_stage, has_final_stage,
 };
-use crate::frame::{RenderOptions, RenderedImage};
+use crate::frame::{FrameMeta, RenderOptions, RenderedImage};
 use crate::gpu::readback::{
     copy_texture_to_buffer, make_readback_buffer, make_readback_buffer_wide, read_r32float_as_f16,
     read_rgba8, read_rgba16uint_as_rgb,
 };
 use crate::gpu::timer::RenderTimings;
-use crate::hdr::{GainPlane, headroom_stops};
+use crate::hdr::{GainPlane, SourceHdr, follow_source, headroom_stops};
 use crate::tile::TilingReport;
 use crate::timing;
 
@@ -140,7 +140,7 @@ impl ReadbackImage<'_> {
         self,
         opts: &RenderOptions,
         edits: &Edits,
-        is_raw: bool,
+        meta: &FrameMeta,
         tiling: TilingReport,
         cancel: Option<&crate::cancel::CancelToken>,
     ) -> PipelineResult<RenderedImage> {
@@ -161,11 +161,15 @@ impl ReadbackImage<'_> {
             other => other,
         };
         let (histogram, linear_histogram) = counts.histograms();
-        let hdr_gain = gain.map(|log2| GainPlane {
-            width: out_w,
-            height: out_h,
-            log2,
-            headroom_stops: headroom_stops(edits),
+        let hdr_gain = gain.map(|log2| {
+            let mut plane = GainPlane {
+                width: out_w,
+                height: out_h,
+                log2,
+                headroom_stops: headroom_stops(edits, meta.source_hdr.as_ref()),
+            };
+            follow_source(&mut plane, meta, edits);
+            plane
         });
         let hdr_histogram = hdr_gain.as_ref().filter(|_| opts.histogram).map(|gain| {
             let pixels = match &display {
@@ -239,7 +243,8 @@ impl ReadbackImage<'_> {
             source_w: source_dims.0,
             source_h: source_dims.1,
             renderer: "gpu".into(),
-            is_raw,
+            is_raw: meta.is_raw,
+            source_hdr: meta.source_hdr.as_ref().map(SourceHdr::info),
             timings: timings.finish(cancel),
             tiling,
             metadata_warnings,
