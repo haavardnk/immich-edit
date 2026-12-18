@@ -410,8 +410,14 @@ fn finish_render(
     };
 
     let scopes = options.scopes.then(|| {
-        clock.time(timing::SCOPES, || {
-            crate::scopes::ScopeGrids::from_rgb_u8(&rgb_u8, w, h)
+        clock.time(timing::SCOPES, || match &hdr_gain {
+            Some(plane) => crate::scopes::ScopeGrids::with_hdr(
+                crate::frame::Pixels::Rgb8(&rgb_u8),
+                (w, h),
+                options.output_color_space.spec().transfer,
+                plane,
+            ),
+            None => crate::scopes::ScopeGrids::from_rgb_u8(&rgb_u8, w, h),
         })
     });
 

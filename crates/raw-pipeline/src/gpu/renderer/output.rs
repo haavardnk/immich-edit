@@ -11,12 +11,22 @@ use crate::gpu::readback::{
 };
 use crate::gpu::timer::RenderTimings;
 use crate::hdr::{GainPlane, SourceHdr};
+use crate::scopes::ScopeGrids;
 use crate::tile::TilingReport;
 use crate::timing;
 
 pub(super) enum DisplayBuf {
     Rgba8(Vec<u8>),
     Rgb16(Vec<u16>),
+}
+
+impl DisplayBuf {
+    fn pixels(&self) -> Pixels<'_> {
+        match self {
+            Self::Rgb16(rgb) => Pixels::Rgb16(rgb),
+            Self::Rgba8(rgba) => Pixels::Rgba8(rgba),
+        }
+    }
 }
 
 impl GpuRenderer {
@@ -160,17 +170,27 @@ impl ReadbackImage<'_> {
         };
         let (histogram, linear_histogram) = counts.histograms();
         let hdr_gain = gain.map(|log2| GainPlane::followed(log2, (out_w, out_h), meta, edits));
-        let hdr_histogram = hdr_gain.as_ref().filter(|_| opts.histogram).map(|gain| {
-            let pixels = match &display {
-                DisplayBuf::Rgb16(rgb) => Pixels::Rgb16(rgb),
-                DisplayBuf::Rgba8(rgba) => Pixels::Rgba8(rgba),
-            };
-            crate::hdr::range::hdr_histogram(pixels, opts.output_color_space.spec().transfer, gain)
-        });
+        let transfer = opts.output_color_space.spec().transfer;
+        let hdr_histogram = hdr_gain
+            .as_ref()
+            .filter(|_| opts.histogram)
+            .map(|gain| crate::hdr::range::hdr_histogram(display.pixels(), transfer, gain));
+        let scopes = |display: &DisplayBuf| match &hdr_gain {
+            Some(gain) if opts.scopes => Some(clock.time(timing::SCOPES, || {
+                ScopeGrids::with_hdr(
+                    display.pixels(),
+                    (out_w as usize, out_h as usize),
+                    transfer,
+                    gain,
+                )
+            })),
+            _ => counts.scopes(clock),
+        };
         let srgb = opts.exif_srgb(hdr_gain.as_ref());
         let embedded =
             |size| crate::encode::embedded(opts.metadata.as_ref(), &opts.output, srgb, size);
         let (scopes, encoded) = if has_final_stage(out_w, out_h, opts) {
+            let scopes = scopes(&display);
             let pixels = match display {
                 DisplayBuf::Rgb16(rgb) => FinalPixels::Rgb16(rgb),
                 DisplayBuf::Rgba8(rgba) => FinalPixels::Rgb8(
@@ -194,21 +214,17 @@ impl ReadbackImage<'_> {
                 encode(&finished, opts, exif.as_ref(), gain.as_ref())
             });
             (
-                counts.scopes(clock),
+                scopes,
                 bytes.map(|b| (b, finished.width, finished.height, warnings, gain)),
             )
         } else {
             let (exif, warnings) = embedded((out_w, out_h));
             let (scopes, bytes) = rayon::join(
-                || counts.scopes(clock),
+                || scopes(&display),
                 || {
                     clock.time(timing::ENCODE, || {
-                        let pixels = match &display {
-                            DisplayBuf::Rgb16(rgb) => Pixels::Rgb16(rgb),
-                            DisplayBuf::Rgba8(rgba) => Pixels::Rgba8(rgba),
-                        };
                         encode_pixels(
-                            pixels,
+                            display.pixels(),
                             (out_w, out_h),
                             opts,
                             exif.as_ref(),

@@ -1,5 +1,6 @@
 use rayon::prelude::*;
 
+use super::display::Display;
 use super::{GainPlane, HdrHistogram};
 use crate::color::Transfer;
 use crate::frame::Pixels;
@@ -14,55 +15,6 @@ pub const RANGE_LIMIT: [u8; 3] = [70, 210, 230];
 pub const LIMIT_MARGIN_STOPS: f32 = 0.1;
 pub const HDR_HISTOGRAM_BINS: usize = 64;
 const SDR_DIM: f32 = 0.75;
-
-struct Display<'a> {
-    pixels: Pixels<'a>,
-    linear8: [f32; 256],
-    transfer: Transfer,
-}
-
-impl<'a> Display<'a> {
-    fn new(pixels: Pixels<'a>, transfer: Transfer) -> Self {
-        Self {
-            pixels,
-            linear8: std::array::from_fn(|v| transfer.to_linear(v as f32 / 255.0)),
-            transfer,
-        }
-    }
-
-    fn len(&self) -> usize {
-        match self.pixels {
-            Pixels::Rgb8(rgb) => rgb.len() / 3,
-            Pixels::Rgba8(rgba) => rgba.len() / 4,
-            Pixels::Rgb16(rgb) => rgb.len() / 3,
-        }
-    }
-
-    fn rgb8(&self, i: usize) -> [u8; 3] {
-        match self.pixels {
-            Pixels::Rgb8(rgb) => [rgb[3 * i], rgb[3 * i + 1], rgb[3 * i + 2]],
-            Pixels::Rgba8(rgba) => [rgba[4 * i], rgba[4 * i + 1], rgba[4 * i + 2]],
-            Pixels::Rgb16(rgb) => [0, 1, 2].map(|c| (rgb[3 * i + c] >> 8) as u8),
-        }
-    }
-
-    fn peak_linear(&self, i: usize) -> f32 {
-        match self.pixels {
-            Pixels::Rgb16(rgb) => {
-                let peak = rgb[3 * i].max(rgb[3 * i + 1]).max(rgb[3 * i + 2]);
-                self.transfer.to_linear(f32::from(peak) / 65535.0)
-            }
-            _ => {
-                let [r, g, b] = self.rgb8(i);
-                self.linear8[usize::from(r.max(g).max(b))]
-            }
-        }
-    }
-
-    fn stops(&self, i: usize, plane: &GainPlane) -> f32 {
-        self.peak_linear(i).max(f32::MIN_POSITIVE).log2() + plane.log2[i].to_f32()
-    }
-}
 
 fn band(stops: f32, headroom_stops: f32) -> Option<[u8; 3]> {
     if stops <= 0.0 {

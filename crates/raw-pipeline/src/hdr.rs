@@ -10,6 +10,7 @@ use crate::ops::ResolvedDcp;
 pub mod browser;
 #[cfg(feature = "native")]
 mod cpu;
+pub(crate) mod display;
 mod follow;
 pub mod range;
 pub(crate) mod source;

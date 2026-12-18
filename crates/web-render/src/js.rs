@@ -85,7 +85,10 @@ pub fn frame(meta: &DisplayMeta, frame: &BrowserFrame, color_space: &str) -> JsV
         ("height", meta.dims.1.into()),
         ("source_w", meta.source_dims.0.into()),
         ("source_h", meta.source_dims.1.into()),
-        ("timings", timings(meta.timings.iter().chain(&frame.timing))),
+        (
+            "timings",
+            timings(meta.timings.iter().chain(&frame.timings)),
+        ),
     ];
     if let Some(h) = &frame.hdr_histogram {
         fields.push((
@@ -102,7 +105,7 @@ pub fn frame(meta: &DisplayMeta, frame: &BrowserFrame, color_space: &str) -> JsV
     if let Some(h) = &meta.linear_histogram {
         fields.push(("linear_histogram", histogram(h)));
     }
-    if let Some(grids) = &meta.scopes {
+    if let Some(grids) = meta.scopes.as_ref().or(frame.scopes.as_ref()) {
         fields.push((
             "scopes",
             object(&[
@@ -132,6 +135,7 @@ fn scope(kind: &str, grid: &ScopeGrid) -> JsValue {
         ("height", grid.height.into()),
         ("channels", grid.channels.into()),
         ("maxCount", grid.max_count.into()),
+        ("headroomStops", grid.headroom_stops.into()),
         ("data", Uint8Array::from(grid.data.as_slice()).into()),
     ])
 }

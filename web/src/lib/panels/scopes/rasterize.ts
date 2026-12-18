@@ -8,6 +8,8 @@ export type Raster = {
 
 const LUMA_TINT: [number, number, number] = [0.9, 1, 0.92];
 const VECTOR_LUMA = 0.6;
+export const ABOVE_WHITE: [number, number, number] = [240, 190, 70];
+const ABOVE_WHITE_FLOOR = 160;
 
 function scale(value: number, gain: number): number {
   return Math.min(255, value * gain);
@@ -53,20 +55,26 @@ export function rasterizeParade(grid: ScopeGrid, gain: number): Raster {
 
 export function rasterizeVector(grid: ScopeGrid, gain: number): Raster {
   const size = grid.width;
+  const layers = grid.channels;
   const data = new Uint8ClampedArray(size * grid.height * 4);
   for (let y = 0; y < grid.height; y++) {
     for (let x = 0; x < size; x++) {
       const i = y * size + x;
-      const v = scale(grid.data[i] ?? 0, gain);
-      if (v === 0) {
-        data[i * 4 + 3] = 255;
+      data[i * 4 + 3] = 255;
+      const above = layers > 1 ? scale(grid.data[i * layers + 1] ?? 0, gain) : 0;
+      if (above > 0) {
+        const lift = Math.max(above, ABOVE_WHITE_FLOOR) / 255;
+        data[i * 4] = ABOVE_WHITE[0] * lift;
+        data[i * 4 + 1] = ABOVE_WHITE[1] * lift;
+        data[i * 4 + 2] = ABOVE_WHITE[2] * lift;
         continue;
       }
+      const v = scale(grid.data[i * layers] ?? 0, gain);
+      if (v === 0) continue;
       const [r, g, b] = cellHue(x, y, size);
       data[i * 4] = v * r;
       data[i * 4 + 1] = v * g;
       data[i * 4 + 2] = v * b;
-      data[i * 4 + 3] = 255;
     }
   }
   return { width: size, height: grid.height, data };

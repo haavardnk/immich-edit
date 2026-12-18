@@ -32,8 +32,10 @@ without that section. Click a panel's modified dot to reset the whole panel.
    everything within normal white grey and colors what rises above it by stop, amber, orange,
    rose and violet, with cyan where it reaches the limit. **HDR range overlay** (`Shift+J`) in **More editor
    actions** toggles the same view; one overlay shows at a time, so it trades places with the
-   clipping overlay. With HDR on, the histogram adds an HDR zone right of 100, one column per stop
-   up to the limit, and its ▲ marks pixels at the limit.
+   clipping overlay. While the preview shows HDR, or with **Show HDR range** on, the histogram adds
+   an HDR zone right of 100, one column per stop up to the limit, and its ▲ marks pixels at the
+   limit. The waveform and RGB parade add a band above 100 with one row per stop, and the
+   vectorscope marks pixels above white in amber.
 
 <!-- SCREENSHOT: capture.cjs develop-desktop + compose.cjs develop-desktop -->
 ![Desktop Develop panel with Search settings, histogram, Camera Profile, and tone sliders](../../../assets/shots/develop-desktop.png)

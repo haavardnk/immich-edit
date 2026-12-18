@@ -12,9 +12,9 @@ use crate::services::preview_meta::PreviewMetaStore;
 
 const DEFAULT_CAP: usize = 24;
 const MAGIC: [u8; 4] = *b"SCOP";
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 
-pub const HEADER_LEN: usize = 16;
+pub const HEADER_LEN: usize = 20;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -53,6 +53,7 @@ pub fn encode(grids: &ScopeGrids, kind: ScopeKind) -> Vec<u8> {
     out.extend_from_slice(&grid.width.to_le_bytes());
     out.extend_from_slice(&grid.height.to_le_bytes());
     out.extend_from_slice(&grid.max_count.to_le_bytes());
+    out.extend_from_slice(&grid.headroom_stops.to_le_bytes());
     out.extend_from_slice(&grid.data);
     out
 }
