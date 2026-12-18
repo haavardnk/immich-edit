@@ -17,7 +17,7 @@ const TAG_RENAME: ServerVersion = ServerVersion {
     minor: 3,
     patch: 0,
 };
-const STRUCTURED_SMART: ServerVersion = ServerVersion {
+const IMMICH_4: ServerVersion = ServerVersion {
     major: 4,
     minor: 0,
     patch: 0,
@@ -28,6 +28,7 @@ pub struct ImmichCapabilities {
     pub version: Option<ServerVersion>,
     pub structured_search: bool,
     pub structured_smart: bool,
+    pub tag_asset_search: bool,
     pub tag_rename: bool,
     pub smart_search: bool,
     pub ocr: bool,
@@ -52,7 +53,8 @@ impl ImmichCapabilities {
         Self {
             version,
             structured_search: version.is_some_and(|v| v >= STRUCTURED_SEARCH),
-            structured_smart: version.is_some_and(|v| v >= STRUCTURED_SMART),
+            structured_smart: version.is_some_and(|v| v >= IMMICH_4),
+            tag_asset_search: version.is_some_and(|v| v >= IMMICH_4),
             tag_rename: version.is_some_and(|v| v >= TAG_RENAME),
             smart_search: features.is_none_or(|f| f.smart_search),
             ocr: features.is_none_or(|f| f.ocr),

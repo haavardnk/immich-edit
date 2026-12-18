@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::num::NonZeroUsize;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -44,6 +44,29 @@ impl Source for Tags {
 
     async fn fetch(immich: &ImmichClient, asset: Uuid) -> ImmichResult<Self::Value> {
         unreadable_as_empty(immich.asset(asset).await.map(|detail| detail.tags))
+    }
+}
+
+impl Tags {
+    async fn fetch_all(
+        immich: &ImmichClient,
+        assets: &[Uuid],
+    ) -> ImmichResult<BTreeMap<Uuid, Vec<TagSummary>>> {
+        let (library, found) = tokio::try_join!(immich.list_tags(), immich.tags_of_assets(assets))?;
+        let by_id: HashMap<Uuid, &TagSummary> = library.iter().map(|tag| (tag.id, tag)).collect();
+        let mut tagged: BTreeMap<Uuid, Vec<TagSummary>> =
+            assets.iter().map(|&asset| (asset, Vec::new())).collect();
+        for entry in found {
+            let Some(&tag) = by_id.get(&entry.tag_id) else {
+                continue;
+            };
+            for asset in entry.asset_ids {
+                if let Some(tags) = tagged.get_mut(&asset) {
+                    tags.push(tag.clone());
+                }
+            }
+        }
+        Ok(tagged)
     }
 }
 
@@ -142,18 +165,22 @@ impl<S: Source> MembershipCache<S> {
         let reader = &reader;
         let looked_up = stream::iter(assets)
             .map(|asset| {
-                let key = Key {
-                    generation,
-                    server_epoch: reader.server_epoch,
-                    owner: reader.owner,
-                    asset,
-                };
+                let key = self.key(reader, generation, asset);
                 async move { (asset, self.lookup(reader.immich, key).await) }
             })
             .buffer_unordered(CONCURRENCY)
             .collect()
             .await;
         answered(looked_up)
+    }
+
+    fn key(&self, reader: &Reader<'_>, generation: u64, asset: Uuid) -> Key {
+        Key {
+            generation,
+            server_epoch: reader.server_epoch,
+            owner: reader.owner,
+            asset,
+        }
     }
 
     async fn lookup(&self, immich: &ImmichClient, key: Key) -> Result<S::Value, AppError> {
@@ -171,6 +198,66 @@ impl<S: Source> MembershipCache<S> {
         let value = S::fetch(immich, key.asset).await?;
         self.stored.put(key, value.clone()).await;
         Ok(value)
+    }
+}
+
+impl MembershipCache<Tags> {
+    pub async fn of_all(
+        &self,
+        reader: Reader<'_>,
+        assets: Vec<Uuid>,
+    ) -> Result<BTreeMap<Uuid, Vec<TagSummary>>, AppError> {
+        let generation = self.generation.load(Ordering::SeqCst);
+        let mut found = BTreeMap::new();
+        let mut missing = Vec::new();
+        for asset in assets {
+            match self.stored.get(&self.key(&reader, generation, asset)).await {
+                Some(hit) => {
+                    found.insert(asset, hit);
+                }
+                None => missing.push(asset),
+            }
+        }
+        if missing.is_empty() {
+            return Ok(found);
+        }
+        let fetched = {
+            let _permit =
+                self.permits.acquire().await.map_err(|error| {
+                    AppError::internal("membership fetch permits closed", &error)
+                })?;
+            Tags::fetch_all(reader.immich, &missing).await
+        };
+        let fetched = match fetched {
+            Ok(fetched) => fetched,
+            Err(ImmichError::Rejected { status: 400, .. }) => {
+                return with_cached(found, self.of(reader, missing).await);
+            }
+            Err(error) => return with_cached(found, Err(error.into())),
+        };
+        for (asset, tags) in fetched {
+            let key = self.key(&reader, generation, asset);
+            self.stored.put(key, tags.clone()).await;
+            found.insert(asset, tags);
+        }
+        Ok(found)
+    }
+}
+
+fn with_cached<V>(
+    mut cached: BTreeMap<Uuid, V>,
+    fetched: Result<BTreeMap<Uuid, V>, AppError>,
+) -> Result<BTreeMap<Uuid, V>, AppError> {
+    match fetched {
+        Ok(fetched) => {
+            cached.extend(fetched);
+            Ok(cached)
+        }
+        Err(error) if cached.is_empty() => Err(error),
+        Err(error) => {
+            tracing::warn!(%error, "membership lookups failed");
+            Ok(cached)
+        }
     }
 }
 

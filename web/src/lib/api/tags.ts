@@ -1,4 +1,5 @@
-import { getJson, sendJson, url } from './client';
+import { getJson, sendJson, url } from '#lib/api/client.ts';
+import { writeTag } from '#lib/api/tagBatch.ts';
 
 export interface TagSummary {
   id: string;
@@ -46,16 +47,10 @@ export function upsertTags(tags: string[]): Promise<TagSummary[]> {
   return sendJson('PUT', '/api/tags', { tags });
 }
 
-export interface BulkIdResponse {
-  id: string;
-  success: boolean;
-  error?: string | null;
+export function addTagToAsset(tagId: string, assetId: string): Promise<void> {
+  return writeTag(tagId, assetId, true);
 }
 
-export function addTagToAsset(tagId: string, assetId: string): Promise<BulkIdResponse[]> {
-  return sendJson('PUT', url`/api/tags/${tagId}/assets/${assetId}`, {});
-}
-
-export function removeTagFromAsset(tagId: string, assetId: string): Promise<BulkIdResponse[]> {
-  return sendJson('DELETE', url`/api/tags/${tagId}/assets/${assetId}`, {});
+export function removeTagFromAsset(tagId: string, assetId: string): Promise<void> {
+  return writeTag(tagId, assetId, false);
 }

@@ -961,20 +961,23 @@ export async function installMocks(
       }
       return route.fulfill(json(tagList.map((t) => ({ ...t, createdAt: null }))));
     }
-    const tagAssetMatch = p.match(/^\/api\/tags\/([^/]+)\/assets\/([^/]+)$/);
-    if (tagAssetMatch) {
-      const [, tagId = '', assetId = ''] = tagAssetMatch;
+    const tagAssetsMatch = p.match(/^\/api\/tags\/([^/]+)\/assets$/);
+    if (tagAssetsMatch) {
+      const [, tagId = ''] = tagAssetsMatch;
       const tag = tagList.find((t) => t.id === tagId);
-      const current = tagsOf(assetId, assets.find((a) => a.id === assetId)?.tags);
       const added = method === 'PUT';
-      assetTags.set(
-        assetId,
-        added && tag
-          ? [...current.filter((t) => t.id !== tagId), tag]
-          : current.filter((t) => t.id !== tagId)
-      );
-      opts.onTagAsset?.({ tagId, assetId, added });
-      return route.fulfill(json({}));
+      const { ids = [] } = (req.postDataJSON() as { ids?: string[] } | null) ?? {};
+      for (const assetId of ids) {
+        const current = tagsOf(assetId, assets.find((a) => a.id === assetId)?.tags);
+        assetTags.set(
+          assetId,
+          added && tag
+            ? [...current.filter((t) => t.id !== tagId), tag]
+            : current.filter((t) => t.id !== tagId)
+        );
+        opts.onTagAsset?.({ tagId, assetId, added });
+      }
+      return route.fulfill(json(ids.map((id) => ({ id, success: true }))));
     }
     if (p === '/api/map/config') {
       const style = opts.mapStyle ?? null;

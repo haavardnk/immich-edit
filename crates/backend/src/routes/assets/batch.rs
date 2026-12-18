@@ -8,6 +8,7 @@ use crate::asset_key::AssetKey;
 use crate::error::AppError;
 use crate::immich::ImmichError;
 use crate::immich::dto::{AssetSummary, NO_LOCATION};
+use crate::routes::asset_ids::unique_sources;
 use crate::routes::assets::capture_time::{checked_shift, checked_zone};
 use crate::routes::auth::AuthCtx;
 use crate::routes::map::checked_point;
@@ -16,22 +17,6 @@ const MAX_LOCATION_ASSETS: usize = 1000;
 const MAX_SUMMARIES: usize = 100;
 const SUMMARY_CONCURRENCY: usize = 8;
 const LOCATION_CONCURRENCY: usize = 4;
-
-fn sources(ids: &[AssetKey], max: usize) -> Result<Vec<Uuid>, AppError> {
-    if ids.is_empty() {
-        return Err(AppError::BadRequest("no assets".into()));
-    }
-    if ids.len() > max {
-        return Err(AppError::BadRequest("too many assets".into()));
-    }
-    let mut sources: Vec<Uuid> = Vec::with_capacity(ids.len());
-    for id in ids {
-        if !sources.contains(&id.source()) {
-            sources.push(id.source());
-        }
-    }
-    Ok(sources)
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -43,7 +28,7 @@ pub async fn remove_location(
     ctx: AuthCtx,
     Json(body): Json<IdsBody>,
 ) -> Result<StatusCode, AppError> {
-    let ids = sources(&body.ids, MAX_LOCATION_ASSETS)?;
+    let ids = unique_sources(&body.ids, MAX_LOCATION_ASSETS)?;
     let (latitude, longitude) = NO_LOCATION;
     let update = serde_json::json!({ "ids": ids, "latitude": latitude, "longitude": longitude });
     ctx.immich.update_assets(&update).await?;
@@ -187,7 +172,7 @@ pub async fn summaries(
     ctx: AuthCtx,
     Json(body): Json<IdsBody>,
 ) -> Result<Json<Vec<AssetSummary>>, AppError> {
-    let ids = sources(&body.ids, MAX_SUMMARIES)?;
+    let ids = unique_sources(&body.ids, MAX_SUMMARIES)?;
     let mut found: Vec<AssetSummary> = Vec::with_capacity(ids.len());
     for chunk in ids.chunks(SUMMARY_CONCURRENCY) {
         let results = join_all(chunk.iter().map(|id| ctx.immich.asset_summary(*id))).await;

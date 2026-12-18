@@ -13,7 +13,7 @@ mod user;
 pub use album::{AlbumMember, AlbumPatch, AlbumRole, AlbumSummary};
 pub use exif::ExifInfo;
 pub use map::{MapMarker, NO_LOCATION, PlaceName};
-pub use tag::{NewTag, TagPatch, TagSummary};
+pub use tag::{NewTag, TagAssets, TagPatch, TagSummary};
 pub use user::UserName;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

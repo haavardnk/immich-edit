@@ -9,7 +9,7 @@ use uuid::Uuid;
 use super::dto::{
     AlbumPatch, AlbumSummary, AssetDetail, AssetFace, AssetSummary, BulkIdResponse, MapMarker,
     NewTag, PeopleResponse, PersonSummary, PlaceName, SearchAssets, SearchResponse,
-    SearchStatistics, ServerVersion, StackDetail, TagPatch, TagSummary, TimeBucket,
+    SearchStatistics, ServerVersion, StackDetail, TagAssets, TagPatch, TagSummary, TimeBucket,
     TimeBucketAssets, UploadCheck, UploadCheckResponse, UploadResponse, UserName,
 };
 use super::original::{self, Split};
@@ -311,6 +311,11 @@ impl ImmichClient {
         self.get_json("api/tags").await
     }
 
+    pub async fn tags_of_assets(&self, asset_ids: &[Uuid]) -> ImmichResult<Vec<TagAssets>> {
+        let body = serde_json::json!({ "assetIds": asset_ids });
+        self.post_json("api/tags/assets/search", &body).await
+    }
+
     pub async fn update_asset(
         &self,
         id: Uuid,
@@ -385,14 +390,14 @@ impl ImmichClient {
         send(self.authed(self.http.delete(url))).await.map(|_| ())
     }
 
-    pub async fn set_asset_tag(
+    pub async fn set_assets_tag(
         &self,
         tag_id: Uuid,
-        asset_id: Uuid,
+        asset_ids: &[Uuid],
         attach: bool,
     ) -> ImmichResult<Vec<BulkIdResponse>> {
         let path = format!("api/tags/{tag_id}/assets");
-        let body = serde_json::json!({ "ids": [asset_id] });
+        let body = serde_json::json!({ "ids": asset_ids });
         if attach {
             self.put_json(&path, &body).await
         } else {

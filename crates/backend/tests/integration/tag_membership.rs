@@ -86,9 +86,10 @@ async fn tag_membership_is_cached_until_a_tag_changes() {
     memberships_ok(&app, json!([asset_id()])).await;
     let tagged = app
         .clone()
-        .oneshot(empty_request(
+        .oneshot(json_request(
             "PUT",
-            &format!("/api/tags/{}/assets/{}", tag_id(), asset_id()),
+            &format!("/api/tags/{}/assets", tag_id()),
+            json!({ "ids": [asset_id()] }),
         ))
         .await
         .unwrap();
@@ -151,4 +152,112 @@ async fn tag_membership_answers_the_rest_when_one_lookup_fails() {
     let body = memberships_ok(&app, json!([asset_id(), other_asset()])).await;
     assert_eq!(body.as_object().unwrap().len(), 1, "{body}");
     assert_eq!(body[asset_id().to_string()][0]["value"], "Travel");
+}
+
+#[tokio::test]
+async fn tag_membership_on_immich_4_is_one_search() {
+    let server = MockServer::start().await;
+    mock_server_version(&server, 4, 0, 0).await;
+    let other_tag = Uuid::from_u128(9);
+    Mock::given(method("GET"))
+        .and(path("/api/tags"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([
+            { "id": tag_id(), "name": "Travel", "value": "Travel" },
+            { "id": other_tag, "name": "Film", "value": "Film" }
+        ])))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/api/tags/assets/search"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([
+            { "tagId": tag_id(), "assetIds": [asset_id()] },
+            { "tagId": other_tag, "assetIds": [] }
+        ])))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path(format!("/api/assets/{}", asset_id())))
+        .respond_with(ResponseTemplate::new(500))
+        .expect(0)
+        .mount(&server)
+        .await;
+    let app = test_app(&server).await;
+
+    for _ in 0..2 {
+        let body = memberships_ok(&app, json!([asset_id(), other_asset()])).await;
+        assert_eq!(body[asset_id().to_string()][0]["value"], "Travel", "{body}");
+        assert_eq!(
+            body[asset_id().to_string()].as_array().map(Vec::len),
+            Some(1)
+        );
+        assert_eq!(body[other_asset().to_string()], json!([]), "{body}");
+    }
+}
+
+#[tokio::test]
+async fn tag_membership_on_immich_4_reads_each_photo_when_one_is_not_editable() {
+    let server = MockServer::start().await;
+    mock_server_version(&server, 4, 0, 0).await;
+    Mock::given(method("GET"))
+        .and(path("/api/tags"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([])))
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/api/tags/assets/search"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(json!({
+            "message": "Not found or no asset.update access"
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+    mock_tagged(&server, asset_id(), "Travel", 1).await;
+    Mock::given(method("GET"))
+        .and(path(format!("/api/assets/{}", other_asset())))
+        .respond_with(ResponseTemplate::new(400).set_body_json(json!({
+            "message": "Not found or no asset.read access"
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let app = test_app(&server).await;
+
+    let body = memberships_ok(&app, json!([asset_id(), other_asset()])).await;
+    assert_eq!(body[asset_id().to_string()][0]["value"], "Travel", "{body}");
+    assert_eq!(body[other_asset().to_string()], json!([]), "{body}");
+}
+
+#[tokio::test]
+async fn tag_membership_on_immich_4_keeps_cached_photos_when_the_search_fails() {
+    let server = MockServer::start().await;
+    mock_server_version(&server, 4, 0, 0).await;
+    Mock::given(method("GET"))
+        .and(path("/api/tags"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([
+            { "id": tag_id(), "name": "Travel", "value": "Travel" }
+        ])))
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/api/tags/assets/search"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(json!([{ "tagId": tag_id(), "assetIds": [asset_id()] }])),
+        )
+        .up_to_n_times(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/api/tags/assets/search"))
+        .respond_with(ResponseTemplate::new(500))
+        .mount(&server)
+        .await;
+    let app = test_app(&server).await;
+
+    memberships_ok(&app, json!([asset_id()])).await;
+    let body = memberships_ok(&app, json!([asset_id(), other_asset()])).await;
+    assert_eq!(body[asset_id().to_string()][0]["value"], "Travel", "{body}");
+    assert!(body.get(other_asset().to_string()).is_none(), "{body}");
 }

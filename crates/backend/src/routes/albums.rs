@@ -8,6 +8,7 @@ use crate::asset_key::AssetKey;
 use crate::error::AppError;
 use crate::immich::dto::{AlbumPatch, AlbumSummary, BulkIdResponse};
 use crate::names::{album_description, display_name};
+use crate::routes::asset_ids::unique_sources;
 use crate::routes::auth::AuthCtx;
 use crate::state::AppState;
 
@@ -133,26 +134,13 @@ pub async fn leave(
     Ok(StatusCode::NO_CONTENT)
 }
 
-fn source_ids(body: AlbumAssetsBody) -> Result<Vec<Uuid>, AppError> {
-    if body.ids.is_empty() {
-        return Err(AppError::BadRequest("no assets".into()));
-    }
-    if body.ids.len() > MAX_ALBUM_ASSETS {
-        return Err(AppError::BadRequest("too many assets".into()));
-    }
-    let mut ids: Vec<Uuid> = body.ids.iter().map(AssetKey::source).collect();
-    ids.sort_unstable();
-    ids.dedup();
-    Ok(ids)
-}
-
 pub async fn add_assets(
     State(state): State<AppState>,
     ctx: AuthCtx,
     Path(id): Path<Uuid>,
     Json(body): Json<AlbumAssetsBody>,
 ) -> Result<Json<Vec<BulkIdResponse>>, AppError> {
-    let ids = source_ids(body)?;
+    let ids = unique_sources(&body.ids, MAX_ALBUM_ASSETS)?;
     let resp = ctx.immich.add_assets_to_album(id, &ids).await?;
     state.search_caches.membership_changed();
     Ok(Json(resp))
@@ -164,7 +152,7 @@ pub async fn remove_assets(
     Path(id): Path<Uuid>,
     Json(body): Json<AlbumAssetsBody>,
 ) -> Result<Json<Vec<BulkIdResponse>>, AppError> {
-    let ids = source_ids(body)?;
+    let ids = unique_sources(&body.ids, MAX_ALBUM_ASSETS)?;
     let resp = ctx.immich.remove_assets_from_album(id, &ids).await?;
     state.search_caches.membership_changed();
     Ok(Json(resp))

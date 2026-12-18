@@ -90,11 +90,16 @@ test('the albums page counts the photos just added to an album', async ({ page }
 
 test('the tag checklist searches, adds one tag and removes another', async ({ page }) => {
   const changes: Array<{ tagId: string; assetId: string; added: boolean }> = [];
+  const writes: string[] = [];
   await installMocks(page, {
     assets: [{ ...FIRST, tags: [LANDSCAPE] }, SECOND],
     metadataPushConsented: true,
     tags: [LANDSCAPE, PORTRAIT, LANDMARK],
     onTagAsset: (change) => changes.push(change)
+  });
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (/^\/api\/tags\/[^/]+\/assets$/.test(path)) writes.push(`${request.method()} ${path}`);
   });
   await selectBoth(page);
   await openBulkPicker(page, 'Tags…');
@@ -110,6 +115,7 @@ test('the tag checklist searches, adds one tag and removes another', async ({ pa
   await expect.poll(() => changes.length).toBe(4);
   expect(changes.filter((c) => c.added).map((c) => c.tagId)).toEqual(['tag-3', 'tag-3']);
   expect(changes.filter((c) => !c.added).map((c) => c.tagId)).toEqual(['tag-1', 'tag-1']);
+  expect(writes.sort()).toEqual(['DELETE /api/tags/tag-1/assets', 'PUT /api/tags/tag-3/assets']);
 });
 
 test('the tag checklist counts tags that only the membership route reports', async ({ page }) => {

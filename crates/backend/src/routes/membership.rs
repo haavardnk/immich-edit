@@ -7,6 +7,7 @@ use uuid::Uuid;
 
 use crate::asset_key::AssetKey;
 use crate::error::AppError;
+use crate::routes::asset_ids::unique_sources;
 use crate::routes::auth::AuthCtx;
 use crate::services::membership::{Albums, MembershipCache, Reader, Source, Tags};
 use crate::state::AppState;
@@ -19,29 +20,13 @@ pub struct MembershipBody {
     ids: Vec<AssetKey>,
 }
 
-fn sources(body: MembershipBody) -> Result<Vec<Uuid>, AppError> {
-    let mut ids: Vec<Uuid> = body.ids.iter().map(AssetKey::source).collect();
-    ids.sort_unstable();
-    ids.dedup();
-    match ids.len() {
-        0 => Err(AppError::BadRequest("no assets".into())),
-        n if n > MAX_ASSETS => Err(AppError::BadRequest(format!("at most {MAX_ASSETS} assets"))),
-        _ => Ok(ids),
-    }
-}
-
 async fn answer<S: Source>(
     cache: &MembershipCache<S>,
     ctx: &AuthCtx,
     body: MembershipBody,
 ) -> Result<Json<BTreeMap<Uuid, S::Value>>, AppError> {
-    let assets = sources(body)?;
-    let reader = Reader {
-        immich: &ctx.immich,
-        server_epoch: ctx.server_epoch,
-        owner: ctx.owner,
-    };
-    Ok(Json(cache.of(reader, assets).await?))
+    let assets = unique_sources(&body.ids, MAX_ASSETS)?;
+    Ok(Json(cache.of(reader(ctx), assets).await?))
 }
 
 pub async fn albums(
@@ -57,5 +42,22 @@ pub async fn tags(
     ctx: AuthCtx,
     Json(body): Json<MembershipBody>,
 ) -> Result<Json<BTreeMap<Uuid, <Tags as Source>::Value>>, AppError> {
-    answer(state.search_caches.tag_membership(), &ctx, body).await
+    let cache = state.search_caches.tag_membership();
+    let caps = state.capabilities.get(ctx.server_epoch, &ctx.immich).await;
+    if !caps.tag_asset_search {
+        return answer(cache, &ctx, body).await;
+    }
+    Ok(Json(
+        cache
+            .of_all(reader(&ctx), unique_sources(&body.ids, MAX_ASSETS)?)
+            .await?,
+    ))
+}
+
+fn reader(ctx: &AuthCtx) -> Reader<'_> {
+    Reader {
+        immich: &ctx.immich,
+        server_epoch: ctx.server_epoch,
+        owner: ctx.owner,
+    }
 }

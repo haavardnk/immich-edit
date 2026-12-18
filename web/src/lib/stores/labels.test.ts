@@ -53,8 +53,8 @@ describe('writeLabel', () => {
   ];
 
   beforeEach(() => {
-    add.mockReset().mockResolvedValue([]);
-    remove.mockReset().mockResolvedValue([]);
+    add.mockReset().mockResolvedValue();
+    remove.mockReset().mockResolvedValue();
   });
 
   it('adds the new label before removing the old one', async () => {

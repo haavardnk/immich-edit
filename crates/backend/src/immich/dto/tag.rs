@@ -24,6 +24,14 @@ pub struct TagSummary {
     pub asset_count: Option<u64>,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct TagAssets {
+    #[serde(rename = "tagId")]
+    pub tag_id: Uuid,
+    #[serde(rename = "assetIds", default)]
+    pub asset_ids: Vec<Uuid>,
+}
+
 #[derive(Debug, Serialize)]
 pub struct NewTag {
     pub name: String,

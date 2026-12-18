@@ -11,6 +11,7 @@ import { countFailures } from '#lib/utils/pool.ts';
 type Op = (target: assetMeta.MetaTarget) => Promise<assetMeta.MetaOutcome>;
 
 const CONCURRENCY = 6;
+const TAG_CONCURRENCY = Number.POSITIVE_INFINITY;
 
 export function setRating(ids: string[], rating: number | null): Promise<boolean> {
   return apply(
@@ -33,7 +34,8 @@ export function setRejected(ids: string[], value: boolean): Promise<boolean> {
     ids,
     (target) => assetMeta.setRejected(target, value),
     (count) => `${value ? 'Rejected' : 'Unrejected'} ${listedCount(ids, count)}`,
-    () => tagReady('reject', assetMeta.rejectTag)
+    () => tagReady('reject', assetMeta.rejectTag),
+    TAG_CONCURRENCY
   );
 }
 
@@ -43,7 +45,8 @@ export function setLabel(ids: string[], color: LabelColor | null): Promise<boole
     ids,
     (target) => assetMeta.setLabel(target, color),
     (count) => `${what} ${listedCount(ids, count)}`,
-    () => tagReady('label', () => labelTagFor(color))
+    () => tagReady('label', () => labelTagFor(color)),
+    TAG_CONCURRENCY
   );
 }
 
@@ -59,10 +62,11 @@ async function apply(
   ids: string[],
   op: Op,
   success: (count: number) => string,
-  ready: () => Promise<boolean> = () => Promise.resolve(true)
+  ready: () => Promise<boolean> = () => Promise.resolve(true),
+  concurrency = CONCURRENCY
 ): Promise<boolean> {
   if (!(await metadataConsent.gate()) || !(await ready())) return false;
-  const failed = await countFailures(ids, CONCURRENCY, (id) => saved(op(silentTarget(id))));
+  const failed = await countFailures(ids, concurrency, (id) => saved(op(silentTarget(id))));
   toasts.tally(failed, `${failed} of ${ids.length} failed`, success(ids.length));
   return true;
 }
@@ -70,7 +74,7 @@ async function apply(
 async function applyTags(ids: string[], tags: TagRef[], add: boolean): Promise<boolean> {
   if (!(await metadataConsent.gate())) return false;
   const pairs = ids.flatMap((id) => tags.map((tag) => ({ id, tag })));
-  const failed = await countFailures(pairs, CONCURRENCY, ({ id, tag }) =>
+  const failed = await countFailures(pairs, TAG_CONCURRENCY, ({ id, tag }) =>
     saved(add ? tagOps.addTag(silentTarget(id), tag) : tagOps.removeTag(silentTarget(id), tag.id))
   );
   toasts.tally(
