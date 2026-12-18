@@ -22,6 +22,10 @@ use crate::services::render::{RenderError, RenderIdentity, TimedRender};
 use crate::services::render_queue::{RenderKey, RenderLane, cancel_on_drop};
 use crate::state::AppState;
 
+mod frame_hdr;
+
+pub use frame_hdr::get_frame_hdr;
+
 const META_HEADER: &str = "x-preview-meta-id";
 const SERVER_TIMING_HEADER: &str = "server-timing";
 const MASK_PREVIEW_MAX_EDGE: u32 = 1400;
@@ -34,6 +38,8 @@ pub struct PreviewQuery {
     pub max: Option<u32>,
     #[serde(default)]
     pub clip: bool,
+    #[serde(default)]
+    pub hdr: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -77,12 +83,13 @@ pub async fn get_preview(
         .asset_revision(RenderIdentity::from(&ctx), id.source(), &edits)
         .await?;
     let etag = headers::etag(&format!(
-        "{}-{}-{}-{}-{}",
+        "{}-{}-{}-{}-{}-{}",
         edits.stable_hash(),
         max_edge,
         ctx.server_epoch,
         render_revision,
-        q.clip as u8
+        q.clip as u8,
+        q.hdr as u8
     ))?;
     let unchanged = etag_matches(&request_headers, &etag);
     if unchanged {
@@ -105,7 +112,7 @@ pub async fn get_preview(
             lane: RenderLane::Base,
             roi: None,
             scopes: false,
-            hdr: false,
+            hdr: q.hdr,
             hdr_range: false,
             jpeg_quality: PERSISTED_JPEG_QUALITY,
         },
@@ -220,6 +227,7 @@ async fn render_to_response(
         hdr_range,
         jpeg_quality,
     } = req;
+    let hdr_edits = edits.hdr;
     let render = state.render.clone();
     let identity = RenderIdentity::from(ctx);
     let key = RenderKey {
@@ -289,6 +297,12 @@ async fn render_to_response(
         HeaderName::from_static(SERVER_TIMING_HEADER),
         headers::header_value(&server_timing(wall, &rendered.timings))?,
     );
+    frame_hdr::attach(
+        resp.headers_mut(),
+        &hdr_edits,
+        rendered.source_hdr,
+        rendered.hdr_gain.is_some(),
+    )?;
     if let Some(histogram) = rendered.histogram {
         let meta_id = Uuid::new_v4();
         let has_scopes = scope_grids.is_some();

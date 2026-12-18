@@ -281,6 +281,7 @@ export interface PreviewRequest {
   output_color_space?: string;
   proof_color_space?: string | null;
   gamut_warn?: boolean;
+  clip_warn?: boolean;
 }
 
 export function recordViewPreviews(into: PreviewRequest[]): (req: PreviewRequest) => void {
@@ -372,6 +373,8 @@ export interface InstallOpts {
   thumbnailRender?: (id: string) => Buffer;
   sourceSize?: { w: number; h: number };
   previewMeta?: Record<string, unknown>;
+  previewHdr?: { source: Record<string, unknown> | null; enabled: boolean; headroom_stops: number };
+  onRenderUrl?: (url: URL) => void;
   scopeHeadroom?: number;
   faces?: Array<Record<string, number | string | boolean | null>>;
   renderer?: 'auto' | 'browser' | 'server';
@@ -582,15 +585,19 @@ export async function installMocks(
         .filter((c) => c.source_asset_id === a.id)
         .map((c) => ({ ...a, id: c.id, copyOf: a.id, copyLabel: c.name }))
     ]);
-  const previewPng = (): Parameters<Route['fulfill']>[0] =>
+  const frameHeaders = (frame: boolean): Record<string, string> => ({
+    'x-preview-meta-id': 'meta-1',
+    ...(opts.previewHdr ? { 'x-hdr': JSON.stringify({ ...opts.previewHdr, frame }) } : {})
+  });
+  const previewPng = (frame = false): Parameters<Route['fulfill']>[0] =>
     opts.previewBody
       ? {
           status: 200,
           contentType: 'image/png',
-          headers: { 'x-preview-meta-id': 'meta-1' },
+          headers: frameHeaders(frame),
           body: opts.previewBody
         }
-      : { ...png(), headers: { 'x-preview-meta-id': 'meta-1' } };
+      : { ...png(), headers: frameHeaders(frame) };
   type DatedFilter = {
     takenAfter?: string;
     takenBefore?: string;
@@ -1340,6 +1347,11 @@ export async function installMocks(
       });
     }
 
+    if (p.match(/^\/api\/assets\/[^/]+\/preview\/hdr$/)) {
+      const frame =
+        url.searchParams.get('hdr') === 'true' && url.searchParams.get('clip') !== 'true';
+      return route.fulfill(json(opts.previewHdr ? { ...opts.previewHdr, frame } : null));
+    }
     if (p.match(/^\/api\/assets\/[^/]+\/preview\/meta\//)) {
       const size = opts.sourceSize ?? { w: 6000, h: 4000 };
       return route.fulfill(
@@ -1366,20 +1378,26 @@ export async function installMocks(
         }
         if (body) scopeHdr = !!(body.hdr || body.hdr_range);
         if (body && opts.onPreview) opts.onPreview(body);
+        const frame = !!body?.hdr && !body.clip_warn && !body.gamut_warn;
         if (body && opts.previewRender) {
           return route.fulfill({
             status: 200,
             contentType: 'image/png',
-            headers: { 'x-preview-meta-id': 'meta-1' },
+            headers: frameHeaders(frame),
             body: opts.previewRender(body)
           });
         }
+        return route.fulfill(previewPng(frame));
       }
-      return route.fulfill(previewPng());
+      opts.onRenderUrl?.(url);
+      const asked =
+        url.searchParams.get('hdr') === 'true' && url.searchParams.get('clip') !== 'true';
+      return route.fulfill(previewPng(asked));
     }
     if (p.match(/^\/api\/assets\/[^/]+\/preview/)) return route.fulfill(previewPng());
     const thumbnailMatch = p.match(/^\/api\/assets\/([^/]+)\/(?:thumbnail|thumb|edited-thumb)$/);
     if (thumbnailMatch) {
+      opts.onRenderUrl?.(url);
       const body = opts.thumbnailRender?.(thumbnailMatch[1]!) ?? PNG_1X1;
       return route.fulfill({ status: 200, contentType: 'image/png', body });
     }

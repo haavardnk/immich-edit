@@ -1,9 +1,10 @@
-import { getJson, postForBlob, request, url } from './client';
+import { getJson, postForBlob, request, url, type PreviewBlob } from './client';
+import { frameHdrOf } from './frameHdr';
+import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
 import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
 import type { Edits } from '#lib/types/edits.ts';
-import type { PreviewMeta, ScopeGrid, ScopeKind } from '#lib/types/preview.ts';
+import type { FrameHdr, PreviewMeta, ScopeGrid, ScopeKind } from '#lib/types/preview.ts';
 import type { ColorSpaceOpt, PreviewSpace } from './export';
-import type { ServerTiming } from './serverTiming';
 
 export type PreviewMode =
   | 'none'
@@ -40,8 +41,14 @@ export function previewModeIsNone(m: PreviewMode): boolean {
   return m === 'none';
 }
 
-export function persistedPreviewUrl(assetId: string, max: number, clipWarn = false): string {
-  const base = url`/api/assets/${assetId}/preview?max=${max}&clip=${clipWarn}`;
+export function persistedPreviewUrl(
+  assetId: string,
+  max: number,
+  clipWarn = false,
+  hdr = hdrDisplay.shows
+): string {
+  const asked = url`/api/assets/${assetId}/preview?max=${max}&clip=${clipWarn}`;
+  const base = hdr ? `${asked}&hdr=true` : asked;
   const hash = editedThumbs.getHash(assetId);
   return hash ? base + url`&v=${hash}&r=${editedThumbs.getRevision(assetId)}` : base;
 }
@@ -56,7 +63,7 @@ export async function livePreview(
   lane: RenderLane = 'base',
   roi?: Roi,
   scopes = false
-): Promise<{ blob: Blob; metaId: string | null; timing: ServerTiming | null }> {
+): Promise<PreviewBlob> {
   return postForBlob(
     url`/api/assets/${assetId}/preview`,
     {
@@ -75,6 +82,18 @@ export async function livePreview(
     },
     signal
   );
+}
+
+export async function getFrameHdr(assetId: string, src: string): Promise<FrameHdr | null> {
+  const asked = new URL(src, 'http://render.invalid').searchParams;
+  const hdr = asked.get('hdr') === 'true';
+  const clip = asked.get('clip') === 'true';
+  const facts = await getJson<unknown>(
+    url`/api/assets/${assetId}/preview/hdr?hdr=${hdr}&clip=${clip}`,
+    undefined,
+    { silent: true }
+  );
+  return frameHdrOf(facts);
 }
 
 export function getPreviewMeta(assetId: string, metaId: string): Promise<PreviewMeta> {

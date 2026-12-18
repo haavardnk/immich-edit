@@ -7,6 +7,7 @@
     type LoadedSize
   } from '#lib/browse/previewSource.ts';
   import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
+  import { frameHdr } from '#lib/browse/frameHdr.svelte.ts';
   import { ui } from '#lib/stores/ui.svelte.ts';
   import {
     clampView,
@@ -88,6 +89,7 @@
     paneSources({ id: assetId, thumbhash, checksum }, rendered, failedSrc, maxEdge, ui.clipWarn)
   );
   const loading = $derived(rendered?.id !== assetId);
+  const shownSrc = $derived(loading ? null : (rendered?.src ?? null));
   const rendering = $derived(loading && sources.render !== null);
   const transform = $derived(viewportTransform(metrics, shown));
   const dim = $derived(rejected ? 'opacity-40 grayscale' : '');
@@ -107,8 +109,15 @@
   function onRender(id: string, src: string): void {
     if (!image) return;
     rendered = { ...sizeOf(id, image), src };
+    frameHdr.learn(id, src);
     onImage?.(image);
   }
+
+  $effect(() => {
+    const id = assetId;
+    frameHdr.show(id, shownSrc);
+    return () => frameHdr.show(id, null);
+  });
 
   function onPreview(id: string): void {
     if (preview) previewed = sizeOf(id, preview);
@@ -172,7 +181,13 @@
   {...gestures.handlers}
   {@attach touchGestures}
 >
-  <LoupePaneBadges {badge} {caption} {rejected} {focused} />
+  <LoupePaneBadges
+    {badge}
+    {caption}
+    {rejected}
+    {focused}
+    hdr={badge !== undefined && frameHdr.showsHdr(assetId)}
+  />
   {#if box.w > 0}
     {#key assetId}
       {#if sources.underlay}
@@ -202,5 +217,10 @@
       {/if}
     {/key}
   {/if}
-  <PreviewStatusChip pending={rendering} edited={editedThumbs.has(assetId)} episode={assetId} />
+  <PreviewStatusChip
+    pending={rendering}
+    edited={editedThumbs.has(assetId)}
+    hdr={frameHdr.rendersHdr(assetId)}
+    episode={assetId}
+  />
 </div>

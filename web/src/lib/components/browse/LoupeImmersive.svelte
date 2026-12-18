@@ -8,6 +8,7 @@
     filename,
     copyBadge,
     moreActive,
+    hdr = false,
     concealed,
     onfoot,
     foot
@@ -15,6 +16,7 @@
     filename: string;
     copyBadge: string | null;
     moreActive: boolean;
+    hdr?: boolean;
     concealed: boolean;
     onfoot: (height: number) => void;
     foot: Snippet;
@@ -35,7 +37,7 @@
 </script>
 
 <ImmersiveChrome edge="top" concealed={hidden} onwake={wake}>
-  <CompactLoupeBar {filename} {copyBadge} {moreActive} multi={false} overlay />
+  <CompactLoupeBar {filename} {copyBadge} {moreActive} {hdr} multi={false} overlay />
 </ImmersiveChrome>
 <ImmersiveChrome edge="bottom" concealed={hidden} onwake={wake} onheight={onfoot}>
   {@render foot()}

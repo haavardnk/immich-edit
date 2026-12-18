@@ -34,6 +34,7 @@ export function paneNatural(
   return shown ? { w: shown.w, h: shown.h } : NO_SIZE;
 }
 
-export function previewStatusLabel(edited: boolean): string {
+export function previewStatusLabel(edited: boolean, hdr = false): string {
+  if (hdr) return 'Immich preview · rendering HDR';
   return edited ? 'Immich preview · rendering edits' : 'Immich preview · rendering';
 }

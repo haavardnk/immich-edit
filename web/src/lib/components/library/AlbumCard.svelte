@@ -32,7 +32,7 @@
               src={assetThumbUrl({ id: album.albumThumbnailAssetId })}
               alt=""
               loading="lazy"
-              class="size-full object-cover transition-transform group-hover:scale-[1.02]"
+              class="hdr-limited size-full object-cover transition-transform group-hover:scale-[1.02]"
             />
           {:else}
             <Icon icon={mdiImageAlbum} size="40px" aria-hidden="true" />

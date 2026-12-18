@@ -6,6 +6,7 @@
   import LoupeModeSwitch from '#lib/components/browse/LoupeModeSwitch.svelte';
   import LoupeMoreMenu from '#lib/components/browse/LoupeMoreMenu.svelte';
   import LoupeTitle from '#lib/components/browse/LoupeTitle.svelte';
+  import HdrTag from '#lib/components/HdrTag.svelte';
   import { mdiDotsHorizontal } from '@mdi/js';
 
   let {
@@ -13,12 +14,14 @@
     copyBadge,
     moreActive,
     multi,
+    hdr = false,
     overlay = false
   }: {
     filename: string;
     copyBadge: string | null;
     moreActive: boolean;
     multi: boolean;
+    hdr?: boolean;
     overlay?: boolean;
   } = $props();
 
@@ -60,4 +63,7 @@
       class={button}
     />
   </div>
+  {#if hdr}
+    <HdrTag class="pointer-events-none absolute top-[calc(100%+0.5rem)] left-3" />
+  {/if}
 </nav>

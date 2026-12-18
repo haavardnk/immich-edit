@@ -15,6 +15,13 @@ export interface PreviewMeta {
   has_scopes: boolean;
 }
 
+export interface FrameHdr {
+  source: SourceHdr | null;
+  enabled: boolean;
+  headroom_stops: number;
+  frame: boolean;
+}
+
 export type ScopeKind = 'waveform' | 'parade' | 'vectorscope';
 
 export interface ScopeGrid {

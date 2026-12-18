@@ -433,6 +433,10 @@
   @apply safe-frame h-(--app-height) w-screen bg-light text-dark;
 }
 
+@utility hdr-limited {
+  dynamic-range-limit: constrained;
+}
+
 @utility no-callout {
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;

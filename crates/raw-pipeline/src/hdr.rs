@@ -92,11 +92,16 @@ fn profile_knee(curve: &ToneCurve) -> (f32, f32) {
 }
 
 pub fn wants_gain(edits: &Edits, opts: &RenderOptions, source: Option<&SourceHdr>) -> bool {
-    opts.hdr && edits.hdr.resolve(source).enabled && matches!(opts.preview_mode, PreviewMode::None)
+    opts.hdr
+        && edits.hdr.resolve(source.map(SourceHdr::info)).enabled
+        && matches!(opts.preview_mode, PreviewMode::None)
 }
 
 pub(crate) fn headroom_stops(edits: &Edits, source: Option<&SourceHdr>) -> f32 {
-    edits.hdr.resolve(source).headroom_stops as f32
+    edits
+        .hdr
+        .resolve(source.map(SourceHdr::info))
+        .headroom_stops as f32
 }
 
 fn clip_stops(edits: &Edits, source: Option<&SourceHdr>) -> f32 {

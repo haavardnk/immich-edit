@@ -356,6 +356,10 @@ pub fn router_with_web_dir(state: AppState, web_dir: &Path) -> Router {
             get(routes::preview::get_preview).post(routes::preview::post_preview),
         )
         .route(
+            "/assets/{id}/preview/hdr",
+            get(routes::preview::get_frame_hdr),
+        )
+        .route(
             "/assets/{id}/preview/meta/{meta_id}",
             get(routes::preview::get_meta),
         )

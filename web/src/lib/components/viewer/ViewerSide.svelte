@@ -7,13 +7,17 @@
   let {
     frame,
     left,
+    leftHdr,
     current,
     alt,
     labels,
+    hdr,
     edge
   }: {
     frame: Rect;
     left: string | null;
+    leftHdr: boolean;
+    hdr: boolean;
     current: string;
     alt: string;
     labels: ViewerLabels;
@@ -26,11 +30,11 @@
     {#if left}
       <ViewerImage url={left} rect={frame} alt={labels.left} testid="viewer-left" class={edge} />
     {/if}
-    <CompareLabel text={labels.left} class="left-2.5" />
+    <CompareLabel text={labels.left} hdr={leftHdr} class="left-2.5" />
   </div>
   <div class="w-0.5 shrink-0 bg-hairline" aria-hidden="true"></div>
   <div class="relative min-w-0 flex-1 overflow-hidden" data-compare-pane="right">
     <ViewerImage url={current} rect={frame} {alt} testid="viewer-image" class={edge} />
-    <CompareLabel text={labels.right} class="left-2.5" />
+    <CompareLabel text={labels.right} {hdr} class="left-2.5" />
   </div>
 </div>

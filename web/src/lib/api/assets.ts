@@ -2,6 +2,7 @@ import { getJson, request, sendJson, url } from './client';
 import type { AssetDetail } from '#lib/types/asset.ts';
 import type { CaptureWrite } from '#lib/metadata/captureTimes.ts';
 import { sourceId } from '#lib/browse/assetKey.ts';
+import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
 import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
 import { fnv1a } from '#lib/utils/hash.ts';
 import { thumbhashDataUrl } from '#lib/utils/thumbhash.ts';
@@ -56,8 +57,15 @@ export function immichPreviewUrl(asset: ThumbSource): string {
   return thumbUrl(sourceId(asset.id), 'preview', thumbVersion(asset));
 }
 
-export function editedThumbUrl(id: string, hash: string, revision: string, size = 400): string {
-  return url`/api/assets/${id}/edited-thumb?h=${hash}&r=${revision}&size=${size}`;
+export function editedThumbUrl(
+  id: string,
+  hash: string,
+  revision: string,
+  size = 400,
+  hdr = hdrDisplay.grid
+): string {
+  const asked = url`/api/assets/${id}/edited-thumb?h=${hash}&r=${revision}&size=${size}`;
+  return hdr ? `${asked}&hdr=true` : asked;
 }
 
 export function assetThumbUrl(

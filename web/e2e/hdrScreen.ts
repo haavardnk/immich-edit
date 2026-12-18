@@ -1,7 +1,7 @@
-import type { Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 
-export async function emulateHdrScreen(page: Page): Promise<void> {
-  await page.addInitScript(() => {
+export async function emulateHdrScreen(target: Page | BrowserContext): Promise<void> {
+  await target.addInitScript(() => {
     const native = window.matchMedia.bind(window);
     window.matchMedia = (query: string): MediaQueryList => {
       if (!query.includes('dynamic-range: high')) return native(query);

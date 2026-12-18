@@ -6,14 +6,18 @@
   let {
     frame,
     left,
+    leftHdr,
     current,
     alt,
     split,
     labels,
+    hdr,
     edge
   }: {
     frame: Rect;
     left: string | null;
+    leftHdr: boolean;
+    hdr: boolean;
     current: string;
     alt: string;
     split: number;
@@ -58,6 +62,6 @@
     class="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-lg"
     style="left: {at};"
   ></div>
-  <CompareLabel text={labels.left} class="left-2.5" />
-  <CompareLabel text={labels.right} class="left-[calc(var(--split)+0.625rem)]" />
+  <CompareLabel text={labels.left} hdr={leftHdr} class="left-2.5" />
+  <CompareLabel text={labels.right} {hdr} class="left-[calc(var(--split)+0.625rem)]" />
 </div>

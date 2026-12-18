@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::hdr::SourceHdr;
+use crate::hdr::SourceHdrInfo;
 
 const HDR_HEADROOM_MIN: f64 = 1.0;
 const HDR_HEADROOM_MAX: f64 = 4.0;
@@ -22,7 +22,7 @@ pub struct ResolvedHdr {
     pub headroom_stops: f64,
 }
 
-fn file_headroom_stops(source: &SourceHdr) -> f64 {
+fn file_headroom_stops(source: SourceHdrInfo) -> f64 {
     let stops = f64::from(source.headroom_stops);
     let stepped = (stops * HDR_HEADROOM_STEPS - HDR_HEADROOM_ROUNDING).ceil() / HDR_HEADROOM_STEPS;
     if stepped.is_finite() {
@@ -47,7 +47,7 @@ impl HdrEdits {
         }
     }
 
-    pub fn resolve(&self, source: Option<&SourceHdr>) -> ResolvedHdr {
+    pub fn resolve(&self, source: Option<SourceHdrInfo>) -> ResolvedHdr {
         let file = source.map(file_headroom_stops);
         ResolvedHdr {
             enabled: self.enabled.unwrap_or(source.is_some()),

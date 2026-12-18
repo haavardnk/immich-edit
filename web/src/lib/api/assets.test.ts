@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { assetPlaceholder, assetThumbUrl, immichPreviewUrl, thumbUrl } from '#lib/api/assets.ts';
+import {
+  assetPlaceholder,
+  assetThumbUrl,
+  editedThumbUrl,
+  immichPreviewUrl,
+  thumbUrl
+} from '#lib/api/assets.ts';
 import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
 
 vi.mock('#lib/api/edits.ts', () => ({ listEditedAssets: vi.fn() }));
@@ -34,6 +40,17 @@ describe('Immich thumbnail URLs', () => {
     const master = '0b7c3c1e-5f2a-4c8e-9d1b-2a3f4e5d6c7b';
     expect(immichPreviewUrl({ id: `${master}_1`, thumbhash: 'h', checksum: 's' })).toBe(
       `/api/assets/${master}/thumb?size=preview&c=ed0c3757f60c4582`
+    );
+  });
+});
+
+describe('editedThumbUrl', () => {
+  it('asks for hdr only where the grid shows it', () => {
+    expect(editedThumbUrl('a', 'h1', 'r1', 400, true)).toBe(
+      '/api/assets/a/edited-thumb?h=h1&r=r1&size=400&hdr=true'
+    );
+    expect(editedThumbUrl('a', 'h1', 'r1', 400, false)).toBe(
+      '/api/assets/a/edited-thumb?h=h1&r=r1&size=400'
     );
   });
 });
