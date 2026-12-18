@@ -82,10 +82,7 @@
           <button
             type="button"
             role="tab"
-            class="group relative flex h-11.25 w-10 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-editor-chrome {tool.id ===
-            'export'
-              ? 'mt-auto'
-              : ''} {active
+            class="group relative flex h-11.25 w-10 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-editor-chrome {active
               ? 'bg-primary/10 text-primary'
               : 'text-light-950/65 hover:bg-subtle hover:text-primary'}"
             aria-label={tool.label}

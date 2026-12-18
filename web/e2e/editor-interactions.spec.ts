@@ -940,6 +940,20 @@ test('editor tool tabs switch panels with pointer clicks', async ({ page }) => {
   }
 });
 
+test('the Export tab sits in line under the other tool tabs', async ({ page }) => {
+  await installMocks(page);
+  await gotoAsset(page);
+
+  const tops = [];
+  for (const name of ['Retouch', 'Crop', 'Export']) {
+    const box = await page.getByRole('tab', { name }).boundingBox();
+    if (!box) throw new Error(`${name} tab has no box`);
+    tops.push(box.y);
+  }
+  const [retouch = 0, crop = 0, exportTop = 0] = tops;
+  expect(exportTop - crop).toBeCloseTo(crop - retouch, 0);
+});
+
 test('tab hides the side panels and shift+tab hides all chrome', async ({ page }) => {
   await installMocks(page);
   await gotoAsset(page);
