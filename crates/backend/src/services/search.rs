@@ -79,6 +79,7 @@ pub struct TakenWindow {
 pub struct Searcher {
     immich: ImmichClient,
     shape: SearchShape,
+    smart_shape: SearchShape,
     library: Arc<OnceCell<Vec<TagSummary>>>,
     caches: SearchCaches,
     owner: Uuid,
@@ -90,6 +91,7 @@ impl Searcher {
         Self {
             immich,
             shape,
+            smart_shape: SearchShape::Flat,
             library: Arc::new(OnceCell::new()),
             caches: SearchCaches::default(),
             owner: Uuid::nil(),
@@ -104,20 +106,13 @@ impl Searcher {
         server_epoch: i64,
         immich: &ImmichClient,
     ) -> Self {
-        let shape = if capabilities
-            .get(server_epoch, immich)
-            .await
-            .structured_search
-        {
-            SearchShape::Structured
-        } else {
-            SearchShape::Flat
-        };
+        let capabilities = capabilities.get(server_epoch, immich).await;
         Self {
+            smart_shape: shape_for(capabilities.structured_smart),
             caches: caches.clone(),
             owner,
             server_epoch,
-            ..Self::new(immich.clone(), shape)
+            ..Self::new(immich.clone(), shape_for(capabilities.structured_search))
         }
     }
 
@@ -168,21 +163,12 @@ impl Searcher {
                 .await?;
             return Ok(flat_result(assets));
         }
-        let token = match cursor {
-            None => None,
-            Some(Cursor::Immich { token }) => Some(token),
-            Some(_) => return Err(Cursor::mismatch()),
-        };
+        let token = immich_token(cursor)?;
         let assets = self
             .immich
             .search_metadata(&structured::page(query, ids, token.as_deref()))
             .await?;
-        Ok(SearchPage {
-            items: assets.items,
-            next_cursor: assets
-                .next_cursor
-                .map(|token| Cursor::Immich { token }.encode()),
-        })
+        Ok(immich_result(assets))
     }
 
     pub async fn smart(&self, query: &SmartQuery) -> Result<SearchPage, AppError> {
@@ -195,17 +181,30 @@ impl Searcher {
             ..query.clone()
         };
         loop {
-            let page = flat_page(query.cursor.as_deref().map(Cursor::decode).transpose()?)?;
-            let assets = self
-                .immich
-                .search_smart(&flat::smart(&query, &prepared.ids, page)?)
-                .await?;
-            let mut found = flat_result(assets);
+            let mut found = self.smart_page(&query, &prepared.ids).await?;
             if !found.emptied_by(&prepared.excluded) {
                 return Ok(found);
             }
             query.cursor = found.next_cursor;
         }
+    }
+
+    async fn smart_page(&self, query: &SmartQuery, ids: &Ids) -> Result<SearchPage, AppError> {
+        let cursor = query.cursor.as_deref().map(Cursor::decode).transpose()?;
+        if self.smart_shape == SearchShape::Flat {
+            let page = flat_page(cursor)?;
+            let assets = self
+                .immich
+                .search_smart(&flat::smart(query, ids, page)?)
+                .await?;
+            return Ok(flat_result(assets));
+        }
+        let token = immich_token(cursor)?;
+        let assets = self
+            .immich
+            .search_smart(&structured::smart(query, ids, token.as_deref()))
+            .await?;
+        Ok(immich_result(assets))
     }
 
     pub async fn count(&self, filter: &BrowseFilter) -> Result<u64, AppError> {
@@ -295,6 +294,31 @@ impl Searcher {
             .get_or_try_init(|| self.immich.list_tags())
             .await?;
         Ok(ids::resolve(filter, library))
+    }
+}
+
+fn shape_for(structured: bool) -> SearchShape {
+    if structured {
+        SearchShape::Structured
+    } else {
+        SearchShape::Flat
+    }
+}
+
+fn immich_token(cursor: Option<Cursor>) -> Result<Option<String>, AppError> {
+    match cursor {
+        None => Ok(None),
+        Some(Cursor::Immich { token }) => Ok(Some(token)),
+        Some(_) => Err(Cursor::mismatch()),
+    }
+}
+
+fn immich_result(assets: SearchAssets) -> SearchPage {
+    SearchPage {
+        items: assets.items,
+        next_cursor: assets
+            .next_cursor
+            .map(|token| Cursor::Immich { token }.encode()),
     }
 }
 

@@ -2,6 +2,7 @@ import { listEditedAssets } from '#lib/api/edits.ts';
 import { folderAssets } from '#lib/api/folders.ts';
 import { BROWSE_PAGE_SIZE, searchMetadata, searchSmart } from '#lib/api/search.ts';
 import { loadCullTags, stampCullTags } from '#lib/stores/cullTags.ts';
+import { immichCapabilities } from '#lib/stores/immichCapabilities.svelte.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 import type { BrowseFeedOptions } from '#lib/stores/browseFeed.svelte.ts';
 import type { SearchMode } from './searchMode';
@@ -29,7 +30,7 @@ export function searchFeed(query: () => string, mode: () => SearchMode): BrowseF
   return {
     baseFilter: () => ({}),
     cacheScope: () => `${mode()}:${query()}`,
-    flatOnly: () => mode() === 'context',
+    flatOnly: () => mode() === 'context' && !immichCapabilities.structuredSmart,
     fetcher: (filter, cursor) => runSearch(query(), mode(), filter, cursor),
     includeStats: false
   };

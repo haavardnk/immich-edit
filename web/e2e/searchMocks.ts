@@ -59,7 +59,8 @@ const SEARCH_BODY_KEYS: Record<string, Set<string>> = {
 export function searchShapeProblem(
   path: string,
   body: Record<string, unknown>,
-  structured: boolean
+  structured: boolean,
+  structuredSmart: boolean
 ): string | null {
   const allowed = SEARCH_BODY_KEYS[path];
   if (!allowed) return null;
@@ -71,13 +72,14 @@ export function searchShapeProblem(
       .map((key) => `filter.${key}`)
   ];
   if (unknown.length) return `unknown search fields: ${unknown.join(', ')}`;
+  const flat = path === '/api/search/smart' ? !structuredSmart : !structured;
   if (
     path === '/api/search/smart' &&
+    flat &&
     ['filename', 'description', 'path'].some((k) => k in filter)
   ) {
     return 'smart search cannot filter by text fields';
   }
-  const flat = path === '/api/search/smart' || !structured;
   const range =
     typeof filter.rating === 'object' &&
     filter.rating !== null &&

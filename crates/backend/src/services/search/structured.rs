@@ -4,7 +4,7 @@ use uuid::Uuid;
 use crate::services::search::filter::{BrowseFilter, ExifMatch, RatingMatch, TextField};
 use crate::services::search::flat::timestamp;
 use crate::services::search::ids::Ids;
-use crate::services::search::query::{PageQuery, SortField};
+use crate::services::search::query::{PageQuery, SmartQuery, SortField};
 
 pub fn filter(filter: &BrowseFilter, ids: &Ids) -> Map<String, Value> {
     let mut body = Map::new();
@@ -123,15 +123,28 @@ pub fn page(query: &PageQuery, ids: &Ids, cursor: Option<&str>) -> Value {
         SortField::Taken => "localDateTime",
         SortField::Added => "fileCreatedAt",
     };
-    let mut body = json!({
+    let body = json!({
         "filter": filter(&query.filter, ids),
         "orderBy": { "field": field, "direction": query.sort.direction },
         "size": query.size,
     });
+    paged(body, cursor, query.with_exif)
+}
+
+pub fn smart(query: &SmartQuery, ids: &Ids, cursor: Option<&str>) -> Value {
+    let body = json!({
+        "filter": filter(&query.filter, ids),
+        "query": query.text,
+        "size": query.size,
+    });
+    paged(body, cursor, query.with_exif)
+}
+
+fn paged(mut body: Value, cursor: Option<&str>, with_exif: bool) -> Value {
     if let Some(token) = cursor {
         body["cursor"] = token.into();
     }
-    if query.with_exif {
+    if with_exif {
         body["withExif"] = true.into();
     }
     body
@@ -254,6 +267,35 @@ mod tests {
         let body = count(&filter_by, &Ids::default());
         if body != expected {
             panic!("text body was {body}");
+        }
+    }
+
+    #[test]
+    fn smart_search_carries_text_matches_and_an_at_most_rating() {
+        let query = SmartQuery {
+            text: "boats".into(),
+            filter: BrowseFilter {
+                filename: Some("DSC".into()),
+                rating: Some(RatingMatch::Lte(2)),
+                ..BrowseFilter::default()
+            },
+            size: 50,
+            cursor: None,
+            with_exif: false,
+        };
+        let expected = json!({
+            "query": "boats",
+            "size": 50,
+            "cursor": "next",
+            "filter": {
+                "trashedAt": { "eq": null },
+                "originalFileName": { "like": "DSC" },
+                "or": [{ "rating": { "lte": 2 } }, { "rating": { "eq": null } }],
+            }
+        });
+        let body = smart(&query, &Ids::default(), Some("next"));
+        if body != expected {
+            panic!("smart body was {body}");
         }
     }
 

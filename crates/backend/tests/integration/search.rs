@@ -120,38 +120,58 @@ async fn metadata_pages_follow_the_returned_cursor() {
 }
 
 #[tokio::test]
-async fn smart_search_pages_flat_on_every_server() {
+async fn smart_search_pages_in_the_server_shape() {
     let [a, b, c] = [Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4()];
-    for minor in [1, 2] {
+    let flat = (
+        json!({}),
+        json!({ "query": "red car", "page": 1, "size": 2 }),
+        json!({ "page": 2 }),
+        search_response(&[a, b], Some("2"), None),
+    );
+    let structured = (
+        json!({ "rating": { "gte": 3 }, "minSize": 1000 }),
+        json!({
+            "query": "red car",
+            "size": 2,
+            "filter": { "rating": { "gte": 3 }, "fileSizeInBytes": { "gte": 1000 } },
+        }),
+        json!({ "cursor": "immich-next" }),
+        search_response(&[a, b], None, Some("immich-next")),
+    );
+    for ((major, minor), (filter, first, second, first_page)) in
+        [((3, 1), flat.clone()), ((3, 4), flat), ((4, 0), structured)]
+    {
         let server = MockServer::start().await;
-        mock_server_version(&server, 3, minor, 2).await;
-        let first = json!({ "query": "red car", "page": 1, "size": 2 });
-        let first_page = search_response(&[a, b], Some("2"), None);
+        mock_server_version(&server, major, minor, 2).await;
+        if major == 4 {
+            let flat_body = ResponseTemplate::new(500);
+            mount_search(
+                &server,
+                "/api/search/smart",
+                json!({ "page": 1 }),
+                flat_body,
+                1,
+            )
+            .await;
+        }
         mount_search(&server, "/api/search/smart", first, first_page, 5).await;
         let last_page = search_response(&[c], None, None);
-        mount_search(
-            &server,
-            "/api/search/smart",
-            json!({ "page": 2 }),
-            last_page,
-            2,
-        )
-        .await;
+        mount_search(&server, "/api/search/smart", second, last_page, 2).await;
 
         let app = test_app(&server).await;
-        let query = json!({ "text": "red car", "filter": {}, "size": 2 });
+        let query = json!({ "text": "red car", "filter": filter, "size": 2 });
         let first = post(&app, "/api/search/smart", query.clone()).await;
         let Some(cursor) = first["nextCursor"].as_str() else {
-            panic!("3.{minor} first page should carry a cursor: {first}");
+            panic!("{major}.{minor} first page should carry a cursor: {first}");
         };
         if ids(&first) != [a.to_string(), b.to_string()] {
-            panic!("3.{minor} first page {first}");
+            panic!("{major}.{minor} first page {first}");
         }
         let mut next = query;
         next["cursor"] = cursor.into();
         let second = post(&app, "/api/search/smart", next).await;
         if !second["nextCursor"].is_null() || ids(&second) != [c.to_string()] {
-            panic!("3.{minor} second page {second}");
+            panic!("{major}.{minor} second page {second}");
         }
     }
 }
