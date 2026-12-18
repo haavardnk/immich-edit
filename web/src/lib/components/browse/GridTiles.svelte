@@ -6,6 +6,7 @@
   import { loadOverlayMembership } from '#lib/browse/overlayMembership.svelte.ts';
   import { peek } from '#lib/browse/peek.svelte.ts';
   import type { TileFacts } from '#lib/browse/tileContent.ts';
+  import { photoIsHdr } from '#lib/browse/tileHdr.ts';
   import { membershipNeed } from '#lib/browse/tileOverlay.ts';
   import { keyHeld, latched } from '#lib/input/modifiers.svelte.ts';
   import { assetAlbums } from '#lib/stores/assetAlbums.svelte.ts';
@@ -36,6 +37,9 @@
   let hoveredId = $state<string | null>(null);
 
   const need = $derived(membershipNeed(browseView.tileInfo, preferences.overlay));
+  const hdrMark = $derived(
+    browseView.tileInfo !== 'none' && preferences.overlay.icons.includes('hdr')
+  );
 
   loadOverlayMembership(() => ({
     info: browseView.tileInfo,
@@ -46,6 +50,7 @@
   function factsOf(id: string): TileFacts {
     return {
       edited: editedThumbs.has(id),
+      hdr: hdrMark && photoIsHdr(id),
       albums: need.albums ? assetAlbums.albumsOf(id) : null,
       tags: need.tags ? (tagCache.get(id) ?? null) : null,
       places: places.saved

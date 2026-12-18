@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use super::*;
 
-pub(super) const ASSET_TABLES: [&str; 7] = [
+pub(super) const ASSET_TABLES: [&str; 8] = [
     "edits",
     "edits_history",
     "edit_snapshots",
@@ -11,9 +11,16 @@ pub(super) const ASSET_TABLES: [&str; 7] = [
     "export_jobs",
     "export_outputs",
     "asset_checks",
+    "hdr_probes",
 ];
 
-const OWNER_TABLES: [&str; 4] = ["presets", "saved_views", "saved_places", "recent_places"];
+const OWNER_TABLES: [&str; 5] = [
+    "presets",
+    "saved_views",
+    "saved_places",
+    "recent_places",
+    "hdr_scans",
+];
 
 impl EditsStore {
     pub async fn purge_owner(&self, owner: Uuid) -> Result<(), EditsStoreError> {

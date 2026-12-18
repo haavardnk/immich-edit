@@ -1,4 +1,4 @@
-import type { OverlayIcon } from '#lib/browse/tileOverlay.ts';
+import type { OverlayIcon, TextMarkIcon } from '#lib/browse/tileOverlay.ts';
 import {
   mdiCircle,
   mdiCloseCircle,
@@ -12,7 +12,7 @@ import {
   mdiTuneVariant
 } from '@mdi/js';
 
-export const OVERLAY_ICON_PATHS: Readonly<Record<Exclude<OverlayIcon, 'format'>, string>> = {
+export const OVERLAY_ICON_PATHS: Readonly<Record<Exclude<OverlayIcon, TextMarkIcon>, string>> = {
   edited: mdiTuneVariant,
   favorite: mdiHeart,
   rejected: mdiCloseCircle,

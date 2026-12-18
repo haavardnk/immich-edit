@@ -114,7 +114,7 @@ impl<'a> Items<'a> {
             .unwrap_or_default()
     }
 
-    pub fn tone_map(&self) -> Option<ToneMap> {
+    fn tone_map_items(&self) -> Option<[lh::heif_item_id; 3]> {
         let tmap = self
             .ids()
             .into_iter()
@@ -122,11 +122,21 @@ impl<'a> Items<'a> {
         let [base, gain_map] = self.references(tmap, DIMG)[..] else {
             return None;
         };
+        Some([tmap, base, gain_map])
+    }
+
+    pub fn tone_map(&self) -> Option<ToneMap> {
+        let [tmap, base, gain_map] = self.tone_map_items()?;
         Some(ToneMap {
             base,
             gain_map,
             metadata: self.data(tmap)?,
         })
+    }
+
+    pub fn tone_maps_primary(&self) -> bool {
+        self.tone_map_items()
+            .is_some_and(|[_, base, _]| Some(base) == self.primary())
     }
 
     pub fn transforms(&self, id: lh::heif_item_id) -> Vec<Transform> {

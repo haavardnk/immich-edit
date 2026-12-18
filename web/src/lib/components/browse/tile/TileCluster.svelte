@@ -20,6 +20,16 @@
   const rightFirst = $derived([...items].reverse());
 </script>
 
+{#snippet textMark(text: string, label: string)}
+  <span
+    role="img"
+    aria-label={label}
+    class="flex h-3.25 items-center rounded-xs px-0.75 text-nano leading-none font-bold tracking-wide ring-1 ring-white/70 ring-inset"
+  >
+    <span aria-hidden="true">{text}</span>
+  </span>
+{/snippet}
+
 {#snippet counted(icon: string, count: number, name: string)}
   <span role="img" aria-label={countOf(count, name)} class="flex h-3.5 items-center gap-0.5">
     <Icon {icon} size="12px" aria-hidden="true" />
@@ -46,13 +56,9 @@
         {/if}
       </span>
     {:else if item.key === 'format'}
-      <span
-        role="img"
-        aria-label="{item.text} file"
-        class="flex h-3.25 items-center rounded-xs px-0.75 text-nano leading-none font-bold tracking-wide ring-1 ring-white/70 ring-inset"
-      >
-        <span aria-hidden="true">{item.text}</span>
-      </span>
+      {@render textMark(item.text, `${item.text} file`)}
+    {:else if item.key === 'hdr'}
+      {@render textMark('HDR', 'HDR photo')}
     {:else if item.key === 'albums'}
       {@render counted(OVERLAY_ICON_PATHS.albums, item.count, 'album')}
     {:else if item.key === 'tags'}

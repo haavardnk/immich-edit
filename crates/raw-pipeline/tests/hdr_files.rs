@@ -1,3 +1,4 @@
+use raw_pipeline::decode::HdrProbe;
 use raw_pipeline::edits::{CropRect, Edits};
 use raw_pipeline::frame::{BitDepth, OutputFormat, RawFrame, RenderOptions, RenderedImage};
 use raw_pipeline::hdr::{GainPlane, SourceGain, SourceHdrKind};
@@ -11,6 +12,32 @@ const IMAGEIO_GAIN_MAPS: [&str; 3] = [
     "imageio_gainmap.jpg",
     "imageio_gainmap.heic",
     "imageio_gainmap.avif",
+];
+
+const FIRST_READ: usize = 64 << 10;
+const MOST_READ: usize = 1 << 20;
+
+const PROBED_FILES: [&str; 20] = [
+    "seine_sdr_gainmap_srgb.jpg",
+    "pug.heic",
+    "imageio_gainmap.jpg",
+    "imageio_gainmap_rot.jpg",
+    "imageio_gainmap.heic",
+    "imageio_gainmap_rot.heic",
+    "imageio_gainmap.avif",
+    "imageio_hlg.heic",
+    "imageio_pq.heic",
+    "xiaomi.heic",
+    "cat.hif",
+    "paris_lightroom.jpg",
+    "paris_icc_exif_xmp.avif",
+    "paris_exif_xmp_icc_boxes.jxl",
+    "paris_exif_xmp_icc_brob.jxl",
+    "paris_icc_exif_xmp.png",
+    "paris_exif_xmp_icc.tif",
+    "paris_exif_xmp_icc.webp",
+    "DJI_FC7303_16-9.dng",
+    "Apple_iPhone_8_4-3.dng",
 ];
 
 type Expected = (SourceHdrKind, f32, f32, Option<(u32, u32)>);
@@ -351,5 +378,92 @@ fn pq_and_hlg_files_take_the_profile_tone_curve_and_lift_above_it() {
         );
         let peak = lifted.log2.iter().map(|v| v.to_f32()).fold(0f32, f32::max);
         assert!(peak > 1.0, "{name}: peak gain {peak}");
+    }
+}
+
+fn probed(label: &str, file: &[u8]) -> (Option<SourceHdrKind>, usize) {
+    let mut read = FIRST_READ.min(file.len());
+    loop {
+        match decode::probe_hdr(&file[..read]) {
+            HdrProbe::Hdr(kind) => return (Some(kind), read),
+            HdrProbe::Sdr => return (None, read),
+            HdrProbe::Short(_) if read == file.len() => return (None, read),
+            HdrProbe::Short(needed) => {
+                assert!(needed > read, "{label}: asked for {needed} after {read}");
+                read = needed.min(file.len());
+            }
+        }
+    }
+}
+
+fn pq_exports() -> Vec<(String, Vec<u8>)> {
+    let frame = decoded("DJI_FC7303_16-9.dng");
+    let mut edits = Edits::default();
+    edits.hdr.enabled = Some(true);
+    [
+        OutputFormat::Avif { quality: 90 },
+        OutputFormat::Heic { quality: 90 },
+        OutputFormat::Jxl {
+            bit_depth: BitDepth::Sixteen,
+        },
+    ]
+    .into_iter()
+    .map(|output| {
+        let opts = RenderOptions {
+            max_edge: 256,
+            hdr: true,
+            output,
+            ..Default::default()
+        };
+        let bytes = cpu::render(&frame, &edits, &opts).unwrap().bytes;
+        (format!("{output:?}"), bytes)
+    })
+    .collect()
+}
+
+#[test]
+fn the_header_probe_finds_what_the_decoder_finds() {
+    let files = PROBED_FILES
+        .iter()
+        .map(|name| (name.to_string(), bytes(name)))
+        .chain(pq_exports());
+    for (label, file) in files {
+        let decoded = decode::decode(&file)
+            .unwrap()
+            .meta
+            .source_hdr
+            .map(|s| s.kind);
+        let (found, read) = probed(&label, &file);
+        assert_eq!(found, decoded, "{label}");
+        assert!(read <= MOST_READ, "{label}: read {read} bytes");
+    }
+}
+
+#[test]
+fn the_header_probe_asks_for_more_until_the_header_is_whole() {
+    for name in [
+        "imageio_gainmap.jpg",
+        "pug.heic",
+        "paris_exif_xmp_icc_boxes.jxl",
+    ] {
+        let file = bytes(name);
+        let (found, read) = probed(name, &file);
+        let mut head = 16;
+        let mut asked = 0;
+        let probe = loop {
+            match decode::probe_hdr(&file[..head.min(file.len())]) {
+                HdrProbe::Short(needed) if head < file.len() => {
+                    asked += 1;
+                    head = needed;
+                }
+                probe => break probe,
+            }
+        };
+        assert!(asked > 0, "{name}");
+        let from_small = match probe {
+            HdrProbe::Hdr(kind) => Some(kind),
+            _ => None,
+        };
+        assert_eq!(from_small, found, "{name}: first read {read}");
     }
 }

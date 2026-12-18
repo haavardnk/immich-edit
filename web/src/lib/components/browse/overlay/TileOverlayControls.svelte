@@ -17,8 +17,8 @@
   import {
     DETAIL_SAMPLES,
     fitNotice,
-    FORMAT_SAMPLE,
-    ICON_COLUMNS
+    ICON_COLUMNS,
+    TEXT_MARK_SAMPLES
   } from '#lib/browse/tileOverlayText.ts';
   import { TILE_INFO_OPTIONS } from '#lib/browse/viewOptions.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
@@ -42,12 +42,12 @@
 </script>
 
 {#snippet glyph(icon: OverlayIcon)}
-  {#if icon === 'format'}
+  {#if icon === 'format' || icon === 'hdr'}
     <span
       aria-hidden="true"
       class="mr-1.5 inline-flex h-3.25 items-center rounded-xs px-0.75 align-[-1px] text-nano leading-none font-bold tracking-wide ring-1 ring-current ring-inset touch:mr-2.5 touch:h-4"
     >
-      {FORMAT_SAMPLE}
+      {TEXT_MARK_SAMPLES[icon]}
     </span>
   {:else}
     <span aria-hidden="true" class="mr-1.5 inline-flex align-[-2px] text-dark/65 touch:mr-2.5">

@@ -99,3 +99,22 @@ describe('edited membership', () => {
     expect(editedThumbs.has('a1')).toBe(false);
   });
 });
+
+describe('edited hdr', () => {
+  it('says whether an edit shows hdr and knows nothing of unedited photos', async () => {
+    const items = [
+      { id: 'a1', hash: 'h1', updated_at: 'u', hdr: true },
+      { id: 'a2', hash: 'h2', updated_at: 'u' }
+    ];
+    mockedList.mockResolvedValueOnce({ render_revision: 'd1-l1', items });
+    await editedThumbs.refresh();
+    expect(editedThumbs.hdrOf('a1')).toBe(true);
+    expect(editedThumbs.hdrOf('a2')).toBe(false);
+    expect(editedThumbs.hdrOf('a9')).toBeUndefined();
+
+    editedThumbs.upsert('a1', 'h3', 'u3');
+    editedThumbs.upsert('a2', 'h4', 'u4', true);
+    expect(editedThumbs.hdrOf('a1')).toBe(false);
+    expect(editedThumbs.hdrOf('a2')).toBe(true);
+  });
+});

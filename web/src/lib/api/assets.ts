@@ -4,6 +4,7 @@ import type { CaptureWrite } from '#lib/metadata/captureTimes.ts';
 import { sourceId } from '#lib/browse/assetKey.ts';
 import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
 import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
+import { hdrFiles } from '#lib/stores/hdrFiles.svelte.ts';
 import { fnv1a } from '#lib/utils/hash.ts';
 import { thumbhashDataUrl } from '#lib/utils/thumbhash.ts';
 
@@ -74,9 +75,14 @@ export function assetThumbUrl(
   editedSize = 400
 ): string {
   const hash = editedThumbs.getHash(asset.id);
-  return hash
-    ? editedThumbUrl(asset.id, hash, editedThumbs.getRevision(asset.id), editedSize)
-    : thumbUrl(sourceId(asset.id), immichSize, thumbVersion(asset));
+  if (hash) {
+    return editedThumbUrl(asset.id, hash, editedThumbs.getRevision(asset.id), editedSize);
+  }
+  const revision = editedThumbs.revision;
+  if (hdrDisplay.grid && revision !== '' && hdrFiles.has(sourceId(asset.id))) {
+    return url`/api/assets/${asset.id}/hdr-thumb?r=${revision}&size=${editedSize}`;
+  }
+  return thumbUrl(sourceId(asset.id), immichSize, thumbVersion(asset));
 }
 
 export function assetPlaceholder(asset: ThumbSource): string | undefined {

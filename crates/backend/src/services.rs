@@ -17,6 +17,7 @@ pub mod edits_store;
 #[cfg(feature = "ml")]
 pub mod embedding_cache;
 pub mod export;
+pub mod hdr_scan;
 pub mod immich_capabilities;
 pub mod instance_store;
 pub mod job_runner;

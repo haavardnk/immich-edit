@@ -94,12 +94,16 @@ fn maker_note(primary: &ImageHandle) -> Option<Vec<u8>> {
     }
 }
 
-fn apple(data: &[u8], primary: &ImageHandle, base: &SdrBase) -> Option<SourceHdr> {
-    let stops = apple::headroom_stops(&maker_note(primary)?)?;
-    let handle = primary
+fn apple_gain_map(primary: &ImageHandle) -> Option<ImageHandle> {
+    primary
         .auxiliary_images(None)
         .into_iter()
-        .find(|aux| aux.auxiliary_type().is_ok_and(|t| t == APPLE_GAIN_MAP))?;
+        .find(|aux| aux.auxiliary_type().is_ok_and(|t| t == APPLE_GAIN_MAP))
+}
+
+fn apple(data: &[u8], primary: &ImageHandle, base: &SdrBase) -> Option<SourceHdr> {
+    let stops = apple::headroom_stops(&maker_note(primary)?)?;
+    let handle = apple_gain_map(primary)?;
     if !within(&handle, base) {
         return None;
     }
@@ -136,4 +140,16 @@ pub(in crate::decode) fn gain_map(
     base: &SdrBase,
 ) -> Option<SourceHdr> {
     iso(data, ctx, base).or_else(|| apple(data, primary, base))
+}
+
+pub(in crate::decode) fn announced(meta: &[u8]) -> Option<SourceHdrKind> {
+    crate::libheif::libheif();
+    let ctx = HeifContext::read_from_bytes(meta).ok()?;
+    let primary = ctx.primary_image_handle().ok()?;
+    if let Some(encoding) = hdr_encoding(&primary) {
+        return Some(encoding.kind());
+    }
+    let gain_map = apple_gain_map(&primary).is_some()
+        || Items::read(meta).is_some_and(|items| items.tone_maps_primary());
+    gain_map.then_some(SourceHdrKind::GainMap)
 }

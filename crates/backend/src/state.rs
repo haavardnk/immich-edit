@@ -14,6 +14,7 @@ use crate::services::edited_thumb::EditedThumbService;
 use crate::services::edits_store::EditsStore;
 #[cfg(feature = "ml")]
 use crate::services::embedding_cache::EmbeddingCache;
+use crate::services::hdr_scan::HdrScanner;
 use crate::services::immich_capabilities::CapabilityCache;
 use crate::services::instance_store::InstanceStore;
 use crate::services::job_store::JobStore;
@@ -57,6 +58,7 @@ pub struct AppState {
     pub preview_meta: PreviewMetaStore,
     pub preview_scopes: PreviewScopeStore,
     pub edited_thumb: EditedThumbService,
+    pub hdr_scan: HdrScanner,
     pub rasters: RasterStore,
     pub luts: LutStore,
     pub watermarks: WatermarkStore,
@@ -207,6 +209,7 @@ impl AppState {
             preview_meta: PreviewMetaStore::new(),
             preview_scopes: PreviewScopeStore::new(),
             edited_thumb,
+            hdr_scan: HdrScanner::default(),
             rasters,
             luts,
             watermarks,

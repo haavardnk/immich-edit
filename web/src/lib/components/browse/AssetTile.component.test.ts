@@ -26,7 +26,13 @@ type TileProps = ComponentProps<typeof AssetTile>;
 
 const Host: Component<{ component: Component<TileProps>; props: TileProps }> = ComponentHost;
 
-const NO_FACTS: TileFacts = { edited: false, albums: null, tags: null, places: [] };
+const NO_FACTS: TileFacts = {
+  edited: false,
+  hdr: false,
+  albums: null,
+  tags: null,
+  places: []
+};
 
 const RATED = asset('a', {
   originalFileName: 'DSCF4120.RAF',

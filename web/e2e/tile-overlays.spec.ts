@@ -59,7 +59,7 @@ test('chosen icons appear on the tiles, load membership only when shown and save
 
   const menu = await openMenu(page);
   const icons = menu.getByRole('group', { name: 'Icons' });
-  await expect(menu.getByText('6 of 11')).toBeVisible();
+  await expect(menu.getByText('6 of 12')).toBeVisible();
   expect(seen).toEqual([]);
 
   const albums = page.waitForRequest((r) => r.url().endsWith('/api/albums/membership'));
@@ -82,7 +82,7 @@ test('chosen icons appear on the tiles, load membership only when shown and save
   await icons.getByRole('checkbox', { name: 'Location' }).click();
   await expect(photo.getByRole('img', { name: 'ARW file' })).toBeVisible();
   await expect(photo.getByRole('img', { name: 'Location' })).toBeVisible();
-  await expect(menu.getByText('10 of 11')).toBeVisible();
+  await expect(menu.getByText('10 of 12')).toBeVisible();
   expect(seen.toSorted()).toEqual(['/api/albums/membership', '/api/tags/membership']);
 });
 

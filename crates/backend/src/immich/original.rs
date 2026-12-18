@@ -59,6 +59,20 @@ pub(super) async fn download(
     Ok(Bytes::from(buf))
 }
 
+pub(super) async fn head(request: RequestBuilder, len: usize) -> ImmichResult<Bytes> {
+    let mut resp = run_idempotent(request.header(RANGE, range(0, len as u64))).await?;
+    reject_unsupported_media(&resp)?;
+    let mut head = Vec::with_capacity(len);
+    while head.len() < len {
+        let Some(chunk) = resp.chunk().await.map_err(body_err)? else {
+            break;
+        };
+        let room = len - head.len();
+        head.extend_from_slice(&chunk[..chunk.len().min(room)]);
+    }
+    Ok(Bytes::from(head))
+}
+
 async fn tail(
     request: &impl Fn() -> RequestBuilder,
     start: u64,
@@ -282,5 +296,31 @@ mod tests {
         let url = format!("{}/original", mock.uri());
         let result = download(|| http.get(&url), SPLIT).await;
         assert!(matches!(result, Err(ImmichError::UnsupportedMedia(_))));
+    }
+
+    #[tokio::test]
+    async fn a_head_read_stops_at_its_length_whatever_the_server_sends() {
+        for (server, file, len, expected) in [
+            (Server::Ranged, 10_000, 600, 600),
+            (Server::IgnoresRange, 10_000, 600, 600),
+            (Server::Ranged, 400, 600, 400),
+        ] {
+            let body: Vec<u8> = Vec::from_fn(file, |i| (i * 31 % 251) as u8);
+            let mock = MockServer::builder().start().await;
+            Mock::given(method("GET"))
+                .respond_with(Original {
+                    body: body.clone(),
+                    server,
+                    served: AtomicUsize::new(0),
+                })
+                .mount(&mock)
+                .await;
+            let http = reqwest::Client::new();
+            let url = format!("{}/original", mock.uri());
+            let read = head(http.get(&url), len).await.unwrap();
+            if read.as_ref() != &body[..expected] {
+                panic!("{server:?} {file}: read {} bytes", read.len());
+            }
+        }
     }
 }

@@ -28,6 +28,14 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
     anchor: 'layout'
   },
   {
+    id: 'hdr-grid',
+    page: 'preferences',
+    title: 'HDR in the grid',
+    detail: 'Limited, Full, Off',
+    keywords: ['hdr', 'brightness', 'thumbnails', 'gain map'],
+    anchor: 'hdr-grid'
+  },
+  {
     id: 'install',
     page: 'preferences',
     title: 'Install app',

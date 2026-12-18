@@ -2,6 +2,7 @@ use axum::body::Body;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
+use raw_pipeline::edits::Edits;
 use serde::Deserialize;
 
 use crate::asset_key::AssetKey;
@@ -23,8 +24,24 @@ pub struct EditedThumbQuery {
     pub hdr: bool,
 }
 
-fn cache_control(q: &EditedThumbQuery, revision: &AssetRevision) -> &'static str {
-    let pinned = revision.settled() && q.r.as_deref() == Some(revision.to_string().as_str());
+#[derive(Debug, Deserialize)]
+pub struct HdrFileThumbQuery {
+    #[serde(default)]
+    pub r: Option<String>,
+    #[serde(default)]
+    pub size: Option<u32>,
+}
+
+struct Asked {
+    hash: String,
+    revision: Option<String>,
+    size: Option<u32>,
+    hdr: bool,
+}
+
+fn cache_control(asked: &Asked, revision: &AssetRevision) -> &'static str {
+    let pinned =
+        revision.settled() && asked.revision.as_deref() == Some(revision.to_string().as_str());
     if pinned {
         headers::CACHE_IMMUTABLE
     } else {
@@ -39,7 +56,6 @@ pub async fn get(
     Query(q): Query<EditedThumbQuery>,
     request_headers: HeaderMap,
 ) -> Result<Response, AppError> {
-    let size = q.size.unwrap_or(400).clamp(128, 1024);
     let record = state.edits.get(ctx.owner, id).await?;
     let Some(record) = record else {
         return Err(AppError::NotFound);
@@ -48,14 +64,55 @@ pub async fn get(
     if edits.stable_hash() != q.h {
         return Err(AppError::NotFound);
     }
-    let identity = RenderIdentity::from(&ctx);
+    let asked = Asked {
+        hash: q.h,
+        revision: q.r,
+        size: q.size,
+        hdr: q.hdr,
+    };
+    respond(&state, &ctx, id, edits, asked, &request_headers).await
+}
+
+pub async fn get_hdr_file(
+    State(state): State<AppState>,
+    ctx: AuthCtx,
+    Path(id): Path<AssetKey>,
+    Query(q): Query<HdrFileThumbQuery>,
+    request_headers: HeaderMap,
+) -> Result<Response, AppError> {
+    if !state.edits.is_hdr_source(ctx.owner, id.source()).await? {
+        return Err(AppError::NotFound);
+    }
+    let edits = Edits::default();
+    let asked = Asked {
+        hash: edits.stable_hash(),
+        revision: q.r,
+        size: q.size,
+        hdr: true,
+    };
+    respond(&state, &ctx, id, edits, asked, &request_headers).await
+}
+
+async fn respond(
+    state: &AppState,
+    ctx: &AuthCtx,
+    id: AssetKey,
+    edits: Edits,
+    asked: Asked,
+    request_headers: &HeaderMap,
+) -> Result<Response, AppError> {
+    let size = asked.size.unwrap_or(400).clamp(128, 1024);
+    let identity = RenderIdentity::from(ctx);
     let revision = state
         .render
         .asset_revision(identity, id.source(), &edits)
         .await?;
-    let etag = headers::etag(&format!("{}-{}-{}-{}", q.h, size, revision, q.hdr as u8))?;
-    let cache = cache_control(&q, &revision);
-    if etag_matches(&request_headers, &etag) {
+    let etag = headers::etag(&format!(
+        "{}-{}-{}-{}",
+        asked.hash, size, revision, asked.hdr as u8
+    ))?;
+    let cache = cache_control(&asked, &revision);
+    if etag_matches(request_headers, &etag) {
         let mut resp = StatusCode::NOT_MODIFIED.into_response();
         attach_validators(&mut resp, etag, cache);
         return Ok(resp);
@@ -71,7 +128,7 @@ pub async fn get(
                 edits,
                 revision: &revision,
                 size,
-                hdr: q.hdr,
+                hdr: asked.hdr,
             },
         )
         .await

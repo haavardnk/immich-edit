@@ -34,6 +34,9 @@
   import { touchUi } from '#lib/stores/touchUi.svelte.ts';
   import { onEditorRoute } from '#lib/utils/route.ts';
   import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
+  import { hdrFiles } from '#lib/stores/hdrFiles.svelte.ts';
+  import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
+  import { preferences } from '#lib/stores/preferences.svelte.ts';
   import { jobs } from '#lib/stores/jobs.svelte.ts';
   import { places } from '#lib/stores/places.svelte.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
@@ -45,6 +48,10 @@
   const peeked = $derived(peek.id ? browsing.find(peek.id) : null);
 
   let loupeShown: string | null = null;
+
+  $effect(() => {
+    if (hdrDisplay.grid || preferences.overlay.icons.includes('hdr')) void hdrFiles.loadOnce();
+  });
 
   onMount(() => {
     void editedThumbs.loadOnce();

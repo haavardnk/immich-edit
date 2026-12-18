@@ -11,7 +11,13 @@ const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
 const EVERYTHING: TileOverlay = { icons: OVERLAY_ICONS, details: OVERLAY_DETAILS };
 
-const NO_FACTS: TileFacts = { edited: false, albums: null, tags: null, places: [] };
+const NO_FACTS: TileFacts = {
+  edited: false,
+  hdr: false,
+  albums: null,
+  tags: null,
+  places: []
+};
 
 function tag(id: string, value: string): TagRef {
   return { id, name: value.split('/').at(-1) ?? value, value };
@@ -44,6 +50,7 @@ describe('cluster items', () => {
     });
     const facts: TileFacts = {
       edited: false,
+      hdr: true,
       albums: [album('a1'), album('a2')],
       tags: [reject, tag('t1', 'Trips/Norway'), tag('t2', 'Family')],
       places: []
@@ -54,6 +61,7 @@ describe('cluster items', () => {
       { key: 'description' },
       { key: 'albums', count: 2 },
       { key: 'format', text: 'ARW' },
+      { key: 'hdr' },
       { key: 'copy', text: 'B&W' },
       { key: 'rating', rating: 4 }
     ]);
@@ -70,6 +78,9 @@ describe('cluster items', () => {
     expect(clusterItems({ icons: ['format'], details: [] }, asset(`${ID}_3`), NO_FACTS)).toEqual([
       { key: 'format', text: 'JPG' }
     ]);
+    expect(
+      clusterItems({ icons: ['format'], details: [] }, asset(ID), { ...NO_FACTS, hdr: true })
+    ).toEqual([{ key: 'format', text: 'JPG' }]);
   });
 
   it('names an unlabelled copy by its index', () => {
@@ -100,6 +111,7 @@ describe('tile details', () => {
   });
   const facts: TileFacts = {
     edited: false,
+    hdr: false,
     albums: [album('a', { albumName: 'Autumn' }), album('b', { albumName: 'Hikes' })],
     tags: [reject, tag('t', 'Trips/Norway')],
     places: []

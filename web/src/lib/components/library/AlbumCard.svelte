@@ -4,6 +4,7 @@
   import TooltipLink from '#lib/components/TooltipLink.svelte';
   import AlbumContextMenu from '#lib/components/library/AlbumContextMenu.svelte';
   import AlbumMoreButton from '#lib/components/library/AlbumMoreButton.svelte';
+  import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
   import type { AlbumSummary } from '#lib/types/album.ts';
   import { countOf } from '#lib/utils/plural.ts';
@@ -32,7 +33,7 @@
               src={assetThumbUrl({ id: album.albumThumbnailAssetId })}
               alt=""
               loading="lazy"
-              class="hdr-limited size-full object-cover transition-transform group-hover:scale-[1.02]"
+              class="{hdrDisplay.tileRange} size-full object-cover transition-transform group-hover:scale-[1.02]"
             />
           {:else}
             <Icon icon={mdiImageAlbum} size="40px" aria-hidden="true" />

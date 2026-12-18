@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use crate::services::edits_store::TileOverlay;
 
-const ICONS: [&str; 11] = [
+const ICONS: [&str; 12] = [
     "edited",
     "favorite",
     "rejected",
@@ -14,6 +14,7 @@ const ICONS: [&str; 11] = [
     "description",
     "albums",
     "format",
+    "hdr",
 ];
 const DETAILS: [&str; 10] = [
     "filename",

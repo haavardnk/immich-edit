@@ -168,6 +168,7 @@ pub async fn test_state(server: &MockServer) -> AppState {
         jobs,
         render,
         edited_thumb: EditedThumbService::new(&cache_dir, queue.clone()).unwrap(),
+        hdr_scan: Default::default(),
         queue,
         preview_meta: PreviewMetaStore::new(),
         preview_scopes: PreviewScopeStore::new(),
