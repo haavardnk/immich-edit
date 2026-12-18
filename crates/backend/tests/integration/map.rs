@@ -319,7 +319,7 @@ async fn a_removed_location_writes_the_immich_no_gps_point() {
     }
     for bad in [
         json!({ "ids": [] }),
-        json!({ "ids": vec![asset; 1001] }),
+        json!({ "ids": (1..=1001u128).map(uuid::Uuid::from_u128).collect::<Vec<_>>() }),
         json!({ "ids": [asset], "latitude": 1.0, "longitude": 1.0 }),
     ] {
         let (status, _) =

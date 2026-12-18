@@ -199,8 +199,8 @@ pub fn router_with_web_dir(state: AppState, web_dir: &Path) -> Router {
             patch(routes::tags::update).delete(routes::tags::delete),
         )
         .route(
-            "/tags/{tag_id}/assets/{asset_id}",
-            put(routes::tags::tag_asset).delete(routes::tags::untag_asset),
+            "/tags/{tag_id}/assets",
+            put(routes::tags::tag_assets).delete(routes::tags::untag_assets),
         )
         .route("/folders/paths", get(routes::folders::paths))
         .route("/folders/assets", get(routes::folders::assets))

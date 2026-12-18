@@ -1,17 +1,18 @@
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::State;
 use serde::Deserialize;
 use uuid::Uuid;
 
-use crate::asset_key::AssetKey;
 use crate::error::AppError;
-use crate::immich::dto::{BulkIdResponse, TagSummary};
+use crate::immich::dto::TagSummary;
 use crate::routes::auth::AuthCtx;
 use crate::routes::search::searcher;
 use crate::state::AppState;
 
+mod assets;
 mod manage;
 
+pub use assets::{tag_assets, untag_assets};
 pub use manage::{create, delete, update};
 
 pub async fn list(
@@ -52,56 +53,4 @@ pub async fn upsert(
         .clear_tenant(ctx.owner, ctx.server_epoch)
         .await;
     Ok(Json(tags))
-}
-
-pub async fn tag_asset(
-    State(state): State<AppState>,
-    ctx: AuthCtx,
-    Path((tag_id, asset_id)): Path<(Uuid, AssetKey)>,
-) -> Result<Json<Vec<BulkIdResponse>>, AppError> {
-    let resp = ctx
-        .immich
-        .set_asset_tag(tag_id, asset_id.source(), true)
-        .await?;
-    ensure_applied(&resp, "duplicate")?;
-    state
-        .tag_counts
-        .invalidate(ctx.owner, ctx.server_epoch, tag_id)
-        .await;
-    state.search_caches.membership_changed();
-    Ok(Json(resp))
-}
-
-pub async fn untag_asset(
-    State(state): State<AppState>,
-    ctx: AuthCtx,
-    Path((tag_id, asset_id)): Path<(Uuid, AssetKey)>,
-) -> Result<Json<Vec<BulkIdResponse>>, AppError> {
-    let resp = ctx
-        .immich
-        .set_asset_tag(tag_id, asset_id.source(), false)
-        .await?;
-    ensure_applied(&resp, "not_found")?;
-    state
-        .tag_counts
-        .invalidate(ctx.owner, ctx.server_epoch, tag_id)
-        .await;
-    state.search_caches.membership_changed();
-    Ok(Json(resp))
-}
-
-fn ensure_applied(resp: &[BulkIdResponse], idempotent: &str) -> Result<(), AppError> {
-    let Some(refused) = resp
-        .iter()
-        .find(|r| !r.success && r.error.as_deref() != Some(idempotent))
-    else {
-        return Ok(());
-    };
-    let reason = refused
-        .error
-        .as_deref()
-        .unwrap_or("unknown")
-        .replace('_', " ");
-    tracing::warn!(target: "app::error", asset = %refused.id, %reason, "immich refused the tag change");
-    Err(AppError::UpstreamRejected(reason))
 }

@@ -113,6 +113,19 @@ describe('bulk metadata', () => {
 });
 
 describe('bulk tags', () => {
+  it('queues every tag write at once so each tag can go in one request', async () => {
+    const ids = Array.from({ length: 1500 }, (_, index) => `p${index}`);
+    browsing.set(ids.map((id) => asset(id)));
+    const finish: Array<() => void> = [];
+    h.addTagToAsset.mockImplementation(() => new Promise<void>((resolve) => finish.push(resolve)));
+
+    const done = addTags(ids, [sunset, beach]);
+    await vi.waitFor(() => expect(h.addTagToAsset).toHaveBeenCalledTimes(3000));
+    for (const resolve of finish) resolve();
+
+    expect(await done).toBe(true);
+  });
+
   it('adds every tag to every photo', async () => {
     expect(await addTags(['a', 'b'], [sunset, beach])).toBe(true);
     expect(h.addTagToAsset).toHaveBeenCalledTimes(4);

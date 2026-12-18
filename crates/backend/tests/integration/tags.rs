@@ -56,68 +56,80 @@ async fn tags_list_includes_asset_counts() {
 }
 
 #[tokio::test]
-async fn tag_asset_add_and_remove_proxy() {
-    let server = MockServer::start().await;
-    mock_tag_asset(&server).await;
-    mock_untag_asset(&server).await;
-    let app = test_app(&server).await;
-    let uri = format!("/api/tags/{}/assets/{}", tag_id(), asset_id());
-
-    let resp = app
-        .clone()
-        .oneshot(json_request("PUT", &uri, json!({})))
-        .await
-        .unwrap();
-    if resp.status() != StatusCode::OK {
-        panic!("put status {}", resp.status());
-    }
-    let json = body_json(resp).await;
-    if json[0]["success"] != true {
-        panic!("body: {json}");
-    }
-
-    let resp = app
-        .oneshot(json_request("DELETE", &uri, json!({})))
-        .await
-        .unwrap();
-    if resp.status() != StatusCode::OK {
-        panic!("delete status {}", resp.status());
+async fn tagging_a_selection_is_one_immich_request() {
+    let other = uuid::Uuid::from_u128(7);
+    let sources = [asset_id(), other];
+    for verb in ["PUT", "DELETE"] {
+        let server = MockServer::start().await;
+        Mock::given(method(verb))
+            .and(path(format!("/api/tags/{}/assets", tag_id())))
+            .and(body_is(json!({ "ids": sources })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!([
+                { "id": asset_id(), "success": true },
+                { "id": other, "success": true }
+            ])))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let copy = format!("{}_1", asset_id());
+        let ids = json!([asset_id(), copy, other]);
+        let uri = format!("/api/tags/{}/assets", tag_id());
+        let (status, body) = send(&server, verb, &uri, Some(json!({ "ids": ids }))).await;
+        let expected = json!([
+            { "id": asset_id(), "success": true },
+            { "id": copy, "success": true },
+            { "id": other, "success": true }
+        ]);
+        if status != StatusCode::OK || body != expected {
+            panic!("{verb}: {status} {body}");
+        }
     }
 }
 
 #[tokio::test]
-async fn tag_asset_reports_bulk_refusals() {
-    for (verb, error, expected) in [
-        ("PUT", "duplicate", StatusCode::OK),
-        ("PUT", "no_permission", StatusCode::UNPROCESSABLE_ENTITY),
-        ("DELETE", "not_found", StatusCode::OK),
-        ("DELETE", "no_permission", StatusCode::UNPROCESSABLE_ENTITY),
+async fn tag_assets_reports_refusals_per_asset() {
+    let other = uuid::Uuid::from_u128(7);
+    for (verb, error, refused) in [
+        ("PUT", "duplicate", None),
+        ("PUT", "no_permission", Some("no permission")),
+        ("DELETE", "not_found", None),
+        ("DELETE", "no_permission", Some("no permission")),
     ] {
         let server = MockServer::start().await;
         Mock::given(method(verb))
             .and(path(format!("/api/tags/{}/assets", tag_id())))
             .respond_with(ResponseTemplate::new(200).set_body_json(json!([
-                { "id": asset_id(), "success": false, "error": error }
+                { "id": asset_id(), "success": false, "error": error },
+                { "id": other, "success": true }
             ])))
             .mount(&server)
             .await;
-        let uri = format!("/api/tags/{}/assets/{}", tag_id(), asset_id());
-        let resp = test_app(&server)
-            .await
-            .oneshot(json_request(verb, &uri, json!({})))
-            .await
-            .unwrap();
-        if resp.status() != expected {
-            panic!("{verb} {error}: status {}", resp.status());
+        let uri = format!("/api/tags/{}/assets", tag_id());
+        let body = json!({ "ids": [asset_id(), other] });
+        let (status, json) = send(&server, verb, &uri, Some(body)).await;
+        let first = match refused {
+            None => json!({ "id": asset_id(), "success": true }),
+            Some(reason) => json!({ "id": asset_id(), "success": false, "error": reason }),
+        };
+        let expected = json!([first, { "id": other, "success": true }]);
+        if status != StatusCode::OK || json != expected {
+            panic!("{verb} {error}: {status} {json}");
         }
-        if expected == StatusCode::OK {
-            continue;
-        }
-        let json = body_json(resp).await;
-        if json["code"] != "upstream_rejected"
-            || json["message"] != "Immich refused the request: no permission"
-        {
-            panic!("{verb} {error}: body {json}");
+    }
+}
+
+#[tokio::test]
+async fn tag_assets_bounds_the_selection_before_immich() {
+    let too_many: Vec<String> = (0..1001u128)
+        .map(|n| uuid::Uuid::from_u128(n + 1).to_string())
+        .collect();
+    for ids in [json!([]), json!(too_many)] {
+        let server = MockServer::start().await;
+        never(&server, "PUT").await;
+        let uri = format!("/api/tags/{}/assets", tag_id());
+        let (status, _) = send(&server, "PUT", &uri, Some(json!({ "ids": ids }))).await;
+        if status != StatusCode::BAD_REQUEST {
+            panic!("{status}");
         }
     }
 }

@@ -368,7 +368,7 @@ async fn deleting_a_tag_recounts_the_tag_months() {
 
 #[tokio::test]
 async fn a_tag_change_recounts_the_tag_months() {
-    let uri = format!("/api/tags/{TAG}/assets/{}", uuid::Uuid::nil());
+    let uri = format!("/api/tags/{TAG}/assets");
     let filter = json!({ "tags": { "all": [TAG] } });
     for verb in ["PUT", "DELETE"] {
         let request = || json_request(verb, &uri, json!({ "ids": [uuid::Uuid::nil()] }));

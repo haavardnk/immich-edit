@@ -368,17 +368,6 @@ pub async fn mock_tag_asset(server: &MockServer) {
         .await;
 }
 
-pub async fn mock_untag_asset(server: &MockServer) {
-    Mock::given(method("DELETE"))
-        .and(path(format!("/api/tags/{}/assets", tag_id())))
-        .and(header("x-api-key", "test-key"))
-        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!([
-            { "id": asset_id(), "success": true }
-        ])))
-        .mount(server)
-        .await;
-}
-
 pub async fn mock_tag_list_with_stats(server: &MockServer, count: u64) {
     Mock::given(method("GET"))
         .and(path("/api/tags"))

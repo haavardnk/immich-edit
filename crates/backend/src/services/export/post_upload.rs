@@ -124,7 +124,7 @@ async fn run_post_upload(
     }
 
     for tag_id in &body.tag_ids {
-        match immich.set_asset_tag(*tag_id, new_id, true).await {
+        match immich.set_assets_tag(*tag_id, &[new_id], true).await {
             Ok(items) => {
                 state
                     .tag_counts
