@@ -43,6 +43,8 @@ pub struct UpdateAlbumBody {
     description: Option<String>,
     #[serde(rename = "albumThumbnailAssetId", default)]
     album_thumbnail_asset_id: Option<AssetKey>,
+    #[serde(rename = "isPinned", default)]
+    is_pinned: Option<bool>,
 }
 
 fn description_of(raw: Option<String>) -> Result<Option<Option<String>>, AppError> {
@@ -65,6 +67,7 @@ impl TryFrom<UpdateAlbumBody> for AlbumPatch {
             album_name,
             description,
             album_thumbnail_asset_id: body.album_thumbnail_asset_id.as_ref().map(AssetKey::source),
+            is_pinned: body.is_pinned,
         };
         if patch.is_empty() {
             return Err(AppError::BadRequest("nothing to update".into()));
@@ -110,6 +113,11 @@ pub async fn update(
 ) -> Result<Json<AlbumSummary>, AppError> {
     let patch = AlbumPatch::try_from(body)?;
     let caps = state.capabilities.get(ctx.server_epoch, &ctx.immich).await;
+    if patch.is_pinned.is_some() && !caps.album_pin {
+        return Err(AppError::BadRequest(
+            "pinning albums needs Immich 4.0 or later".into(),
+        ));
+    }
     let patch = if caps.null_clears_text {
         patch
     } else {

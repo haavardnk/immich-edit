@@ -35,6 +35,10 @@ class AlbumActionsStore {
       await goto(albumPath(target.id));
       return;
     }
+    if (action === 'pin' || action === 'unpin') {
+      await album.setPinned(target, action === 'pin');
+      return;
+    }
     if (!(await metadataConsent.gate())) return;
     if (action === 'rename') this.details = { album: target, focus: 'name' };
     else if (action === 'describe') this.details = { album: target, focus: 'description' };

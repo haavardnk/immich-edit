@@ -10,6 +10,7 @@ function capabilities(extra: Partial<ImmichCapabilities>): ImmichCapabilities {
     external_host: 'photos.example.net',
     structured_search: true,
     structured_smart: false,
+    album_pin: false,
     tag_rename: false,
     smart_search: true,
     ocr: true,

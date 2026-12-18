@@ -9,7 +9,8 @@
   import type { AlbumSummary } from '#lib/types/album.ts';
   import { countOf } from '#lib/utils/plural.ts';
   import { Icon } from '@immich/ui';
-  import { mdiAccountMultiple, mdiImageAlbum } from '@mdi/js';
+  import { mdiAccountMultiple, mdiImageAlbum, mdiPin } from '@mdi/js';
+  import { appear } from '#lib/motion/reveal.ts';
 
   let { album, query = '' }: { album: AlbumSummary; query?: string } = $props();
 
@@ -37,6 +38,16 @@
             />
           {:else}
             <Icon icon={mdiImageAlbum} size="40px" aria-hidden="true" />
+          {/if}
+          {#if album.isPinned}
+            <span
+              class="absolute top-2 left-2 flex size-7 items-center justify-center rounded-full bg-light-50/85 text-primary ring-1 ring-hairline backdrop-blur-md"
+              role="img"
+              aria-label="Pinned"
+              transition:appear
+            >
+              <Icon icon={mdiPin} size="16px" aria-hidden="true" />
+            </span>
           {/if}
           {#if album.shared}
             <span

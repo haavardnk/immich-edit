@@ -141,6 +141,7 @@ export interface MockAlbum {
   assetIds: string[];
   ownerId?: string;
   shared?: boolean;
+  isPinned?: boolean;
   updatedAt?: string;
   startDate?: string;
   endDate?: string;

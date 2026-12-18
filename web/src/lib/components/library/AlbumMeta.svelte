@@ -3,7 +3,8 @@
   import { session } from '#lib/stores/session.svelte.ts';
   import type { AlbumSummary } from '#lib/types/album.ts';
   import { Button, Icon } from '@immich/ui';
-  import { mdiAccountMultiple, mdiHistory } from '@mdi/js';
+  import { mdiAccountMultiple, mdiHistory, mdiPin } from '@mdi/js';
+  import { appear, reveal } from '#lib/motion/reveal.ts';
   import type { Attachment } from 'svelte/attachments';
 
   let { album }: { album: AlbumSummary } = $props();
@@ -30,10 +31,13 @@
   }
 </script>
 
-{#if role || dates || description}
-  <div class="flex flex-col gap-1 px-3 pt-1 pb-2 text-xs text-dark/65 sm:px-5 touch:text-label">
-    {#if role || dates}
-      <p class="flex flex-wrap items-center gap-x-4 gap-y-1">
+{#if role || dates || description || album.isPinned}
+  <div
+    class="flex flex-col gap-1 px-3 pt-1 pb-2 text-xs text-dark/65 sm:px-5 touch:text-label"
+    transition:reveal
+  >
+    {#if role || dates || album.isPinned}
+      <p class="flex flex-wrap items-center gap-x-4 gap-y-1" transition:reveal>
         {#if dates}
           <span class="inline-flex items-center gap-1.5">
             <Icon icon={mdiHistory} size="14px" aria-hidden="true" />
@@ -44,6 +48,12 @@
           <span class="inline-flex items-center gap-1.5">
             <Icon icon={mdiAccountMultiple} size="14px" aria-hidden="true" />
             {role}
+          </span>
+        {/if}
+        {#if album.isPinned}
+          <span class="inline-flex items-center gap-1.5" transition:appear>
+            <Icon icon={mdiPin} size="14px" aria-hidden="true" />
+            Pinned
           </span>
         {/if}
       </p>

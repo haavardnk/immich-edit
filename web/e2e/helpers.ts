@@ -394,6 +394,7 @@ export interface InstallOpts {
   onTagAsset?: (change: { tagId: string; assetId: string; added: boolean }) => void;
   structuredSearch?: boolean;
   structuredSmart?: boolean;
+  albumPin?: boolean;
   tagRename?: boolean;
   smartSearch?: boolean;
   ocr?: boolean;
@@ -453,6 +454,7 @@ export function mockAlbumSummary(album: MockAlbum) {
     updatedAt: album.updatedAt ?? null,
     ownerId: album.ownerId ?? SESSION_USER.id,
     shared: album.shared ?? false,
+    isPinned: album.isPinned ?? false,
     startDate: album.startDate ?? null,
     endDate: album.endDate ?? null,
     members: mockAlbumMembers(album)
@@ -751,12 +753,14 @@ export async function installMocks(
     if (p === '/api/immich/capabilities') {
       const structured = opts.structuredSearch ?? false;
       const structuredSmart = opts.structuredSmart ?? false;
+      const albumPin = opts.albumPin ?? false;
       return route.fulfill(
         json({
-          immich_version: structuredSmart ? '4.0.0' : structured ? '3.2.2' : '3.1.0',
+          immich_version: structuredSmart || albumPin ? '4.0.0' : structured ? '3.2.2' : '3.1.0',
           external_host: 'photos.example.net',
           structured_search: structured,
           structured_smart: structuredSmart,
+          album_pin: albumPin,
           tag_rename: opts.tagRename ?? false,
           smart_search: opts.smartSearch ?? true,
           ocr: opts.ocr ?? true,

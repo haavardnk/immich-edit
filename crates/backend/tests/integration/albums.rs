@@ -388,7 +388,7 @@ async fn album_detail_defaults_description_and_members_when_absent() {
         .await
         .unwrap();
     let album = body_json(resp).await;
-    if album["description"] != "" || album["members"] != json!([]) {
+    if album["description"] != "" || album["members"] != json!([]) || album["isPinned"] != false {
         panic!("album: {album}");
     }
 }
@@ -475,6 +475,56 @@ async fn clearing_an_album_description_sends_null_on_immich_4() {
             .unwrap();
         assert_eq!(resp.status(), StatusCode::OK, "{major}.{minor}");
     }
+}
+
+#[tokio::test]
+async fn pinning_an_album_needs_immich_4() {
+    let server = MockServer::start().await;
+    mock_server_version(&server, 4, 0, 0).await;
+    mock_album_patch(&server, json!({ "isPinned": true })).await;
+    Mock::given(method("GET"))
+        .and(path(format!("/api/albums/{}", album_id())))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "id": album_id(),
+            "albumName": "Norway",
+            "assetCount": 3,
+            "isPinned": true
+        })))
+        .mount(&server)
+        .await;
+    let resp = test_app(&server)
+        .await
+        .oneshot(json_request(
+            "PATCH",
+            &format!("/api/albums/{}", album_id()),
+            json!({ "isPinned": true }),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(body_json(resp).await["isPinned"], true);
+
+    let older = MockServer::start().await;
+    mock_server_version(&older, 3, 4, 2).await;
+    Mock::given(method("PATCH"))
+        .respond_with(ResponseTemplate::new(200))
+        .expect(0)
+        .mount(&older)
+        .await;
+    let resp = test_app(&older)
+        .await
+        .oneshot(json_request(
+            "PATCH",
+            &format!("/api/albums/{}", album_id()),
+            json!({ "isPinned": false }),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body_json(resp).await["message"],
+        "pinning albums needs Immich 4.0 or later"
+    );
 }
 
 #[tokio::test]

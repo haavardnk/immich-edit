@@ -5,6 +5,9 @@
   import HighlightedText from '#lib/components/HighlightedText.svelte';
   import TooltipLink from '#lib/components/TooltipLink.svelte';
   import AlbumContextMenu from '#lib/components/library/AlbumContextMenu.svelte';
+  import { appear } from '#lib/motion/reveal.ts';
+  import { Icon } from '@immich/ui';
+  import { mdiPin } from '@mdi/js';
 
   let {
     album,
@@ -42,6 +45,11 @@
         </div>
         <div class="text-micro text-muted">{album.assetCount}</div>
       </div>
+      {#if album.isPinned}
+        <span class="flex-none text-dark/45" role="img" aria-label="Pinned" transition:appear>
+          <Icon icon={mdiPin} size="14px" aria-hidden="true" />
+        </span>
+      {/if}
     </TooltipLink>
   {/snippet}
 </AlbumContextMenu>

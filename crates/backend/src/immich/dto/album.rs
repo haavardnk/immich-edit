@@ -19,6 +19,8 @@ pub struct AlbumSummary {
     #[serde(rename = "ownerId")]
     pub owner_id: Option<Uuid>,
     pub shared: bool,
+    #[serde(rename = "isPinned")]
+    pub is_pinned: bool,
     #[serde(rename = "startDate")]
     pub start_date: Option<String>,
     #[serde(rename = "endDate")]
@@ -53,6 +55,8 @@ pub struct AlbumPatch {
         skip_serializing_if = "Option::is_none"
     )]
     pub album_thumbnail_asset_id: Option<Uuid>,
+    #[serde(rename = "isPinned", skip_serializing_if = "Option::is_none")]
+    pub is_pinned: Option<bool>,
 }
 
 impl AlbumPatch {
@@ -69,6 +73,7 @@ impl AlbumPatch {
         self.album_name.is_none()
             && self.description.is_none()
             && self.album_thumbnail_asset_id.is_none()
+            && self.is_pinned.is_none()
     }
 }
 
@@ -89,6 +94,8 @@ struct ImmichAlbum {
     album_users: Vec<ImmichAlbumUser>,
     #[serde(default)]
     shared: bool,
+    #[serde(rename = "isPinned", default)]
+    is_pinned: bool,
     #[serde(rename = "startDate", default)]
     start_date: Option<String>,
     #[serde(rename = "endDate", default)]
@@ -139,6 +146,7 @@ impl From<ImmichAlbum> for AlbumSummary {
             updated_at: album.updated_at,
             owner_id,
             shared: album.shared,
+            is_pinned: album.is_pinned,
             start_date: album.start_date,
             end_date: album.end_date,
             members: album

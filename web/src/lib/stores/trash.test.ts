@@ -21,6 +21,7 @@ vi.mock('#lib/api/immich.ts', () => ({
     immich_version: '3.3.0',
     structured_search: true,
     structured_smart: false,
+    album_pin: false,
     tag_rename: true,
     smart_search: true,
     ocr: true,
