@@ -82,7 +82,7 @@ export function getPreviewMeta(assetId: string, metaId: string): Promise<Preview
 }
 
 const SCOPE_MAGIC = 0x504f4353;
-const SCOPE_HEADER_LEN = 16;
+const SCOPE_HEADER_LEN = 20;
 
 export async function getPreviewScope(
   assetId: string,
@@ -104,5 +104,13 @@ export async function getPreviewScope(
   const channels = header.getUint8(6);
   const data = new Uint8Array(buffer, SCOPE_HEADER_LEN);
   if (data.length !== width * height * channels) throw new Error('scope payload size mismatch');
-  return { kind, width, height, channels, maxCount: header.getUint32(12, true), data };
+  return {
+    kind,
+    width,
+    height,
+    channels,
+    maxCount: header.getUint32(12, true),
+    headroomStops: header.getFloat32(16, true),
+    data
+  };
 }

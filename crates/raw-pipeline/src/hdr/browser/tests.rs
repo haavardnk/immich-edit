@@ -94,7 +94,7 @@ fn a_frame_without_a_gain_keeps_its_pixels() {
         BrowserImage::Rgba(pixels) if pixels == rgba() => {}
         _ => panic!("an sdr frame changed"),
     }
-    if frame.hdr_histogram.is_some() || frame.timing.is_some() {
+    if frame.hdr_histogram.is_some() || !frame.timings.is_empty() {
         panic!("an sdr frame carried hdr extras");
     }
 }
@@ -144,7 +144,7 @@ fn the_range_view_paints_pixels_like_the_server() {
         .iter()
         .flat_map(|&[r, g, b]| [r, g, b, 255])
         .collect();
-    if pixels != expected || frame.hdr_histogram.is_none() || frame.timing.is_none() {
+    if pixels != expected || frame.hdr_histogram.is_none() || frame.timings.is_empty() {
         panic!("the range view differs from the server paint");
     }
 }

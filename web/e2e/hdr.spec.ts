@@ -200,6 +200,56 @@ test('show hdr range paints on the server and trades places with clipping', asyn
   await expect.poll(() => requests.at(-1)?.hdr_range).toBe(false);
 });
 
+async function pickScope(page: Page, label: string): Promise<void> {
+  await page.getByRole('combobox', { name: 'Scope', exact: true }).click();
+  await page.getByRole('option', { name: label, exact: true }).click();
+}
+
+test('the scopes show light above white while hdr is on', async ({ page }) => {
+  await installMocks(page, { previewMeta: HDR_META, scopeHeadroom: 2 });
+  await emulateHdrScreen(page);
+  await gotoAsset(page);
+  await pickScope(page, 'Waveform');
+  const waveform = page.getByRole('img', { name: 'Waveform' });
+  await expect(waveform).toBeVisible();
+  await expect(waveform.getByTestId('waveform-hdr-band')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'HDR', exact: true }).click();
+  await page.getByLabel('Enable HDR').check();
+  const band = waveform.getByTestId('waveform-hdr-band');
+  await expect(band).toBeVisible();
+  await expect(waveform.getByText('+1', { exact: true })).toBeVisible();
+  await expect(waveform.getByText('+2', { exact: true })).toBeVisible();
+  const hundred = waveform.getByText('100', { exact: true });
+  await expect
+    .poll(() =>
+      hundred.evaluate((el) => {
+        const plot = el.parentElement?.getBoundingClientRect();
+        return (el.getBoundingClientRect().top - (plot?.top ?? 0)) / (plot?.height ?? 1);
+      })
+    )
+    .toBeGreaterThan(0.2);
+  const scale = waveform.locator('svg > g').last();
+  expect(await scale.evaluate((el) => getComputedStyle(el).transitionDuration)).not.toBe('0s');
+
+  await pickScope(page, 'Parade');
+  await expect(
+    page.getByRole('img', { name: 'RGB parade' }).getByTestId('waveform-hdr-band')
+  ).toBeVisible();
+  await pickScope(page, 'Vectorscope');
+  await expect(page.getByTestId('vectorscope-above-white')).toHaveText('Above white');
+
+  await pickScope(page, 'Waveform');
+  await page.keyboard.press('s');
+  const floating = page.getByTestId('floating-scope');
+  await expect(floating).toHaveAccessibleName('Waveform overlay');
+  await expect(floating.getByTestId('waveform-hdr-band')).toBeVisible();
+
+  await page.getByLabel('Enable HDR').uncheck();
+  await expect(page.getByTestId('waveform-hdr-band')).toHaveCount(0);
+  await expect(waveform.getByText('+1', { exact: true })).toHaveCount(0);
+});
+
 async function rangeByTouch(page: Page, corner: string): Promise<void> {
   await page.getByRole('tab', { name: 'HDR', exact: true }).tap();
   await page.getByLabel('Enable HDR').tap();
@@ -219,6 +269,24 @@ async function hdrFileByTouch(page: Page): Promise<void> {
     'This photo is HDR. The file reaches +2.6 stops.'
   );
   await expect(page.getByRole('slider', { name: 'HDR Limit', exact: true })).toHaveValue('2.6');
+}
+
+async function scopeBandByTouch(page: Page): Promise<void> {
+  await mockLibrary(page, { previewMeta: HDR_META, scopeHeadroom: 2 });
+  await page.goto(`/assets/${ASSET_ID}`);
+  await expect(page.getByRole('slider', { name: 'Exposure' })).toBeVisible();
+  await page.getByRole('button', { name: 'More editor actions' }).tap();
+  await page.getByRole('button', { name: 'Histogram', exact: true }).tap();
+  const floating = page.getByTestId('floating-scope');
+  await expect(floating).toHaveAccessibleName('Histogram overlay');
+  await floating.tap();
+  await expect(floating).toHaveAccessibleName('Waveform overlay');
+  await expect(floating.getByTestId('waveform-hdr-band')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'HDR', exact: true }).tap();
+  await page.getByLabel('Enable HDR').tap();
+  await page.getByLabel('Show HDR range').tap();
+  await expect(page.getByTestId('hdr-range-legend')).toBeVisible();
+  await expect(floating.getByTestId('waveform-hdr-band')).toBeVisible();
 }
 
 async function hdrByTouch(page: Page): Promise<void> {
@@ -260,6 +328,12 @@ test.describe('hdr on touch', { tag: '@touch' }, () => {
   });
 });
 
+test.describe('hdr scopes on a phone', { tag: ['@touch', '@phone'] }, () => {
+  test('the floating waveform shows light above white', async ({ page }) => {
+    await scopeBandByTouch(page);
+  });
+});
+
 test.describe('hdr in phone landscape', { tag: ['@touch', '@phone'] }, () => {
   test.use({ viewport: { width: 852, height: 393 } });
 
@@ -269,6 +343,10 @@ test.describe('hdr in phone landscape', { tag: ['@touch', '@phone'] }, () => {
 
   test('an hdr file opens with hdr on and its caption', async ({ page }) => {
     await hdrFileByTouch(page);
+  });
+
+  test('the floating waveform shows light above white', async ({ page }) => {
+    await scopeBandByTouch(page);
   });
 
   test('show hdr range keeps its legend at the bottom', async ({ page }) => {

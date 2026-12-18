@@ -10,6 +10,7 @@ const getPreviewScope = vi.fn(
     height: 2,
     channels: 1,
     maxCount: 4,
+    headroomStops: 0,
     data: new Uint8Array(4)
   })
 );

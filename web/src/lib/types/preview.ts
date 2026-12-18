@@ -23,6 +23,7 @@ export interface ScopeGrid {
   height: number;
   channels: number;
   maxCount: number;
+  headroomStops: number;
   data: Uint8Array;
 }
 

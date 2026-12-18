@@ -45,6 +45,14 @@ impl Transfer {
         }
     }
 
+    pub fn from_linear(self, linear: f32) -> f32 {
+        let clamped = linear.clamp(0.0, 1.0);
+        match self {
+            Self::Srgb => srgb_oetf_scalar(clamped),
+            Self::Gamma(gamma) => clamped.powf(1.0 / gamma),
+        }
+    }
+
     pub fn from_srgb(self, encoded: f32) -> f32 {
         match self {
             Self::Srgb => encoded,

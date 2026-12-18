@@ -113,7 +113,7 @@ test('at 1:1 a slider tick posts nothing and a pan posts one tile', async ({ pag
   expect(posts).toEqual(['tile']);
 });
 
-test('an hdr photo renders in the browser as a gain-map image and its range as pixels', async ({
+test('an hdr photo renders in the browser as a gain-map image, its range and scopes', async ({
   page
 }) => {
   const posts = renderPosts(page);
@@ -141,9 +141,11 @@ test('an hdr photo renders in the browser as a gain-map image and its range as p
   await expect(page.locator('canvas[data-testid="preview-image"]')).toBeVisible(FRAME);
   await expect(page.getByTestId('hdr-range-legend')).toBeVisible();
   await page.keyboard.press('s');
-  await expect(page.getByTestId('floating-scope').getByTestId('histogram-hdr-zone')).toBeVisible(
-    FRAME
-  );
+  const floating = page.getByTestId('floating-scope');
+  await expect(floating.getByTestId('histogram-hdr-zone')).toBeVisible(FRAME);
+  await floating.click();
+  await expect(floating).toHaveAccessibleName('Waveform overlay');
+  await expect(floating.getByTestId('waveform-hdr-band')).toBeVisible(FRAME);
   expect(posts).toEqual(['source']);
 });
 

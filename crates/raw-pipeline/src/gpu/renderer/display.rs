@@ -335,7 +335,7 @@ impl GpuRenderer {
 
         let bins = MetaRequest {
             histogram: opts.histogram,
-            scopes: opts.scopes,
+            scopes: opts.scopes && gain.is_none(),
         };
         let sources = MetaSources {
             display: display_src,

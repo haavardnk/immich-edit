@@ -276,6 +276,8 @@ export interface PreviewRequest {
   lane?: string;
   roi?: [number, number, number, number] | null;
   scopes?: boolean;
+  hdr?: boolean;
+  hdr_range?: boolean;
   output_color_space?: string;
   proof_color_space?: string | null;
   gamut_warn?: boolean;
@@ -293,17 +295,25 @@ const SCOPE_SHAPES: Record<string, { tag: number; width: number; height: number;
   vectorscope: { tag: 2, width: 384, height: 384, ch: 1 }
 };
 
-export function scopePayload(kind: string): Buffer {
-  const shape = SCOPE_SHAPES[kind] ?? SCOPE_SHAPES.waveform;
-  if (!shape) throw new Error(`unknown scope kind ${kind}`);
-  const header = Buffer.alloc(16);
+export const HDR_SCOPE_ROWS = 100;
+
+export function scopePayload(kind: string, headroomStops = 0): Buffer {
+  const base = SCOPE_SHAPES[kind] ?? SCOPE_SHAPES.waveform;
+  if (!base) throw new Error(`unknown scope kind ${kind}`);
+  const hdr = headroomStops > 0;
+  const shape =
+    base.tag === 2
+      ? { ...base, ch: hdr ? 2 : 1 }
+      : { ...base, height: base.height + (hdr ? HDR_SCOPE_ROWS : 0) };
+  const header = Buffer.alloc(20);
   header.write('SCOP', 0, 'ascii');
-  header.writeUInt8(1, 4);
+  header.writeUInt8(2, 4);
   header.writeUInt8(shape.tag, 5);
   header.writeUInt8(shape.ch, 6);
   header.writeUInt16LE(shape.width, 8);
   header.writeUInt16LE(shape.height, 10);
   header.writeUInt32LE(1000, 12);
+  header.writeFloatLE(headroomStops, 16);
   const body = Buffer.alloc(shape.width * shape.height * shape.ch, 128);
   return Buffer.concat([header, body]);
 }
@@ -362,6 +372,7 @@ export interface InstallOpts {
   thumbnailRender?: (id: string) => Buffer;
   sourceSize?: { w: number; h: number };
   previewMeta?: Record<string, unknown>;
+  scopeHeadroom?: number;
   faces?: Array<Record<string, number | string | boolean | null>>;
   renderer?: 'auto' | 'browser' | 'server';
   mapMarkers?: MockMapMarker[];
@@ -699,6 +710,7 @@ export async function installMocks(
     };
   };
 
+  let scopeHdr = false;
   await page.route('**/api/**', async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -1324,7 +1336,7 @@ export async function installMocks(
       return route.fulfill({
         status: 200,
         contentType: 'application/octet-stream',
-        body: scopePayload(scope[1] ?? 'waveform')
+        body: scopePayload(scope[1] ?? 'waveform', scopeHdr ? opts.scopeHeadroom : 0)
       });
     }
 
@@ -1352,6 +1364,7 @@ export async function installMocks(
         if (body && (body.max_edge < 64 || body.max_edge > 65535)) {
           return route.fulfill({ status: 400, body: `max_edge out of range: ${body.max_edge}` });
         }
+        if (body) scopeHdr = !!(body.hdr || body.hdr_range);
         if (body && opts.onPreview) opts.onPreview(body);
         if (body && opts.previewRender) {
           return route.fulfill({
