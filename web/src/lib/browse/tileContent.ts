@@ -21,6 +21,7 @@ import {
 
 export interface TileFacts {
   edited: boolean;
+  hdr: boolean;
   albums: readonly AlbumSummary[] | null;
   tags: readonly TagRef[] | null;
   places: readonly SavedPlace[];
@@ -34,6 +35,7 @@ export type ClusterItem =
   | { key: 'description' }
   | { key: 'albums'; count: number }
   | { key: 'format'; text: string }
+  | { key: 'hdr' }
   | { key: 'copy'; text: string }
   | { key: 'rating'; rating: number };
 
@@ -103,6 +105,8 @@ function clusterItem(
       const text = fileType(asset.originalFileName);
       return text ? { key, text } : null;
     }
+    case 'hdr':
+      return facts.hdr ? { key } : null;
     case 'copy': {
       const text = copyText(asset);
       return text ? { key, text } : null;
@@ -120,6 +124,7 @@ const CLUSTER_ORDER: readonly ClusterItem['key'][] = [
   'description',
   'albums',
   'format',
+  'hdr',
   'copy',
   'rating'
 ];

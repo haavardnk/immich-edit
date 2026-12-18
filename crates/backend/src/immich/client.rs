@@ -259,6 +259,11 @@ impl ImmichClient {
         original::download(|| self.authed(self.http.get(url.clone())), Split::DEFAULT).await
     }
 
+    pub async fn original_head(&self, id: Uuid, len: usize) -> ImmichResult<Bytes> {
+        let url = self.url(&format!("api/assets/{id}/original"))?;
+        original::head(self.authed(self.http.get(url)), len).await
+    }
+
     pub async fn video_playback(
         &self,
         id: Uuid,

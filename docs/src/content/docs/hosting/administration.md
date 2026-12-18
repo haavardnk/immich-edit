@@ -6,7 +6,7 @@ description: Manage users, AI models, map tiles, shared LUTs/DCPs, instance rebi
 Open **Settings** from the avatar menu. Press `/` inside Settings to search any control by name.
 
 - **Preferences**: per-account **Appearance** plus per-browser **Layout**, **Preview renderer**,
-  **Save exports automatically**, and **Install app**.
+  **HDR in the grid**, **Save exports automatically**, and **Install app**.
 - **Account**: active profile, **Signed-in devices** (revoke individual or all other sessions), and
   **Export presets**.
 - **Administration** (Immich admins only): **Server**, **Map**, **Users**, and **Models**.

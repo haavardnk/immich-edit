@@ -345,7 +345,7 @@ export interface InstallOpts {
   assets?: MockAssetSummary[];
   searchPages?: MockAssetSummary[][];
   total?: number;
-  edits?: Array<{ id: string; hash: string; updated_at: string }>;
+  edits?: Array<{ id: string; hash: string; updated_at: string; hdr?: boolean }>;
   presets?: Array<Record<string, unknown>>;
   dcpProfiles?: Array<Record<string, unknown>>;
   dcpMatch?: Record<string, unknown> | null;
@@ -374,6 +374,7 @@ export interface InstallOpts {
   sourceSize?: { w: number; h: number };
   previewMeta?: Record<string, unknown>;
   previewHdr?: { source: Record<string, unknown> | null; enabled: boolean; headroom_stops: number };
+  hdrFiles?: string[];
   onRenderUrl?: (url: URL) => void;
   scopeHeadroom?: number;
   faces?: Array<Record<string, number | string | boolean | null>>;
@@ -840,6 +841,9 @@ export async function installMocks(
       if (url.searchParams.get('with_assets') !== 'true') return route.fulfill(list(entries));
       const byId = new Map(expanded().map((a) => [a.id, a]));
       return route.fulfill(list(entries.map((e) => ({ ...e, asset: byId.get(e.id) }))));
+    }
+    if (p === '/api/hdr-files') {
+      return route.fulfill(json({ ids: opts.hdrFiles ?? [], scanning: false }));
     }
     if (p === '/api/folders/paths') return route.fulfill(json([]));
     if (p === '/api/albums/membership' && method === 'POST') {
@@ -1395,7 +1399,9 @@ export async function installMocks(
       return route.fulfill(previewPng(asked));
     }
     if (p.match(/^\/api\/assets\/[^/]+\/preview/)) return route.fulfill(previewPng());
-    const thumbnailMatch = p.match(/^\/api\/assets\/([^/]+)\/(?:thumbnail|thumb|edited-thumb)$/);
+    const thumbnailMatch = p.match(
+      /^\/api\/assets\/([^/]+)\/(?:thumbnail|thumb|edited-thumb|hdr-thumb)$/
+    );
     if (thumbnailMatch) {
       opts.onRenderUrl?.(url);
       const body = opts.thumbnailRender?.(thumbnailMatch[1]!) ?? PNG_1X1;

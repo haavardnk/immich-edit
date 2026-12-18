@@ -36,18 +36,27 @@ fn hdr(encoding: &JxlColorEncoding) -> Option<HdrEncoding> {
     })
 }
 
-pub(in crate::decode) fn hdr_encoding(data: &[u8]) -> Option<HdrEncoding> {
+pub(in crate::decode) struct NeedsInput;
+
+fn read_encoding(data: &[u8], complete: bool) -> Result<Option<HdrEncoding>, NeedsInput> {
     let decoder = Decoder(unsafe { JxlDecoderCreate(std::ptr::null()) });
     if decoder.0.is_null() {
-        return None;
+        return Ok(None);
     }
     let ok = |status: JxlDecoderStatus| status == JxlDecoderStatus::Success;
-    ok(unsafe { JxlDecoderSubscribeEvents(decoder.0, JxlDecoderStatus::ColorEncoding as c_int) })
-        .then_some(())?;
-    ok(unsafe { JxlDecoderSetInput(decoder.0, data.as_ptr(), data.len()) }).then_some(())?;
-    unsafe { JxlDecoderCloseInput(decoder.0) };
-    if unsafe { JxlDecoderProcessInput(decoder.0) } != JxlDecoderStatus::ColorEncoding {
-        return None;
+    if !ok(unsafe {
+        JxlDecoderSubscribeEvents(decoder.0, JxlDecoderStatus::ColorEncoding as c_int)
+    }) || !ok(unsafe { JxlDecoderSetInput(decoder.0, data.as_ptr(), data.len()) })
+    {
+        return Ok(None);
+    }
+    if complete {
+        unsafe { JxlDecoderCloseInput(decoder.0) };
+    }
+    match unsafe { JxlDecoderProcessInput(decoder.0) } {
+        JxlDecoderStatus::ColorEncoding => {}
+        JxlDecoderStatus::NeedMoreInput if !complete => return Err(NeedsInput),
+        _ => return Ok(None),
     }
     let encoding = |target: JxlColorProfileTarget| -> Option<HdrEncoding> {
         let mut encoding = MaybeUninit::<JxlColorEncoding>::uninit();
@@ -56,6 +65,16 @@ pub(in crate::decode) fn hdr_encoding(data: &[u8]) -> Option<HdrEncoding> {
         let encoding = unsafe { encoding.assume_init() };
         hdr(&encoding)
     };
-    let original = encoding(JxlColorProfileTarget::Original)?;
-    (encoding(JxlColorProfileTarget::Data) == Some(original)).then_some(original)
+    let Some(original) = encoding(JxlColorProfileTarget::Original) else {
+        return Ok(None);
+    };
+    Ok((encoding(JxlColorProfileTarget::Data) == Some(original)).then_some(original))
+}
+
+pub(in crate::decode) fn hdr_encoding(data: &[u8]) -> Option<HdrEncoding> {
+    read_encoding(data, true).ok().flatten()
+}
+
+pub(in crate::decode) fn announced(head: &[u8]) -> Result<Option<HdrEncoding>, NeedsInput> {
+    read_encoding(head, false)
 }

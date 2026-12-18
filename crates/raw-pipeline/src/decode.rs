@@ -12,6 +12,7 @@ use crate::PipelineError;
 use crate::admission::over_budget;
 use crate::frame::RawFrame;
 use crate::metadata::Tags;
+pub use bitmap::{HdrProbe, probe_hdr};
 use bitmap::{decode_image, is_video_container, sniff_format};
 use dng::DngCorrections;
 use raw::{decode_raw_fast, decode_raw_quality, frame_bytes};

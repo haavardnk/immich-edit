@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { AlbumSummary } from '#lib/types/album.ts';
   import { assetThumbUrl } from '#lib/api/assets.ts';
+  import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
   import HighlightedText from '#lib/components/HighlightedText.svelte';
   import TooltipLink from '#lib/components/TooltipLink.svelte';
   import AlbumContextMenu from '#lib/components/library/AlbumContextMenu.svelte';
@@ -31,7 +32,7 @@
             src={assetThumbUrl({ id: album.albumThumbnailAssetId })}
             alt=""
             loading="lazy"
-            class="hdr-limited w-full h-full object-cover"
+            class="{hdrDisplay.tileRange} w-full h-full object-cover"
           />
         {/if}
       </div>

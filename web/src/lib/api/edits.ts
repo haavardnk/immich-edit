@@ -13,6 +13,7 @@ export interface EditedAssetEntry {
   id: string;
   hash: string;
   updated_at: string;
+  hdr?: boolean;
   revision?: string;
   asset?: AssetDetail;
 }
@@ -55,7 +56,12 @@ function announce(assetId: string, saved: EditRecord | null): void {
   window.dispatchEvent(
     saved
       ? new CustomEvent('immich-edit:edits-saved', {
-          detail: { id: assetId, hash: saved.hash, updated_at: saved.updated_at }
+          detail: {
+            id: assetId,
+            hash: saved.hash,
+            updated_at: saved.updated_at,
+            hdr: manifestToEdits(saved.manifest).hdr.enabled
+          }
         })
       : new CustomEvent('immich-edit:edits-deleted', { detail: { id: assetId } })
   );

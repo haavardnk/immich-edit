@@ -47,10 +47,14 @@ impl HdrEdits {
         }
     }
 
+    pub fn enabled_for(&self, hdr_file: bool) -> bool {
+        self.enabled.unwrap_or(hdr_file)
+    }
+
     pub fn resolve(&self, source: Option<SourceHdrInfo>) -> ResolvedHdr {
         let file = source.map(file_headroom_stops);
         ResolvedHdr {
-            enabled: self.enabled.unwrap_or(source.is_some()),
+            enabled: self.enabled_for(source.is_some()),
             headroom_stops: self
                 .clamped()
                 .headroom_stops

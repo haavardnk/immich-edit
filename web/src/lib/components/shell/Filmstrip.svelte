@@ -22,6 +22,7 @@
   import { held } from '#lib/input/modifiers.svelte.ts';
   import { scrollSideways } from '#lib/input/sidewaysWheel.ts';
   import { isVideo } from '#lib/video/media.ts';
+  import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
 
   let {
     currentId: currentIdProp = null,
@@ -192,7 +193,7 @@
                               src={assetThumbUrl(asset)}
                               alt=""
                               loading="lazy"
-                              class="hdr-limited w-full h-full bg-cover bg-center object-cover transition-[opacity,filter] {isCurrent ||
+                              class="{hdrDisplay.tileRange} w-full h-full bg-cover bg-center object-cover transition-[opacity,filter] {isCurrent ||
                               isMember
                                 ? 'opacity-100'
                                 : 'opacity-55 saturate-75 group-hover:opacity-95 group-hover:saturate-100'}"
@@ -241,7 +242,7 @@
                           src={assetThumbUrl(asset)}
                           alt=""
                           loading="lazy"
-                          class="hdr-limited w-full h-full bg-cover bg-center object-cover transition-[opacity,filter] {isCurrent
+                          class="{hdrDisplay.tileRange} w-full h-full bg-cover bg-center object-cover transition-[opacity,filter] {isCurrent
                             ? 'opacity-100'
                             : 'opacity-65 saturate-75 group-hover:opacity-95 group-hover:saturate-100'}"
                           style:background-image={assetPlaceholder(asset)}

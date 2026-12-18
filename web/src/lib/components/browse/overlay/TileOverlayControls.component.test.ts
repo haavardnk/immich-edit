@@ -79,7 +79,7 @@ describe('View body thumbnail info', () => {
   it('counts the chosen icons and details and hides the shortcut without a keyboard', () => {
     renderBody();
 
-    expect(text()).toContain('Icons 6 of 11');
+    expect(text()).toContain('Icons 6 of 12');
     expect(text()).toContain('Details 2 of 4');
     expect(checkbox('Edited').getAttribute('aria-checked')).toBe('true');
     expect(checkbox('Albums').getAttribute('aria-checked')).toBe('false');
@@ -101,7 +101,7 @@ describe('View body thumbnail info', () => {
         details: ['filename', 'taken']
       }
     });
-    expect(text()).toContain('Icons 7 of 11');
+    expect(text()).toContain('Icons 7 of 12');
     expect(
       document.querySelector<HTMLButtonElement>('[aria-label="Reset thumbnail info"]')?.disabled
     ).toBe(false);

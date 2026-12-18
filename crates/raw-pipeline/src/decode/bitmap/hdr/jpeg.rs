@@ -11,6 +11,7 @@ const MP_ENTRY: u16 = 0xB002;
 const ENTRY_BYTES: usize = 16;
 const CONTAINER_NS: &str = "http://ns.google.com/photos/1.0/container/";
 const ITEM_NS: &str = "http://ns.google.com/photos/1.0/container/item/";
+const HDRGM_NS: &str = "http://ns.adobe.com/hdr-gain-map/1.0/";
 
 struct Segment<'a> {
     marker: u8,
@@ -96,17 +97,60 @@ fn mpf_secondary(jpeg: &[u8]) -> Option<&[u8]> {
     })
 }
 
-fn container_secondary(jpeg: &[u8]) -> Option<&[u8]> {
+fn xmp(jpeg: &[u8]) -> Option<roxmltree::Document<'_>> {
     let xmp = find(jpeg, APP1, XMP)?;
     let text = std::str::from_utf8(&xmp.payload[XMP.len()..]).ok()?;
-    let doc = roxmltree::Document::parse(text.trim_end_matches('\0')).ok()?;
-    let length: usize = doc
-        .descendants()
+    roxmltree::Document::parse(text.trim_end_matches('\0')).ok()
+}
+
+fn container_gain_map(doc: &roxmltree::Document) -> Option<usize> {
+    doc.descendants()
         .filter(|n| n.tag_name().name() == "Item" && n.tag_name().namespace() == Some(CONTAINER_NS))
         .find(|n| n.attribute((ITEM_NS, "Semantic")) == Some("GainMap"))?
         .attribute((ITEM_NS, "Length"))?
         .parse()
-        .ok()?;
+        .ok()
+}
+
+fn names_gain_map(doc: &roxmltree::Document) -> bool {
+    doc.descendants().any(|n| {
+        n.tag_name().namespace() == Some(HDRGM_NS)
+            || n.attributes().any(|a| a.namespace() == Some(HDRGM_NS))
+    })
+}
+
+fn header_len(jpeg: &[u8]) -> Result<usize, usize> {
+    let mut at = 2;
+    loop {
+        let Some(bytes) = jpeg.get(at..at + 4) else {
+            return Err(at + 4);
+        };
+        let &[0xFF, marker, hi, lo] = bytes else {
+            return Ok(at);
+        };
+        if marker == SOS {
+            return Ok(at);
+        }
+        let end = at + 2 + usize::from(u16::from_be_bytes([hi, lo]));
+        if end > jpeg.len() {
+            return Err(end + 4);
+        }
+        at = end;
+    }
+}
+
+pub(in crate::decode) fn announces_gain_map(jpeg: &[u8]) -> Result<bool, usize> {
+    let header = &jpeg[..header_len(jpeg)?];
+    let doc = xmp(header);
+    let container = doc.as_ref().and_then(container_gain_map).is_some();
+    let secondary = container || find(header, APP2, MPF).is_some();
+    let params =
+        container || find(header, APP2, ISO).is_some() || doc.as_ref().is_some_and(names_gain_map);
+    Ok(secondary && params)
+}
+
+fn container_secondary(jpeg: &[u8]) -> Option<&[u8]> {
+    let length = container_gain_map(&xmp(jpeg)?)?;
     let start = jpeg.len().checked_sub(length)?;
     let image = &jpeg[start..];
     image.starts_with(&[0xFF, 0xD8]).then_some(image)

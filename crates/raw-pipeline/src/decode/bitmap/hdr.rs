@@ -8,6 +8,7 @@ pub(super) mod jxl;
 mod orient;
 mod params;
 mod plane;
+mod probe;
 mod transfer;
 
 use std::sync::Arc;
@@ -18,6 +19,7 @@ use crate::hdr::{SourceHdr, SourceHdrKind};
 #[cfg(fuzzing)]
 pub use fuzz::fuzz_hdr_metadata;
 pub(super) use plane::SdrBase;
+pub use probe::{HdrProbe, probe_hdr};
 pub(super) use transfer::HdrEncoding;
 
 pub(super) fn from_jpeg(data: &[u8], base: &SdrBase) -> Option<SourceHdr> {

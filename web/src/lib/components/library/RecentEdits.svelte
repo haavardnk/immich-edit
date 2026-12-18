@@ -3,6 +3,7 @@
   import { assetThumbUrl } from '#lib/api/assets.ts';
   import { recentEdits } from '#lib/browse/recentEdits.ts';
   import TooltipLink from '#lib/components/TooltipLink.svelte';
+  import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
   import { editorHref } from '#lib/editor/navigation.ts';
   import { openLoupeFrom } from '#lib/browse/loupeActions.ts';
   import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
@@ -39,7 +40,7 @@
             src={assetThumbUrl({ id: entry.id })}
             alt=""
             loading="lazy"
-            class="hdr-limited size-full object-cover"
+            class="{hdrDisplay.tileRange} size-full object-cover"
           />
         </TooltipLink>
       </li>

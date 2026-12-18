@@ -18,6 +18,7 @@ mod export_jobs;
 mod export_output_lookup;
 mod export_outputs;
 mod export_presets;
+mod hdr_probes;
 mod history;
 mod places;
 mod pool;
@@ -37,6 +38,7 @@ pub use export_outputs::{ExportOutput, ExportOutputKey};
 pub use export_presets::{
     ExportDestination, ExportPresetRecord, ExportPresetSaved, ExportPresetWrite,
 };
+pub use hdr_probes::ProbedSource;
 use history::HistoryMode;
 pub use history::{EditHistoryEntry, RestoreOutcome};
 pub use places::{
@@ -99,6 +101,8 @@ pub struct EditedAssetEntry {
     pub id: AssetKey,
     pub hash: String,
     pub updated_at: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hdr: bool,
     #[serde(skip)]
     pub ai_denoise: bool,
 }
@@ -364,6 +368,7 @@ impl EditsStore {
         .bind(owner.to_string())
         .fetch_all(&self.pool)
         .await?;
+        let hdr_files = self.hdr_sources(owner).await?;
         let mut out = Vec::with_capacity(rows.len());
         for row in rows {
             let s: String = row.try_get("asset_id")?;
@@ -379,6 +384,7 @@ impl EditsStore {
                 id,
                 hash: edits.stable_hash(),
                 updated_at,
+                hdr: edits.hdr.enabled_for(hdr_files.contains(&id.source())),
                 ai_denoise: edits.detail.clamped().ai_denoise_active(),
             });
         }

@@ -15,6 +15,7 @@ use crate::hdr::SourceHdr;
 use channels::{linear_from_rgb8, linear_from_rgb16};
 #[cfg(fuzzing)]
 pub use hdr::fuzz_hdr_metadata;
+pub use hdr::{HdrProbe, probe_hdr};
 use heif::decode_heif;
 use jpeg::decode_jpeg;
 use jxl::decode_jxl;
