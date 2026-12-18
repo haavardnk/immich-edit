@@ -100,20 +100,52 @@ async fn rejection_message(resp: Response, code: u16) -> String {
     let body = resp.bytes().await.unwrap_or_default();
     let message = serde_json::from_slice::<serde_json::Value>(&body)
         .ok()
-        .and_then(|json| match json.get("message")? {
-            serde_json::Value::String(text) => Some(text.clone()),
-            serde_json::Value::Array(items) => Some(
-                items
-                    .iter()
-                    .filter_map(serde_json::Value::as_str)
-                    .collect::<Vec<_>>()
-                    .join("; "),
-            ),
-            _ => None,
-        })
+        .and_then(|json| validation_issues(&json).or_else(|| message_text(&json)))
         .map(|text| text.trim().chars().take(MAX_CHARS).collect::<String>())
         .filter(|text| !text.is_empty());
     message.unwrap_or_else(|| format!("HTTP {code}"))
+}
+
+fn message_text(json: &serde_json::Value) -> Option<String> {
+    match json.get("message")? {
+        serde_json::Value::String(text) => Some(text.clone()),
+        serde_json::Value::Array(items) => Some(
+            items
+                .iter()
+                .filter_map(serde_json::Value::as_str)
+                .collect::<Vec<_>>()
+                .join("; "),
+        ),
+        _ => None,
+    }
+}
+
+fn validation_issues(json: &serde_json::Value) -> Option<String> {
+    let issues: Vec<String> = json
+        .get("errors")?
+        .as_array()?
+        .iter()
+        .filter_map(validation_issue)
+        .collect();
+    (!issues.is_empty()).then(|| issues.join("; "))
+}
+
+fn validation_issue(issue: &serde_json::Value) -> Option<String> {
+    let message = issue.get("message")?.as_str()?;
+    let path: Vec<String> = issue
+        .get("path")
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .map(|part| match part {
+            serde_json::Value::String(text) => text.clone(),
+            other => other.to_string(),
+        })
+        .collect();
+    if path.is_empty() {
+        return Some(message.to_owned());
+    }
+    Some(format!("{}: {message}", path.join(".")))
 }
 
 pub(super) async fn run_idempotent(req: RequestBuilder) -> ImmichResult<Response> {

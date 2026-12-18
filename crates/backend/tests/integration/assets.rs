@@ -244,6 +244,29 @@ async fn asset_update_reports_immich_refusal() {
             "Immich refused the request: rating must be <= 5; rating must be an integer",
         ),
         (
+            ResponseTemplate::new(400).set_body_json(json!({
+                "message": "Validation failed",
+                "errors": [
+                    {
+                        "code": "too_big",
+                        "path": ["rating"],
+                        "message": "Too big: expected number to be <=5"
+                    },
+                    {
+                        "code": "custom",
+                        "path": [],
+                        "message": "Latitude and longitude must be provided together"
+                    },
+                    {
+                        "code": "too_big",
+                        "path": ["exif", 0, "latitude"],
+                        "message": "Too big: expected number to be <=90"
+                    }
+                ]
+            })),
+            "Immich refused the request: rating: Too big: expected number to be <=5; Latitude and longitude must be provided together; exif.0.latitude: Too big: expected number to be <=90",
+        ),
+        (
             ResponseTemplate::new(413).set_body_string("<html>too large</html>"),
             "Immich refused the request: HTTP 413",
         ),
