@@ -1,6 +1,6 @@
 use axum::Json;
 use axum::body::Body;
-use axum::extract::{Path, Query};
+use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
@@ -12,6 +12,7 @@ use crate::immich::dto::AssetDetail;
 use crate::routes::auth::AuthCtx;
 use crate::routes::headers::{self, attach_validators, etag_matches};
 use crate::services::blob_store::content_hash;
+use crate::state::AppState;
 
 mod batch;
 mod capture_time;
@@ -29,10 +30,15 @@ pub async fn detail(ctx: AuthCtx, Path(id): Path<AssetKey>) -> Result<Json<Asset
 }
 
 pub async fn update(
+    State(state): State<AppState>,
     ctx: AuthCtx,
     Path(id): Path<AssetKey>,
-    Json(body): Json<serde_json::Value>,
+    Json(mut body): Json<serde_json::Value>,
 ) -> Result<Json<AssetDetail>, AppError> {
+    let caps = state.capabilities.get(ctx.server_epoch, &ctx.immich).await;
+    if caps.null_clears_text && body.get("description") == Some(&serde_json::json!("")) {
+        body["description"] = serde_json::Value::Null;
+    }
     let asset = ctx.immich.update_asset(id.source(), &body).await?;
     Ok(Json(patch_copy(asset, id)))
 }

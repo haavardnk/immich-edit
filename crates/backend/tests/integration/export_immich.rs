@@ -416,7 +416,7 @@ async fn mock_upload(server: &MockServer, new_id: Uuid, update_status: u16) {
         })))
         .mount(server)
         .await;
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .respond_with(ResponseTemplate::new(update_status))
         .mount(server)
@@ -514,7 +514,7 @@ async fn export_immich_copies_immich_metadata_to_the_edit() {
             .collect();
         let first_update = requests
             .iter()
-            .position(|r| r.method.as_str() == "PUT" && r.url.path() == "/api/assets");
+            .position(|r| r.method.as_str() == "PATCH" && r.url.path() == "/api/assets");
         let waited = match (polls.last(), first_update) {
             (Some(poll), Some(update)) => polls.len() == 3 && *poll < update,
             (None, None) => true,
@@ -525,7 +525,7 @@ async fn export_immich_copies_immich_metadata_to_the_edit() {
         }
         let updates: Vec<serde_json::Value> = requests
             .iter()
-            .filter(|r| r.method.as_str() == "PUT" && r.url.path() == "/api/assets")
+            .filter(|r| r.method.as_str() == "PATCH" && r.url.path() == "/api/assets")
             .map(|r| serde_json::from_slice(&r.body).unwrap())
             .collect();
         let expected: Vec<serde_json::Value> = expected.into_iter().cloned().collect();

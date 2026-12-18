@@ -70,7 +70,7 @@ async fn tag_membership_is_cached_until_a_tag_changes() {
     mock_tag_asset(&server).await;
     mock_tag_tree(&server).await;
     mock_server_version(&server, 3, 3, 0).await;
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path(format!("/api/tags/{}", tag_id())))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
             "id": tag_id(),

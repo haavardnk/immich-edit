@@ -1,6 +1,6 @@
 use crate::common::*;
 use axum::http::{HeaderValue, StatusCode};
-use serde_json::json;
+use serde_json::{Value, json};
 use tower::ServiceExt;
 use wiremock::matchers::{self, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -201,6 +201,36 @@ async fn asset_update_forwards_a_description_for_the_source() {
     let json = body_json(resp).await;
     if json["exifInfo"]["description"] != "Fjord" || json["copyOf"] != asset_id().to_string() {
         panic!("body: {json}");
+    }
+}
+
+#[tokio::test]
+async fn asset_update_clears_a_description_with_null_on_immich_4() {
+    for ((major, minor), forwarded) in [((3, 4), json!("")), ((4, 0), Value::Null)] {
+        let server = MockServer::start().await;
+        mock_server_version(&server, major, minor, 0).await;
+        Mock::given(method("PATCH"))
+            .and(path(format!("/api/assets/{}", asset_id())))
+            .and(matchers::body_json(json!({ "description": forwarded })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "id": asset_id(),
+                "originalFileName": "DSC0001.ARW",
+                "exifInfo": { "description": "" },
+                "tags": []
+            })))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let resp = test_app(&server)
+            .await
+            .oneshot(json_request(
+                "PUT",
+                &format!("/api/assets/{}", asset_id()),
+                json!({ "description": "" }),
+            ))
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK, "{major}.{minor}");
     }
 }
 

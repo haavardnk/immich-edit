@@ -9,6 +9,7 @@ fn caps(light: Option<&str>, dark: Option<&str>) -> ImmichCapabilities {
         structured_search: false,
         structured_smart: false,
         tag_asset_search: false,
+        null_clears_text: false,
         tag_rename: false,
         smart_search: true,
         ocr: true,

@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::text::or_empty;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(from = "ImmichAlbum")]
 pub struct AlbumSummary {
@@ -45,7 +47,7 @@ pub struct AlbumPatch {
     #[serde(rename = "albumName", skip_serializing_if = "Option::is_none")]
     pub album_name: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
+    pub description: Option<Option<String>>,
     #[serde(
         rename = "albumThumbnailAssetId",
         skip_serializing_if = "Option::is_none"
@@ -54,6 +56,15 @@ pub struct AlbumPatch {
 }
 
 impl AlbumPatch {
+    pub fn clearing_with_empty_text(self) -> Self {
+        Self {
+            description: self
+                .description
+                .map(|description| Some(description.unwrap_or_default())),
+            ..self
+        }
+    }
+
     pub fn is_empty(&self) -> bool {
         self.album_name.is_none()
             && self.description.is_none()
@@ -94,7 +105,7 @@ struct ImmichAlbumUser {
 #[derive(Deserialize)]
 struct ImmichAlbumUserProfile {
     id: Uuid,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_empty")]
     name: String,
 }
 
@@ -195,15 +206,34 @@ mod tests {
     }
 
     #[test]
-    fn a_cleared_description_is_sent_as_an_empty_string() {
+    fn a_cleared_description_is_null_or_an_empty_string_for_older_servers() {
         let patch = AlbumPatch {
-            description: Some(String::new()),
+            description: Some(None),
             ..AlbumPatch::default()
         };
         assert_eq!(
             serde_json::to_value(&patch).unwrap(),
+            serde_json::json!({ "description": null })
+        );
+        assert_eq!(
+            serde_json::to_value(patch.clearing_with_empty_text()).unwrap(),
             serde_json::json!({ "description": "" })
         );
         assert!(AlbumPatch::default().is_empty());
+    }
+
+    #[test]
+    fn null_text_from_immich_reads_as_empty() {
+        let album: AlbumSummary = serde_json::from_value(serde_json::json!({
+            "id": uuid::Uuid::nil(),
+            "albumName": "Trip",
+            "description": null,
+            "assetCount": 0,
+            "shared": true,
+            "albumUsers": [{ "user": { "id": uuid::Uuid::nil(), "name": null }, "role": "editor" }]
+        }))
+        .unwrap();
+        assert_eq!(album.description, "");
+        assert_eq!(album.members[0].name, "");
     }
 }

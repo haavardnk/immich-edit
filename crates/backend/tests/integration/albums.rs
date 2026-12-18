@@ -458,6 +458,26 @@ async fn updating_an_album_patches_immich_and_returns_the_refetched_album() {
 }
 
 #[tokio::test]
+async fn clearing_an_album_description_sends_null_on_immich_4() {
+    for ((major, minor), forwarded) in [((3, 4), json!("")), ((4, 0), Value::Null)] {
+        let server = MockServer::start().await;
+        mock_server_version(&server, major, minor, 0).await;
+        mock_album_patch(&server, json!({ "description": forwarded })).await;
+        mock_album_detail(&server).await;
+        let resp = test_app(&server)
+            .await
+            .oneshot(json_request(
+                "PATCH",
+                &format!("/api/albums/{}", album_id()),
+                json!({ "description": " " }),
+            ))
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK, "{major}.{minor}");
+    }
+}
+
+#[tokio::test]
 async fn updating_an_album_forwards_only_the_fields_sent() {
     let server = MockServer::start().await;
     mock_album_patch(&server, json!({ "description": "Day one" })).await;

@@ -10,7 +10,7 @@ use super::dto::{
     AlbumPatch, AlbumSummary, AssetDetail, AssetFace, AssetSummary, BulkIdResponse, MapMarker,
     NewTag, PeopleResponse, PersonSummary, PlaceName, SearchAssets, SearchResponse,
     SearchStatistics, ServerVersion, StackDetail, TagAssets, TagPatch, TagSummary, TimeBucket,
-    TimeBucketAssets, UploadCheck, UploadCheckResponse, UploadResponse, UserName,
+    TimeBucketAssets, UploadCheck, UploadCheckResponse, UploadResponse, UserName, or_empty,
 };
 use super::original::{self, Split};
 use super::playback::{self, Playback};
@@ -326,7 +326,7 @@ impl ImmichClient {
 
     pub async fn update_assets(&self, body: &serde_json::Value) -> ImmichResult<()> {
         let url = self.url("api/assets")?;
-        send(self.authed(self.http.put(url).json(body)))
+        send(self.authed(self.http.patch(url).json(body)))
             .await
             .map(|_| ())
     }
@@ -381,7 +381,7 @@ impl ImmichClient {
 
     pub async fn update_tag(&self, id: Uuid, patch: &TagPatch) -> ImmichResult<TagSummary> {
         let url = self.url(&format!("api/tags/{id}"))?;
-        let bytes = send(self.authed(self.http.put(url).json(patch))).await?;
+        let bytes = send(self.authed(self.http.patch(url).json(patch))).await?;
         parse_json(&bytes)
     }
 
@@ -628,6 +628,7 @@ pub struct ImmichLogin {
     pub access_token: String,
     pub user_id: Uuid,
     pub user_email: String,
+    #[serde(default, deserialize_with = "or_empty")]
     pub name: String,
     pub is_admin: bool,
 }
@@ -637,6 +638,7 @@ pub struct ImmichLogin {
 pub struct ImmichUser {
     pub id: Uuid,
     pub email: String,
+    #[serde(default, deserialize_with = "or_empty")]
     pub name: String,
     pub is_admin: bool,
 }
