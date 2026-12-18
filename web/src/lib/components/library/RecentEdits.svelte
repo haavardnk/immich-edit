@@ -39,7 +39,7 @@
             src={assetThumbUrl({ id: entry.id })}
             alt=""
             loading="lazy"
-            class="size-full object-cover"
+            class="hdr-limited size-full object-cover"
           />
         </TooltipLink>
       </li>

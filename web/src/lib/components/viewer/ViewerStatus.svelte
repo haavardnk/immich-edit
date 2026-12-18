@@ -1,5 +1,11 @@
 <script lang="ts">
-  let { linked, zoom }: { linked: boolean; zoom: number | null } = $props();
+  import HdrTag from '#lib/components/HdrTag.svelte';
+
+  let {
+    linked,
+    zoom,
+    hdr = false
+  }: { linked: boolean; zoom: number | null; hdr?: boolean } = $props();
 </script>
 
 <span
@@ -11,11 +17,16 @@
   ></span>
   {linked ? 'Synced' : 'Not synced'}
 </span>
-{#if zoom !== null}
-  <span
-    data-testid="viewer-zoom"
-    class="pointer-events-none absolute right-3 bottom-3 z-20 rounded-full bg-black/70 px-2 py-0.5 text-caption font-medium text-white tabular-nums"
-  >
-    {zoom}%
-  </span>
-{/if}
+<div class="pointer-events-none absolute right-3 bottom-3 z-20 flex items-center gap-1.5">
+  {#if hdr}
+    <HdrTag class="shadow-lg" />
+  {/if}
+  {#if zoom !== null}
+    <span
+      data-testid="viewer-zoom"
+      class="rounded-full bg-black/70 px-2 py-0.5 text-caption font-medium text-white tabular-nums"
+    >
+      {zoom}%
+    </span>
+  {/if}
+</div>

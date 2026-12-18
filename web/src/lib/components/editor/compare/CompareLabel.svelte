@@ -1,10 +1,21 @@
 <script lang="ts">
-  let { text, class: className = '' }: { text: string; class?: string } = $props();
+  import HdrTag from '#lib/components/HdrTag.svelte';
+
+  let {
+    text,
+    hdr = false,
+    class: className = ''
+  }: { text: string; hdr?: boolean; class?: string } = $props();
 </script>
 
-<span
-  data-compare-label
-  class="pointer-events-none absolute top-2.5 max-w-[45%] truncate rounded-full bg-black/55 px-2 py-0.5 text-caption font-medium text-white {className}"
->
-  {text}
-</span>
+<div class="pointer-events-none absolute top-2.5 flex max-w-[45%] items-center gap-1.5 {className}">
+  <span
+    data-compare-label
+    class="min-w-0 truncate rounded-full bg-black/55 px-2 py-0.5 text-caption font-medium text-white"
+  >
+    {text}
+  </span>
+  {#if hdr}
+    <HdrTag class="shrink-0" />
+  {/if}
+</div>

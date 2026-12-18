@@ -13,9 +13,14 @@ function browserShowsGainMaps(): boolean {
   );
 }
 
+function limitsRange(): boolean {
+  return typeof CSS !== 'undefined' && CSS.supports('dynamic-range-limit', 'constrained');
+}
+
 class HdrDisplay {
   readonly #screen = new MediaQuery('dynamic-range: high', false);
   readonly browser = browserShowsGainMaps();
+  readonly limits = limitsRange();
 
   get screen(): boolean {
     return this.#screen.current;
@@ -23,6 +28,10 @@ class HdrDisplay {
 
   get shows(): boolean {
     return this.screen && this.browser;
+  }
+
+  get grid(): boolean {
+    return this.shows && this.limits;
   }
 }
 

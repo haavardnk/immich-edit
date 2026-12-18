@@ -162,7 +162,7 @@
         alt=""
         loading="lazy"
         draggable="false"
-        class="h-full w-full bg-cover bg-center object-cover transition-[filter,transform] duration-base group-hover:scale-[1.01]"
+        class="hdr-limited h-full w-full bg-cover bg-center object-cover transition-[filter,transform] duration-base group-hover:scale-[1.01]"
         style:transform={selected ? 'none' : undefined}
         style:background-image={placeholder}
         class:opacity-40={rejected}

@@ -15,6 +15,15 @@ describe('persistedPreviewUrl', () => {
     expect(url).toBe(`/api/assets/a/preview?max=512&${expected}`);
   });
 
+  it('asks for hdr only when told the screen shows it', () => {
+    expect(persistedPreviewUrl('a', 512, false, true)).toBe(
+      '/api/assets/a/preview?max=512&clip=false&hdr=true'
+    );
+    expect(persistedPreviewUrl('a', 512, false, false)).toBe(
+      '/api/assets/a/preview?max=512&clip=false'
+    );
+  });
+
   it('changes with every saved edit so a mounted image refetches', () => {
     editedThumbs.upsert('edited', 'h1', '2026-11-20T00:00:00Z');
     const first = persistedPreviewUrl('edited', 512);

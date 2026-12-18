@@ -192,7 +192,7 @@
                               src={assetThumbUrl(asset)}
                               alt=""
                               loading="lazy"
-                              class="w-full h-full bg-cover bg-center object-cover transition-[opacity,filter] {isCurrent ||
+                              class="hdr-limited w-full h-full bg-cover bg-center object-cover transition-[opacity,filter] {isCurrent ||
                               isMember
                                 ? 'opacity-100'
                                 : 'opacity-55 saturate-75 group-hover:opacity-95 group-hover:saturate-100'}"
@@ -241,7 +241,7 @@
                           src={assetThumbUrl(asset)}
                           alt=""
                           loading="lazy"
-                          class="w-full h-full bg-cover bg-center object-cover transition-[opacity,filter] {isCurrent
+                          class="hdr-limited w-full h-full bg-cover bg-center object-cover transition-[opacity,filter] {isCurrent
                             ? 'opacity-100'
                             : 'opacity-65 saturate-75 group-hover:opacity-95 group-hover:saturate-100'}"
                           style:background-image={assetPlaceholder(asset)}

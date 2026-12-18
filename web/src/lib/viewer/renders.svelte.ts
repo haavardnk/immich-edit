@@ -75,7 +75,7 @@ export class ViewerRenders {
   private async fetch(job: ViewerJob, signal: AbortSignal): Promise<LandedJob> {
     const edits = job.edits ?? (await this.savedEdits(job.assetId));
     signal.throwIfAborted();
-    const { blob } = await livePreview(
+    const { blob, hdr } = await livePreview(
       job.assetId,
       edits,
       job.edge,
@@ -97,7 +97,7 @@ export class ViewerRenders {
     }
     const w = image.naturalWidth;
     const h = image.naturalHeight;
-    return { ...job, url, w, h, fullEdge: landedFullEdge(job, w, h) };
+    return { ...job, url, w, h, fullEdge: landedFullEdge(job, w, h), hdr: hdr?.frame === true };
   }
 
   private land(landed: LandedJob): void {

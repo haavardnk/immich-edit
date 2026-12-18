@@ -5,8 +5,12 @@
 
   const SHOW_AFTER_MS = 400;
 
-  let { pending, edited, episode }: { pending: boolean; edited: boolean; episode: string } =
-    $props();
+  let {
+    pending,
+    edited,
+    hdr = false,
+    episode
+  }: { pending: boolean; edited: boolean; hdr?: boolean; episode: string } = $props();
 
   let late = $state(false);
 
@@ -28,7 +32,7 @@
       class="flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-caption text-white/85 shadow-lg backdrop-blur-sm"
     >
       <Icon icon={mdiLoading} size="12px" class="animate-spin" aria-hidden="true" />
-      {previewStatusLabel(edited)}
+      {previewStatusLabel(edited, hdr)}
     </span>
   {/if}
 </div>

@@ -1,4 +1,6 @@
 import { toasts } from '#lib/stores/toasts.svelte.ts';
+import type { FrameHdr } from '#lib/types/preview.ts';
+import { FRAME_HDR_HEADER, parseFrameHdr } from './frameHdr';
 import { parseServerTiming, type ServerTiming } from './serverTiming';
 
 export class ApiError extends Error {
@@ -191,11 +193,18 @@ export async function sendBytes<T>(path: string, bytes: Uint8Array): Promise<T> 
   return (await resp.json()) as T;
 }
 
+export type PreviewBlob = {
+  blob: Blob;
+  metaId: string | null;
+  timing: ServerTiming | null;
+  hdr: FrameHdr | null;
+};
+
 export async function postForBlob(
   path: string,
   body: unknown,
   signal?: AbortSignal
-): Promise<{ blob: Blob; metaId: string | null; timing: ServerTiming | null }> {
+): Promise<PreviewBlob> {
   const resp = await request(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -206,5 +215,6 @@ export async function postForBlob(
   const started = performance.now();
   const blob = await resp.blob();
   const timing = parseServerTiming(resp.headers.get('server-timing'), performance.now() - started);
-  return { blob, metaId, timing };
+  const hdr = parseFrameHdr(resp.headers.get(FRAME_HDR_HEADER));
+  return { blob, metaId, timing, hdr };
 }

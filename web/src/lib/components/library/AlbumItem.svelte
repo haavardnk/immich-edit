@@ -31,7 +31,7 @@
             src={assetThumbUrl({ id: album.albumThumbnailAssetId })}
             alt=""
             loading="lazy"
-            class="w-full h-full object-cover"
+            class="hdr-limited w-full h-full object-cover"
           />
         {/if}
       </div>

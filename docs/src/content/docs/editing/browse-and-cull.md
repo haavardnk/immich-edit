@@ -92,5 +92,14 @@ bar with the **selection bar** and show the **culling bar**:
   Immich. For a photo from an external library, Immich needs write access to the library folder
   to delete the file; without it, the next library scan imports the photo again.
 
+### HDR photos
+
+On an HDR screen in Chrome, Edge, or Safari on iPhone and iPad, the loupe, **Compare**, **Survey**,
+and the editor's viewer window show HDR photos, and photos with **Enable HDR** on, in HDR. Each
+pane shows an **HDR** badge while its photo is HDR; the loupe shows Immich's preview in SDR until its
+own render arrives. Thumbnails of edited photos show HDR at a gentler level, and browsers that cannot
+limit it show thumbnails in SDR. The **File** section of **Info** names the photo's HDR, such as
+**Gain map · +2.6 stops**, or **On · +2.0 stops** for a photo whose HDR you turned on.
+
 <!-- SCREENSHOT: capture.cjs cull-desktop + compose.cjs cull-desktop -->
 ![Loupe Compare mode showing Select and Candidate panes, rating controls, linked zoom, and filmstrip](../../../assets/shots/cull-desktop.png)

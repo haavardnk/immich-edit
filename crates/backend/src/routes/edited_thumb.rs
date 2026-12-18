@@ -19,6 +19,8 @@ pub struct EditedThumbQuery {
     pub r: Option<String>,
     #[serde(default)]
     pub size: Option<u32>,
+    #[serde(default)]
+    pub hdr: bool,
 }
 
 fn cache_control(q: &EditedThumbQuery, revision: &AssetRevision) -> &'static str {
@@ -51,7 +53,7 @@ pub async fn get(
         .render
         .asset_revision(identity, id.source(), &edits)
         .await?;
-    let etag = headers::etag(&format!("{}-{}-{}", q.h, size, revision))?;
+    let etag = headers::etag(&format!("{}-{}-{}-{}", q.h, size, revision, q.hdr as u8))?;
     let cache = cache_control(&q, &revision);
     if etag_matches(&request_headers, &etag) {
         let mut resp = StatusCode::NOT_MODIFIED.into_response();
@@ -69,6 +71,7 @@ pub async fn get(
                 edits,
                 revision: &revision,
                 size,
+                hdr: q.hdr,
             },
         )
         .await
