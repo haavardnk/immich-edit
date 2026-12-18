@@ -17,6 +17,7 @@ export interface AlbumSummary {
   updatedAt: string | null;
   ownerId: string | null;
   shared: boolean;
+  isPinned: boolean;
   startDate: string | null;
   endDate: string | null;
   members: AlbumMember[];
@@ -26,6 +27,7 @@ export interface AlbumPatch {
   albumName?: string;
   description?: string;
   albumThumbnailAssetId?: string;
+  isPinned?: boolean;
 }
 
 export interface AssetSummary {

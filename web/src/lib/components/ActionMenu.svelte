@@ -17,6 +17,13 @@
   } = $props();
 </script>
 
+{#snippet labelled(info: MenuActionInfo)}
+  <span class="flex min-w-0 flex-1 flex-col">
+    <span class="truncate">{info.label}</span>
+    <span class="truncate text-micro text-dark/65 touch:text-label">{info.note}</span>
+  </span>
+{/snippet}
+
 {#each groups as group, index (group.join())}
   {#if index > 0}
     <MenuSeparator />
@@ -25,8 +32,21 @@
     {@const info = actions[action]}
     {#if variant === 'context'}
       <ContextMenuItem icon={info.icon} danger={info.danger} onSelect={() => onrun(action)}>
-        {info.label}
+        {#if info.note}
+          {@render labelled(info)}
+        {:else}
+          {info.label}
+        {/if}
       </ContextMenuItem>
+    {:else if info.note}
+      <MenuRow
+        icon={info.icon}
+        danger={info.danger}
+        class="h-auto py-1.5 touch:h-auto touch:py-2.5"
+        onclick={() => onrun(action)}
+      >
+        {@render labelled(info)}
+      </MenuRow>
     {:else}
       <MenuRow
         icon={info.icon}

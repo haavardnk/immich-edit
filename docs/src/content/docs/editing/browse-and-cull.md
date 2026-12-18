@@ -32,7 +32,9 @@ Browse **Photos**, **Albums**, **People**, **Tags**, **Folders**, **Map**, **Fav
 
 - **Albums**: create, rename, describe, delete, or leave Immich albums from **Album actions** (`⋯`),
   right-click, or touch long-press. Set an album's cover from the loupe `⋯` menu (**Set as album
-  cover**). Deleting or leaving an album never deletes photos.
+  cover**). Deleting or leaving an album never deletes photos. On Immich 4.0 and later, owners and
+  editors can **Pin to top** or **Unpin** an album from the same menu; pinned albums lead the
+  Albums page and the sidebar list, for everyone who sees the album.
 - **Tags**: browse Immich's tag hierarchy as a colored tree in the sidebar and on **Tags**. Create
   tags or sub-tags, rename (Immich 3.3+), recolor, or delete tags from **Tag actions** (`⋯`).
   Internal `immich-edit/` tags used for color labels and rejects stay hidden.

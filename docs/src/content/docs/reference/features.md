@@ -11,7 +11,7 @@ roadmap promise.
 | Capability | Available | Notes |
 | --- | :---: | --- |
 | Browse timeline, albums, people, tags, folders, favorites, edited, archive, hidden | ✓ Yes | Connected Immich library |
-| Album create, rename, describe, cover, remove, delete, leave | ✓ Yes | Photos stay in Immich; owner/editor roles enforced |
+| Album create, rename, describe, cover, pin, remove, delete, leave | ✓ Yes | Photos stay in Immich; owner/editor roles enforced; pin needs Immich 4.0+ |
 | Hierarchical tag tree (create, rename, recolor, sub-tags, delete) | ✓ Yes | Rename requires Immich 3.3+; managed `immich-edit/` tags hidden |
 | Smart CLIP search, filename, description, path, and OCR search | ✓ Yes | Smart/OCR require Immich support |
 | Multi-faceted filters (rating, label, reject, camera, lens, place, date, size, etc.) | ✓ Yes | Persisted in URL; ranges/multi-pick expand on Immich 3.2+, and in smart search on 4.0+ |

@@ -9,11 +9,15 @@
   import ListSortMenu from '#lib/components/library/ListSortMenu.svelte';
   import PageFrame from '#lib/components/shell/PageFrame.svelte';
   import { ALBUM_SCOPES, albumsInScope, type AlbumScope } from '#lib/browse/albumScope.ts';
+  import { albumEntries, pinnedFirst } from '#lib/browse/albumPins.ts';
   import { ALBUM_SORTS, sortAlbums, type AlbumSort } from '#lib/browse/albumSort.ts';
   import { ListFilterState } from '#lib/browse/listFilter.svelte.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
+  import { appear, reorder } from '#lib/motion/reveal.ts';
   import { library } from '#lib/stores/library.svelte.ts';
   import { session } from '#lib/stores/session.svelte.ts';
+  import { Icon } from '@immich/ui';
+  import { mdiPin } from '@mdi/js';
 
   const ALBUM_NOUN = { one: 'album', many: 'albums' };
 
@@ -22,7 +26,7 @@
 
   const loaded = $derived(library.isLoaded('albums'));
   const albums = $derived(
-    sortAlbums(albumsInScope(library.albums, scope, session.user?.id ?? null), sort)
+    pinnedFirst(sortAlbums(albumsInScope(library.albums, scope, session.user?.id ?? null), sort))
   );
 
   const filter = new ListFilterState(
@@ -79,8 +83,25 @@
               aria-label="Albums"
               class="grid grid-cols-2 gap-x-3 gap-y-4.5 px-4 pt-1.5 pb-4 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] sm:gap-x-4 sm:p-5"
             >
-              {#each visible as album (album.id)}
-                <li class="min-w-0"><AlbumCard {album} {query} /></li>
+              {#each albumEntries(visible, query === '') as entry (entry.key)}
+                <li
+                  role={entry.kind === 'heading' ? 'heading' : undefined}
+                  aria-level={entry.kind === 'heading' ? 2 : undefined}
+                  class={entry.kind === 'heading'
+                    ? 'section-label col-span-full -mb-2 flex items-center gap-1.5 text-dark/65 not-first:mt-1.5'
+                    : 'min-w-0'}
+                  animate:reorder
+                  transition:appear
+                >
+                  {#if entry.kind === 'heading'}
+                    {#if entry.key === 'pinned'}
+                      <Icon icon={mdiPin} size="14px" aria-hidden="true" />
+                    {/if}
+                    {entry.label}
+                  {:else}
+                    <AlbumCard album={entry.album} {query} />
+                  {/if}
+                </li>
               {/each}
             </ul>
           {/if}

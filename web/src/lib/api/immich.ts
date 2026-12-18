@@ -5,6 +5,7 @@ export interface ImmichCapabilities {
   external_host: string | null;
   structured_search: boolean;
   structured_smart: boolean;
+  album_pin: boolean;
   tag_rename: boolean;
   smart_search: boolean;
   ocr: boolean;

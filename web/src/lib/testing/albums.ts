@@ -10,6 +10,7 @@ export function album(id: string, overrides: Partial<AlbumSummary> = {}): AlbumS
     updatedAt: null,
     ownerId: null,
     shared: false,
+    isPinned: false,
     startDate: null,
     endDate: null,
     members: [],
