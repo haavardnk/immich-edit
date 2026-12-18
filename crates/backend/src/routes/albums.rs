@@ -63,7 +63,7 @@ impl TryFrom<UpdateAlbumBody> for AlbumPatch {
         let description = description_of(body.description)?;
         let patch = Self {
             album_name,
-            description: description.map(Option::unwrap_or_default),
+            description,
             album_thumbnail_asset_id: body.album_thumbnail_asset_id.as_ref().map(AssetKey::source),
         };
         if patch.is_empty() {
@@ -109,6 +109,12 @@ pub async fn update(
     Json(body): Json<UpdateAlbumBody>,
 ) -> Result<Json<AlbumSummary>, AppError> {
     let patch = AlbumPatch::try_from(body)?;
+    let caps = state.capabilities.get(ctx.server_epoch, &ctx.immich).await;
+    let patch = if caps.null_clears_text {
+        patch
+    } else {
+        patch.clearing_with_empty_text()
+    };
     ctx.immich.update_album(id, &patch).await?;
     state.search_caches.names_changed();
     Ok(Json(ctx.immich.album(id).await?))

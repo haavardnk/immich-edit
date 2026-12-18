@@ -12,14 +12,14 @@ async fn capture_time_shifts_group_by_minutes_and_zone() {
         uuid::Uuid::from_u128(0xd2),
         uuid::Uuid::from_u128(0xd3),
     );
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .and(body_is(json!({ "ids": [a, b], "dateTimeRelative": -62 })))
         .respond_with(ResponseTemplate::new(204))
         .expect(1)
         .mount(&server)
         .await;
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .and(body_is(json!({
             "ids": [c],
@@ -50,7 +50,7 @@ async fn capture_time_sets_times_to_the_second_with_their_zone() {
         uuid::Uuid::from_u128(0xf2),
         uuid::Uuid::from_u128(0xf3),
     );
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .and(body_is(json!({
             "ids": [a, b],
@@ -61,7 +61,7 @@ async fn capture_time_sets_times_to_the_second_with_their_zone() {
         .expect(1)
         .mount(&server)
         .await;
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .and(body_is(json!({
             "ids": [c],
@@ -72,7 +72,7 @@ async fn capture_time_sets_times_to_the_second_with_their_zone() {
         .expect(1)
         .mount(&server)
         .await;
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .and(body_is(
             json!({ "ids": [uuid::Uuid::from_u128(0xf4)], "dateTimeRelative": 15_778_800 }),
@@ -143,7 +143,7 @@ async fn capture_time_accepts_the_limits_and_splits_zones() {
         json!({ "ids": [ids[4]], "dateTimeOriginal": "9998-12-31T23:59:59.999+00:00", "timeZone": "UTC+1" }),
         json!({ "ids": [ids[5]], "dateTimeRelative": 0, "timeZone": "Asia/Bangkok" }),
     ] {
-        Mock::given(method("PUT"))
+        Mock::given(method("PATCH"))
             .and(path("/api/assets"))
             .and(body_is(update))
             .respond_with(ResponseTemplate::new(204))
@@ -168,7 +168,7 @@ async fn capture_time_accepts_the_limits_and_splits_zones() {
 async fn capture_time_sends_copies_as_their_source_once() {
     let server = MockServer::start().await;
     let (a, b) = (uuid::Uuid::from_u128(0xb1), uuid::Uuid::from_u128(0xb2));
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .and(body_is(json!({
             "ids": [a],
@@ -179,7 +179,7 @@ async fn capture_time_sends_copies_as_their_source_once() {
         .expect(1)
         .mount(&server)
         .await;
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .and(body_is(json!({ "ids": [b], "dateTimeRelative": 3 })))
         .respond_with(ResponseTemplate::new(204))
@@ -201,13 +201,13 @@ async fn capture_time_sends_copies_as_their_source_once() {
 async fn capture_time_reports_the_groups_immich_refused() {
     let server = MockServer::start().await;
     let (a, b) = (uuid::Uuid::from_u128(0xe1), uuid::Uuid::from_u128(0xe2));
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .and(body_is(json!({ "ids": [a], "dateTimeRelative": 5 })))
         .respond_with(ResponseTemplate::new(204))
         .mount(&server)
         .await;
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .and(body_is(json!({ "ids": [b], "dateTimeRelative": 7 })))
         .respond_with(ResponseTemplate::new(400).set_body_json(json!({ "message": "no" })))

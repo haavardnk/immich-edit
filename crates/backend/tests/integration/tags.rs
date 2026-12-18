@@ -301,7 +301,7 @@ async fn an_immich_duplicate_on_create_is_a_conflict() {
 }
 
 async fn mock_tag_update(server: &MockServer, forwarded: Value) {
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path(format!("/api/tags/{}", child_tag_id())))
         .and(header("x-api-key", TEST_API_KEY))
         .and(body_is(forwarded))

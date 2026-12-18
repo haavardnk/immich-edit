@@ -8,12 +8,14 @@ mod exif;
 mod map;
 mod media;
 mod tag;
+mod text;
 mod user;
 
 pub use album::{AlbumMember, AlbumPatch, AlbumRole, AlbumSummary};
 pub use exif::ExifInfo;
 pub use map::{MapMarker, NO_LOCATION, PlaceName};
 pub use tag::{NewTag, TagAssets, TagPatch, TagSummary};
+pub use text::or_empty;
 pub use user::UserName;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -174,9 +176,9 @@ pub struct UploadResponse {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PersonSummary {
     pub id: Uuid,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_empty")]
     pub name: String,
-    #[serde(rename = "thumbnailPath", default)]
+    #[serde(rename = "thumbnailPath", default, deserialize_with = "or_empty")]
     pub thumbnail_path: String,
     #[serde(rename = "isHidden", default)]
     pub is_hidden: bool,

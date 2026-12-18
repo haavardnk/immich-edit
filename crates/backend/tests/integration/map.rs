@@ -302,7 +302,7 @@ async fn place_search_proxies_photon_once_per_query_and_can_be_off() {
 async fn a_removed_location_writes_the_immich_no_gps_point() {
     let server = MockServer::start().await;
     let asset = asset_id();
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .and(body_is(
             json!({ "ids": [asset], "latitude": 0.0, "longitude": 0.0 }),
@@ -338,7 +338,7 @@ async fn per_photo_locations_group_photos_that_share_a_point() {
         uuid::Uuid::from_u128(0xb2),
         uuid::Uuid::from_u128(0xb3),
     );
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .and(body_is(
             json!({ "ids": [a, c], "latitude": 60.39, "longitude": 5.32 }),
@@ -347,7 +347,7 @@ async fn per_photo_locations_group_photos_that_share_a_point() {
         .expect(1)
         .mount(&server)
         .await;
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .and(body_is(
             json!({ "ids": [b], "latitude": 60.63, "longitude": 6.41 }),
@@ -376,7 +376,7 @@ async fn a_kept_time_goes_to_immich_with_its_location() {
         uuid::Uuid::from_u128(0xd2),
         uuid::Uuid::from_u128(0xd3),
     );
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .and(body_is(json!({
             "ids": [a, b],
@@ -389,7 +389,7 @@ async fn a_kept_time_goes_to_immich_with_its_location() {
         .expect(1)
         .mount(&server)
         .await;
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .and(body_is(
             json!({ "ids": [c], "latitude": 52.52, "longitude": 13.405 }),
@@ -423,7 +423,7 @@ async fn a_kept_time_goes_to_immich_with_its_location() {
 async fn per_photo_locations_report_the_photos_immich_refused() {
     let server = MockServer::start().await;
     let (mine, theirs) = (uuid::Uuid::from_u128(0xc1), uuid::Uuid::from_u128(0xc2));
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .and(body_is(
             json!({ "ids": [theirs], "latitude": 2.0, "longitude": 2.0 }),
@@ -431,7 +431,7 @@ async fn per_photo_locations_report_the_photos_immich_refused() {
         .respond_with(ResponseTemplate::new(400).set_body_json(json!({ "message": "no access" })))
         .mount(&server)
         .await;
-    Mock::given(method("PUT"))
+    Mock::given(method("PATCH"))
         .and(path("/api/assets"))
         .respond_with(ResponseTemplate::new(204))
         .mount(&server)
