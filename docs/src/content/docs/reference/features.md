@@ -14,7 +14,7 @@ roadmap promise.
 | Album create, rename, describe, cover, remove, delete, leave | ✓ Yes | Photos stay in Immich; owner/editor roles enforced |
 | Hierarchical tag tree (create, rename, recolor, sub-tags, delete) | ✓ Yes | Rename requires Immich 3.3+; managed `immich-edit/` tags hidden |
 | Smart CLIP search, filename, description, path, and OCR search | ✓ Yes | Smart/OCR require Immich support |
-| Multi-faceted filters (rating, label, reject, camera, lens, place, date, size, etc.) | ✓ Yes | Persisted in URL; ranges/multi-pick expand on Immich 3.2+ |
+| Multi-faceted filters (rating, label, reject, camera, lens, place, date, size, etc.) | ✓ Yes | Persisted in URL; ranges/multi-pick expand on Immich 3.2+, and in smart search on 4.0+ |
 | Saved views and per-view sort order | ✓ Yes | Stored per account |
 | Configurable grid thumbnail overlays (Hover only, Icons, Full) | ✓ Yes | Choose icons and up to 4 detail lines; stored per account |
 | Ratings, favorites, tags, color labels, rejects, descriptions | ✓ Yes | Written to Immich after one-time consent; owned photos only |

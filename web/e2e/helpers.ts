@@ -393,6 +393,7 @@ export interface InstallOpts {
   albums?: MockAlbum[];
   onTagAsset?: (change: { tagId: string; assetId: string; added: boolean }) => void;
   structuredSearch?: boolean;
+  structuredSmart?: boolean;
   tagRename?: boolean;
   smartSearch?: boolean;
   ocr?: boolean;
@@ -749,11 +750,13 @@ export async function installMocks(
     }
     if (p === '/api/immich/capabilities') {
       const structured = opts.structuredSearch ?? false;
+      const structuredSmart = opts.structuredSmart ?? false;
       return route.fulfill(
         json({
-          immich_version: structured ? '3.2.2' : '3.1.0',
+          immich_version: structuredSmart ? '4.0.0' : structured ? '3.2.2' : '3.1.0',
           external_host: 'photos.example.net',
           structured_search: structured,
+          structured_smart: structuredSmart,
           tag_rename: opts.tagRename ?? false,
           smart_search: opts.smartSearch ?? true,
           ocr: opts.ocr ?? true,
@@ -767,7 +770,8 @@ export async function installMocks(
       const problem = searchShapeProblem(
         p,
         (req.postDataJSON() as Record<string, unknown>) ?? {},
-        opts.structuredSearch ?? false
+        opts.structuredSearch ?? false,
+        opts.structuredSmart ?? false
       );
       if (problem) {
         return route.fulfill({

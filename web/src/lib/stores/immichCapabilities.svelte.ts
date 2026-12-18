@@ -2,6 +2,7 @@ import { getImmichCapabilities } from '#lib/api/immich.ts';
 
 class ImmichCapabilitiesStore {
   structuredSearch = $state(false);
+  structuredSmart = $state(false);
   tagRename = $state(false);
   smartSearch = $state(true);
   ocr = $state(true);
@@ -14,6 +15,7 @@ class ImmichCapabilitiesStore {
     try {
       const capabilities = await getImmichCapabilities();
       this.structuredSearch = capabilities.structured_search;
+      this.structuredSmart = capabilities.structured_smart;
       this.tagRename = capabilities.tag_rename;
       this.smartSearch = capabilities.smart_search;
       this.ocr = capabilities.ocr;
@@ -23,6 +25,7 @@ class ImmichCapabilitiesStore {
       this.version = capabilities.immich_version;
     } catch {
       this.structuredSearch = false;
+      this.structuredSmart = false;
       this.tagRename = false;
     }
   };

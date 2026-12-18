@@ -211,6 +211,33 @@ test('smart search hides rejects in the browser and matches exact ratings', asyn
   await expect(tile(kept.id)).toBeVisible();
 });
 
+test('smart search on Immich 4 filters rejects, ranges and size on the server', async ({
+  page
+}) => {
+  const filters: Array<Record<string, unknown> | undefined> = [];
+  await installMocks(page, {
+    structuredSearch: true,
+    structuredSmart: true,
+    onSmart: (body) => void filters.push(body.filter as Record<string, unknown> | undefined),
+    assets: numberedAssets(1, { exifInfo: { rating: 5 } })
+  });
+
+  await page.goto('/search?q=red%20car&rating=4%2B');
+  await expect(page.locator(TILE).first()).toBeVisible();
+  await expect(page).toHaveURL(/rating=4%2B/);
+  expect(filters[0]?.rating).toEqual({ gte: 4 });
+  const panel = await openFilters(page, 'Library', 'Rating & label');
+  await expect(filterSection(panel, 'File')).toHaveCount(1);
+  await expect(panel.getByRole('radiogroup', { name: 'Rating match' })).toHaveCount(1);
+  await panel
+    .getByRole('radiogroup', { name: 'Rejected', exact: true })
+    .getByRole('radio', { name: 'Hide', exact: true })
+    .click();
+
+  await expect.poll(() => filters.at(-1)?.rejected).toBe('hide');
+  expect(filters.at(-1)?.rating).toEqual({ gte: 4 });
+});
+
 test('smart failure falls back to filename search', async ({ page }) => {
   let metadataBody: Record<string, unknown> | null = null;
   await installMocks(page, {

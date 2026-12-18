@@ -44,6 +44,18 @@ async fn tag_rename_needs_immich_3_3() {
 }
 
 #[tokio::test]
+async fn structured_smart_search_needs_immich_4() {
+    for (major, minor, supported) in [(3, 4, false), (4, 0, true), (4, 1, true)] {
+        let server = MockServer::start().await;
+        mock_server_version(&server, major, minor, 0).await;
+        let body = capabilities(&server).await;
+        if body["structured_smart"] != supported {
+            panic!("{major}.{minor}: {body}");
+        }
+    }
+}
+
+#[tokio::test]
 async fn search_modes_follow_immich_features() {
     for (features, smart, ocr) in [
         (Some((true, false)), true, false),
