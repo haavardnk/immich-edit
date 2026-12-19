@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use axum::Json;
 use axum::http::StatusCode;
 use futures_util::future::join_all;
@@ -109,16 +111,15 @@ fn point_groups(items: Vec<LocatedAsset>) -> Result<Vec<PointGroup>, AppError> {
     if items.len() > MAX_LOCATION_ASSETS {
         return Err(AppError::BadRequest("too many assets".into()));
     }
-    let mut seen: Vec<Uuid> = Vec::with_capacity(items.len());
+    let mut seen: HashSet<Uuid> = HashSet::new();
     let mut groups: Vec<PointGroup> = Vec::new();
     for item in items {
         let (latitude, longitude) = checked_point(item.latitude, item.longitude)?;
         let pin = checked_pin(item.minutes, item.time_zone)?;
         let source = item.id.source();
-        if seen.contains(&source) {
+        if !seen.insert(source) {
             continue;
         }
-        seen.push(source);
         let same = |group: &&mut PointGroup| {
             group.latitude.to_bits() == latitude.to_bits()
                 && group.longitude.to_bits() == longitude.to_bits()
