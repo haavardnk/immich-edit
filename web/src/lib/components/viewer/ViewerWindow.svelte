@@ -5,6 +5,7 @@
   import ViewerSplit from '#lib/components/viewer/ViewerSplit.svelte';
   import ViewerStatus from '#lib/components/viewer/ViewerStatus.svelte';
   import { compareViewport } from '#lib/editor/compare.ts';
+  import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
   import { displayGamutIsWide } from '#lib/utils/colorGamut.ts';
   import { placement } from '#lib/utils/viewGeometry.ts';
   import { viewerFrame } from '#lib/viewer/geometry.ts';
@@ -30,10 +31,10 @@
   const placed = $derived(
     base && view ? viewerFrame(pane, { w: base.w, h: base.h }, view.view, srcLong, dpr) : null
   );
-  const left = $derived.by(() => {
+  const landedLeft = $derived.by(() => {
     if (!render || !compare) return null;
-    const target = leftTarget(render, viewerProof(render, wide));
-    return renders.left?.target === target ? renders.left.url : null;
+    const target = leftTarget(render, viewerProof(render, wide, hdrDisplay.shows));
+    return renders.left?.target === target ? renders.left : null;
   });
   const tile = $derived.by(() => {
     const landed = renders.tile;
@@ -65,6 +66,7 @@
         pane,
         dpr,
         wide,
+        hdr: hdrDisplay.shows,
         srcLong,
         frame: placed?.frame ?? null,
         base,
@@ -94,7 +96,9 @@
     {#if compare?.mode === 'split'}
       <ViewerSplit
         frame={placed.frame}
-        {left}
+        left={landedLeft?.url ?? null}
+        leftHdr={landedLeft?.hdr === true}
+        hdr={base.hdr}
         current={base.url}
         alt={render.name}
         split={view.split}
@@ -104,7 +108,9 @@
     {:else if compare?.mode === 'side'}
       <ViewerSide
         frame={placed.frame}
-        {left}
+        left={landedLeft?.url ?? null}
+        leftHdr={landedLeft?.hdr === true}
+        hdr={base.hdr}
         current={base.url}
         alt={render.name}
         labels={compare.labels}
@@ -125,5 +131,9 @@
   {:else if !render}
     <p class="text-sm text-muted" role="status">Waiting for the editor</p>
   {/if}
-  <ViewerStatus linked={sync.linked} zoom={placed?.zoom ?? null} />
+  <ViewerStatus
+    linked={sync.linked}
+    zoom={placed?.zoom ?? null}
+    hdr={!compare && base?.hdr === true}
+  />
 </div>

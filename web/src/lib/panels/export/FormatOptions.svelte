@@ -2,6 +2,8 @@
   import CheckboxRow from '#lib/components/CheckboxRow.svelte';
   import { Field, Select } from '@immich/ui';
   import ExportSlider from '#lib/panels/export/ExportSlider.svelte';
+  import { hdrCaption, hdrMethod, hdrSuffix, type HdrPhotos } from '#lib/panels/export/hdr.ts';
+  import { reveal } from '#lib/motion/reveal.ts';
   import {
     bitDepthOptions,
     bitDepthShown,
@@ -16,13 +18,18 @@
     type ExportFormValues
   } from './settings';
 
-  let { form = $bindable<ExportFormValues>() }: { form: ExportFormValues } = $props();
+  let {
+    form = $bindable<ExportFormValues>(),
+    photos
+  }: { form: ExportFormValues; photos: HdrPhotos } = $props();
 
   let showQuality = $derived(qualityShown(form));
   let showBitDepth = $derived(bitDepthShown(form.format));
   let showPngCompression = $derived(form.format === 'png');
   let showTiffCompression = $derived(form.format === 'tiff');
   let showLossless = $derived(form.format === 'webp');
+  let hdrCarried = $derived(hdrMethod(form.format) !== null);
+  let caption = $derived(hdrCaption(form, photos));
 </script>
 
 <Field label="Format" size="tiny">
@@ -94,6 +101,26 @@
     onChange={(v) => changeColorSpace(form, v)}
   />
 </Field>
+
+<div class="editor-compact-indent" data-export-hdr>
+  <CheckboxRow
+    label="Include HDR"
+    checked={form.hdr}
+    disabled={!hdrCarried}
+    onChange={(v) => (form.hdr = v)}
+  >
+    <span class="text-dark/50">{hdrSuffix(form.format)}</span>
+  </CheckboxRow>
+  {#if caption}
+    <p
+      transition:reveal
+      class="text-micro leading-snug text-dark/65 touch:ps-7.5 touch:text-xs"
+      data-export-hdr-caption
+    >
+      {caption}
+    </p>
+  {/if}
+</div>
 
 <Field label="Metadata" size="tiny">
   <Select

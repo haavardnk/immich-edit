@@ -124,6 +124,7 @@ mod tests {
             is_raw: true,
             capture_sigma: None,
             model: String::new(),
+            source_hdr: None,
         }
     }
 

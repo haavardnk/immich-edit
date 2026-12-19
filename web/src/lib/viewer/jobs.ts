@@ -21,7 +21,7 @@ export type ViewerJob = {
   patient: boolean;
 };
 
-export type LandedJob = ViewerJob & { url: string; w: number; h: number };
+export type LandedJob = ViewerJob & { url: string; w: number; h: number; hdr: boolean };
 
 export type JobInput = {
   render: ViewerRender;
@@ -29,6 +29,7 @@ export type JobInput = {
   pane: Size;
   dpr: number;
   wide: boolean;
+  hdr: boolean;
   srcLong: number;
   frame: Rect | null;
   base: LandedJob | null;
@@ -42,12 +43,14 @@ const DRAG_EDGE = 1600;
 const TILE_MAX_EDGE = 65535;
 const FULL_ROI: Roi = [0, 0, 1, 1];
 
-export function viewerProof(render: ViewerRender, wide: boolean): ProofOptions {
+export function viewerProof(render: ViewerRender, wide: boolean, hdr: boolean): ProofOptions {
   return {
     colorSpace: screenSpace(wide),
     proofSpace: render.proofSpace,
     gamutWarn: render.gamutWarn,
-    clipWarn: render.clipWarn
+    clipWarn: render.clipWarn,
+    hdr,
+    hdrRange: false
   };
 }
 
@@ -135,9 +138,9 @@ function tileJob(input: JobInput, proof: ProofOptions): ViewerJob | null {
 }
 
 export function viewerJobs(input: JobInput): ViewerJob[] {
-  const { render, pane, dpr, wide, srcLong } = input;
+  const { render, pane, dpr, wide, hdr, srcLong } = input;
   if (pane.w <= 0 || pane.h <= 0) return [];
-  const proof = viewerProof(render, wide);
+  const proof = viewerProof(render, wide, hdr);
   const edge = baseEdge(pane, dpr, srcLong);
   const second = render.compare
     ? leftJob(input, proof, edge)

@@ -9,12 +9,17 @@ files on the server, either for one photo or a grid selection.
 ## Formats and color
 
 - **Formats**: JPEG (8-bit), PNG (8/16-bit), TIFF (8/16-bit), WebP (8-bit lossy or lossless), HEIC
-  (8-bit), AVIF (8-bit), and JPEG XL (8/16-bit).
+  (8-bit, 10-bit HDR), AVIF (8-bit, 10-bit HDR), and JPEG XL (8/16-bit).
 - **Color space**: **sRGB**, **Display P3**, **Adobe RGB** or **ProPhoto RGB**, with an
   embedded ICC profile and automatic gamut mapping. ProPhoto RGB needs a 16-bit PNG, TIFF or JPEG
   XL export, since 8 bits band visibly in so wide a space; choosing it sets **16-bit**, and an
   8-bit-only format moves the export to Adobe RGB. **Soft proof** in the editor previews this
   space ([viewing and proofing tools](workspace.md#viewing-and-proofing-tools)).
+- **Include HDR**: on by default, for photos with **Enable HDR** on ([Develop](develop.md)).
+  A JPEG carries a gain map: SDR viewers see the normal photo, and HDR screens show the
+  highlights. AVIF, HEIC and JPEG XL become Rec.2020 PQ files with no SDR version, so SDR screens
+  tone-map them; check the result on one. Photos with HDR off export SDR. PNG, WebP and TIFF
+  export SDR and show the box disabled.
 - **Resize**: constrain by width × height, megapixels, or percentage, with optional upscaling.
 - **Output sharpening**: post-resize sharpening tuned for **Screen**, **Matte**, or **Glossy**
   paper at low, standard, or high strength.

@@ -2,19 +2,31 @@ use super::GpuRenderer;
 use super::display::DisplayFrame;
 use super::meta::MetaCounts;
 use crate::PipelineResult;
-use crate::encode::{encode_from_rgb16, encode_from_rgba8};
-use crate::finish::{FinalImage, FinalPixels, encode, final_stage, has_final_stage};
-use crate::frame::{RenderOptions, RenderedImage};
+use crate::edits::Edits;
+use crate::finish::{FinalImage, FinalPixels, encode, encode_pixels, final_stage, has_final_stage};
+use crate::frame::{FrameMeta, Pixels, RenderOptions, RenderedImage};
 use crate::gpu::readback::{
-    copy_texture_to_buffer, make_readback_buffer_wide, read_rgba8, read_rgba16uint_as_rgb,
+    copy_texture_to_buffer, make_readback_buffer, make_readback_buffer_wide, read_r32float_as_f16,
+    read_rgba8, read_rgba16uint_as_rgb,
 };
 use crate::gpu::timer::RenderTimings;
+use crate::hdr::{GainPlane, SourceHdr};
+use crate::scopes::ScopeGrids;
 use crate::tile::TilingReport;
 use crate::timing;
 
 pub(super) enum DisplayBuf {
     Rgba8(Vec<u8>),
     Rgb16(Vec<u16>),
+}
+
+impl DisplayBuf {
+    fn pixels(&self) -> Pixels<'_> {
+        match self {
+            Self::Rgb16(rgb) => Pixels::Rgb16(rgb),
+            Self::Rgba8(rgba) => Pixels::Rgba8(rgba),
+        }
+    }
 }
 
 impl GpuRenderer {
@@ -27,6 +39,7 @@ impl GpuRenderer {
             mut encoder,
             targets,
             slot,
+            gain,
             bins,
             dims,
             source_dims,
@@ -44,8 +57,13 @@ impl GpuRenderer {
             .then(|| make_readback_buffer_wide(&self.ctx.device, "readback-16", out_w, out_h));
         let display_dst = wide.as_ref().unwrap_or(&p.readback);
         copy_texture_to_buffer(&mut encoder, display_src, display_dst, out_w, out_h);
+        let gain_dst = gain.as_ref().map(|texture| {
+            let buffer = make_readback_buffer(&self.ctx.device, out_w, out_h);
+            copy_texture_to_buffer(&mut encoder, texture, &buffer, out_w, out_h);
+            buffer
+        });
         self.ctx.queue.submit(Some(encoder.finish()));
-        drop((sharpen, scratch, retained));
+        drop((gain, sharpen, scratch, retained));
 
         let display = match display_src.format() {
             wgpu::TextureFormat::Rgba16Uint => DisplayBuf::Rgb16(read_rgba16uint_as_rgb(
@@ -57,6 +75,9 @@ impl GpuRenderer {
             )?),
             _ => DisplayBuf::Rgba8(read_rgba8(&self.ctx, display_dst, out_w, out_h, cancel)?),
         };
+        let gain = gain_dst
+            .map(|buffer| read_r32float_as_f16(&self.ctx, &buffer, out_w, out_h, cancel))
+            .transpose()?;
         let counts = self.read_meta_counts(p, bins, cancel)?;
         timings
             .clock()
@@ -66,6 +87,7 @@ impl GpuRenderer {
         self.release_mask_atlas(layer_atlas);
         Ok(ReadbackImage {
             display,
+            gain,
             counts,
             dims,
             source_dims,
@@ -74,8 +96,17 @@ impl GpuRenderer {
     }
 }
 
+pub(super) struct TilePart<'a> {
+    pub display: DisplayBuf,
+    pub gain: Option<Vec<half::f16>>,
+    pub counts: MetaCounts,
+    pub source_dims: (u32, u32),
+    pub timings: RenderTimings<'a>,
+}
+
 pub(super) struct ReadbackImage<'a> {
     display: DisplayBuf,
+    gain: Option<Vec<half::f16>>,
     counts: MetaCounts,
     dims: (u32, u32),
     source_dims: (u32, u32),
@@ -85,6 +116,7 @@ pub(super) struct ReadbackImage<'a> {
 impl<'a> ReadbackImage<'a> {
     pub(super) fn stitched(
         display: DisplayBuf,
+        gain: Option<Vec<half::f16>>,
         counts: MetaCounts,
         dims: (u32, u32),
         source_dims: (u32, u32),
@@ -92,6 +124,7 @@ impl<'a> ReadbackImage<'a> {
     ) -> Self {
         Self {
             display,
+            gain,
             counts,
             dims,
             source_dims,
@@ -99,8 +132,14 @@ impl<'a> ReadbackImage<'a> {
         }
     }
 
-    pub(super) fn into_tile(self) -> (DisplayBuf, MetaCounts, (u32, u32), RenderTimings<'a>) {
-        (self.display, self.counts, self.source_dims, self.timings)
+    pub(super) fn into_tile(self) -> TilePart<'a> {
+        TilePart {
+            display: self.display,
+            gain: self.gain,
+            counts: self.counts,
+            source_dims: self.source_dims,
+            timings: self.timings,
+        }
     }
 }
 
@@ -108,12 +147,14 @@ impl ReadbackImage<'_> {
     pub(super) fn into_rendered(
         self,
         opts: &RenderOptions,
-        is_raw: bool,
+        edits: &Edits,
+        meta: &FrameMeta,
         tiling: TilingReport,
         cancel: Option<&crate::cancel::CancelToken>,
     ) -> PipelineResult<RenderedImage> {
         let ReadbackImage {
             display,
+            gain,
             counts,
             dims: (out_w, out_h),
             source_dims,
@@ -128,15 +169,28 @@ impl ReadbackImage<'_> {
             other => other,
         };
         let (histogram, linear_histogram) = counts.histograms();
-        let embedded = |size| {
-            crate::encode::embedded(
-                opts.metadata.as_ref(),
-                &opts.output,
-                opts.output_color_space,
-                size,
-            )
+        let hdr_gain = gain.map(|log2| GainPlane::followed(log2, (out_w, out_h), meta, edits));
+        let transfer = opts.output_color_space.spec().transfer;
+        let hdr_histogram = hdr_gain
+            .as_ref()
+            .filter(|_| opts.histogram)
+            .map(|gain| crate::hdr::range::hdr_histogram(display.pixels(), transfer, gain));
+        let scopes = |display: &DisplayBuf| match &hdr_gain {
+            Some(gain) if opts.scopes => Some(clock.time(timing::SCOPES, || {
+                ScopeGrids::with_hdr(
+                    display.pixels(),
+                    (out_w as usize, out_h as usize),
+                    transfer,
+                    gain,
+                )
+            })),
+            _ => counts.scopes(clock),
         };
+        let srgb = opts.exif_srgb(hdr_gain.as_ref());
+        let embedded =
+            |size| crate::encode::embedded(opts.metadata.as_ref(), &opts.output, srgb, size);
         let (scopes, encoded) = if has_final_stage(out_w, out_h, opts) {
+            let scopes = scopes(&display);
             let pixels = match display {
                 DisplayBuf::Rgb16(rgb) => FinalPixels::Rgb16(rgb),
                 DisplayBuf::Rgba8(rgba) => FinalPixels::Rgb8(
@@ -152,52 +206,50 @@ impl ReadbackImage<'_> {
                 width: out_w,
                 height: out_h,
             };
-            let finished = clock.time(timing::EXPORT_FINISH, || final_stage(rendered, opts))?;
+            let (finished, gain) = clock.time(timing::EXPORT_FINISH, || {
+                final_stage(rendered, hdr_gain, opts)
+            })?;
             let (exif, warnings) = embedded((finished.width, finished.height));
-            let bytes = clock.time(timing::ENCODE, || encode(&finished, opts, exif.as_ref()));
+            let bytes = clock.time(timing::ENCODE, || {
+                encode(&finished, opts, exif.as_ref(), gain.as_ref())
+            });
             (
-                counts.scopes(clock),
-                bytes.map(|b| (b, finished.width, finished.height, warnings)),
+                scopes,
+                bytes.map(|b| (b, finished.width, finished.height, warnings, gain)),
             )
         } else {
             let (exif, warnings) = embedded((out_w, out_h));
             let (scopes, bytes) = rayon::join(
-                || counts.scopes(clock),
+                || scopes(&display),
                 || {
-                    clock.time(timing::ENCODE, || match &display {
-                        DisplayBuf::Rgb16(rgb) => encode_from_rgb16(
-                            rgb,
-                            out_w,
-                            out_h,
-                            &opts.output,
-                            opts.output_color_space,
+                    clock.time(timing::ENCODE, || {
+                        encode_pixels(
+                            display.pixels(),
+                            (out_w, out_h),
+                            opts,
                             exif.as_ref(),
-                        ),
-                        DisplayBuf::Rgba8(rgba) => encode_from_rgba8(
-                            rgba,
-                            out_w,
-                            out_h,
-                            &opts.output,
-                            opts.output_color_space,
-                            exif.as_ref(),
-                        ),
+                            hdr_gain.as_ref(),
+                        )
                     })
                 },
             );
-            (scopes, bytes.map(|b| (b, out_w, out_h, warnings)))
+            (scopes, bytes.map(|b| (b, out_w, out_h, warnings, hdr_gain)))
         };
-        let (bytes, width, height, metadata_warnings) = encoded?;
+        let (bytes, width, height, metadata_warnings, hdr_gain) = encoded?;
         Ok(RenderedImage {
             bytes,
             histogram,
             linear_histogram,
             scopes,
+            hdr_gain,
+            hdr_histogram,
             width,
             height,
             source_w: source_dims.0,
             source_h: source_dims.1,
             renderer: "gpu".into(),
-            is_raw,
+            is_raw: meta.is_raw,
+            source_hdr: meta.source_hdr.as_ref().map(SourceHdr::info),
             timings: timings.finish(cancel),
             tiling,
             metadata_warnings,

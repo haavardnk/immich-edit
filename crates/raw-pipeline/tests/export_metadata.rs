@@ -471,7 +471,12 @@ fn export(
         location,
         corrections: Corrections::default(),
     });
-    let (embedded, _) = encode::embedded(meta.as_ref(), format, cs, (WIDTH, HEIGHT));
+    let (embedded, _) = encode::embedded(
+        meta.as_ref(),
+        format,
+        cs == OutputColorSpace::SRgb,
+        (WIDTH, HEIGHT),
+    );
     encode::encode_from_rgb8(rgb, WIDTH, HEIGHT, format, cs, embedded.as_ref()).unwrap()
 }
 
@@ -502,6 +507,65 @@ fn cpu_render_embeds_the_requested_metadata() {
         if got != expected {
             panic!("location {location}: expected {expected:?}, got {got:?}");
         }
+    }
+}
+
+#[test]
+fn an_hdr_jpeg_keeps_its_metadata_beside_the_gain_map() {
+    exiftool_version();
+    let frame = synthetic_frame(WIDTH as usize, HEIGHT as usize);
+    let mut edits = Edits::default();
+    edits.hdr.enabled = Some(true);
+    edits.basic.exposure_ev = 2.0;
+    let opts = RenderOptions {
+        max_edge: WIDTH,
+        hdr: true,
+        output: OutputFormat::Jpeg {
+            quality: 90,
+            subsampling: JpegSubsampling::Chroma420,
+        },
+        metadata: Some(ExportMetadata {
+            exif: Some(exif::camera_with_gps()),
+            location: true,
+            corrections: Corrections::default(),
+        }),
+        ..Default::default()
+    };
+    let out = cpu::render(&frame, &edits, &opts).unwrap();
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("export-metadata-hdr");
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("hdr.jpg");
+    std::fs::write(&path, &out.bytes).unwrap();
+    let gain_map = Command::new("exiftool")
+        .args(["-b", "-MPImage2"])
+        .arg(&path)
+        .output()
+        .unwrap()
+        .stdout;
+    let gain_path = dir.join("gain-map.jpg");
+    std::fs::write(&gain_path, gain_map).unwrap();
+    let mut read = read_tags(&dir, &[path.as_path(), gain_path.as_path()]);
+    let primary = read.remove(&path).unwrap_or_default();
+    let gain = read.remove(&gain_path).unwrap_or_default();
+    let value = |tags: &[Tag], name: &str| {
+        find(tags, |t| t.name == name)
+            .map(|t| t.value.clone())
+            .unwrap_or(Value::Null)
+    };
+    let expected = [
+        (&primary, "Make", Value::from("SONY")),
+        (&primary, "NumberOfImages", Value::from(2)),
+        (&primary, "Version", Value::from(1.0)),
+        (&gain, "Version", Value::from(1.0)),
+    ];
+    let wrong: Vec<String> = expected
+        .iter()
+        .filter(|(tags, name, want)| !same(&value(tags, name), want))
+        .map(|(tags, name, want)| format!("{name}: {} (want {want})", value(tags, name)))
+        .collect();
+    let gain_max = value(&gain, "GainMapMax").as_f64().unwrap_or(0.0);
+    if !wrong.is_empty() || gain_max <= 0.0 || !primary.iter().any(Tag::location) {
+        panic!("hdr jpeg tags: {wrong:?}, GainMapMax {gain_max}");
     }
 }
 
@@ -633,12 +697,7 @@ fn corrected_tags_replace_the_files_own() {
             location,
             corrections: corrections.clone(),
         };
-        let (embedded, warnings) = encode::embedded(
-            Some(&meta),
-            &format,
-            OutputColorSpace::SRgb,
-            (WIDTH, HEIGHT),
-        );
+        let (embedded, warnings) = encode::embedded(Some(&meta), &format, true, (WIDTH, HEIGHT));
         assert_eq!(warnings.is_empty(), meta.exif.is_some(), "{warnings:?}");
         let rgb = vec![128u8; (WIDTH * HEIGHT * 3) as usize];
         let bytes = encode::encode_from_rgb8(
@@ -710,12 +769,7 @@ fn an_unmoved_location_keeps_the_files_gps_and_cleared_tags_go() {
         quality: 90,
         subsampling: JpegSubsampling::Chroma420,
     };
-    let (embedded, _) = encode::embedded(
-        Some(&meta),
-        &format,
-        OutputColorSpace::SRgb,
-        (WIDTH, HEIGHT),
-    );
+    let (embedded, _) = encode::embedded(Some(&meta), &format, true, (WIDTH, HEIGHT));
     let tags = embedded.unwrap().tags;
     assert!(tags.get(ExifTag::GPSAltitude).is_some());
     assert!(tags.get(ExifTag::ImageDescription).is_none());

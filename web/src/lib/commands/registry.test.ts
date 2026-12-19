@@ -193,6 +193,7 @@ describe('command registry', () => {
           'editor.holdOriginal',
           'editor.beforeAfter',
           'editor.clipWarn',
+          'editor.hdrRange',
           'editor.floatScope',
           'app.greyCanvas',
           'editor.viewerWindow'
@@ -214,6 +215,7 @@ describe('command registry', () => {
         [
           'editor.beforeAfter',
           'editor.clipWarn',
+          'editor.hdrRange',
           'editor.floatScope',
           'editor.info',
           'editor.fullscreen',

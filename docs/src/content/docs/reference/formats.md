@@ -40,8 +40,8 @@ RAW decoding uses `rawler`. Rows marked **Tested** have committed end-to-end fix
 | PNG | ✓ | ✓ | 8-bit or 16-bit |
 | TIFF | ✓ | ✓ | 8-bit or 16-bit |
 | WebP | ✓ | ✓ | 8-bit (lossy or lossless) |
-| HEIC / HEIF | ✓ | ✓ | 8-bit |
-| AVIF | ✓ | ✓ | 8-bit |
+| HEIC / HEIF | ✓ | ✓ | 8-bit (10-bit HDR) |
+| AVIF | ✓ | ✓ | 8-bit (10-bit HDR) |
 | JPEG XL | ✓ | ✓ | 8-bit or 16-bit |
 | GIF, BMP | ✓ | ✗ | — |
 | PSD, PSB, OpenEXR, HDR, PFM | ✗ | ✗ | — |
@@ -52,6 +52,15 @@ RAW decoding uses `rawler`. Rows marked **Tested** have committed end-to-end fix
 - Exports support **sRGB**, **Display P3**, **Adobe RGB** and **ProPhoto RGB** (16-bit PNG,
   TIFF and JPEG XL only), with embedded ICC profiles (JPEG XL encodes the space natively), and up
   to 65,535 px on the long edge.
+- HDR input opens as HDR: JPEGs with a gain map (ISO 21496-1 or Adobe `hdrgm`, such as Ultra HDR),
+  HEIC and AVIF with an ISO 21496-1 gain map or an iPhone HDR gain map, and HEIC, AVIF and JPEG XL
+  with the PQ or HLG transfer in their CICP color tags.
+- HDR exports of a photo with HDR on:
+  - JPEG is a gain-map JPEG (ISO 21496-1, with Adobe `hdrgm` XMP and an MPF index): the SDR image
+    plus a full-resolution gain map, in the chosen color space.
+  - AVIF and HEIC are 10-bit and JPEG XL is 16-bit, all Rec.2020 with the PQ transfer and SDR
+    white at 203 cd/m². The chosen color space only bounds the colors.
+  - PNG, WebP and TIFF stay SDR.
 
 ## Video playback
 

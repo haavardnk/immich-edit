@@ -6,6 +6,7 @@
   import DisabledReason from '#lib/components/DisabledReason.svelte';
   import LoupePaneControls from '#lib/components/browse/LoupePaneControls.svelte';
   import LoupeViewTools from '#lib/components/browse/LoupeViewTools.svelte';
+  import HdrTag from '#lib/components/HdrTag.svelte';
   import { reasonFor } from '#lib/browse/capabilities.ts';
 
   import type { CullActions, CullState } from '#lib/browse/cullState.ts';
@@ -16,6 +17,7 @@
     tags: TagRef[];
     fileName?: string;
     multi: boolean;
+    hdr?: boolean;
     zoom: number;
     fitZoom: number;
     fitMode: boolean;
@@ -32,6 +34,7 @@
     tags,
     fileName,
     multi,
+    hdr = false,
     zoom,
     fitZoom,
     fitMode,
@@ -78,6 +81,9 @@
     {/if}
   </div>
   <div class="col-start-3 flex min-w-0 items-center justify-end gap-0.5">
+    {#if hdr}
+      <HdrTag class="me-1" />
+    {/if}
     <LoupeViewTools {zoom} {fitZoom} {fitMode} {onZoom} {onFit} />
   </div>
 </nav>

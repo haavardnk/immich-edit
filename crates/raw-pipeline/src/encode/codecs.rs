@@ -1,4 +1,6 @@
-use libheif_rs::{CompressionFormat, LibHeif};
+use libheif_rs::CompressionFormat;
+
+use crate::libheif::libheif;
 
 #[derive(Debug, Clone, Copy, serde::Serialize)]
 pub struct HeifCodecs {
@@ -9,7 +11,7 @@ pub struct HeifCodecs {
 }
 
 pub fn heif_codecs() -> HeifCodecs {
-    let lib = LibHeif::new();
+    let lib = libheif();
     HeifCodecs {
         hevc_decode: !lib
             .decoder_descriptors(1, Some(CompressionFormat::Hevc))

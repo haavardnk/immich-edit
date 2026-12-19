@@ -18,6 +18,7 @@ const base: ExportOptions = {
   tiffCompression: 'lzw',
   lossless: false,
   colorSpace: 'displayp3',
+  hdr: true,
   filenameTemplate: '{date}_{seq}',
   resize: { mode: 'dimensions', width: 2048, height: 2048, enlarge: false },
   sharpen: { media: 'glossy', amount: 'high', ppi: 360 },
@@ -60,6 +61,7 @@ describe('export jobs', () => {
     await run();
     const params = req.body().params as Record<string, unknown>;
     expect(params.color_space).toBe('displayp3');
+    expect(params.hdr).toBe(true);
     expect(params.filename_template).toBe('{date}_{seq}');
     expect(params).toMatchObject({
       resize_mode: 'dimensions',

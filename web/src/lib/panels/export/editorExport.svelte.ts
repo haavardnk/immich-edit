@@ -4,6 +4,7 @@ import { leaveEditor } from '#lib/commands/editor/context.ts';
 import { EarlierExports, type EarlierQuery } from '#lib/panels/export/earlierExports.svelte.ts';
 import { exportPresets } from '#lib/panels/export/exportPresets.svelte.ts';
 import { exportSettings } from '#lib/panels/export/exportSettings.svelte.ts';
+import type { HdrPhotos } from '#lib/panels/export/hdr.ts';
 import { submitPresetExport } from '#lib/panels/export/presetExport.ts';
 import { PresetSelection } from '#lib/panels/export/presetSelection.svelte.ts';
 import { exportScope, uploadOptions } from '#lib/panels/export/scope.ts';
@@ -56,6 +57,8 @@ export class EditorExporter implements PresetExporter {
       ? croppedOutputSize(editor.edits.geometry, editor.meta.source_w, editor.meta.source_h)
       : null
   );
+
+  hdrPhotos = $derived<HdrPhotos>(editor.hdr.enabled ? 'on' : 'off');
 
   private download = $derived(exportSettings.destination === 'download');
 

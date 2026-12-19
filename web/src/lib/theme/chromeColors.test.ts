@@ -99,6 +99,11 @@ const IMAGE_SURFACES: Record<string, string[]> = {
     'text-white',
     'text-white/90'
   ],
+  '/src/lib/components/editor/HdrRangeLegend.svelte': [
+    'bg-black/60',
+    'ring-white/14',
+    'text-white/90'
+  ],
   '/src/lib/components/editor/Navigator.svelte': ['border-white', 'rgb(', 'ring-white/14'],
   '/src/lib/components/editor/PerspectiveCorners.svelte': ['border-black/60'],
   '/src/lib/components/editor/PhotoPill.svelte': ['bg-black/70', 'text-white', 'text-white/70'],
@@ -150,6 +155,7 @@ const IMAGE_SURFACES: Record<string, string[]> = {
   '/src/lib/components/viewer/ViewerSplit.svelte': ['bg-white', 'bg-white/90'],
   '/src/lib/components/viewer/ViewerStatus.svelte': ['bg-black/70', 'text-white'],
   '/src/lib/components/viewer/ViewerWindow.svelte': ['ring-white/10'],
+  '/src/lib/editor/hdrRange.ts': ['rgb('],
   '/src/lib/panels/MaskRangeControls.svelte': ['rgb(']
 };
 

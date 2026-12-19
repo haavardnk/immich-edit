@@ -22,6 +22,10 @@ use crate::services::render::{RenderError, RenderIdentity, TimedRender};
 use crate::services::render_queue::{RenderKey, RenderLane, cancel_on_drop};
 use crate::state::AppState;
 
+mod frame_hdr;
+
+pub use frame_hdr::get_frame_hdr;
+
 const META_HEADER: &str = "x-preview-meta-id";
 const SERVER_TIMING_HEADER: &str = "server-timing";
 const MASK_PREVIEW_MAX_EDGE: u32 = 1400;
@@ -34,6 +38,8 @@ pub struct PreviewQuery {
     pub max: Option<u32>,
     #[serde(default)]
     pub clip: bool,
+    #[serde(default)]
+    pub hdr: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -57,6 +63,10 @@ pub struct LivePreviewBody {
     pub roi: Option<[f32; 4]>,
     #[serde(default)]
     pub scopes: bool,
+    #[serde(default)]
+    pub hdr: bool,
+    #[serde(default)]
+    pub hdr_range: bool,
 }
 
 pub async fn get_preview(
@@ -73,12 +83,13 @@ pub async fn get_preview(
         .asset_revision(RenderIdentity::from(&ctx), id.source(), &edits)
         .await?;
     let etag = headers::etag(&format!(
-        "{}-{}-{}-{}-{}",
+        "{}-{}-{}-{}-{}-{}",
         edits.stable_hash(),
         max_edge,
         ctx.server_epoch,
         render_revision,
-        q.clip as u8
+        q.clip as u8,
+        q.hdr as u8
     ))?;
     let unchanged = etag_matches(&request_headers, &etag);
     if unchanged {
@@ -101,6 +112,8 @@ pub async fn get_preview(
             lane: RenderLane::Base,
             roi: None,
             scopes: false,
+            hdr: q.hdr,
+            hdr_range: false,
             jpeg_quality: PERSISTED_JPEG_QUALITY,
         },
     )
@@ -133,6 +146,8 @@ pub async fn post_preview(
             lane: body.lane,
             roi,
             scopes: body.scopes,
+            hdr: body.hdr,
+            hdr_range: body.hdr_range,
             jpeg_quality: LIVE_JPEG_QUALITY,
         },
     )
@@ -186,6 +201,8 @@ struct PreviewRequest {
     lane: RenderLane,
     roi: Option<CropRect>,
     scopes: bool,
+    hdr: bool,
+    hdr_range: bool,
     jpeg_quality: u8,
 }
 
@@ -206,8 +223,11 @@ async fn render_to_response(
         lane,
         roi,
         scopes,
+        hdr,
+        hdr_range,
         jpeg_quality,
     } = req;
+    let hdr_edits = edits.hdr;
     let render = state.render.clone();
     let identity = RenderIdentity::from(ctx);
     let key = RenderKey {
@@ -223,9 +243,9 @@ async fn render_to_response(
     } else {
         max_edge
     };
+    let warned = gamut_warn || clip_warn;
     let stores_meta = matches!(preview_mode, PreviewMode::None)
-        && !gamut_warn
-        && !clip_warn
+        && !warned
         && roi.is_none()
         && lane != RenderLane::Viewer;
     let opts = raw_pipeline::frame::RenderOptions {
@@ -243,6 +263,8 @@ async fn render_to_response(
         roi,
         histogram: stores_meta,
         scopes: scopes && stores_meta,
+        hdr: (hdr || hdr_range) && !warned,
+        hdr_range: hdr_range && !warned,
         ..Default::default()
     };
     let work = render.render_timed(
@@ -275,6 +297,12 @@ async fn render_to_response(
         HeaderName::from_static(SERVER_TIMING_HEADER),
         headers::header_value(&server_timing(wall, &rendered.timings))?,
     );
+    frame_hdr::attach(
+        resp.headers_mut(),
+        &hdr_edits,
+        rendered.source_hdr,
+        rendered.hdr_gain.is_some(),
+    )?;
     if let Some(histogram) = rendered.histogram {
         let meta_id = Uuid::new_v4();
         let has_scopes = scope_grids.is_some();
@@ -290,8 +318,10 @@ async fn render_to_response(
             source_h: rendered.source_h,
             renderer: rendered.renderer.clone(),
             is_raw: rendered.is_raw,
+            source_hdr: rendered.source_hdr,
             histogram,
             linear_histogram: rendered.linear_histogram.clone(),
+            hdr_histogram: rendered.hdr_histogram.clone(),
             has_scopes,
         };
         state.preview_meta.put(meta_id, meta).await;

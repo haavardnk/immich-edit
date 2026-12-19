@@ -24,6 +24,7 @@ use crate::gpu::source::{LinearSource, SourceExtent};
 use crate::gpu::texture::STORAGE_SAMPLED;
 use crate::gpu::texture_pool::{PooledTexture, TextureKey};
 use crate::gpu::timer::RenderTimings;
+use crate::hdr::HdrGain;
 use crate::ops::GpuRoute;
 use crate::source::LinearKind;
 use crate::timing;
@@ -131,6 +132,9 @@ pub struct DisplayFrame<'a> {
     pub(super) encoder: CommandEncoder,
     pub(super) targets: MutexGuard<'a, Vec<OutputTargets>>,
     pub(super) slot: DisplaySlot,
+    pub(super) gain: Option<PooledTexture>,
+    #[cfg(feature = "web")]
+    pub(super) follow: Option<(FrameMeta, Edits)>,
     pub(super) bins: MetaRequest,
     pub(super) dims: (u32, u32),
     pub(super) source_dims: (u32, u32),
@@ -305,6 +309,19 @@ impl GpuRenderer {
             masks: &masks,
         };
         let sharpen = self.encode_finish(&mut encoder, finish, &mut scratch, &mut retained)?;
+        let linear_src = match sharpen.as_ref() {
+            Some(guard) => &guard[0].post_lin,
+            None => &p.linear_texture,
+        };
+        let gain = HdrGain::for_render(
+            &edits,
+            opts,
+            plan.ctx_op.render.dcp.as_deref(),
+            meta.source_hdr.as_ref(),
+        )
+        .map(|gain| self.encode_hdr_gain(&mut encoder, &gain, linear_src, out_dims, &mut retained));
+        #[cfg(feature = "web")]
+        let follow = gain.is_some().then(|| (meta.clone(), edits.clone()));
         let lut = self.maybe_encode_lut(&mut encoder, &edits, opts, display);
         let graded = lut.as_deref().unwrap_or(display.texture);
         let overlay = masks.preview_weight.map(|weight| {
@@ -312,17 +329,13 @@ impl GpuRenderer {
         });
         retained.textures.extend(masks.sharpen);
         let display_src = overlay.as_deref().unwrap_or(graded);
-        let linear_src = match sharpen.as_ref() {
-            Some(guard) => &guard[0].post_lin,
-            None => &p.linear_texture,
-        };
         drop(display_scope);
         t.clock()
             .add_wall(timing::DISPLAY, display_started.elapsed());
 
         let bins = MetaRequest {
             histogram: opts.histogram,
-            scopes: opts.scopes,
+            scopes: opts.scopes && gain.is_none(),
         };
         let sources = MetaSources {
             display: display_src,
@@ -335,6 +348,9 @@ impl GpuRenderer {
             encoder,
             targets,
             slot,
+            gain,
+            #[cfg(feature = "web")]
+            follow,
             bins,
             dims: out_dims,
             source_dims: plan.geom.source,

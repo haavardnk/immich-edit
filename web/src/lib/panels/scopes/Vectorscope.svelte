@@ -2,6 +2,8 @@
   import ScopeCanvas from './ScopeCanvas.svelte';
   import { rasterizeVector } from './rasterize';
   import type { ScopeGrid } from '#lib/types/preview.ts';
+  import { HDR_RANGE_BANDS } from '#lib/editor/hdrRange.ts';
+  import { appear } from '#lib/motion/reveal.ts';
 
   let {
     grid,
@@ -95,4 +97,14 @@
       {/each}
     </g>
   </svg>
+  {#if grid.channels > 1 && !mini}
+    <div
+      class="pointer-events-none absolute bottom-1 right-1.5 flex items-center gap-1 text-nano text-plot-ink/65"
+      data-testid="vectorscope-above-white"
+      transition:appear
+    >
+      <span class="size-1.5 rounded-xs" style:background={HDR_RANGE_BANDS[0]}></span>
+      Above white
+    </div>
+  {/if}
 </div>

@@ -7,6 +7,7 @@ use raw_pipeline::edits::Edits;
 use raw_pipeline::frame::RenderOptions;
 use raw_pipeline::gpu::readback::read_rgba8_async;
 use raw_pipeline::gpu::{GpuRenderer, GpuRendererOptions, LinearSource};
+use raw_pipeline::hdr::browser::browser_frame;
 use raw_pipeline::lut::{CubeLut, LutMap};
 use raw_pipeline::mask_raster::{MaskRaster, RasterMap};
 use raw_pipeline::source::{SourceImage, decode};
@@ -253,7 +254,8 @@ async fn draw(
         pixels.ok_or_else(|| PipelineError::Render("the frame was not recorded".into()))?;
     let rgba = read_rgba8_async(&buffer, dims.0, dims.1).await?;
     let meta = submitted.read_meta().await?;
-    Ok(js::frame(&meta, &rgba, view.image_color_space()))
+    let frame = browser_frame(rgba, dims, meta.hdr_gain.as_ref(), opts)?;
+    Ok(js::frame(&meta, &frame, view.image_color_space()))
 }
 
 async fn device_lost(lost: &Mutex<Option<String>>) -> Option<String> {

@@ -1,8 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
-import { assetPlaceholder, assetThumbUrl, immichPreviewUrl, thumbUrl } from '#lib/api/assets.ts';
+import {
+  assetPlaceholder,
+  assetThumbUrl,
+  editedThumbUrl,
+  immichPreviewUrl,
+  thumbUrl
+} from '#lib/api/assets.ts';
+import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
 import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
 
+const HDR_FILE = '0b7c3c1e-5f2a-4c8e-9d1b-2a3f4e5d6c7b';
+
 vi.mock('#lib/api/edits.ts', () => ({ listEditedAssets: vi.fn() }));
+vi.mock('#lib/device/hdrDisplay.svelte.ts', () => ({ hdrDisplay: { grid: false } }));
+vi.mock('#lib/stores/hdrFiles.svelte.ts', () => ({
+  hdrFiles: { has: (id: string) => id === '0b7c3c1e-5f2a-4c8e-9d1b-2a3f4e5d6c7b' }
+}));
 
 describe('Immich thumbnail URLs', () => {
   it('carry a version built from the thumbhash and the checksum', () => {
@@ -38,6 +51,17 @@ describe('Immich thumbnail URLs', () => {
   });
 });
 
+describe('editedThumbUrl', () => {
+  it('asks for hdr only where the grid shows it', () => {
+    expect(editedThumbUrl('a', 'h1', 'r1', 400, true)).toBe(
+      '/api/assets/a/edited-thumb?h=h1&r=r1&size=400&hdr=true'
+    );
+    expect(editedThumbUrl('a', 'h1', 'r1', 400, false)).toBe(
+      '/api/assets/a/edited-thumb?h=h1&r=r1&size=400'
+    );
+  });
+});
+
 describe('assetPlaceholder', () => {
   const thumbhash = '1QcSHQRnh493V4dIh4eXh1h4kJUI';
 
@@ -57,5 +81,31 @@ describe('assetPlaceholder', () => {
     expect(assetPlaceholder({ id: 'p3', thumbhash })).toBeUndefined();
     editedThumbs.remove('p3');
     expect(assetPlaceholder({ id: 'p3', thumbhash })).toBeDefined();
+  });
+});
+
+describe('thumbnails of hdr files', () => {
+  const file = { id: HDR_FILE, thumbhash: 'h', checksum: 's' };
+  const display = hdrDisplay as { grid: boolean };
+
+  it('come from our render only while the grid shows hdr', async () => {
+    const { listEditedAssets } = await import('#lib/api/edits.ts');
+    vi.mocked(listEditedAssets).mockResolvedValue({ render_revision: 'r9', items: [] });
+    await editedThumbs.refresh();
+    expect(assetThumbUrl(file)).toBe(
+      `/api/assets/${HDR_FILE}/thumb?size=thumbnail&c=ed0c3757f60c4582`
+    );
+    display.grid = true;
+    expect(assetThumbUrl(file)).toBe(`/api/assets/${HDR_FILE}/hdr-thumb?r=r9&size=400`);
+    expect(assetThumbUrl({ ...file, id: `${HDR_FILE}_2` })).toBe(
+      `/api/assets/${HDR_FILE}_2/hdr-thumb?r=r9&size=400`
+    );
+    expect(assetThumbUrl({ id: 'sdr' })).toBe('/api/assets/sdr/thumb?size=thumbnail');
+    editedThumbs.upsert(HDR_FILE, 'e1', '2026-12-18T00:00:00Z');
+    expect(assetThumbUrl(file)).toBe(
+      `/api/assets/${HDR_FILE}/edited-thumb?h=e1&r=r9&size=400&hdr=true`
+    );
+    editedThumbs.remove(HDR_FILE);
+    display.grid = false;
   });
 });

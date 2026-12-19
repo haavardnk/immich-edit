@@ -21,6 +21,7 @@ type Render = {
   mode: PreviewMode;
   edits: Edits;
   roi: Roi | undefined;
+  hdr: boolean;
   open: boolean;
   land: () => void;
 };
@@ -35,7 +36,7 @@ vi.mock('#lib/api/preview.ts', async (original) => ({
       edits: Edits,
       maxEdge: number,
       mode: PreviewMode,
-      _proof: unknown,
+      proof: { hdr: boolean } | undefined,
       signal: AbortSignal,
       lane: RenderLane,
       roi?: Roi
@@ -47,6 +48,7 @@ vi.mock('#lib/api/preview.ts', async (original) => ({
           mode,
           edits,
           roi,
+          hdr: proof?.hdr ?? false,
           open: true,
           land: () => {
             render.open = false;
@@ -89,6 +91,10 @@ vi.mock('#lib/stores/renderer.svelte.ts', () => ({
     recordServer: () => {}
   }
 }));
+
+const hdrScreen = vi.hoisted(() => ({ shows: false }));
+
+vi.mock('#lib/device/hdrDisplay.svelte.ts', () => ({ hdrDisplay: hdrScreen }));
 
 import type { ClientRenderer } from '#lib/render/clientRenderer.ts';
 import { PreviewEngine, type PreviewCtx } from './preview.svelte';
@@ -134,6 +140,7 @@ function context(): PreviewCtx {
     meta: null,
     previewUrl: null,
     previewFrame: null,
+    clientEdge: 0,
     compareUrl: null,
     compare: { mode: 'off', source: ORIGINAL_SOURCE },
     snapshots: { items: [] },
@@ -539,6 +546,38 @@ describe('preview lanes with the browser renderer', () => {
     expect(fake.views.every((view) => view.max_edge === SETTLED_EDGE && view.histogram)).toBe(true);
     expect(ctx.previewFrame?.bitmap.width).toBe(2400);
     expect(ctx.meta?.renderer).toBe('browser');
+  });
+
+  it('renders hdr photos in the browser and asks for a gain map only on a screen that shows hdr', async () => {
+    const fake = fakeClient(async () => browserFrame());
+    browser.current = fake.client;
+    ctx.edits = { ...ctx.edits, hdr: { enabled: true, headroom_stops: 2 } };
+
+    engine.live();
+    await vi.advanceTimersByTimeAsync(1000);
+    hdrScreen.shows = true;
+    engine.live();
+    await vi.advanceTimersByTimeAsync(1000);
+    ctx.edits = { ...ctx.edits, hdr: { enabled: false, headroom_stops: 2 } };
+    engine.live();
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(renders).toEqual([]);
+    expect(fake.views.map((view) => view.hdr)).toEqual([false, true, false]);
+    hdrScreen.shows = false;
+  });
+
+  it('shows a gain-map frame from the browser as an image', async () => {
+    const jpeg = new Blob([new Uint8Array([0xff, 0xd8])], { type: 'image/jpeg' });
+    const fake = fakeClient(async () => ({ ...browserFrame(), bitmap: undefined, jpeg }));
+    browser.current = fake.client;
+
+    engine.live();
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(ctx.previewFrame).toBeNull();
+    expect(ctx.previewUrl).toMatch(/^blob:/);
+    expect(renders).toEqual([]);
   });
 
   it('falls back to the server lane when the browser render fails', async () => {

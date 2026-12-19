@@ -26,6 +26,7 @@
   import { viewportInset, windowViewport } from '#lib/components/sheet/visualViewport.svelte.ts';
   import CompareBar from '#lib/components/editor/compare/CompareBar.svelte';
   import FloatingScope from '#lib/components/editor/FloatingScope.svelte';
+  import HdrRangeLegend from '#lib/components/editor/HdrRangeLegend.svelte';
   import PhotoInfoSheet from '#lib/components/browse/info/PhotoInfoSheet.svelte';
   import { infoSheetInset, infoSheetMotion } from '#lib/browse/loupeLayout.ts';
   import { paintSize } from '#lib/editor/paintSize.ts';
@@ -127,15 +128,10 @@
       )}"
       style={infoSheetInset(infoInset, stack ? `${bar}px` : '0px')}
     >
-      {#snippet overlay()}
-        <FloatingScope yieldToSliders />
-      {/snippet}
-      <Viewer
-        ontap={tapPhoto}
-        ontwofingertap={twoFingerTap}
-        {adjust}
-        children={layout.phone ? overlay : undefined}
-      />
+      <Viewer ontap={tapPhoto} ontwofingertap={twoFingerTap} {adjust}>
+        {#if layout.phone}<FloatingScope yieldToSliders />{/if}
+        <HdrRangeLegend yieldToSliders />
+      </Viewer>
       {#if railSize}
         <BrushSizeRail size={railSize} />
       {/if}

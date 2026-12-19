@@ -4,6 +4,7 @@ import type { ClickPoint, MaskBox, MaskRange } from '#lib/api/masks.ts';
 import { type PreviewMode } from '#lib/api/preview.ts';
 import type { AutoScope } from '#lib/editor/autoScope.ts';
 import type { CopyTool } from '#lib/editor/copyTools.ts';
+import { fileHdr } from '#lib/editor/fileHdr.svelte.ts';
 import { lastTouchedTool } from '#lib/editor/lastTouched.ts';
 import { presetEdits, type PresetLook } from '#lib/edits/applyPreset.ts';
 import { manifestToEdits } from '#lib/edits/manifest.ts';
@@ -59,6 +60,7 @@ import {
   type MaskComponentMode,
   type MaskedEditKey,
   type MaskLayer,
+  type ResolvedHdr,
   type RetouchMode,
   type RetouchStroke,
   type Vec2f
@@ -96,6 +98,7 @@ class EditorStore {
   edits = $state<Edits>(neutralEdits());
   previewUrl = $state<string | null>(null);
   previewFrame = $state.raw<PreviewFrame | null>(null);
+  clientEdge = 0;
   private previewMeta = $state<PreviewMeta | null>(null);
 
   get meta(): PreviewMeta | null {
@@ -105,11 +108,16 @@ class EditorStore {
   set meta(value: PreviewMeta | null) {
     const wasRaw = this.isRaw;
     this.previewMeta = value;
+    if (value) this.previews.learnSourceHdr(value.source_hdr ?? null);
     if ((value?.is_raw === true) !== wasRaw) this.syncAiDenoise();
   }
 
   get isRaw(): boolean {
     return this.previewMeta?.is_raw === true;
+  }
+
+  get hdr(): ResolvedHdr {
+    return fileHdr.resolve(this.edits.hdr);
   }
 
   readonly lensProfiles: LensProfiles = new LensProfiles(this);
@@ -289,6 +297,11 @@ class EditorStore {
     this.previews.reproof();
   };
 
+  toggleHdrRange = (): void => {
+    ui.toggleHdrRange();
+    this.previews.reproof();
+  };
+
   async load(id: string): Promise<void> {
     if (this.assetId === id && this.initialised) return;
     await this.endGeometrySession();
@@ -333,6 +346,7 @@ class EditorStore {
     void geometry.endSession(this);
     this.asset = null;
     this.meta = null;
+    fileHdr.current = null;
     this.aiDenoise.reset();
     scopes.reset();
     this.lensProfiles.reset();

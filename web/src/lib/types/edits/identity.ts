@@ -1,6 +1,7 @@
 import { bandsAllZero, bwIsNeutral, colorGradeIsZero, dcpIsDefault, lut3dIsActive } from './color';
 import { flatOpsAreIdentity } from './flatOps';
 import { geometryIsIdentity } from './geometry';
+import { hdrIsDefault } from './hdr';
 import { lensBlurActive } from './lensBlur';
 import type { Edits } from './model';
 import { curvesEditsIsIdentity } from './tone';
@@ -23,6 +24,7 @@ export function isDevelopIdentity(e: Edits): boolean {
     colorGradeIsZero(e.color.color_grade) &&
     !lut3dIsActive(e.color.lut_3d) &&
     bwIsNeutral(e.color.bw) &&
-    !lensBlurActive(e.lens_blur)
+    !lensBlurActive(e.lens_blur) &&
+    hdrIsDefault(e.hdr)
   );
 }

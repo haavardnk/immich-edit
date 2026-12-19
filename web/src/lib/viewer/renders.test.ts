@@ -59,7 +59,14 @@ vi.mock('#lib/utils/objectUrl.ts', () => ({
 
 import { ViewerRenders } from '#lib/viewer/renders.svelte.ts';
 
-const PROOF = { colorSpace: 'srgb' as const, proofSpace: null, gamutWarn: false, clipWarn: false };
+const PROOF = {
+  colorSpace: 'srgb' as const,
+  proofSpace: null,
+  gamutWarn: false,
+  clipWarn: false,
+  hdr: false,
+  hdrRange: false
+};
 
 function job(patch: Partial<ViewerJob>): ViewerJob {
   return {

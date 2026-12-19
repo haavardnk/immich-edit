@@ -34,6 +34,11 @@ for fixture in "$fixtures"/*; do
     head -c "$head_bytes" "$fixture" > "corpus/decode/$name"
 done
 
+mkdir -p corpus/hdr_metadata
+for jpeg in imageio_gainmap.jpg imageio_gainmap_rot.jpg seine_sdr_gainmap_srgb.jpg; do
+    { printf '\004'; cat "$fixtures/$jpeg"; } > "corpus/hdr_metadata/$jpeg"
+done
+
 u16le() {
     printf "\\$(printf %03o $(($1 & 255)))\\$(printf %03o $((($1 >> 8) & 255)))"
 }

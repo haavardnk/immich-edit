@@ -2,6 +2,7 @@ mod amount;
 mod color;
 mod curves;
 mod geometry;
+mod hdr;
 mod lens;
 mod lens_blur;
 mod masks;
@@ -21,6 +22,7 @@ pub use color::{
 };
 pub use curves::{CURVE_LUT_SIZE, CurvePoint, CurvePoints, CurvesEdits};
 pub use geometry::{AspectLock, CropRect, GeometryEdits};
+pub use hdr::HdrEdits;
 pub use lens::LensEdits;
 pub use lens_blur::{BokehShape, LensBlurEdits};
 pub use masks::{
@@ -375,6 +377,8 @@ pub struct Edits {
     pub retouch: Vec<RetouchStroke>,
     #[serde(default, skip_serializing_if = "LensBlurEdits::is_default")]
     pub lens_blur: LensBlurEdits,
+    #[serde(default, skip_serializing_if = "HdrEdits::is_default")]
+    pub hdr: HdrEdits,
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub unknown_ops: std::collections::BTreeMap<String, serde_json::Value>,
 }
@@ -406,6 +410,7 @@ impl Edits {
             masks: clamp_masks(&self.masks),
             retouch: clamp_retouch(&self.retouch),
             lens_blur: self.lens_blur.clamped(),
+            hdr: self.hdr.clamped(),
             unknown_ops: self.unknown_ops.clone(),
         }
     }

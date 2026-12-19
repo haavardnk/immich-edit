@@ -10,6 +10,7 @@ use crate::cpu::{demosaic, dng_warp, transform};
 use crate::edits::Edits;
 use crate::finish::{FinalImage, FinalPixels, encode, final_stage, has_final_stage};
 use crate::frame::{BitDepth, RawFrame, RenderOptions, RenderedImage};
+use crate::hdr::{GainPlane, HdrGain, SourceHdr};
 use crate::ops::LinearImage;
 use crate::ops::capture_sharpen::CaptureSigma;
 use crate::ops::curves::CurveLuts;
@@ -353,8 +354,24 @@ fn finish_render(
     let w = out_image.width;
     let h = out_image.height;
 
-    let want_16bit = options.output.bit_depth() == BitDepth::Sixteen;
+    let want_16bit = options.display_bit_depth() == BitDepth::Sixteen;
     cancel::check(cancel)?;
+    let hdr_gain = HdrGain::for_render(
+        edits,
+        options,
+        ctx.render.dcp.as_deref(),
+        frame.meta.source_hdr.as_ref(),
+    )
+    .map(|gain| {
+        clock.time(timing::HDR_GAIN, || {
+            GainPlane::followed(
+                gain.log2_plane(&rgb),
+                (w as u32, h as u32),
+                &frame.meta,
+                edits,
+            )
+        })
+    });
     let lut_resolved = resolve_lut(edits, options)?;
     let lut_ref = lut_resolved.as_ref().map(|(l, a)| (l.as_ref(), *a));
     let curves =
@@ -393,9 +410,23 @@ fn finish_render(
     };
 
     let scopes = options.scopes.then(|| {
-        clock.time(timing::SCOPES, || {
-            crate::scopes::ScopeGrids::from_rgb_u8(&rgb_u8, w, h)
+        clock.time(timing::SCOPES, || match &hdr_gain {
+            Some(plane) => crate::scopes::ScopeGrids::with_hdr(
+                crate::frame::Pixels::Rgb8(&rgb_u8),
+                (w, h),
+                options.output_color_space.spec().transfer,
+                plane,
+            ),
+            None => crate::scopes::ScopeGrids::from_rgb_u8(&rgb_u8, w, h),
         })
+    });
+
+    let hdr_histogram = hdr_gain.as_ref().filter(|_| options.histogram).map(|gain| {
+        crate::hdr::range::hdr_histogram(
+            crate::frame::Pixels::Rgb8(&rgb_u8),
+            options.output_color_space.spec().transfer,
+            gain,
+        )
     });
 
     let pixels = match rgb_u16 {
@@ -407,20 +438,22 @@ fn finish_render(
         width: w as u32,
         height: h as u32,
     };
-    let final_image = if has_final_stage(rendered.width, rendered.height, options) {
-        clock.time(timing::EXPORT_FINISH, || final_stage(rendered, options))?
+    let (final_image, hdr_gain) = if has_final_stage(rendered.width, rendered.height, options) {
+        clock.time(timing::EXPORT_FINISH, || {
+            final_stage(rendered, hdr_gain, options)
+        })?
     } else {
-        rendered
+        (rendered, hdr_gain)
     };
 
     let (exif, metadata_warnings) = crate::encode::embedded(
         options.metadata.as_ref(),
         &options.output,
-        options.output_color_space,
+        options.exif_srgb(hdr_gain.as_ref()),
         (final_image.width, final_image.height),
     );
     let bytes = clock.time(timing::ENCODE, || {
-        encode(&final_image, options, exif.as_ref())
+        encode(&final_image, options, exif.as_ref(), hdr_gain.as_ref())
     })?;
 
     Ok(RenderedImage {
@@ -428,12 +461,15 @@ fn finish_render(
         histogram,
         linear_histogram,
         scopes,
+        hdr_gain,
+        hdr_histogram,
         width: final_image.width,
         height: final_image.height,
         source_w: oriented_w as u32,
         source_h: oriented_h as u32,
         renderer: "cpu".into(),
         is_raw: frame.meta.is_raw,
+        source_hdr: frame.meta.source_hdr.as_ref().map(SourceHdr::info),
         timings: clock.finish(),
         tiling: TilingReport::SINGLE_PASS,
         metadata_warnings,

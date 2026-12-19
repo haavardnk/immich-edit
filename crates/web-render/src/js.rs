@@ -1,8 +1,11 @@
 use js_sys::{Array, Object, Reflect, Uint8Array, Uint32Array};
 use raw_pipeline::gpu::DisplayMeta;
+use raw_pipeline::hdr::browser::{BrowserFrame, BrowserImage};
+use raw_pipeline::hdr::{SourceHdr, SourceHdrKind};
 use raw_pipeline::histogram::Histogram;
 use raw_pipeline::scopes::ScopeGrid;
 use raw_pipeline::source::SourceHeader;
+use raw_pipeline::timing::StageTiming;
 use wasm_bindgen::JsValue;
 
 use crate::view::EditInputs;
@@ -16,7 +19,23 @@ pub fn source(header: &SourceHeader) -> JsValue {
         ("frame_height", (meta.height as u32).into()),
         ("is_raw", meta.is_raw.into()),
         ("model", meta.model.as_str().into()),
+        ("source_hdr", source_hdr(meta.source_hdr.as_ref())),
         ("context", header.context.is_some().into()),
+    ])
+}
+
+fn source_hdr(source: Option<&SourceHdr>) -> JsValue {
+    let Some(source) = source else {
+        return JsValue::NULL;
+    };
+    let kind = match source.kind {
+        SourceHdrKind::GainMap => "gain_map",
+        SourceHdrKind::Pq => "pq",
+        SourceHdrKind::Hlg => "hlg",
+    };
+    object(&[
+        ("kind", kind.into()),
+        ("headroom_stops", source.headroom_stops.into()),
     ])
 }
 
@@ -54,23 +73,39 @@ pub fn inputs(inputs: &EditInputs) -> JsValue {
     ])
 }
 
-pub fn frame(meta: &DisplayMeta, rgba: &[u8], color_space: &str) -> JsValue {
+pub fn frame(meta: &DisplayMeta, frame: &BrowserFrame, color_space: &str) -> JsValue {
+    let image = match &frame.image {
+        BrowserImage::Rgba(rgba) => ("pixels", Uint8Array::from(rgba.as_slice()).into()),
+        BrowserImage::Jpeg(jpeg) => ("jpeg", Uint8Array::from(jpeg.as_slice()).into()),
+    };
     let mut fields = vec![
-        ("pixels", Uint8Array::from(rgba).into()),
+        image,
         ("color_space", color_space.into()),
         ("width", meta.dims.0.into()),
         ("height", meta.dims.1.into()),
         ("source_w", meta.source_dims.0.into()),
         ("source_h", meta.source_dims.1.into()),
-        ("timings", timings(meta)),
+        (
+            "timings",
+            timings(meta.timings.iter().chain(&frame.timings)),
+        ),
     ];
+    if let Some(h) = &frame.hdr_histogram {
+        fields.push((
+            "hdr_histogram",
+            object(&[
+                ("bins", Uint32Array::from(h.bins.as_slice()).into()),
+                ("headroom_stops", h.headroom_stops.into()),
+            ]),
+        ));
+    }
     if let Some(h) = &meta.histogram {
         fields.push(("histogram", histogram(h)));
     }
     if let Some(h) = &meta.linear_histogram {
         fields.push(("linear_histogram", histogram(h)));
     }
-    if let Some(grids) = &meta.scopes {
+    if let Some(grids) = meta.scopes.as_ref().or(frame.scopes.as_ref()) {
         fields.push((
             "scopes",
             object(&[
@@ -100,13 +135,13 @@ fn scope(kind: &str, grid: &ScopeGrid) -> JsValue {
         ("height", grid.height.into()),
         ("channels", grid.channels.into()),
         ("maxCount", grid.max_count.into()),
+        ("headroomStops", grid.headroom_stops.into()),
         ("data", Uint8Array::from(grid.data.as_slice()).into()),
     ])
 }
 
-fn timings(meta: &DisplayMeta) -> JsValue {
-    meta.timings
-        .iter()
+fn timings<'a>(stages: impl Iterator<Item = &'a StageTiming>) -> JsValue {
+    stages
         .map(|t| {
             let mut fields = vec![
                 ("stage", t.stage.into()),

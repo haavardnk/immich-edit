@@ -145,7 +145,7 @@ fn stroke_bbox(points: &[(f32, f32)], radius_px: f32, w: usize, h: usize) -> Opt
 }
 
 #[inline]
-fn point_polyline_distance(px: f32, py: f32, points: &[(f32, f32)]) -> f32 {
+pub(crate) fn point_polyline_distance(px: f32, py: f32, points: &[(f32, f32)]) -> f32 {
     if points.len() == 1 {
         let dx = px - points[0].0;
         let dy = py - points[0].1;
@@ -279,13 +279,13 @@ fn apply_stroke(image: &mut LinearImage, stroke: &RetouchStroke) {
         });
 }
 
-struct Level {
-    w: usize,
-    h: usize,
-    px: Vec<[f32; 4]>,
+pub(crate) struct Level {
+    pub w: usize,
+    pub h: usize,
+    pub px: Vec<[f32; 4]>,
 }
 
-fn membrane_fill(base: Level) -> Vec<[f32; 4]> {
+pub(crate) fn membrane_fill(base: Level) -> Vec<[f32; 4]> {
     let mut pyramid = vec![base];
     while let Some(fine) = pyramid.last().filter(|l| l.w > 1 || l.h > 1) {
         let next = push_level(fine);

@@ -13,7 +13,9 @@ export const PRESET_FILE_KIND = 'immich-edit-presets';
 export const PRESET_FILE_VERSION = 2;
 
 const FIRST_FILE_TOOLS: CopySelection = selectionOf(
-  DEVELOP_TOOLS.filter((tool) => !CAMERA_TOOLS.includes(tool) && tool !== 'lens_blur')
+  DEVELOP_TOOLS.filter(
+    (tool) => !CAMERA_TOOLS.includes(tool) && tool !== 'lens_blur' && tool !== 'hdr'
+  )
 );
 
 export function presetFileJson(presets: Preset[]): string {

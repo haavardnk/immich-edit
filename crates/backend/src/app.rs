@@ -213,6 +213,7 @@ pub fn router_with_web_dir(state: AppState, web_dir: &Path) -> Router {
         .route("/search/counts", post(routes::search::counts))
         .route("/search/suggestions", post(routes::search::suggestions))
         .route("/edits", get(routes::edits::list))
+        .route("/hdr-files", get(routes::hdr_files::list))
         .route(
             "/presets",
             get(routes::presets::list).post(routes::presets::create),
@@ -306,6 +307,10 @@ pub fn router_with_web_dir(state: AppState, web_dir: &Path) -> Router {
         )
         .route("/assets/{id}/edited-thumb", get(routes::edited_thumb::get))
         .route(
+            "/assets/{id}/hdr-thumb",
+            get(routes::edited_thumb::get_hdr_file),
+        )
+        .route(
             "/assets/{id}/presets/{preset_id}/thumb",
             get(routes::presets::thumb),
         )
@@ -354,6 +359,10 @@ pub fn router_with_web_dir(state: AppState, web_dir: &Path) -> Router {
         .route(
             "/assets/{id}/preview",
             get(routes::preview::get_preview).post(routes::preview::post_preview),
+        )
+        .route(
+            "/assets/{id}/preview/hdr",
+            get(routes::preview::get_frame_hdr),
         )
         .route(
             "/assets/{id}/preview/meta/{meta_id}",

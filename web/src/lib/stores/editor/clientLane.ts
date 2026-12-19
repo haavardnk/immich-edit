@@ -121,7 +121,7 @@ export class ClientLane {
         if (!timed) continue;
         const { frame, ms } = timed;
         if (frames !== this.frames || !this.source) {
-          frame.bitmap.close();
+          frame.bitmap?.close();
           continue;
         }
         drawn = true;

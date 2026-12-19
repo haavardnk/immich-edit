@@ -4,6 +4,7 @@ use crate::metadata::{Tags, tags};
 
 use super::*;
 use crate::frame::{JpegSubsampling, PngCompression, TiffCompression};
+use crate::icc;
 
 fn red_pixels(w: u32, h: u32) -> Vec<u8> {
     let mut v = Vec::with_capacity((w * h * 3) as usize);
@@ -36,7 +37,7 @@ fn tagged() -> ExifBlock {
         true,
         &crate::metadata::Corrections::default(),
         None,
-        OutputColorSpace::SRgb,
+        true,
         (16, 16),
     )
     .unwrap()

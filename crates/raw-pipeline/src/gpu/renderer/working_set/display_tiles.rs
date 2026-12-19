@@ -5,6 +5,7 @@ use crate::gpu::readback::readback_size;
 use crate::gpu::renderer::display_tiles::{Coarse, ContextPlan, DisplayTiles};
 use crate::gpu::renderer::{SensorShape, display_depth};
 use crate::gpu::source::SourceExtent;
+use crate::hdr::wants_gain;
 use crate::source::{ContextNeeds, LinearKind};
 use crate::tile::{DisplayTile, Rect, SensorTile, TilePlan};
 
@@ -111,8 +112,9 @@ impl WorkingSet {
         }
         self.bytes += partition.max(tiles).max(cores).unwrap_or(0);
         let (out, depth) = (layout.shape.dims(), display_depth(options));
-        let stitched = host::held(out, depth) + self.upload.get();
-        self.host = host::display(out, depth, options).max(stitched);
+        let gain = wants_gain(&edits, options, frame.meta.source_hdr.as_ref());
+        let stitched = host::held(out, depth, gain) + self.upload.get();
+        self.host = host::display(out, depth, options, gain).max(stitched);
     }
 
     pub(super) fn source_window(

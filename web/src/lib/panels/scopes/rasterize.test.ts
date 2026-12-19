@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { rasterizeLuma, rasterizeOverlay, rasterizeParade, rasterizeVector } from './rasterize';
+import {
+  ABOVE_WHITE,
+  rasterizeLuma,
+  rasterizeOverlay,
+  rasterizeParade,
+  rasterizeVector
+} from './rasterize';
 import type { ScopeGrid, ScopeKind } from '#lib/types/preview.ts';
 
 function grid(kind: ScopeKind, width: number, height: number, channels: number): ScopeGrid {
   const data = new Uint8Array(width * height * channels);
   for (let i = 0; i < data.length; i++) data[i] = (i * 7) % 256;
-  return { kind, width, height, channels, maxCount: 1000, data };
+  return { kind, width, height, channels, maxCount: 1000, headroomStops: 0, data };
 }
 
 describe('rasterize', () => {
@@ -28,6 +34,7 @@ describe('rasterize', () => {
       height: 1,
       channels: 1,
       maxCount: 10,
+      headroomStops: 0,
       data: new Uint8Array([40])
     };
     expect(rasterizeLuma(source, gain).data[1]).toBe(expected);
@@ -40,6 +47,7 @@ describe('rasterize', () => {
       height: 1,
       channels: 3,
       maxCount: 9,
+      headroomStops: 0,
       data: new Uint8Array([10, 20, 30, 40, 50, 60])
     };
     const raster = rasterizeParade(source, 1);
@@ -56,6 +64,7 @@ describe('rasterize', () => {
       height: 1,
       channels: 3,
       maxCount: 9,
+      headroomStops: 0,
       data: new Uint8Array([10, 20, 30])
     };
     expect([...rasterizeOverlay(source, 1).data]).toEqual([10, 20, 30, 255]);
@@ -68,6 +77,7 @@ describe('rasterize', () => {
       height: 8,
       channels: 1,
       maxCount: 100,
+      headroomStops: 0,
       data: new Uint8Array(64).fill(200)
     };
     const raster = rasterizeVector(source, 1);
@@ -84,8 +94,25 @@ describe('rasterize', () => {
       height: 1,
       channels: 1,
       maxCount: 1,
+      headroomStops: 0,
       data: new Uint8Array([0, 0])
     };
     expect([...rasterizeVector(source, 4).data]).toEqual([0, 0, 0, 255, 0, 0, 0, 255]);
+  });
+
+  it('draws pixels above white in amber over the vectorscope trace', () => {
+    const source: ScopeGrid = {
+      kind: 'vectorscope',
+      width: 2,
+      height: 1,
+      channels: 2,
+      maxCount: 10,
+      headroomStops: 2,
+      data: new Uint8Array([200, 0, 200, 255])
+    };
+    const raster = rasterizeVector(source, 1);
+    const [trace, above] = [0, 1].map((i) => Array.from(raster.data.slice(i * 4, i * 4 + 3)));
+    expect(trace).not.toEqual(ABOVE_WHITE);
+    expect(above).toEqual(ABOVE_WHITE);
   });
 });

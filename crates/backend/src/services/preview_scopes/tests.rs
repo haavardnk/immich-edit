@@ -17,8 +17,10 @@ fn meta(owner: Uuid, asset_id: AssetKey) -> PreviewMeta {
         source_h: 1,
         renderer: "cpu".into(),
         is_raw: true,
+        source_hdr: None,
         histogram: Histogram::from_rgb_u8(&[0, 0, 0], 1, 1),
         linear_histogram: None,
+        hdr_histogram: None,
         has_scopes: true,
     }
 }
@@ -85,13 +87,27 @@ async fn clear_drops_everything() {
     }
 }
 
+fn hdr_grids() -> ScopeGrids {
+    let mut grids = grids();
+    for grid in [
+        &mut grids.waveform,
+        &mut grids.parade,
+        &mut grids.vectorscope,
+    ] {
+        grid.headroom_stops = 2.5;
+    }
+    grids
+}
+
 #[test]
 fn encode_prefixes_a_readable_header() {
-    let grids = grids();
-    for (kind, tag) in [
-        (ScopeKind::Waveform, 0u8),
-        (ScopeKind::Parade, 1),
-        (ScopeKind::Vectorscope, 2),
+    for (grids, kind, tag) in [
+        (grids(), ScopeKind::Waveform, 0u8),
+        (grids(), ScopeKind::Parade, 1),
+        (grids(), ScopeKind::Vectorscope, 2),
+        (hdr_grids(), ScopeKind::Waveform, 0),
+        (hdr_grids(), ScopeKind::Parade, 1),
+        (hdr_grids(), ScopeKind::Vectorscope, 2),
     ] {
         let grid = kind.select(&grids);
         let bytes = encode(&grids, kind);
@@ -104,6 +120,10 @@ fn encode_prefixes_a_readable_header() {
         assert_eq!(
             u32::from_le_bytes([bytes[12], bytes[13], bytes[14], bytes[15]]),
             grid.max_count
+        );
+        assert_eq!(
+            f32::from_le_bytes([bytes[16], bytes[17], bytes[18], bytes[19]]),
+            grid.headroom_stops
         );
         assert_eq!(bytes.len(), HEADER_LEN + grid.data.len());
         assert_eq!(&bytes[HEADER_LEN..], &grid.data[..]);

@@ -236,6 +236,7 @@ mod tests {
         let tools = s.get_preset(O, id).await.unwrap().unwrap().tools;
         let expected = crate::services::edit_merge::MergeSections {
             lens_blur: false,
+            hdr: false,
             ..crate::services::edit_merge::MergeSections::preset_default()
         };
         assert_eq!(tools, expected);

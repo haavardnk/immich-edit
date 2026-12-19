@@ -1,5 +1,5 @@
 use crate::gpu::renderer::meta::MetaCounts;
-use crate::gpu::renderer::output::{DisplayBuf, ReadbackImage};
+use crate::gpu::renderer::output::{DisplayBuf, ReadbackImage, TilePart};
 use crate::gpu::timer::RenderTimings;
 use crate::tile::{DisplayTile, Rect};
 use crate::{PipelineError, PipelineResult};
@@ -7,6 +7,7 @@ use crate::{PipelineError, PipelineResult};
 pub(super) struct Stitch {
     full: (u32, u32),
     display: Option<DisplayBuf>,
+    gain: Option<Vec<half::f16>>,
     counts: MetaCounts,
     source_dims: (u32, u32),
 }
@@ -16,6 +17,7 @@ impl Stitch {
         Self {
             full,
             display: None,
+            gain: None,
             counts: MetaCounts::default(),
             source_dims: full,
         }
@@ -26,12 +28,25 @@ impl Stitch {
         readback: ReadbackImage<'a>,
         tile: &DisplayTile,
     ) -> PipelineResult<RenderTimings<'a>> {
-        let (part, counts, source_dims, timings) = readback.into_tile();
+        let TilePart {
+            display: part,
+            gain,
+            counts,
+            source_dims,
+            timings,
+        } = readback.into_tile();
         self.counts.add(counts);
         self.source_dims = source_dims;
         let full = self.full;
-        let display = self.display.get_or_insert_with(|| part.blank(full));
         let from = tile.core.within(tile.rect);
+        if let Some(src) = gain {
+            let texels = full.0 as usize * full.1 as usize;
+            let dst = self
+                .gain
+                .get_or_insert_with(|| vec![half::f16::ZERO; texels]);
+            copy_rows(dst, full.0, &src, tile.rect.w, from, tile.core, 1);
+        }
+        let display = self.display.get_or_insert_with(|| part.blank(full));
         match (display, &part) {
             (DisplayBuf::Rgba8(dst), DisplayBuf::Rgba8(src)) => {
                 copy_rows(dst, full.0, src, tile.rect.w, from, tile.core, 4);
@@ -54,6 +69,7 @@ impl Stitch {
             .ok_or_else(|| PipelineError::Render("display tiles produced no output".into()))?;
         Ok(ReadbackImage::stitched(
             display,
+            self.gain,
             self.counts,
             self.full,
             self.source_dims,

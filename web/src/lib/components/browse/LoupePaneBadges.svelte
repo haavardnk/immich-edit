@@ -1,5 +1,6 @@
 <script lang="ts">
   import { coverageOf, rejectMark } from '#lib/browse/bulk/bulkMarks.ts';
+  import HdrTag from '#lib/components/HdrTag.svelte';
   import { Icon } from '@immich/ui';
 
   const rejectedMark = rejectMark(coverageOf(true));
@@ -8,8 +9,15 @@
     badge,
     caption,
     rejected = false,
-    focused = false
-  }: { badge?: string; caption?: string; rejected?: boolean; focused?: boolean } = $props();
+    focused = false,
+    hdr = false
+  }: {
+    badge?: string;
+    caption?: string;
+    rejected?: boolean;
+    focused?: boolean;
+    hdr?: boolean;
+  } = $props();
 </script>
 
 {#if badge !== undefined || rejected}
@@ -29,6 +37,9 @@
       >
         {caption}
       </span>
+    {/if}
+    {#if hdr}
+      <HdrTag class="shadow-md" />
     {/if}
     {#if rejected}
       <span

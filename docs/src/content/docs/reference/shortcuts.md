@@ -60,12 +60,13 @@ typing in a text field.
 
 ## View
 
-| Keys      | Action                         | Available in                                       |
-| --------- | ------------------------------ | -------------------------------------------------- |
-| `Esc`     | Exit the fullscreen map        | Map                                                |
-| `F`       | Toggle fullscreen              | Loupe, Compare, Survey, Editor, Viewer window, Map |
-| `Shift+S` | Hide or show the filmstrip     | Loupe, Compare, Survey, Editor                     |
-| `S`       | Show or hide the scope overlay | Editor                                             |
+| Keys      | Action                             | Available in                                       |
+| --------- | ---------------------------------- | -------------------------------------------------- |
+| `Esc`     | Exit the fullscreen map            | Map                                                |
+| `F`       | Toggle fullscreen                  | Loupe, Compare, Survey, Editor, Viewer window, Map |
+| `Shift+S` | Hide or show the filmstrip         | Loupe, Compare, Survey, Editor                     |
+| `S`       | Show or hide the scope overlay     | Editor                                             |
+| `Shift+J` | Show or hide the HDR range overlay | Editor                                             |
 
 ## Loupe
 

@@ -19,6 +19,7 @@ pub mod export_presets;
 pub mod faces;
 pub mod folders;
 pub mod frames;
+pub mod hdr_files;
 pub mod headers;
 pub mod health;
 pub mod jobs;

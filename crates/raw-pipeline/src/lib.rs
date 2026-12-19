@@ -19,7 +19,12 @@ pub mod finish;
 pub mod frame;
 pub mod geom;
 pub mod gpu;
+pub mod hdr;
 pub mod histogram;
+pub mod icc;
+pub mod jpeg;
+#[cfg(feature = "native")]
+mod libheif;
 pub mod lut;
 pub mod mask_raster;
 pub mod math;

@@ -5,7 +5,7 @@ use wgpu::{
     TextureUsages, TextureView, TextureViewDescriptor, TextureViewDimension,
 };
 
-use crate::dcp::HueSatMap;
+use crate::dcp::{HueSatMap, ToneCurve};
 use crate::gpu::context::GpuContext;
 use crate::ops::curves::{DISPLAY_CURVES_UNIFORM_SIZE, display_curves_wgsl};
 
@@ -13,7 +13,20 @@ use super::common::{make_layout, make_pipeline_raw, storage_entry, tex_entry_wit
 
 pub const DCP_HUESAT_UNIFORM_SIZE: u64 = size_of::<DcpHueSatParams>() as u64;
 
-const HUESAT_TABLE_WGSL: &str = include_str!("../../../assets/shaders/huesat_table.wgsl");
+pub(crate) const HUESAT_TABLE_WGSL: &str =
+    include_str!("../../../assets/shaders/huesat_table.wgsl");
+pub(crate) const PROFILE_TONE_LUT_WGSL: &str =
+    include_str!("../../../assets/shaders/profile_tone_lut.wgsl");
+
+pub fn profile_tone_lut(curve: Option<&ToneCurve>) -> [[f32; 4]; 64] {
+    let mut lut = [[0.0f32; 4]; 64];
+    if let Some(curve) = curve {
+        for i in 0..256 {
+            lut[i / 4][i % 4] = curve.eval(i as f32 / 255.0);
+        }
+    }
+    lut
+}
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -34,6 +47,7 @@ pub fn dcp_huesat_wgsl(out_format: wgpu::TextureFormat) -> String {
         .replace("// TONE_WGSL_INJECT", crate::tone::wgsl::tone_wgsl())
         .replace("// DISPLAY_CURVES_INJECT", &display_curves_wgsl(4))
         .replace("// HUESAT_TABLE_INJECT", HUESAT_TABLE_WGSL)
+        .replace("// PROFILE_TONE_LUT_INJECT", PROFILE_TONE_LUT_WGSL)
 }
 
 pub fn upload_huesat_table(ctx: &GpuContext, map: &HueSatMap) -> Texture {

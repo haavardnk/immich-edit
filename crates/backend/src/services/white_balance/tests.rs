@@ -16,6 +16,7 @@ fn uniform_frame(rgb: [f32; 3]) -> Arc<RawFrame> {
             is_raw: false,
             capture_sigma: None,
             model: String::new(),
+            source_hdr: None,
         },
         cfa_pattern: String::new(),
         bps: 16,

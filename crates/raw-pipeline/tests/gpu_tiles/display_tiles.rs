@@ -205,6 +205,27 @@ fn display_tiles_match_the_single_pass_on_real_raws() {
 }
 
 #[test]
+fn display_tiles_stitch_the_hdr_gain_like_the_single_pass() {
+    let pair = Pair::forced(HELD);
+    let frame = decoded(CANON_5D);
+    let mut edits = local_edits();
+    edits.basic.exposure_ev = 1.5;
+    edits.hdr.enabled = Some(true);
+    let opts = RenderOptions {
+        hdr: true,
+        ..rgb8_opts(1600)
+    };
+    let got = pair.require("5D hdr preview", &frame, &edits, &opts);
+    let lifted = got
+        .hdr_gain
+        .as_ref()
+        .is_some_and(|gain| gain.log2.iter().any(|v| v.to_f32() > 0.5));
+    if !lifted {
+        panic!("the hdr preview carried no gain");
+    }
+}
+
+#[test]
 fn display_tiles_match_magnified_and_roi_previews_with_a_range_mask() {
     let pair = Pair::forced(HELD);
     let cases = [

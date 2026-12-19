@@ -175,6 +175,49 @@ pub fn read_rgba8(
     Ok(out)
 }
 
+#[cfg(feature = "native")]
+pub fn read_r32float_as_f16(
+    ctx: &GpuContext,
+    buffer: &Buffer,
+    width: u32,
+    height: u32,
+    cancel: Option<&CancelToken>,
+) -> PipelineResult<Vec<half::f16>> {
+    map_buffer_cancellable(ctx, buffer, cancel)?;
+    r32float_as_f16(buffer, width, height)
+}
+
+#[cfg(feature = "web")]
+pub async fn read_r32float_as_f16_async(
+    buffer: &Buffer,
+    width: u32,
+    height: u32,
+) -> PipelineResult<Vec<half::f16>> {
+    map_read(buffer).await?;
+    r32float_as_f16(buffer, width, height)
+}
+
+fn r32float_as_f16(buffer: &Buffer, width: u32, height: u32) -> PipelineResult<Vec<half::f16>> {
+    let padded = padded_row(width, 4) as usize;
+    let unpadded = (width * 4) as usize;
+    let slice = buffer.slice(..);
+    let data = mapped_range(&slice)?;
+    let mut out = Vec::with_capacity(width as usize * height as usize);
+    for row in 0..height as usize {
+        let start = row * padded;
+        out.extend(
+            data[start..start + unpadded]
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|b| half::f16::from_f32(f32::from_le_bytes(*b))),
+        );
+    }
+    drop(data);
+    buffer.unmap();
+    Ok(out)
+}
+
 #[cfg(feature = "web")]
 pub async fn read_rgba8_async(buffer: &Buffer, width: u32, height: u32) -> PipelineResult<Vec<u8>> {
     let padded = padded_row(width, 4) as usize;

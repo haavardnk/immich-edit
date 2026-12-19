@@ -48,6 +48,10 @@ pub struct RenderView {
     #[serde(default)]
     pub scopes: bool,
     #[serde(default)]
+    pub hdr: bool,
+    #[serde(default)]
+    pub hdr_range: bool,
+    #[serde(default)]
     pub roi: Option<[f32; 4]>,
     #[serde(default)]
     pub tile: bool,
@@ -60,6 +64,7 @@ impl RenderView {
         luts: LutMap,
         dcp: Option<Arc<DcpProfile>>,
     ) -> RenderOptions {
+        let warned = self.gamut_warn || self.clip_warn;
         RenderOptions {
             max_edge: self.max_edge,
             output: OutputFormat::Rgb8,
@@ -70,6 +75,8 @@ impl RenderView {
             clip_warn: self.clip_warn,
             histogram: self.histogram,
             scopes: self.histogram && self.scopes,
+            hdr: (self.hdr || self.hdr_range) && !warned,
+            hdr_range: self.hdr_range && !warned,
             roi: self.roi.map(|[x, y, w, h]| CropRect { x, y, w, h }),
             rasters,
             luts,

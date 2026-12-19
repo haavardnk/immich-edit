@@ -83,3 +83,10 @@ path = "fuzz_targets/denoise_wire.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "hdr_metadata"
+path = "fuzz_targets/hdr_metadata.rs"
+test = false
+doc = false
+bench = false

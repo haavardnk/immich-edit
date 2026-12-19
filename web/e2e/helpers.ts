@@ -32,6 +32,7 @@ export const STORED_PRESET_TOOLS: Record<string, boolean> = {
   white_balance: false,
   tone: true,
   presence: true,
+  hdr: false,
   curves: true,
   hsl: true,
   color_grading: true,
@@ -275,9 +276,12 @@ export interface PreviewRequest {
   lane?: string;
   roi?: [number, number, number, number] | null;
   scopes?: boolean;
+  hdr?: boolean;
+  hdr_range?: boolean;
   output_color_space?: string;
   proof_color_space?: string | null;
   gamut_warn?: boolean;
+  clip_warn?: boolean;
 }
 
 export function recordViewPreviews(into: PreviewRequest[]): (req: PreviewRequest) => void {
@@ -292,17 +296,25 @@ const SCOPE_SHAPES: Record<string, { tag: number; width: number; height: number;
   vectorscope: { tag: 2, width: 384, height: 384, ch: 1 }
 };
 
-export function scopePayload(kind: string): Buffer {
-  const shape = SCOPE_SHAPES[kind] ?? SCOPE_SHAPES.waveform;
-  if (!shape) throw new Error(`unknown scope kind ${kind}`);
-  const header = Buffer.alloc(16);
+export const HDR_SCOPE_ROWS = 100;
+
+export function scopePayload(kind: string, headroomStops = 0): Buffer {
+  const base = SCOPE_SHAPES[kind] ?? SCOPE_SHAPES.waveform;
+  if (!base) throw new Error(`unknown scope kind ${kind}`);
+  const hdr = headroomStops > 0;
+  const shape =
+    base.tag === 2
+      ? { ...base, ch: hdr ? 2 : 1 }
+      : { ...base, height: base.height + (hdr ? HDR_SCOPE_ROWS : 0) };
+  const header = Buffer.alloc(20);
   header.write('SCOP', 0, 'ascii');
-  header.writeUInt8(1, 4);
+  header.writeUInt8(2, 4);
   header.writeUInt8(shape.tag, 5);
   header.writeUInt8(shape.ch, 6);
   header.writeUInt16LE(shape.width, 8);
   header.writeUInt16LE(shape.height, 10);
   header.writeUInt32LE(1000, 12);
+  header.writeFloatLE(headroomStops, 16);
   const body = Buffer.alloc(shape.width * shape.height * shape.ch, 128);
   return Buffer.concat([header, body]);
 }
@@ -333,7 +345,7 @@ export interface InstallOpts {
   assets?: MockAssetSummary[];
   searchPages?: MockAssetSummary[][];
   total?: number;
-  edits?: Array<{ id: string; hash: string; updated_at: string }>;
+  edits?: Array<{ id: string; hash: string; updated_at: string; hdr?: boolean }>;
   presets?: Array<Record<string, unknown>>;
   dcpProfiles?: Array<Record<string, unknown>>;
   dcpMatch?: Record<string, unknown> | null;
@@ -361,6 +373,10 @@ export interface InstallOpts {
   thumbnailRender?: (id: string) => Buffer;
   sourceSize?: { w: number; h: number };
   previewMeta?: Record<string, unknown>;
+  previewHdr?: { source: Record<string, unknown> | null; enabled: boolean; headroom_stops: number };
+  hdrFiles?: string[];
+  onRenderUrl?: (url: URL) => void;
+  scopeHeadroom?: number;
   faces?: Array<Record<string, number | string | boolean | null>>;
   renderer?: 'auto' | 'browser' | 'server';
   mapMarkers?: MockMapMarker[];
@@ -570,15 +586,19 @@ export async function installMocks(
         .filter((c) => c.source_asset_id === a.id)
         .map((c) => ({ ...a, id: c.id, copyOf: a.id, copyLabel: c.name }))
     ]);
-  const previewPng = (): Parameters<Route['fulfill']>[0] =>
+  const frameHeaders = (frame: boolean): Record<string, string> => ({
+    'x-preview-meta-id': 'meta-1',
+    ...(opts.previewHdr ? { 'x-hdr': JSON.stringify({ ...opts.previewHdr, frame }) } : {})
+  });
+  const previewPng = (frame = false): Parameters<Route['fulfill']>[0] =>
     opts.previewBody
       ? {
           status: 200,
           contentType: 'image/png',
-          headers: { 'x-preview-meta-id': 'meta-1' },
+          headers: frameHeaders(frame),
           body: opts.previewBody
         }
-      : { ...png(), headers: { 'x-preview-meta-id': 'meta-1' } };
+      : { ...png(), headers: frameHeaders(frame) };
   type DatedFilter = {
     takenAfter?: string;
     takenBefore?: string;
@@ -698,6 +718,7 @@ export async function installMocks(
     };
   };
 
+  let scopeHdr = false;
   await page.route('**/api/**', async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -820,6 +841,9 @@ export async function installMocks(
       if (url.searchParams.get('with_assets') !== 'true') return route.fulfill(list(entries));
       const byId = new Map(expanded().map((a) => [a.id, a]));
       return route.fulfill(list(entries.map((e) => ({ ...e, asset: byId.get(e.id) }))));
+    }
+    if (p === '/api/hdr-files') {
+      return route.fulfill(json({ ids: opts.hdrFiles ?? [], scanning: false }));
     }
     if (p === '/api/folders/paths') return route.fulfill(json([]));
     if (p === '/api/albums/membership' && method === 'POST') {
@@ -1323,10 +1347,15 @@ export async function installMocks(
       return route.fulfill({
         status: 200,
         contentType: 'application/octet-stream',
-        body: scopePayload(scope[1] ?? 'waveform')
+        body: scopePayload(scope[1] ?? 'waveform', scopeHdr ? opts.scopeHeadroom : 0)
       });
     }
 
+    if (p.match(/^\/api\/assets\/[^/]+\/preview\/hdr$/)) {
+      const frame =
+        url.searchParams.get('hdr') === 'true' && url.searchParams.get('clip') !== 'true';
+      return route.fulfill(json(opts.previewHdr ? { ...opts.previewHdr, frame } : null));
+    }
     if (p.match(/^\/api\/assets\/[^/]+\/preview\/meta\//)) {
       const size = opts.sourceSize ?? { w: 6000, h: 4000 };
       return route.fulfill(
@@ -1351,21 +1380,30 @@ export async function installMocks(
         if (body && (body.max_edge < 64 || body.max_edge > 65535)) {
           return route.fulfill({ status: 400, body: `max_edge out of range: ${body.max_edge}` });
         }
+        if (body) scopeHdr = !!(body.hdr || body.hdr_range);
         if (body && opts.onPreview) opts.onPreview(body);
+        const frame = !!body?.hdr && !body.clip_warn && !body.gamut_warn;
         if (body && opts.previewRender) {
           return route.fulfill({
             status: 200,
             contentType: 'image/png',
-            headers: { 'x-preview-meta-id': 'meta-1' },
+            headers: frameHeaders(frame),
             body: opts.previewRender(body)
           });
         }
+        return route.fulfill(previewPng(frame));
       }
-      return route.fulfill(previewPng());
+      opts.onRenderUrl?.(url);
+      const asked =
+        url.searchParams.get('hdr') === 'true' && url.searchParams.get('clip') !== 'true';
+      return route.fulfill(previewPng(asked));
     }
     if (p.match(/^\/api\/assets\/[^/]+\/preview/)) return route.fulfill(previewPng());
-    const thumbnailMatch = p.match(/^\/api\/assets\/([^/]+)\/(?:thumbnail|thumb|edited-thumb)$/);
+    const thumbnailMatch = p.match(
+      /^\/api\/assets\/([^/]+)\/(?:thumbnail|thumb|edited-thumb|hdr-thumb)$/
+    );
     if (thumbnailMatch) {
+      opts.onRenderUrl?.(url);
       const body = opts.thumbnailRender?.(thumbnailMatch[1]!) ?? PNG_1X1;
       return route.fulfill({ status: 200, contentType: 'image/png', body });
     }

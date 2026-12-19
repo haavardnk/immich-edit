@@ -1,7 +1,7 @@
 # Test Fixtures
 
-The fixtures come from two kinds of source: CC0 RAW files and BSD-licensed phone and editor
-images. Each section below gives the licence and the upstream path of every file. Files marked
+The fixtures come from three kinds of source: CC0 RAW files, generated HDR samples and
+BSD-licensed phone and editor images. Each section below gives the licence and the upstream path of every file. Files marked
 "derived" were changed from their upstream file by the exact command shown.
 
 ## RAW samples (CC0)
@@ -30,6 +30,23 @@ The iPhone 8, DJI FC7303 and Nexus 5X DNGs carry DNG opcode lists: an off-centre
 | `Pentax_K10D_12bit_12bit_compressed_3-2.pef` | Pentax K10D | 12bit 12bit compressed (3:2) | 9.1 MB | <https://raw.pixls.us/getfile.php/2239/nice/Pentax - K10D - 12bit 12bit compressed (3:2).PEF> |
 | `Ricoh_GR_12bit_4-3.dng` | Ricoh GR | 12bit (4:3) | 11.6 MB | <https://raw.pixls.us/getfile.php/996/nice/Ricoh - GR - 12bit (4:3).DNG> |
 | `Sony_ILCE-7S_14bit_14bit_compressed_3-2.arw` | Sony ILCE-7S | 14bit 14bit compressed (3:2) | 5.9 MB | <https://raw.pixls.us/getfile.php/1582/nice/Sony - ILCE-7S - 14bit 14bit compressed (3:2).ARW> |
+
+## Generated HDR samples (CC0)
+
+Made for this project and released under CC0 1.0. Each is the same 96x64 synthetic image: a
+horizontal gradient in extended linear sRGB, 0.02 + 0.9t² with t from 0 to 1 across the width,
+four times brighter in the top-right third, and blue halved in the bottom half, as a
+`CGImage(headroom: 4.0, …)`. macOS 27 ImageIO wrote each file with `CGImageDestinationAddImage`.
+
+| File | Written with | Size |
+|------|--------------|------|
+| `imageio_gainmap.jpg` | `kCGImageDestinationEncodeToISOGainmap` | 16 KB |
+| `imageio_gainmap.heic` | `kCGImageDestinationEncodeToISOGainmap` (ISO `tmap` item) | 1.7 KB |
+| `imageio_gainmap.avif` | `kCGImageDestinationEncodeToISOGainmap` (ISO `tmap` item) | 1.5 KB |
+| `imageio_gainmap_rot.jpg` | As `imageio_gainmap.jpg`, plus `kCGImagePropertyOrientation` 6 | 16 KB |
+| `imageio_gainmap_rot.heic` | As `imageio_gainmap.heic`, plus `kCGImagePropertyOrientation` 6 (`irot` on the primary) | 1.8 KB |
+| `imageio_hlg.heic` | The image drawn into a 16-bit `itur_2100_HLG` context, no options | 742 B |
+| `imageio_pq.heic` | The image drawn into a 16-bit `itur_2100_PQ` context, no options | 675 B |
 
 ## Phone HEIF samples (BSD-3-Clause, pillow_heif)
 

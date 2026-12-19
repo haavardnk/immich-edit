@@ -98,6 +98,7 @@ fn mosaic_frame(cfa_pattern: &str, cpp: usize) -> RawFrame {
             is_raw: true,
             capture_sigma: None,
             model: String::new(),
+            source_hdr: None,
         },
         cfa_pattern: cfa_pattern.into(),
         bps: 14,

@@ -1,7 +1,9 @@
 <script lang="ts">
   import ScopeCanvas from './ScopeCanvas.svelte';
   import { rasterize } from './rasterize';
+  import { waveformLayout } from './waveformBand';
   import type { ScopeGrid } from '#lib/types/preview.ts';
+  import { appear } from '#lib/motion/reveal.ts';
 
   let {
     grid,
@@ -20,7 +22,14 @@
   } = $props();
 
   const raster = $derived(rasterize(grid, gain, parade));
+  const layout = $derived(waveformLayout(grid));
   const levels = [0, 25, 50, 75, 100];
+  const moves = 'transition-[top,transform] duration-base ease-standard';
+
+  function labelShift(top: number): number {
+    if (top <= 0) return 0;
+    return top >= 100 ? -100 : -50;
+  }
 </script>
 
 <div
@@ -36,17 +45,43 @@
     aria-hidden="true"
     class="pointer-events-none absolute inset-0 h-full w-full"
   >
-    {#each levels as level (level)}
-      <line
-        x1="0"
-        x2="100"
-        y1={100 - level}
-        y2={100 - level}
-        stroke="var(--color-plot-line)"
-        stroke-opacity="0.14"
-        stroke-width="0.4"
-      />
-    {/each}
+    {#if layout.band}
+      <g data-testid="waveform-hdr-band" transition:appear>
+        {#each layout.tints as tint (tint.color)}
+          <rect
+            x="0"
+            width="100"
+            y={tint.top}
+            height={tint.height}
+            fill="color-mix(in srgb, {tint.color} 12%, transparent)"
+          />
+        {/each}
+        {#each layout.stops as stop (stop.label)}
+          <line
+            x1="0"
+            x2="100"
+            y1={stop.top}
+            y2={stop.top}
+            stroke="var(--color-plot-line)"
+            stroke-opacity="0.14"
+            stroke-width="0.4"
+          />
+        {/each}
+      </g>
+    {/if}
+    <g class={moves} style:transform="translateY({layout.band}px) scaleY({1 - layout.band / 100})">
+      {#each levels as level (level)}
+        <line
+          x1="0"
+          x2="100"
+          y1={100 - level}
+          y2={100 - level}
+          stroke="var(--color-plot-line)"
+          stroke-opacity={level === 100 && layout.band ? 0.4 : 0.14}
+          stroke-width="0.4"
+        />
+      {/each}
+    </g>
     {#if parade}
       <line
         x1="33.33"
@@ -69,12 +104,23 @@
     {/if}
   </svg>
   {#if !mini}
-    <div
-      class="pointer-events-none absolute inset-y-0 left-0.5 flex flex-col justify-between py-px text-nano font-mono text-plot-ink/45"
-    >
-      {#each [...levels].reverse() as level (level)}
-        <span>{level}</span>
-      {/each}
-    </div>
+    {#each layout.levels as level (level.label)}
+      <span
+        class="pointer-events-none absolute left-0.5 font-mono text-nano text-plot-ink/45 {moves}"
+        style:top="{level.top}%"
+        style:transform="translateY({labelShift(level.top)}%)"
+      >
+        {level.label}
+      </span>
+    {/each}
+    {#each layout.stops as stop (stop.label)}
+      <span
+        class="pointer-events-none absolute left-0.5 font-mono text-nano text-plot-ink/45"
+        style:top="{stop.top}%"
+        transition:appear
+      >
+        {stop.label}
+      </span>
+    {/each}
   {/if}
 </div>

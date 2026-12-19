@@ -33,6 +33,11 @@ pub(crate) fn render_source(
         width,
         height,
         orientation: (false, false, false),
+        source_hdr: frame
+            .meta
+            .source_hdr
+            .as_ref()
+            .map(|source| source.oriented(frame.meta.orientation)),
         ..frame.meta.clone()
     };
     let full = (stage.width as u32, stage.height as u32);

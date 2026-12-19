@@ -3,13 +3,14 @@ import {
   detailFit,
   type OverlayDetail,
   type OverlayIcon,
+  type TextMarkIcon,
   type TileInfo,
   type TileOverlay
 } from '#lib/browse/tileOverlay.ts';
 
 export const ICON_COLUMNS: readonly (readonly OverlayIcon[])[] = [
   ['edited', 'favorite', 'rejected', 'label', 'rating', 'copy'],
-  ['location', 'tags', 'description', 'albums', 'format']
+  ['location', 'tags', 'description', 'albums', 'format', 'hdr']
 ];
 
 export const DETAIL_SAMPLES: Readonly<Record<OverlayDetail, string>> = {
@@ -25,7 +26,10 @@ export const DETAIL_SAMPLES: Readonly<Record<OverlayDetail, string>> = {
   size: '7728 × 5152 · 54.2 MB'
 };
 
-export const FORMAT_SAMPLE = 'RAF';
+export const TEXT_MARK_SAMPLES: Readonly<Record<TextMarkIcon, string>> = {
+  format: 'RAF',
+  hdr: 'HDR'
+};
 
 export function fitNotice(
   info: TileInfo,

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { settledValue } from './animations';
+import { emulateHdrScreen } from './hdrScreen';
 import { gotoAsset, installMocks } from './helpers';
 import { webgpu } from './webgpu';
 
@@ -110,6 +111,42 @@ test('at 1:1 a slider tick posts nothing and a pan posts one tile', async ({ pag
   await expect.poll(() => posts, FRAME).toEqual(['tile']);
   await page.waitForTimeout(PAST_VIEW_DEBOUNCE_MS);
   expect(posts).toEqual(['tile']);
+});
+
+test('an hdr photo renders in the browser as a gain-map image, its range and scopes', async ({
+  page
+}) => {
+  const posts = renderPosts(page);
+  await emulateHdrScreen(page);
+  await serveFixture(page);
+  await gotoAsset(page);
+  await expect(page.locator('canvas[data-testid="preview-image"]')).toBeVisible(FRAME);
+
+  await page.getByRole('button', { name: 'HDR', exact: true }).click();
+  await page.getByLabel('Enable HDR').check();
+  const image = page.locator('img[data-testid="preview-image"]');
+  await expect(image).toHaveAttribute('src', /^blob:/, FRAME);
+  const marks = await image.evaluate(async (img: HTMLImageElement) => {
+    const bytes = await (await fetch(img.src)).arrayBuffer();
+    const text = new TextDecoder('latin1').decode(bytes);
+    return {
+      hdrgm: text.includes('hdrgm:Version'),
+      iso: text.includes('urn:iso:std:iso:ts:21496:-1')
+    };
+  });
+  expect(marks).toEqual({ hdrgm: true, iso: true });
+  await expect(page.locator('[data-hdr-badge]')).toBeVisible();
+
+  await page.getByLabel('Show HDR range').check();
+  await expect(page.locator('canvas[data-testid="preview-image"]')).toBeVisible(FRAME);
+  await expect(page.getByTestId('hdr-range-legend')).toBeVisible();
+  await page.keyboard.press('s');
+  const floating = page.getByTestId('floating-scope');
+  await expect(floating.getByTestId('histogram-hdr-zone')).toBeVisible(FRAME);
+  await floating.click();
+  await expect(floating).toHaveAccessibleName('Waveform overlay');
+  await expect(floating.getByTestId('waveform-hdr-band')).toBeVisible(FRAME);
+  expect(posts).toEqual(['source']);
 });
 
 const fallbacks: [string, (page: Page) => Promise<void>][] = [

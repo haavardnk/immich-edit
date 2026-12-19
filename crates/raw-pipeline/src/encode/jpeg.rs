@@ -1,15 +1,10 @@
 use super::{ImageRgb8, ImageRgba8};
 use crate::PipelineError;
-use crate::frame::{JpegSubsampling, OutputColorSpace};
+use crate::frame::{JpegSubsampling, OutputColorSpace, OutputFormat};
+use crate::hdr::GainPlane;
+use crate::jpeg::gain_map;
+use crate::jpeg::segment::{EXIF_SIGNATURE, SEGMENT_MAX, tagged};
 use crate::metadata::exif::ExifBlock;
-
-const SOI: [u8; 2] = [0xFF, 0xD8];
-const APP1: u8 = 0xE1;
-const APP2: u8 = 0xE2;
-const SEGMENT_MAX: usize = u16::MAX as usize - 2;
-const EXIF_SIGNATURE: &[u8] = b"Exif\0\0";
-const ICC_SIGNATURE: &[u8] = b"ICC_PROFILE\0";
-const ICC_CHUNK: usize = SEGMENT_MAX - ICC_SIGNATURE.len() - 2;
 
 pub const EXIF_BUDGET: usize = SEGMENT_MAX - EXIF_SIGNATURE.len();
 
@@ -63,36 +58,49 @@ fn compress(
 ) -> crate::PipelineResult<Vec<u8>> {
     let jpeg = turbojpeg::compress(image, quality, turbo_subsamp(subsampling))
         .map_err(|e| PipelineError::Encode(format!("{e}")))?;
-    let Some(body) = jpeg.strip_prefix(&SOI) else {
-        return Err(PipelineError::Encode(
-            "jpeg: encoder output lacks SOI".into(),
-        ));
-    };
-    let mut out = Vec::with_capacity(jpeg.len() + 4096);
-    out.extend_from_slice(&SOI);
-    if let Some(exif) = exif {
-        segment(&mut out, APP1, &[EXIF_SIGNATURE, &exif.tiff])?;
-    }
-    let icc = cs.icc_profile();
-    let total = icc.len().div_ceil(ICC_CHUNK);
-    for (index, chunk) in icc.chunks(ICC_CHUNK).enumerate() {
-        let sequence = [index as u8 + 1, total as u8];
-        segment(&mut out, APP2, &[ICC_SIGNATURE, &sequence, chunk])?;
-    }
-    out.extend_from_slice(body);
-    Ok(out)
+    tagged(&jpeg, exif.map(|e| e.tiff.as_slice()), cs.icc_profile())
 }
 
-fn segment(out: &mut Vec<u8>, marker: u8, parts: &[&[u8]]) -> crate::PipelineResult<()> {
-    let len: usize = parts.iter().map(|p| p.len()).sum();
-    if len > SEGMENT_MAX {
+pub fn encode_jpeg_gray(
+    gray: &[u8],
+    width: u32,
+    height: u32,
+    quality: i32,
+) -> crate::PipelineResult<Vec<u8>> {
+    let image = turbojpeg::Image {
+        pixels: gray,
+        width: width as usize,
+        pitch: width as usize,
+        height: height as usize,
+        format: turbojpeg::PixelFormat::GRAY,
+    };
+    turbojpeg::compress(image, quality, turbojpeg::Subsamp::Gray)
+        .map(|jpeg| jpeg.to_vec())
+        .map_err(|e| PipelineError::Encode(format!("gain map: {e}")))
+}
+
+pub fn attach_gain_map(
+    primary: &[u8],
+    plane: &GainPlane,
+    quality: i32,
+) -> crate::PipelineResult<Vec<u8>> {
+    gain_map::attach(primary, plane, quality, encode_jpeg_gray)
+}
+
+pub fn attach_to_output(
+    bytes: Vec<u8>,
+    size: (u32, u32),
+    output: &OutputFormat,
+    plane: Option<&GainPlane>,
+) -> crate::PipelineResult<Vec<u8>> {
+    let (Some(plane), OutputFormat::Jpeg { quality, .. }) = (plane, output) else {
+        return Ok(bytes);
+    };
+    if (plane.width, plane.height) != size {
         return Err(PipelineError::Encode(format!(
-            "jpeg: {len}-byte APP{} payload exceeds the segment limit",
-            marker - 0xE0
+            "gain map: {}x{} plane for a {}x{} image",
+            plane.width, plane.height, size.0, size.1
         )));
     }
-    out.extend_from_slice(&[0xFF, marker]);
-    out.extend_from_slice(&((len + 2) as u16).to_be_bytes());
-    parts.iter().for_each(|p| out.extend_from_slice(p));
-    Ok(())
+    attach_gain_map(&bytes, plane, i32::from(*quality))
 }

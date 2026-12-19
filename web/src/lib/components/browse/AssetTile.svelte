@@ -12,6 +12,7 @@
   import { isCopy } from '#lib/browse/assetKey.ts';
   import { isRejected } from '#lib/browse/reject.ts';
   import { tileDrag } from '#lib/browse/tileDrag.ts';
+  import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
   import { labelOf } from '#lib/stores/labels.ts';
   import { openHref } from '#lib/browse/openHref.ts';
@@ -162,7 +163,7 @@
         alt=""
         loading="lazy"
         draggable="false"
-        class="h-full w-full bg-cover bg-center object-cover transition-[filter,transform] duration-base group-hover:scale-[1.01]"
+        class="{hdrDisplay.tileRange} h-full w-full bg-cover bg-center object-cover transition-[filter,transform] duration-base group-hover:scale-[1.01]"
         style:transform={selected ? 'none' : undefined}
         style:background-image={placeholder}
         class:opacity-40={rejected}

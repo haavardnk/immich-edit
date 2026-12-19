@@ -18,6 +18,7 @@ import DcpPanel from './Dcp.svelte';
 import NoiseReductionSection from './detail/NoiseReductionSection.svelte';
 import SharpeningSection from './detail/SharpeningSection.svelte';
 import EffectsPanel from './Effects.svelte';
+import HdrPanel from './Hdr.svelte';
 import HslPanel from './Hsl.svelte';
 import LensPanel from './Lens.svelte';
 import LensBlurPanel from './LensBlur.svelte';
@@ -46,6 +47,7 @@ function filling(component: Component<{ fill?: boolean }>): ViewPart {
 export const TOUCH_VIEW_PARTS: Readonly<Record<TouchViewKey, readonly ViewPart[]>> = {
   'light/tone': [part(ParamSection, { section: TONE })],
   'light/curve': [filling(CurvesPanel)],
+  'light/hdr': [only(HdrPanel)],
   'color/basic': [
     only(WhiteBalanceSection),
     part(ParamSection, { section: PRESENCE, params: [vibrance, saturation] })

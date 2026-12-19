@@ -3,7 +3,7 @@ import { listEditedAssets, type EditedAssetEntry } from '#lib/api/edits.ts';
 class EditedThumbsStore {
   entries = $state<EditedAssetEntry[]>([]);
   revision = $state('');
-  private map = $state(new Map<string, { hash: string; revision?: string }>());
+  private map = $state(new Map<string, { hash: string; revision?: string; hdr: boolean }>());
   private hydrated = false;
   private hydrating: Promise<void> | null = null;
   private listenersBound = false;
@@ -16,6 +16,10 @@ class EditedThumbsStore {
 
   has(id: string): boolean {
     return this.map.has(id);
+  }
+
+  hdrOf(id: string): boolean | undefined {
+    return this.map.get(id)?.hdr;
   }
 
   getRevision(id: string): string {
@@ -46,13 +50,15 @@ class EditedThumbsStore {
     if (started !== this.writes) return this.refresh();
     this.entries = items;
     this.revision = render_revision;
-    this.map = new Map(items.map((e) => [e.id, { hash: e.hash, revision: e.revision }]));
+    this.map = new Map(
+      items.map((e) => [e.id, { hash: e.hash, revision: e.revision, hdr: e.hdr === true }])
+    );
   }
 
-  upsert(id: string, hash: string, updatedAt: string): void {
+  upsert(id: string, hash: string, updatedAt: string, hdr = false): void {
     this.writes += 1;
     const next = new Map(this.map);
-    next.set(id, { hash });
+    next.set(id, { hash, hdr });
     this.map = next;
     const filtered = this.entries.filter((e) => e.id !== id);
     filtered.unshift({ id, hash, updated_at: updatedAt });
@@ -72,8 +78,9 @@ class EditedThumbsStore {
     if (this.listenersBound || typeof window === 'undefined') return;
     this.listenersBound = true;
     window.addEventListener('immich-edit:edits-saved', (ev: Event) => {
-      const d = (ev as CustomEvent<{ id: string; hash: string; updated_at: string }>).detail;
-      this.upsert(d.id, d.hash, d.updated_at);
+      const d = (ev as CustomEvent<{ id: string; hash: string; updated_at: string; hdr?: boolean }>)
+        .detail;
+      this.upsert(d.id, d.hash, d.updated_at, d.hdr);
     });
     window.addEventListener('immich-edit:edits-deleted', (ev: Event) => {
       const d = (ev as CustomEvent<{ id: string }>).detail;

@@ -66,6 +66,7 @@ describe('copy tool catalog', () => {
       'white_balance',
       'tone',
       'presence',
+      'hdr',
       'curves',
       'hsl',
       'color_grading',
@@ -78,7 +79,7 @@ describe('copy tool catalog', () => {
       'vignette',
       'grain'
     ]);
-    expect(COPY_TOOLS).toHaveLength(18);
+    expect(COPY_TOOLS).toHaveLength(19);
   });
 
   it('nests the sections of multi-section panels under the panel', () => {

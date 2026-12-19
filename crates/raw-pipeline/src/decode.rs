@@ -12,12 +12,15 @@ use crate::PipelineError;
 use crate::admission::over_budget;
 use crate::frame::RawFrame;
 use crate::metadata::Tags;
+pub use bitmap::{HdrProbe, probe_hdr};
 use bitmap::{decode_image, is_video_container, sniff_format};
 use dng::DngCorrections;
 use raw::{decode_raw_fast, decode_raw_quality, frame_bytes};
 use rawler::rawsource::RawSource;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
+#[cfg(fuzzing)]
+pub use bitmap::fuzz_hdr_metadata;
 #[cfg(fuzzing)]
 pub use dng::fuzz_opcodes;
 

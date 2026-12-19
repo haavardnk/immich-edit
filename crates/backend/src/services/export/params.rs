@@ -17,6 +17,10 @@ fn default_quality() -> u8 {
     DEFAULT_QUALITY
 }
 
+fn default_hdr() -> bool {
+    true
+}
+
 fn default_watermark_size() -> f32 {
     DEFAULT_SIZE
 }
@@ -109,6 +113,8 @@ pub struct ExportParams {
     pub lossless: bool,
     #[serde(default)]
     pub color_space: ColorSpaceOpt,
+    #[serde(default = "default_hdr")]
+    pub hdr: bool,
     #[serde(default)]
     pub filename_template: Option<String>,
     #[serde(default)]
@@ -153,6 +159,7 @@ impl Default for ExportParams {
             tiff_compression: TiffCompressionOpt::default(),
             lossless: false,
             color_space: ColorSpaceOpt::default(),
+            hdr: true,
             filename_template: None,
             resize_mode: None,
             resize_width: None,
@@ -227,6 +234,10 @@ impl ExportParams {
             ));
         }
         Ok(space)
+    }
+
+    pub fn writes_hdr(&self) -> bool {
+        self.hdr && self.output_format().carries_hdr()
     }
 
     pub fn output_format(&self) -> OutputFormat {

@@ -30,6 +30,7 @@ pub struct ThumbRequest<'a> {
     pub edits: Edits,
     pub revision: &'a AssetRevision,
     pub size: u32,
+    pub hdr: bool,
 }
 
 pub struct Thumb {
@@ -90,13 +91,15 @@ impl EditedThumbService {
         asset_id: AssetKey,
         hash: &str,
         size: u32,
+        hdr: bool,
     ) -> std::io::Result<PathBuf> {
+        let range = if hdr { "-hdr" } else { "" };
         safe_path::join(
             &self.dir,
             &[
                 &identity.server_epoch.to_string(),
                 &identity.owner.to_string(),
-                &format!("{asset_id}-{hash}-{size}.jpg"),
+                &format!("{asset_id}-{hash}-{size}{range}.jpg"),
             ],
         )
     }
@@ -113,9 +116,10 @@ impl EditedThumbService {
             edits,
             revision,
             size,
+            hdr,
         } = req;
         let render_hash = format!("{}-{revision}", edits.stable_hash());
-        let path = self.cache_path(identity, asset_id, &render_hash, size)?;
+        let path = self.cache_path(identity, asset_id, &render_hash, size, hdr)?;
         if let Ok(bytes) = fs::read(&path).await {
             return Ok(Thumb {
                 bytes,
@@ -140,6 +144,7 @@ impl EditedThumbService {
                     subsampling: JpegSubsampling::Chroma420,
                 },
                 preview_mode: PreviewMode::None,
+                hdr,
                 ..Default::default()
             };
             let source = asset_id.source();

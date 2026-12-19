@@ -1,9 +1,9 @@
 pub mod codecs;
 mod heif;
-pub mod icc;
 pub mod jpeg;
 mod jxl;
 mod png;
+pub mod pq;
 mod tiff;
 mod webp;
 mod working_set;
@@ -12,14 +12,16 @@ use crate::frame::{BitDepth, OutputColorSpace, OutputFormat};
 use crate::metadata::exif::{self, ExifBlock};
 use crate::metadata::{ExportMetadata, Tags};
 
-pub use self::heif::{encode_avif_rgb, encode_heic_rgb};
+pub use self::heif::{encode_avif_pq, encode_avif_rgb, encode_heic_pq, encode_heic_rgb};
 pub use self::jpeg::{encode_jpeg_rgb, encode_jpeg_rgba};
-pub use self::jxl::{encode_jxl8, encode_jxl16};
+pub use self::jxl::{encode_jxl_pq, encode_jxl8, encode_jxl16};
 pub use self::png::{encode_png8, encode_png16};
 pub use self::tiff::{encode_tiff8, encode_tiff16};
 pub use self::webp::encode_webp_rgb;
 pub use self::working_set::working_bytes;
-pub(crate) use self::working_set::{EncodeInput, RGB8, RGB16, RGBA8, encode_bytes, pixel_bytes};
+pub(crate) use self::working_set::{
+    EncodeInput, RGB8, RGB16, RGBA8, encode_bytes, hdr_encode_bytes, pixel_bytes,
+};
 
 const OUTPUT_HEADROOM: usize = 1 << 20;
 
@@ -47,7 +49,7 @@ pub struct ImageRgba8<'a> {
 pub fn embedded(
     meta: Option<&ExportMetadata>,
     format: &OutputFormat,
-    color_space: OutputColorSpace,
+    srgb: bool,
     size: (u32, u32),
 ) -> (Option<ExifBlock>, Vec<String>) {
     let Some(meta) = meta else {
@@ -68,14 +70,7 @@ pub fn embedded(
         }
     };
     let budget = matches!(format, OutputFormat::Jpeg { .. }).then_some(jpeg::EXIF_BUDGET);
-    match exif::block(
-        source,
-        meta.location,
-        &meta.corrections,
-        budget,
-        color_space,
-        size,
-    ) {
+    match exif::block(source, meta.location, &meta.corrections, budget, srgb, size) {
         Ok(block) => (Some(block), warnings),
         Err(e) => {
             warnings.push(format!("Metadata not copied: {e}"));

@@ -1,7 +1,7 @@
 import type { Edits } from '#lib/types/edits.ts';
 import type { ParamAccess, ParamDef, SectionDef } from './types';
 
-type FieldArea = 'basic' | 'tone' | 'detail' | 'effects' | 'lens' | 'lens_blur';
+type FieldArea = 'basic' | 'tone' | 'detail' | 'effects' | 'lens' | 'lens_blur' | 'hdr';
 
 type NumberKey<T> = { [K in keyof T]-?: T[K] extends number ? K : never }[keyof T];
 
@@ -24,6 +24,7 @@ export function field<A extends FieldArea>(area: A, key: NumberKey<Edits[A]>): P
 }
 
 export function paramDefault(param: ParamDef, isRaw: boolean): number {
+  if (param.fileDefault) return param.fileDefault();
   return isRaw ? (param.rawDefaultValue ?? param.defaultValue) : param.defaultValue;
 }
 

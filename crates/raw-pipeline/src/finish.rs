@@ -1,10 +1,14 @@
 use fast_image_resize::images::Image;
 use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer};
 
-use crate::encode::{encode_from_rgb8, encode_from_rgb16};
-use crate::frame::RenderOptions;
+use crate::encode::jpeg::attach_to_output;
+use crate::encode::pq::encode_pq;
+use crate::encode::{encode_from_rgb8, encode_from_rgb16, encode_from_rgba8};
+use crate::frame::{Pixels, RenderOptions};
+use crate::hdr::GainPlane;
 use crate::metadata::exif::ExifBlock;
 
+mod gain;
 mod sharpen;
 mod watermark;
 pub(crate) mod working_set;
@@ -77,43 +81,77 @@ fn enlarge(image: FinalImage, dims: (u32, u32)) -> crate::PipelineResult<FinalIm
     })
 }
 
-pub fn final_stage(image: FinalImage, opts: &RenderOptions) -> crate::PipelineResult<FinalImage> {
-    let mut image = match enlarged_dims(image.width, image.height, opts) {
-        Some(dims) => enlarge(image, dims)?,
-        None => image,
+pub fn final_stage(
+    image: FinalImage,
+    gain: Option<GainPlane>,
+    opts: &RenderOptions,
+) -> crate::PipelineResult<(FinalImage, Option<GainPlane>)> {
+    let (mut image, mut gain) = match enlarged_dims(image.width, image.height, opts) {
+        Some(dims) => (
+            enlarge(image, dims)?,
+            gain.map(|plane| gain::enlarge(plane, dims)).transpose()?,
+        ),
+        None => (image, gain),
     };
     if let Some(output_sharpen) = opts.output_sharpen {
         sharpen::sharpen(&mut image, output_sharpen);
     }
     if let Some(mark) = &opts.watermark {
-        watermark::composite(&mut image, mark, opts.output_color_space)?;
+        watermark::composite(&mut image, gain.as_mut(), mark, opts.output_color_space)?;
     }
-    Ok(image)
+    Ok((image, gain))
+}
+
+impl<'a> Pixels<'a> {
+    fn rgb16(self) -> std::borrow::Cow<'a, [u16]> {
+        match self {
+            Self::Rgb16(rgb) => rgb.into(),
+            Self::Rgb8(rgb) => rgb.iter().map(|&v| u16::from(v) * 257).collect(),
+            Self::Rgba8(rgba) => rgba
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .flat_map(|px| [px[0], px[1], px[2]].map(|v| u16::from(v) * 257))
+                .collect(),
+        }
+    }
+}
+
+pub fn encode_pixels(
+    pixels: Pixels<'_>,
+    size: (u32, u32),
+    opts: &RenderOptions,
+    exif: Option<&ExifBlock>,
+    gain: Option<&GainPlane>,
+) -> crate::PipelineResult<Vec<u8>> {
+    let (width, height) = size;
+    let (output, space) = (&opts.output, opts.output_color_space);
+    if let Some(gain) = gain.filter(|_| opts.hdr_range) {
+        let painted = crate::hdr::range::paint(pixels, space.spec().transfer, gain);
+        return encode_from_rgb8(&painted, width, height, output, space, exif);
+    }
+    if let Some(gain) = gain.filter(|_| output.carries_pq()) {
+        return encode_pq(&pixels.rgb16(), size, output, space, exif, gain);
+    }
+    let bytes = match pixels {
+        Pixels::Rgb8(rgb) => encode_from_rgb8(rgb, width, height, output, space, exif),
+        Pixels::Rgba8(rgba) => encode_from_rgba8(rgba, width, height, output, space, exif),
+        Pixels::Rgb16(rgb) => encode_from_rgb16(rgb, width, height, output, space, exif),
+    }?;
+    attach_to_output(bytes, size, output, gain)
 }
 
 pub fn encode(
     image: &FinalImage,
     opts: &RenderOptions,
     exif: Option<&ExifBlock>,
+    gain: Option<&GainPlane>,
 ) -> crate::PipelineResult<Vec<u8>> {
-    match &image.pixels {
-        FinalPixels::Rgb8(rgb) => encode_from_rgb8(
-            rgb,
-            image.width,
-            image.height,
-            &opts.output,
-            opts.output_color_space,
-            exif,
-        ),
-        FinalPixels::Rgb16(rgb) => encode_from_rgb16(
-            rgb,
-            image.width,
-            image.height,
-            &opts.output,
-            opts.output_color_space,
-            exif,
-        ),
-    }
+    let pixels = match &image.pixels {
+        FinalPixels::Rgb8(rgb) => Pixels::Rgb8(rgb),
+        FinalPixels::Rgb16(rgb) => Pixels::Rgb16(rgb),
+    };
+    encode_pixels(pixels, (image.width, image.height), opts, exif, gain)
 }
 
 #[cfg(test)]
@@ -144,7 +182,7 @@ mod tests {
 
     #[test]
     fn enlarges_to_the_long_edge_keeping_the_aspect() {
-        let out = final_stage(gradient(40, 30), &opts(100, true)).unwrap();
+        let (out, _) = final_stage(gradient(40, 30), None, &opts(100, true)).unwrap();
         assert_eq!((out.width, out.height), (100, 75));
         let FinalPixels::Rgb8(rgb) = out.pixels else {
             panic!("expected rgb8");
@@ -160,7 +198,7 @@ mod tests {
             width: 20,
             height: 10,
         };
-        let out = final_stage(image, &opts(40, true)).unwrap();
+        let (out, _) = final_stage(image, None, &opts(40, true)).unwrap();
         let FinalPixels::Rgb16(rgb) = out.pixels else {
             panic!("expected rgb16");
         };
@@ -172,7 +210,7 @@ mod tests {
     fn leaves_the_image_alone_without_enlarge_or_when_already_large() {
         for options in [opts(100, false), opts(40, true), opts(30, true)] {
             assert!(!has_final_stage(40, 30, &options));
-            let out = final_stage(gradient(40, 30), &options).unwrap();
+            let (out, _) = final_stage(gradient(40, 30), None, &options).unwrap();
             assert_eq!((out.width, out.height), (40, 30));
         }
     }

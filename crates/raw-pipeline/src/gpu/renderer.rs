@@ -39,6 +39,7 @@ mod display_tiles;
 mod effects;
 mod errors;
 mod geometry;
+mod hdr;
 mod lut;
 mod mask_weight_image;
 mod masks;
@@ -100,7 +101,7 @@ fn display_depth(opts: &RenderOptions) -> DisplayDepth {
     {
         return DisplayDepth::Eight;
     }
-    DisplayDepth::for_output(&opts.output)
+    DisplayDepth::from_bits(opts.display_bit_depth())
 }
 
 fn compose_edits(edits: &Edits, options: &RenderOptions) -> Edits {
@@ -373,7 +374,8 @@ impl GpuRenderer {
             let display = self.display_chain(request, timings, cancel)?;
             self.read_display(display, cancel)?.into_rendered(
                 options,
-                source.meta().is_raw,
+                edits,
+                source.meta(),
                 tiling,
                 cancel,
             )

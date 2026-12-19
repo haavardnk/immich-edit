@@ -21,6 +21,7 @@ export function everyDevelopOpModified(): Edits {
   edits.lens_blur.amount = 40;
   edits.lens_blur.depth_raster_id = 'depth';
   edits.effects.grain_amount = 10;
+  edits.hdr.enabled = true;
   edits.geometry.rotate = 90;
   return edits;
 }

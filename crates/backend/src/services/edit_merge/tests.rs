@@ -1,7 +1,7 @@
 use super::*;
 use raw_pipeline::edits::{
-    BokehShape, DcpMode, LensEdits, Lut3dEdits, RetouchMode, RetouchStroke, ToneEdits, Vec2f,
-    WhiteBalance,
+    BokehShape, DcpMode, HdrEdits, LensEdits, Lut3dEdits, RetouchMode, RetouchStroke, ToneEdits,
+    Vec2f, WhiteBalance,
 };
 use serde::Serialize;
 
@@ -119,6 +119,10 @@ fn everything() -> Edits {
             boost: 20.0,
             depth_raster_id: "theirs".to_string(),
         },
+        hdr: HdrEdits {
+            enabled: Some(true),
+            headroom_stops: Some(3.0),
+        },
         unknown_ops,
     }
 }
@@ -160,6 +164,7 @@ fn the_fixture_sets_every_field() {
     assert_every_field_differs("effects", &e.effects);
     assert_every_field_differs("lens", &e.lens);
     assert_every_field_differs("lens_blur", &e.lens_blur);
+    assert_every_field_differs("hdr", &e.hdr);
     assert_every_field_differs("edits", &e);
 }
 
@@ -198,6 +203,7 @@ fn the_preset_default_leaves_camera_light_lens_and_the_photo_alone() {
     let merged = merge_edits(current, everything(), MergeSections::preset_default());
     assert_eq!(merged.effects.vignette_amount, 40.0);
     assert_eq!(merged.lens_blur.amount, 60.0);
+    assert_eq!(merged.hdr, everything().hdr);
     assert_eq!(merged.color.dcp, Edits::default().color.dcp);
     assert_eq!(
         merged.basic.white_balance,
@@ -321,4 +327,14 @@ fn tools_read_per_tool_keys() {
             t.lens_blur = true;
         })
     );
+}
+
+#[test]
+fn hdr_travels_as_its_own_section() {
+    let merged = merge_edits(Edits::default(), everything(), only(|t| t.hdr = true));
+    assert_eq!(merged.hdr, everything().hdr);
+    assert_eq!(merged.basic.curves, Edits::default().basic.curves);
+    assert_eq!(merged.tone, ToneEdits::default());
+    let untouched = merge_edits(everything(), Edits::default(), only(|t| t.tone = true));
+    assert_eq!(untouched.hdr, everything().hdr);
 }

@@ -72,7 +72,7 @@ describe('preset files', () => {
     const text =
       '{"kind":"immich-edit-presets","version":1,"presets":[{"name":"Old","manifest":{"schema_version":3,"ops":{}}}]}';
     const [old] = parsePresetFile(text);
-    expect(old?.tools).toEqual({ ...DEFAULT_PRESET_SELECTION, lens_blur: false });
+    expect(old?.tools).toEqual({ ...DEFAULT_PRESET_SELECTION, lens_blur: false, hdr: false });
   });
 
   it('drops retouch and unknown keys from the tools a file names', () => {

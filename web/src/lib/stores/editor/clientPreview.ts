@@ -6,7 +6,7 @@ import type { RenderView, RenderedFrame, SourceInfo } from '#lib/render/protocol
 import { renderer } from '#lib/stores/renderer.svelte.ts';
 import { scopes } from '#lib/stores/scopes.svelte.ts';
 import type { Edits } from '#lib/types/edits.ts';
-import { revoke } from '#lib/utils/objectUrl.ts';
+import { makeObjectUrl, revoke } from '#lib/utils/objectUrl.ts';
 import type { RenderRequest } from '#lib/utils/viewGeometry.ts';
 import { BASE_SLOT, ClientLane, TILE_SLOT, type ClientJob, type SourceSlot } from './clientLane';
 import type { BaseArgs, PreviewCtx, PreviewFrame } from './preview.svelte';
@@ -78,6 +78,7 @@ export class ClientPreview {
   dropBase(): void {
     this.ctx.previewFrame?.bitmap.close();
     this.ctx.previewFrame = null;
+    this.ctx.clientEdge = 0;
   }
 
   reset(): void {
@@ -126,7 +127,9 @@ export class ClientPreview {
       output_color_space: proof.colorSpace,
       proof_color_space: proof.proofSpace,
       gamut_warn: proof.gamutWarn,
-      clip_warn: proof.clipWarn
+      clip_warn: proof.clipWarn,
+      hdr: proof.hdr,
+      hdr_range: proof.hdrRange
     };
   }
 
@@ -155,17 +158,19 @@ export class ClientPreview {
 
   private onBase(job: ClientJob, frame: RenderedFrame, source: SourceInfo, ms: number): void {
     const prev = this.ctx.previewFrame;
+    const prevUrl = this.ctx.previewUrl;
     this.ctx.previewFrame = surface(job, frame);
+    this.ctx.previewUrl = frame.jpeg ? makeObjectUrl(frame.jpeg) : null;
+    this.ctx.clientEdge = Math.max(frame.width, frame.height);
     prev?.bitmap.close();
-    if (this.ctx.previewUrl?.startsWith('blob:')) revoke(this.ctx.previewUrl);
-    this.ctx.previewUrl = null;
+    if (prevUrl?.startsWith('blob:')) revoke(prevUrl);
     this.ctx.pending = false;
     renderer.recordRender({ ms, pixels: frame.width * frame.height });
     if (job.purpose === 'range-picker' && this.ctx.rangePicker) {
       this.ctx.rangePicker = { ...this.ctx.rangePicker, ready: true };
     }
     if (!job.view.histogram || !this.ctx.assetId) return;
-    this.ctx.meta = frameMeta(this.ctx.assetId, frame, source.is_raw, 'browser');
+    this.ctx.meta = frameMeta(this.ctx.assetId, frame, source, 'browser');
     const long = Math.max(frame.source_w, frame.source_h);
     if (long > 0) this.hooks.onSourceLong(long);
     scopes.onGrids(frame.scopes ?? null);
@@ -174,14 +179,15 @@ export class ClientPreview {
 
   private onTile(job: ClientJob, frame: RenderedFrame): void {
     if (!job.request || !job.view.roi || job.request !== this.tileRequest) {
-      frame.bitmap.close();
+      frame.bitmap?.close();
       return;
     }
     const prev = this.ctx.viewFrame;
+    const prevUrl = this.ctx.viewUrl;
     this.ctx.viewFrame = surface(job, frame);
+    this.ctx.viewUrl = frame.jpeg ? makeObjectUrl(frame.jpeg) : null;
     prev?.bitmap.close();
-    if (this.ctx.viewUrl?.startsWith('blob:')) revoke(this.ctx.viewUrl);
-    this.ctx.viewUrl = null;
+    if (prevUrl?.startsWith('blob:')) revoke(prevUrl);
     this.ctx.viewRoi = job.view.roi;
     this.ctx.viewNat = { w: frame.width, h: frame.height };
     this.hooks.onTile(job.request, frame.width, frame.height);
@@ -205,7 +211,8 @@ export class ClientPreview {
   }
 }
 
-function surface(job: ClientJob, frame: RenderedFrame): PreviewFrame {
+function surface(job: ClientJob, frame: RenderedFrame): PreviewFrame | null {
+  if (!frame.bitmap) return null;
   return {
     bitmap: frame.bitmap,
     colorSpace: job.view.output_color_space === 'displayp3' ? 'display-p3' : 'srgb'

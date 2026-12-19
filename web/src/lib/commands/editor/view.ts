@@ -8,7 +8,13 @@ import { scopes } from '#lib/stores/scopes.svelte.ts';
 import { ui } from '#lib/stores/ui.svelte.ts';
 import { panStep } from '#lib/utils/imageViewport.ts';
 import { openViewer } from '#lib/viewer/openViewer.ts';
-import { mdiChartHistogram, mdiCompare, mdiEyeOutline, mdiOpenInNew } from '@mdi/js';
+import {
+  mdiChartHistogram,
+  mdiCompare,
+  mdiEyeOutline,
+  mdiOpenInNew,
+  mdiWhiteBalanceSunny
+} from '@mdi/js';
 
 function showOriginal(): void {
   if (editor.showingOriginal) return;
@@ -37,6 +43,17 @@ export const editorClipWarn = {
   ...clipWarnView,
   pressed: () => ui.clipWarn,
   run: () => editor.toggleClipWarn()
+} satisfies Command;
+
+export const editorHdrRange = {
+  id: 'editor.hdrRange',
+  contexts: ['editor'],
+  label: 'HDR range overlay',
+  icon: mdiWhiteBalanceSunny,
+  bind: 'hdrRange',
+  shown: () => editor.hdr.enabled,
+  pressed: () => ui.hdrRange,
+  run: () => editor.toggleHdrRange()
 } satisfies Command;
 
 export const beforeAfter = {
@@ -111,6 +128,7 @@ export const VIEW_COMMANDS: readonly Command[] = [
     run: () => ui.togglePopover('tags')
   },
   editorClipWarn,
+  editorHdrRange,
   beforeAfter,
   holdOriginal,
   floatScope,

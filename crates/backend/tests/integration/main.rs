@@ -42,6 +42,8 @@ mod folders;
 mod frame_cache_isolation;
 mod frame_single_flight;
 mod frame_warm;
+mod hdr_files;
+mod hdr_views;
 mod health;
 mod immich_capabilities;
 mod input_validation;

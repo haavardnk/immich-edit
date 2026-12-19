@@ -13,7 +13,8 @@ export const OVERLAY_ICONS = [
   'tags',
   'description',
   'albums',
-  'format'
+  'format',
+  'hdr'
 ] as const;
 
 export const OVERLAY_DETAILS = [
@@ -30,6 +31,7 @@ export const OVERLAY_DETAILS = [
 ] as const;
 
 export type OverlayIcon = (typeof OVERLAY_ICONS)[number];
+export type TextMarkIcon = Extract<OverlayIcon, 'format' | 'hdr'>;
 export type OverlayDetail = (typeof OVERLAY_DETAILS)[number];
 
 export interface TileOverlay {
@@ -55,7 +57,8 @@ export const ICON_LABELS: Readonly<Record<OverlayIcon, string>> = {
   tags: 'Tags',
   description: 'Description',
   albums: 'Albums',
-  format: 'File format'
+  format: 'File format',
+  hdr: 'HDR'
 };
 
 export const DETAIL_LABELS: Readonly<Record<OverlayDetail, string>> = {

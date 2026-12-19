@@ -31,6 +31,7 @@ function input(patch: Partial<JobInput> = {}): JobInput {
     pane: { w: 1200, h: 800 },
     dpr: 2,
     wide: false,
+    hdr: false,
     srcLong: 6000,
     frame: null,
     base: null,
@@ -40,7 +41,7 @@ function input(patch: Partial<JobInput> = {}): JobInput {
 }
 
 function landed(job: ViewerJob, w: number, h: number): LandedJob {
-  return { ...job, url: `blob:${job.key}`, w, h, fullEdge: landedFullEdge(job, w, h) };
+  return { ...job, url: `blob:${job.key}`, w, h, fullEdge: landedFullEdge(job, w, h), hdr: false };
 }
 
 describe('baseEdge', () => {
@@ -68,7 +69,14 @@ describe('viewerJobs', () => {
       key: 'base|1|2560',
       edge: 2560,
       patient: false,
-      proof: { colorSpace: 'displayp3', proofSpace: null, gamutWarn: false, clipWarn: true }
+      proof: {
+        colorSpace: 'displayp3',
+        proofSpace: null,
+        gamutWarn: false,
+        clipWarn: true,
+        hdr: false,
+        hdrRange: false
+      }
     });
   });
 
@@ -80,8 +88,19 @@ describe('viewerJobs', () => {
       colorSpace: 'srgb',
       proofSpace: 'adobergb',
       gamutWarn: true,
-      clipWarn: false
+      clipWarn: false,
+      hdr: false,
+      hdrRange: false
     });
+  });
+
+  it('asks for hdr on an hdr screen and leaves the photo to decide', () => {
+    const left = { assetId: 'a1', edits: neutralEdits(), key: 'snapshot:s1:h1' };
+    const compare = { mode: 'side' as const, left, labels: { left: 'Snap', right: 'Current' } };
+    const [base, leftJob] = viewerJobs(input({ hdr: true, render: render({ compare }) }));
+    expect(base?.proof.hdr).toBe(true);
+    expect(leftJob?.proof.hdr).toBe(true);
+    expect(base?.proof.hdrRange).toBe(false);
   });
 
   it('drops to a small patient base while dragging and skips tiles', () => {

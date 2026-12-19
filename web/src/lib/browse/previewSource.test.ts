@@ -89,4 +89,9 @@ describe('previewStatusLabel', () => {
     expect(previewStatusLabel(true)).toBe('Immich preview · rendering edits');
     expect(previewStatusLabel(false)).toBe('Immich preview · rendering');
   });
+
+  it('names hdr when the render coming is hdr', () => {
+    expect(previewStatusLabel(true, true)).toBe('Immich preview · rendering HDR');
+    expect(previewStatusLabel(false, true)).toBe('Immich preview · rendering HDR');
+  });
 });

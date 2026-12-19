@@ -52,6 +52,8 @@
   import LoupeViewTools from '#lib/components/browse/LoupeViewTools.svelte';
   import WideLoupeBar from '#lib/components/browse/WideLoupeBar.svelte';
   import LoupeImmersive from '#lib/components/browse/LoupeImmersive.svelte';
+  import HdrTag from '#lib/components/HdrTag.svelte';
+  import { frameHdr } from '#lib/browse/frameHdr.svelte.ts';
   import { isVideo } from '#lib/video/media.ts';
   import { playerHost } from '#lib/video/playerHost.svelte.ts';
   import { hint } from '#lib/shortcuts/labels.ts';
@@ -70,6 +72,7 @@
     multi ? compare.members.slice(shown.start, shown.end) : currentId ? [currentId] : []
   );
   const focusedId = $derived(loupeFocusedId());
+  const hdr = $derived(!multi && currentId !== null && frameHdr.showsHdr(currentId));
   const asset = $derived(loupeAsset());
   const copyBadge = $derived(
     asset && isCopy(asset.id) ? (asset.copyLabel ?? `Copy ${copyIndex(asset.id)}`) : null
@@ -199,6 +202,9 @@
   {#if multi}
     <LoupePaneControls variant="pill" />
   {/if}
+  {#if hdr}
+    <HdrTag class="me-1" />
+  {/if}
   <LoupeViewTools
     {zoom}
     fitZoom={focusedFitZoom}
@@ -282,6 +288,7 @@
                 filename={asset.originalFileName}
                 {copyBadge}
                 {moreActive}
+                {hdr}
                 concealed={infoInset}
                 onfoot={(height) => (immersiveFoot = height)}
               >
@@ -290,7 +297,13 @@
                 {/snippet}
               </LoupeImmersive>
             {:else if layout.compact}
-              <CompactLoupeBar filename={asset.originalFileName} {copyBadge} {moreActive} {multi} />
+              <CompactLoupeBar
+                filename={asset.originalFileName}
+                {copyBadge}
+                {moreActive}
+                {multi}
+                {hdr}
+              />
             {/if}
             <LoupeStepButtons {currentId} {multi} concealed={playerHost.chromeHidden} />
           {:else}
@@ -322,6 +335,7 @@
                   tags={currentTags}
                   fileName={asset.originalFileName}
                   {multi}
+                  {hdr}
                   {zoom}
                   fitZoom={focusedFitZoom}
                   fitMode={paneView.zoom === null}
