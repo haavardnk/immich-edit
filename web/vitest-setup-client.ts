@@ -29,6 +29,20 @@ const memoryStorage: Storage = {
   }
 };
 
+const captures = new WeakMap<Element, Set<number>>();
+
+Element.prototype.setPointerCapture = function (this: Element, pointerId: number): void {
+  const held = captures.get(this) ?? new Set<number>();
+  held.add(pointerId);
+  captures.set(this, held);
+};
+Element.prototype.releasePointerCapture = function (this: Element, pointerId: number): void {
+  captures.get(this)?.delete(pointerId);
+};
+Element.prototype.hasPointerCapture = function (this: Element, pointerId: number): boolean {
+  return captures.get(this)?.has(pointerId) ?? false;
+};
+
 globalThis.ResizeObserver = ResizeObserverStub;
 vi.stubGlobal('localStorage', memoryStorage);
 
