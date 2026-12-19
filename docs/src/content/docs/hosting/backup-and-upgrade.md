@@ -67,6 +67,8 @@ read the log and restore your backup if rolling back.
 
 ## Notable version notes
 
+- **v0.9.2**: adds an HDR file index (not downgradeable to v0.9.1 without backup restore). Fujifilm
+  X-Trans RAWs switch to Markesteijn demosaic, so their edits look slightly different.
 - **v0.9.0**: schema migrations 0037–0045 (not downgradeable to v0.8.x without backup restore).
   Let any pre-v0.8.0 paste jobs finish before upgrading. Existing presets stop applying **Camera
   Profile**, **White Balance**, **Lens Corrections**, **Geometry & crop**, and **Masks** unless
