@@ -72,6 +72,22 @@ area with a live temperature/tint readout.</li>
 <li><strong>Basic</strong>: <strong>Auto</strong> (<code dir="auto">Ctrl+U</code>) sets white balance, tone, presence, and saturation (weighting
 detected faces); <strong>Auto Tone</strong> adjusts tone only. On desktop, hover the histogram to drag
 <strong>Blacks</strong>, <strong>Shadows</strong>, <strong>Exposure</strong>, <strong>Highlights</strong>, and <strong>Whites</strong> directly.</li>
+<li><strong>HDR</strong>: <strong>Enable HDR</strong> lets highlights brighter than white glow on an HDR screen, up to the
+<strong>HDR Limit</strong> (+1 to +4 stops). The normal version of the photo does not change. An HDR photo
+opens with HDR on and the limit at the file’s own headroom, and the panel says how far the file
+reaches. A gain-map photo keeps the file’s normal version, and turning HDR off shows and exports
+it; PQ and HLG files have none, so their normal version uses the Camera Profile tone curve. A
+limit below the file’s headroom scales its HDR down instead of clipping it. The preview
+shows HDR on an HDR screen in Chrome and Edge, and in Safari on iPhone and iPad; other browsers
+and screens show the normal version. JPEG exports keep the HDR
+(<a href="/main/editing/export/#formats-and-color">Include HDR</a>). <strong>Show HDR range</strong> works on any screen: it turns
+everything within normal white grey and colors what rises above it by stop, amber, orange,
+rose and violet, with cyan where it reaches the limit. <strong>HDR range overlay</strong> (<code dir="auto">Shift+J</code>) in <strong>More editor
+actions</strong> toggles the same view; one overlay shows at a time, so it trades places with the
+clipping overlay. While the preview shows HDR, or with <strong>Show HDR range</strong> on, the histogram adds
+an HDR zone right of 100, one column per stop up to the limit, and its ▲ marks pixels at the
+limit. The waveform and RGB parade add a band above 100 with one row per stop, and the
+vectorscope marks pixels above white in amber.</li>
 </ol>
 <!-- SCREENSHOT: capture.cjs develop-desktop + compose.cjs develop-desktop -->
 <p><img alt="Desktop Develop panel with Search settings, histogram, Camera Profile, and tone sliders" loading="lazy" decoding="async" width="2880" height="1800" src="/main/_astro/develop-desktop.BfisYybe_1VbI4D.webp"></p>

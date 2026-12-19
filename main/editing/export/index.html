@@ -61,12 +61,17 @@ files on the server, either for one photo or a grid selection.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="formats-and-color">Formats and color</h2><a class="sl-anchor-link" href="#formats-and-color"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Formats and color”</span></a></div>
 <ul>
 <li><strong>Formats</strong>: JPEG (8-bit), PNG (8/16-bit), TIFF (8/16-bit), WebP (8-bit lossy or lossless), HEIC
-(8-bit), AVIF (8-bit), and JPEG XL (8/16-bit).</li>
+(8-bit, 10-bit HDR), AVIF (8-bit, 10-bit HDR), and JPEG XL (8/16-bit).</li>
 <li><strong>Color space</strong>: <strong>sRGB</strong>, <strong>Display P3</strong>, <strong>Adobe RGB</strong> or <strong>ProPhoto RGB</strong>, with an
 embedded ICC profile and automatic gamut mapping. ProPhoto RGB needs a 16-bit PNG, TIFF or JPEG
 XL export, since 8 bits band visibly in so wide a space; choosing it sets <strong>16-bit</strong>, and an
 8-bit-only format moves the export to Adobe RGB. <strong>Soft proof</strong> in the editor previews this
 space (<a href="/main/editing/workspace/#viewing-and-proofing-tools">viewing and proofing tools</a>).</li>
+<li><strong>Include HDR</strong>: on by default, for photos with <strong>Enable HDR</strong> on (<a href="/main/editing/develop/">Develop</a>).
+A JPEG carries a gain map: SDR viewers see the normal photo, and HDR screens show the
+highlights. AVIF, HEIC and JPEG XL become Rec.2020 PQ files with no SDR version, so SDR screens
+tone-map them; check the result on one. Photos with HDR off export SDR. PNG, WebP and TIFF
+export SDR and show the box disabled.</li>
 <li><strong>Resize</strong>: constrain by width × height, megapixels, or percentage, with optional upscaling.</li>
 <li><strong>Output sharpening</strong>: post-resize sharpening tuned for <strong>Screen</strong>, <strong>Matte</strong>, or <strong>Glossy</strong>
 paper at low, standard, or high strength.</li>

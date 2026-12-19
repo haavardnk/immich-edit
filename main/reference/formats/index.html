@@ -196,13 +196,13 @@ warps, map tables, and iPhone ProRAW profile gain table maps are skipped.</li>
 <td>HEIC / HEIF</td>
 <td align="center">✓</td>
 <td align="center">✓</td>
-<td>8-bit</td>
+<td>8-bit (10-bit HDR)</td>
 </tr>
 <tr>
 <td>AVIF</td>
 <td align="center">✓</td>
 <td align="center">✓</td>
-<td>8-bit</td>
+<td>8-bit (10-bit HDR)</td>
 </tr>
 <tr>
 <td>JPEG XL</td>
@@ -231,6 +231,18 @@ unsupported tiled TIFF).</li>
 <li>Exports support <strong>sRGB</strong>, <strong>Display P3</strong>, <strong>Adobe RGB</strong> and <strong>ProPhoto RGB</strong> (16-bit PNG,
 TIFF and JPEG XL only), with embedded ICC profiles (JPEG XL encodes the space natively), and up
 to 65,535 px on the long edge.</li>
+<li>HDR input opens as HDR: JPEGs with a gain map (ISO 21496-1 or Adobe <code dir="auto">hdrgm</code>, such as Ultra HDR),
+HEIC and AVIF with an ISO 21496-1 gain map or an iPhone HDR gain map, and HEIC, AVIF and JPEG XL
+with the PQ or HLG transfer in their CICP color tags.</li>
+<li>HDR exports of a photo with HDR on:
+<ul>
+<li>JPEG is a gain-map JPEG (ISO 21496-1, with Adobe <code dir="auto">hdrgm</code> XMP and an MPF index): the SDR image
+plus a full-resolution gain map, in the chosen color space.</li>
+<li>AVIF and HEIC are 10-bit and JPEG XL is 16-bit, all Rec.2020 with the PQ transfer and SDR
+white at 203 cd/m². The chosen color space only bounds the colors.</li>
+<li>PNG, WebP and TIFF stay SDR.</li>
+</ul>
+</li>
 </ul>
 <div class="sl-heading-wrapper level-h2"><h2 id="video-playback">Video playback</h2><a class="sl-anchor-link" href="#video-playback"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Video playback”</span></a></div>
 <p>Videos play in the loupe from the stream Immich serves, so what plays depends on Immich’s
