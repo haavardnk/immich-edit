@@ -48,7 +48,7 @@ sha2 = "0.11"
 hex = "0.4"
 wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "wgsl"] }
 bytemuck = { version = "1", features = ["derive"] }
-parking_lot = "0.12"
+parking_lot = "0.13"
 lru = "0.19"
 half = "2.7.1"
 fast_image_resize = "6.2.0"
@@ -87,8 +87,8 @@ ash = { version = "0.38", optional = true }
 [dev-dependencies]
 criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
 jpeg-encoder = { version = "=0.7.1", default-features = false, features = ["std"] }
-moxcms = "0.8"
-naga = { version = "30", features = ["wgsl-in"] }
+moxcms = "0.9"
+naga = { version = "31", features = ["wgsl-in"] }
 raw-pipeline-testkit = { path = "../raw-pipeline-testkit" }
 
 [[bench]]
