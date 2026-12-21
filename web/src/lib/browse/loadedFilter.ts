@@ -4,7 +4,7 @@ import { labelOf } from '#lib/stores/labels.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
 import type { AssetType } from '#lib/types/asset.ts';
 import type { BrowseFilter, MediaKind } from '#lib/types/search.ts';
-import { foldText } from '#lib/utils/textMatch.ts';
+import { foldText, textMatches } from '#lib/utils/textMatch.ts';
 import { holdsWallClock } from './dateBounds';
 import { wallClock } from './dayGroups';
 import { EXIF_FILTERS } from './exifFilters';
@@ -18,6 +18,7 @@ export const LOADED_FILTERS: (keyof BrowseFilters)[] = [
   'rating',
   'filename',
   'filenameExcludes',
+  'pathExcludes',
   'minSize',
   'maxSize',
   'takenAfter',
@@ -42,14 +43,16 @@ function within(value: number | null | undefined, min?: number, max?: number): b
   return (min === undefined || value >= min) && (max === undefined || value <= max);
 }
 
+function excludedBy(text: string | undefined, part: string | undefined): boolean {
+  return Boolean(text && part && foldText(part.trim()) && textMatches(text, part));
+}
+
 export function keepsLoaded(filter: BrowseFilter, asset: AssetSummary): boolean {
   if (filter.media && asset.type !== MEDIA_TYPES[filter.media]) return false;
   if (filter.favorite && !asset.isFavorite) return false;
-  const fileName = foldText(asset.originalFileName);
-  const name = filter.filename?.trim();
-  if (name && !fileName.includes(foldText(name))) return false;
-  const excluded = filter.filenameExcludes?.trim();
-  if (excluded && fileName.includes(foldText(excluded))) return false;
+  if (!textMatches(asset.originalFileName, filter.filename ?? '')) return false;
+  if (excludedBy(asset.originalFileName, filter.filenameExcludes)) return false;
+  if (excludedBy(asset.originalPath, filter.pathExcludes)) return false;
   if (filter.takenLocal && !holdsWallClock(filter.takenLocal, wallClock(asset))) return false;
   const addedAfter = filter.addedAfter ? Date.parse(filter.addedAfter) : undefined;
   const addedBefore = filter.addedBefore ? Date.parse(filter.addedBefore) : undefined;

@@ -32,6 +32,7 @@ export interface BrowseFilter {
   filenameExcludes?: string;
   description?: string;
   path?: string;
+  pathExcludes?: string;
   ocr?: string;
   minSize?: number;
   maxSize?: number;

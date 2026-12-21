@@ -3,7 +3,11 @@
   import { browseControls } from '#lib/stores/browseControls.svelte.ts';
   import { untrack } from 'svelte';
 
-  let { key, label, icon }: { key: 'filename' | 'filenameExcludes'; label: string; icon?: string } =
+  let {
+    key,
+    label,
+    icon
+  }: { key: 'filename' | 'filenameExcludes' | 'pathExcludes'; label: string; icon?: string } =
     $props();
 
   let local = $state(untrack(() => browseControls.filters[key]));

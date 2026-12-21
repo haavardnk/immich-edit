@@ -14,6 +14,7 @@ const SEARCH_FILTER_KEYS = new Set([
   'rating',
   'filename',
   'filenameExcludes',
+  'pathExcludes',
   'description',
   'path',
   'ocr',
@@ -95,8 +96,8 @@ export function searchShapeProblem(
   if (flat && picked.some((set) => set && (set.any || set.none))) {
     return 'flat search can only match all of the picked ids';
   }
-  if (flat && filter.filenameExcludes !== undefined) {
-    return 'flat search cannot exclude file names';
+  if (flat && (filter.filenameExcludes !== undefined || filter.pathExcludes !== undefined)) {
+    return 'flat search cannot exclude names or paths';
   }
   if (flat && (filter.minSize !== undefined || filter.maxSize !== undefined)) {
     return 'flat search cannot filter by file size';

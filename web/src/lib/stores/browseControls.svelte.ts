@@ -31,6 +31,7 @@ export interface BrowseFilters {
   rating: RatingFilter;
   filename: string;
   filenameExcludes: string;
+  pathExcludes: string;
   minSize: number | null;
   maxSize: number | null;
   visibility: Visibility;
@@ -83,6 +84,7 @@ export const FILTER_DEFAULTS: BrowseFilters = {
   rating: 'any',
   filename: '',
   filenameExcludes: '',
+  pathExcludes: '',
   minSize: null,
   maxSize: null,
   visibility: 'timeline',

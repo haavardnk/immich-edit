@@ -24,6 +24,7 @@ pub struct BrowseFilter {
     pub filename_excludes: Option<String>,
     pub description: Option<String>,
     pub path: Option<String>,
+    pub path_excludes: Option<String>,
     pub ocr: Option<String>,
     pub taken_after: Option<DateTime<Utc>>,
     pub taken_before: Option<DateTime<Utc>>,
@@ -72,11 +73,14 @@ impl BrowseFilter {
         .filter(|(_, text)| !text.is_empty())
     }
 
-    pub fn excluded_filename(&self) -> Option<&str> {
-        self.filename_excludes
-            .as_deref()
-            .map(str::trim)
-            .filter(|text| !text.is_empty())
+    pub fn text_exclusions(&self) -> impl Iterator<Item = (TextField, &str)> {
+        [
+            (TextField::FileName, &self.filename_excludes),
+            (TextField::Path, &self.path_excludes),
+        ]
+        .into_iter()
+        .filter_map(|(field, text)| Some((field, text.as_deref()?.trim())))
+        .filter(|(_, text)| !text.is_empty())
     }
 
     pub fn takes(

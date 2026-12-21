@@ -27,6 +27,7 @@ export function serverFilter(
   if (rating) filter.rating = rating;
   if (filters.filename) filter.filename = filters.filename;
   if (filters.filenameExcludes) filter.filenameExcludes = filters.filenameExcludes;
+  if (filters.pathExcludes) filter.pathExcludes = filters.pathExcludes;
   if (filters.minSize !== null) filter.minSize = toBytes(filters.minSize);
   if (filters.maxSize !== null) filter.maxSize = toBytes(filters.maxSize);
   const taken = localSpan(filters.takenAfter, filters.takenBefore);
