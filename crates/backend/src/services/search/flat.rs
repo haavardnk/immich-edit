@@ -60,7 +60,7 @@ pub fn filter(filter: &BrowseFilter, ids: &Ids) -> Result<Map<String, Value>, Ap
         None => None,
     };
     for (field, text) in filter.text_matches() {
-        body.insert(field.immich_field().into(), text.into());
+        body.insert(field.immich_field().into(), field.immich_text(text).into());
     }
     if let Some(after) = filter.taken_after {
         body.insert("takenAfter".into(), timestamp(after));
@@ -265,12 +265,13 @@ mod tests {
     fn text_fields_map_to_their_flat_immich_fields() {
         let filter_by = BrowseFilter {
             description: Some(" fjord ".into()),
-            path: Some("/2024/".into()),
-            ocr: Some("exit".into()),
+            path: Some("/2024_06/".into()),
+            ocr: Some("exit_5".into()),
             filename: Some("  ".into()),
             ..BrowseFilter::default()
         };
-        let expected = json!({ "description": "fjord", "originalPath": "/2024/", "ocr": "exit" });
+        let expected =
+            json!({ "description": "fjord", "originalPath": "/2024\\_06/", "ocr": "exit_5" });
         let body = count(&filter_by, &Ids::default()).ok();
         if body != Some(expected) {
             panic!("text flat body was {body:?}");

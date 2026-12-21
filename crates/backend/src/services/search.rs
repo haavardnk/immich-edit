@@ -8,6 +8,7 @@ mod ids;
 pub mod local_taken;
 pub mod locate;
 pub mod months;
+mod pattern;
 pub mod query;
 mod rating;
 pub mod spans;
