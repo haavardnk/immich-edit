@@ -52,7 +52,7 @@ pub fn filter(filter: &BrowseFilter, ids: &Ids) -> Map<String, Value> {
         let matched = match field {
             TextField::Ocr => json!({ "matches": text }),
             TextField::FileName | TextField::Description | TextField::Path => {
-                json!({ "like": text })
+                json!({ "like": field.immich_text(text) })
             }
         };
         body.insert(field.immich_field().into(), matched);
@@ -250,18 +250,18 @@ mod tests {
     #[test]
     fn text_fields_match_substrings_and_ocr_by_similarity() {
         let filter_by = BrowseFilter {
-            description: Some(" fjord ".into()),
-            path: Some("/2024/".into()),
-            ocr: Some("exit".into()),
+            description: Some(" 100% fjord ".into()),
+            path: Some("/2024_06/".into()),
+            ocr: Some("exit_5".into()),
             filename: Some("  ".into()),
             ..BrowseFilter::default()
         };
         let expected = json!({
             "filter": {
                 "trashedAt": { "eq": null },
-                "description": { "like": "fjord" },
-                "originalPath": { "like": "/2024/" },
-                "ocr": { "matches": "exit" },
+                "description": { "like": "100\\% fjord" },
+                "originalPath": { "like": "/2024\\_06/" },
+                "ocr": { "matches": "exit_5" },
             }
         });
         let body = count(&filter_by, &Ids::default());

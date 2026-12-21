@@ -4,6 +4,7 @@ use uuid::Uuid;
 
 use crate::services::search::ids::IdSet;
 use crate::services::search::local_taken::LocalSpan;
+use crate::services::search::pattern::literal;
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -119,6 +120,13 @@ impl TextField {
             Self::Description => "description",
             Self::Path => "originalPath",
             Self::Ocr => "ocr",
+        }
+    }
+
+    pub fn immich_text(self, text: &str) -> String {
+        match self {
+            Self::Ocr => text.to_owned(),
+            Self::FileName | Self::Description | Self::Path => literal(text),
         }
     }
 }
