@@ -48,6 +48,8 @@ impl GpuRenderer {
             sharpen,
             scratch,
             retained,
+            #[cfg(feature = "web")]
+                follow: _,
         } = frame;
         let (out_w, out_h) = dims;
         let started = std::time::Instant::now();
