@@ -8,6 +8,7 @@
     value = $bindable(''),
     ref = $bindable(null),
     label,
+    icon = mdiMagnify,
     placeholder = label,
     size = 'default',
     oninput,
@@ -16,6 +17,7 @@
     value?: string;
     ref?: HTMLInputElement | null;
     label: string;
+    icon?: string;
     placeholder?: string;
     size?: SearchFieldSize;
     oninput?: (value: string) => void;
@@ -42,7 +44,7 @@
 </script>
 
 {#snippet searchIcon(_disabled: boolean)}
-  <Icon icon={mdiMagnify} size="60%" class="text-dark/65" aria-hidden />
+  <Icon {icon} size="60%" class="text-dark/65" aria-hidden />
 {/snippet}
 
 {#snippet clearButton(disabled: boolean)}

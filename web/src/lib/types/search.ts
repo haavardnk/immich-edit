@@ -29,6 +29,7 @@ export interface BrowseFilter {
   media?: MediaKind;
   rating?: RatingMatch;
   filename?: string;
+  filenameExcludes?: string;
   description?: string;
   path?: string;
   ocr?: string;

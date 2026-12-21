@@ -17,6 +17,7 @@ export const LOADED_FILTERS: (keyof BrowseFilters)[] = [
   'media',
   'rating',
   'filename',
+  'filenameExcludes',
   'minSize',
   'maxSize',
   'takenAfter',
@@ -44,8 +45,11 @@ function within(value: number | null | undefined, min?: number, max?: number): b
 export function keepsLoaded(filter: BrowseFilter, asset: AssetSummary): boolean {
   if (filter.media && asset.type !== MEDIA_TYPES[filter.media]) return false;
   if (filter.favorite && !asset.isFavorite) return false;
+  const fileName = foldText(asset.originalFileName);
   const name = filter.filename?.trim();
-  if (name && !foldText(asset.originalFileName).includes(foldText(name))) return false;
+  if (name && !fileName.includes(foldText(name))) return false;
+  const excluded = filter.filenameExcludes?.trim();
+  if (excluded && fileName.includes(foldText(excluded))) return false;
   if (filter.takenLocal && !holdsWallClock(filter.takenLocal, wallClock(asset))) return false;
   const addedAfter = filter.addedAfter ? Date.parse(filter.addedAfter) : undefined;
   const addedBefore = filter.addedBefore ? Date.parse(filter.addedBefore) : undefined;

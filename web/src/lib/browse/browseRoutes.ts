@@ -108,7 +108,12 @@ const SCOPE_EXCLUSIONS: Partial<Record<keyof BrowseFilters, string>> = {
   noPeople: 'person'
 };
 
-const STRUCTURED_ONLY: (keyof BrowseFilters)[] = ['noPeople', 'minSize', 'maxSize'];
+const STRUCTURED_ONLY: (keyof BrowseFilters)[] = [
+  'noPeople',
+  'filenameExcludes',
+  'minSize',
+  'maxSize'
+];
 
 export function structuredRoute(url: ReadonlyURL): boolean {
   if (!immichCapabilities.structuredSearch) return false;

@@ -30,6 +30,7 @@ export interface BrowseFilters {
   tags: IdFilter;
   rating: RatingFilter;
   filename: string;
+  filenameExcludes: string;
   minSize: number | null;
   maxSize: number | null;
   visibility: Visibility;
@@ -81,6 +82,7 @@ export const FILTER_DEFAULTS: BrowseFilters = {
   tags: NO_IDS,
   rating: 'any',
   filename: '',
+  filenameExcludes: '',
   minSize: null,
   maxSize: null,
   visibility: 'timeline',

@@ -13,6 +13,7 @@ const FULL: BrowseFilters = {
   tags: { ids: ['t1'], match: 'any' },
   rating: '3+',
   filename: 'IMG 0001+',
+  filenameExcludes: '_edit 100%',
   minSize: 0.5,
   maxSize: 25,
   visibility: 'archive',
@@ -167,14 +168,21 @@ describe('filter params', () => {
     ['/folders?path=%2Fa', true, false, false, 3],
     ['/edited', false, false, false, 3]
   ])(
-    'reads untagged, nopeople and minsize on %s with structured search %s: %s, %s, %s',
+    'reads untagged, nopeople, minsize and excludename on %s with structured search %s: %s, %s, %s',
     (route, structured, untagged, noPeople, minSize) => {
       immichCapabilities.structuredSearch = structured;
       const url = new URL(`http://x.invalid${route}`);
       url.searchParams.set('untagged', '1');
       url.searchParams.set('nopeople', '1');
       url.searchParams.set('minsize', '3');
-      expect(readFilterParams(url)).toMatchObject({ untagged, noPeople, minSize });
+      url.searchParams.set('excludename', '_edit');
+      const filenameExcludes = minSize === null ? '' : '_edit';
+      expect(readFilterParams(url)).toMatchObject({
+        untagged,
+        noPeople,
+        minSize,
+        filenameExcludes
+      });
     }
   );
 

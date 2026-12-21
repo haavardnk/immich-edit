@@ -14,7 +14,8 @@ Browse **Photos**, **Albums**, **People**, **Tags**, **Folders**, **Map**, **Fav
 - **Search**: smart CLIP search (when enabled in Immich) plus filename, description, folder/path,
   and OCR text search.
 - **Filters**: combine media (photos, videos, or both), rating, favorite, color label, reject
-  state, albums, people, tags, date taken/added, camera/lens, place, file size, and visibility.
+  state, albums, people, tags, date taken/added, camera/lens, place, file name (contains or
+  excludes), file size, and visibility.
   Active filters stay in the URL for bookmarks and browser navigation.
 - **Saved views**: select **Save view** to store a filter, sort order, and thumbnail size under a
   name in your account.

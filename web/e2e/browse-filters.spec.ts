@@ -139,6 +139,39 @@ for (const structuredSearch of [false, true]) {
     await expect(chips.getByRole('listitem')).toHaveCount(0);
     await expect(preset).toHaveAttribute('aria-pressed', 'false');
   });
+  test(`excluding a file name needs structured search (${structuredSearch})`, async ({ page }) => {
+    const bodies: Array<Record<string, unknown>> = [];
+    const filterAt = (index: number) =>
+      bodies.at(index)?.filter as { filename?: string; filenameExcludes?: string } | undefined;
+    await installMocks(page, { structuredSearch, onMetadata: (body) => void bodies.push(body) });
+    await page.goto('/photos?excludename=_edit');
+
+    const panel = await openFilters(page, 'File');
+    const contains = panel.getByRole('textbox', { name: 'Name contains' });
+    const excludes = panel.getByRole('textbox', { name: 'Name excludes' });
+    await expect(contains).toBeVisible();
+    if (!structuredSearch) {
+      await expect(excludes).toHaveCount(0);
+      await expect(page).not.toHaveURL(/excludename/);
+      await expect.poll(() => bodies.length).toBeGreaterThan(0);
+      expect(filterAt(-1)?.filenameExcludes).toBeUndefined();
+      return;
+    }
+    await expect(excludes).toHaveValue('_edit');
+    await expect.poll(() => filterAt(-1)?.filenameExcludes).toBe('_edit');
+    await contains.fill('DSC');
+    await expect
+      .poll(() => filterAt(-1))
+      .toMatchObject({ filename: 'DSC', filenameExcludes: '_edit' });
+    await expect(page).toHaveURL(/filename=DSC&excludename=_edit/);
+    const chips = page.getByRole('list', { name: 'Active filters' });
+    await expect(chips.getByRole('listitem')).toHaveText(['Name: DSC', 'Name excludes: _edit']);
+
+    await chips.getByRole('button', { name: 'Remove Name excludes: _edit' }).click();
+    await expect(excludes).toHaveValue('');
+    await expect.poll(() => filterAt(-1)?.filenameExcludes).toBeUndefined();
+    await expect(page).not.toHaveURL(/excludename/);
+  });
 }
 
 test('the filter panel remembers its sections and resets them', async ({ page }) => {
@@ -407,3 +440,25 @@ for (const [structuredSearch, choice, sent] of [
     await expect.poll(() => rejectedAt(-1)).toBe(sent);
   });
 }
+
+test.describe('file name exclusion on touch', { tag: '@touch' }, () => {
+  test('the File section excludes a name and summarises it', async ({ page }) => {
+    const bodies: Array<Record<string, unknown>> = [];
+    const excludedAt = (index: number) =>
+      (bodies.at(index)?.filter as { filenameExcludes?: string } | undefined)?.filenameExcludes;
+    await installMocks(page, {
+      structuredSearch: true,
+      onMetadata: (body) => void bodies.push(body)
+    });
+    await page.goto('/photos');
+    await expect(page.locator('html')).toHaveAttribute('data-layout', 'touch');
+
+    const panel = await openFilters(page, 'File');
+    await panel.getByRole('textbox', { name: 'Name excludes' }).fill('_edit');
+    await expect.poll(() => excludedAt(-1)).toBe('_edit');
+    await expect(page).toHaveURL(/excludename=_edit/);
+    const file = filterSection(panel, 'File');
+    await file.click();
+    await expect(file).toHaveAccessibleName('File Name excludes: _edit');
+  });
+});
