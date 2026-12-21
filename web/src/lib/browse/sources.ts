@@ -87,6 +87,7 @@ export async function loadFolderAssets(path: string): Promise<AssetSummary[]> {
   return raw.map((a) => ({
     id: a.id,
     originalFileName: a.originalFileName,
+    originalPath: a.originalPath,
     type: a.type,
     localDateTime: a.localDateTime,
     fileCreatedAt: a.fileCreatedAt,

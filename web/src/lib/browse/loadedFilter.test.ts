@@ -37,6 +37,19 @@ describe('keepsLoaded', () => {
     [{ filenameExcludes: '_edit' }, photo, true],
     [{ filename: 'café', filenameExcludes: '0042' }, photo, false],
     [{ filenameExcludes: '  ' }, photo, true],
+    [
+      { pathExcludes: '/EXPORTS/' },
+      { ...photo, originalPath: '/library/Exports/Café_0042.ARW' },
+      false
+    ],
+    [
+      { pathExcludes: '/exports/' },
+      { ...photo, originalPath: '/library/2024/Café_0042.ARW' },
+      true
+    ],
+    [{ pathExcludes: '/exports/' }, photo, true],
+    [{ pathExcludes: ' ' }, { ...photo, originalPath: '/exports/x.ARW' }, true],
+    [{ filenameExcludes: '\u0301' }, photo, true],
     [{ takenLocal: { from: '2024-06-15T12:00:00' } }, wallClocked, true],
     [{ takenLocal: { from: '2024-06-16T00:00:00' } }, wallClocked, false],
     [{ takenLocal: { until: '2024-06-15T12:00:00' } }, wallClocked, false],

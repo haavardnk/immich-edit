@@ -2,7 +2,6 @@
   import { page } from '$app/state';
   import DateFilter from '#lib/components/browse/filters/DateFilter.svelte';
   import ExifDrill from '#lib/components/browse/filters/ExifDrill.svelte';
-  import FilenameFilter from '#lib/components/browse/filters/FilenameFilter.svelte';
   import FilterPage from '#lib/components/browse/filters/FilterPage.svelte';
   import FilterSection from '#lib/components/browse/filters/FilterSection.svelte';
   import IdList from '#lib/components/browse/filters/IdList.svelte';
@@ -10,6 +9,7 @@
   import LibraryFilters from '#lib/components/browse/filters/LibraryFilters.svelte';
   import RatingFilter from '#lib/components/browse/filters/RatingFilter.svelte';
   import SizeFilter from '#lib/components/browse/filters/SizeFilter.svelte';
+  import TextFilter from '#lib/components/browse/filters/TextFilter.svelte';
   import { CAMERA_FILTERS, PLACE_FILTERS } from '#lib/browse/exifFilters.ts';
   import { routeScope, structuredRoute, supportsFilter } from '#lib/browse/browseRoutes.ts';
   import { FILTER_SECTIONS, type FilterSection as Section } from '#lib/browse/filterSections.ts';
@@ -19,7 +19,7 @@
   import { layout } from '#lib/device/layout.svelte.ts';
   import { browseControls, type FilterKey } from '#lib/stores/browseControls.svelte.ts';
   import { browseView } from '#lib/stores/browseView.svelte.ts';
-  import { mdiMinusCircleOutline } from '@mdi/js';
+  import { mdiFolderMinusOutline, mdiMinusCircleOutline } from '@mdi/js';
   import { tick } from 'svelte';
 
   let { favoriteLocked = false }: { favoriteLocked?: boolean } = $props();
@@ -77,10 +77,13 @@
     <ExifDrill keys={PLACE_FILTERS} label={section.title} {full} onAll={showAll(section)} />
   {:else}
     {#if supports('filename')}
-      <FilenameFilter key="filename" label="Name contains" />
+      <TextFilter key="filename" label="Name contains" />
     {/if}
     {#if supports('filenameExcludes')}
-      <FilenameFilter key="filenameExcludes" label="Name excludes" icon={mdiMinusCircleOutline} />
+      <TextFilter key="filenameExcludes" label="Name excludes" icon={mdiMinusCircleOutline} />
+    {/if}
+    {#if supports('pathExcludes')}
+      <TextFilter key="pathExcludes" label="Path excludes" icon={mdiFolderMinusOutline} />
     {/if}
     {#if supports('minSize')}
       <SizeFilter />

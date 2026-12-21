@@ -57,8 +57,7 @@ pub fn filter(filter: &BrowseFilter, ids: &Ids) -> Map<String, Value> {
         };
         body.insert(field.immich_field().into(), matched);
     }
-    if let Some(text) = filter.excluded_filename() {
-        let field = TextField::FileName;
+    for (field, text) in filter.text_exclusions() {
         let matched = body
             .entry(field.immich_field())
             .or_insert_with(|| json!({}));
@@ -210,6 +209,8 @@ mod tests {
                 rating: Some(RatingMatch::Eq(3)),
                 filename: Some(" DSC ".into()),
                 filename_excludes: Some(" _edit ".into()),
+                path: Some("/photos/".into()),
+                path_excludes: Some("/exports/".into()),
                 taken_before: Some(Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap()),
                 make: ExifMatch::In(vec!["SONY".into(), "FUJIFILM".into()]),
                 lens_model: ExifMatch::Unknown,
@@ -240,6 +241,7 @@ mod tests {
                 "type": { "eq": "IMAGE" },
                 "rating": { "eq": 3 },
                 "originalFileName": { "like": "DSC", "notLike": "\\_edit" },
+                "originalPath": { "like": "/photos/", "notLike": "/exports/" },
                 "takenAt": { "lte": "2024-01-01T00:00:00.000Z" },
                 "make": { "in": ["SONY", "FUJIFILM"] },
                 "lensModel": { "eq": null },
@@ -282,19 +284,33 @@ mod tests {
     }
 
     #[test]
-    fn an_excluded_name_alone_is_a_not_like_and_a_blank_one_is_dropped() {
+    fn an_exclusion_alone_is_a_not_like_and_a_blank_one_is_dropped() {
         let cases = [
-            (Some("_edit"), json!({ "notLike": "\\_edit" })),
-            (Some("  "), Value::Null),
+            (
+                Some("_edit"),
+                None,
+                json!({ "notLike": "\\_edit" }),
+                Value::Null,
+            ),
+            (
+                None,
+                Some(" /2024_exports/ "),
+                Value::Null,
+                json!({ "notLike": "/2024\\_exports/" }),
+            ),
+            (Some("  "), Some(""), Value::Null, Value::Null),
         ];
-        for (excludes, expected) in cases {
+        for (name, path, name_sent, path_sent) in cases {
             let filter_by = BrowseFilter {
-                filename_excludes: excludes.map(Into::into),
+                filename_excludes: name.map(Into::into),
+                path_excludes: path.map(Into::into),
                 ..BrowseFilter::default()
             };
             let body = count(&filter_by, &Ids::default());
-            if body["filter"]["originalFileName"] != expected {
-                panic!("{excludes:?} sent {body}");
+            if body["filter"]["originalFileName"] != name_sent
+                || body["filter"]["originalPath"] != path_sent
+            {
+                panic!("{name:?} and {path:?} sent {body}");
             }
         }
     }

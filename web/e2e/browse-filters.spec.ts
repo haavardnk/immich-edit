@@ -2,6 +2,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import { filterGroup, filterRow } from './filterLists';
 import {
   installMocks,
+  json,
   numberedAssets,
   openFilters,
   filterSection,
@@ -139,40 +140,73 @@ for (const structuredSearch of [false, true]) {
     await expect(chips.getByRole('listitem')).toHaveCount(0);
     await expect(preset).toHaveAttribute('aria-pressed', 'false');
   });
-  test(`excluding a file name needs structured search (${structuredSearch})`, async ({ page }) => {
+  test(`excluding names and paths needs structured search (${structuredSearch})`, async ({
+    page
+  }) => {
     const bodies: Array<Record<string, unknown>> = [];
     const filterAt = (index: number) =>
-      bodies.at(index)?.filter as { filename?: string; filenameExcludes?: string } | undefined;
+      bodies.at(index)?.filter as
+        { filename?: string; filenameExcludes?: string; pathExcludes?: string } | undefined;
     await installMocks(page, { structuredSearch, onMetadata: (body) => void bodies.push(body) });
-    await page.goto('/photos?excludename=_edit');
+    await page.goto('/photos?excludename=_edit&excludepath=%2Fexports%2F');
 
     const panel = await openFilters(page, 'File');
     const contains = panel.getByRole('textbox', { name: 'Name contains' });
     const excludes = panel.getByRole('textbox', { name: 'Name excludes' });
+    const pathExcludes = panel.getByRole('textbox', { name: 'Path excludes' });
     await expect(contains).toBeVisible();
     if (!structuredSearch) {
       await expect(excludes).toHaveCount(0);
-      await expect(page).not.toHaveURL(/excludename/);
+      await expect(pathExcludes).toHaveCount(0);
+      await expect(page).not.toHaveURL(/excludename|excludepath/);
       await expect.poll(() => bodies.length).toBeGreaterThan(0);
       expect(filterAt(-1)?.filenameExcludes).toBeUndefined();
+      expect(filterAt(-1)?.pathExcludes).toBeUndefined();
       return;
     }
     await expect(excludes).toHaveValue('_edit');
-    await expect.poll(() => filterAt(-1)?.filenameExcludes).toBe('_edit');
+    await expect(pathExcludes).toHaveValue('/exports/');
+    await expect
+      .poll(() => filterAt(-1))
+      .toMatchObject({ filenameExcludes: '_edit', pathExcludes: '/exports/' });
     await contains.fill('DSC');
     await expect
       .poll(() => filterAt(-1))
-      .toMatchObject({ filename: 'DSC', filenameExcludes: '_edit' });
-    await expect(page).toHaveURL(/filename=DSC&excludename=_edit/);
+      .toMatchObject({ filename: 'DSC', filenameExcludes: '_edit', pathExcludes: '/exports/' });
+    await expect(page).toHaveURL(/filename=DSC&excludename=_edit&excludepath=%2Fexports%2F/);
     const chips = page.getByRole('list', { name: 'Active filters' });
-    await expect(chips.getByRole('listitem')).toHaveText(['Name: DSC', 'Name excludes: _edit']);
+    await expect(chips.getByRole('listitem')).toHaveText([
+      'Name: DSC',
+      'Name excludes: _edit',
+      'Path excludes: /exports/'
+    ]);
 
     await chips.getByRole('button', { name: 'Remove Name excludes: _edit' }).click();
     await expect(excludes).toHaveValue('');
     await expect.poll(() => filterAt(-1)?.filenameExcludes).toBeUndefined();
     await expect(page).not.toHaveURL(/excludename/);
+    await chips.getByRole('button', { name: 'Remove Path excludes: /exports/' }).click();
+    await expect(pathExcludes).toHaveValue('');
+    await expect.poll(() => filterAt(-1)?.pathExcludes).toBeUndefined();
+    await expect(page).not.toHaveURL(/excludepath/);
   });
 }
+
+test('a folder hides the photos under an excluded path on every server', async ({ page }) => {
+  const assets = numberedAssets(2).map((asset, index) => ({
+    ...asset,
+    originalPath: `/photos/${index === 0 ? '' : 'Exports/'}${asset.originalFileName}`
+  }));
+  await installMocks(page, { assets });
+  await page.route('**/api/folders/assets?*', (route) => route.fulfill(json(assets)));
+
+  await page.goto('/folders?path=%2Fphotos&excludepath=%2Fexports%2F');
+
+  await expect(page.locator('[data-name="IMG_0001.ARW"]')).toBeVisible();
+  await expect(page.locator('[data-name="IMG_0002.ARW"]')).toHaveCount(0);
+  const chips = page.getByRole('list', { name: 'Active filters' });
+  await expect(chips.getByRole('listitem')).toHaveText(['Path excludes: /exports/']);
+});
 
 test('the filter panel remembers its sections and resets them', async ({ page }) => {
   await installMocks(page, { structuredSearch: true });
@@ -441,11 +475,11 @@ for (const [structuredSearch, choice, sent] of [
   });
 }
 
-test.describe('file name exclusion on touch', { tag: '@touch' }, () => {
-  test('the File section excludes a name and summarises it', async ({ page }) => {
+test.describe('name and path exclusion on touch', { tag: '@touch' }, () => {
+  test('the File section excludes a name and a path and summarises them', async ({ page }) => {
     const bodies: Array<Record<string, unknown>> = [];
     const excludedAt = (index: number) =>
-      (bodies.at(index)?.filter as { filenameExcludes?: string } | undefined)?.filenameExcludes;
+      bodies.at(index)?.filter as { filenameExcludes?: string; pathExcludes?: string } | undefined;
     await installMocks(page, {
       structuredSearch: true,
       onMetadata: (body) => void bodies.push(body)
@@ -455,10 +489,13 @@ test.describe('file name exclusion on touch', { tag: '@touch' }, () => {
 
     const panel = await openFilters(page, 'File');
     await panel.getByRole('textbox', { name: 'Name excludes' }).fill('_edit');
-    await expect.poll(() => excludedAt(-1)).toBe('_edit');
-    await expect(page).toHaveURL(/excludename=_edit/);
+    await panel.getByRole('textbox', { name: 'Path excludes' }).fill('/exports/');
+    await expect
+      .poll(() => excludedAt(-1))
+      .toMatchObject({ filenameExcludes: '_edit', pathExcludes: '/exports/' });
+    await expect(page).toHaveURL(/excludename=_edit&excludepath=%2Fexports%2F/);
     const file = filterSection(panel, 'File');
     await file.click();
-    await expect(file).toHaveAccessibleName('File Name excludes: _edit');
+    await expect(file).toHaveAccessibleName('File Name excludes: _edit · Path excludes: /exports/');
   });
 });

@@ -14,6 +14,7 @@ const FULL: BrowseFilters = {
   rating: '3+',
   filename: 'IMG 0001+',
   filenameExcludes: '_edit 100%',
+  pathExcludes: '/Photos/Exports & more/',
   minSize: 0.5,
   maxSize: 25,
   visibility: 'archive',
@@ -176,12 +177,15 @@ describe('filter params', () => {
       url.searchParams.set('nopeople', '1');
       url.searchParams.set('minsize', '3');
       url.searchParams.set('excludename', '_edit');
+      url.searchParams.set('excludepath', '/exports/');
       const filenameExcludes = minSize === null ? '' : '_edit';
+      const pathExcludes = minSize === null ? '' : '/exports/';
       expect(readFilterParams(url)).toMatchObject({
         untagged,
         noPeople,
         minSize,
-        filenameExcludes
+        filenameExcludes,
+        pathExcludes
       });
     }
   );

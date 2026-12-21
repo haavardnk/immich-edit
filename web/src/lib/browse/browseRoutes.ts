@@ -111,6 +111,7 @@ const SCOPE_EXCLUSIONS: Partial<Record<keyof BrowseFilters, string>> = {
 const STRUCTURED_ONLY: (keyof BrowseFilters)[] = [
   'noPeople',
   'filenameExcludes',
+  'pathExcludes',
   'minSize',
   'maxSize'
 ];

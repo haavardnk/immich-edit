@@ -33,7 +33,11 @@ describe('filter section summaries', () => {
     ['camera', { model: ['X-T5'] }, 'X-T5'],
     ['place', { country: ['Norway'], state: ['Vestland'] }, 'Norway · Vestland'],
     ['file', { filename: 'DSC' }, 'Name: DSC'],
-    ['file', { filename: 'DSC', filenameExcludes: '_edit' }, 'Name: DSC · Name excludes: _edit'],
+    [
+      'file',
+      { filename: 'DSC', filenameExcludes: '_edit', pathExcludes: '/exports/' },
+      'Name: DSC · Name excludes: _edit · Path excludes: /exports/'
+    ],
     ['file', { minSize: 1, maxSize: 10 }, '1–10 MB']
   ])('summarises a modified %s section with %j as %s', (id, filters, summary) => {
     expect(summaryOf(id, filters)).toBe(summary);
