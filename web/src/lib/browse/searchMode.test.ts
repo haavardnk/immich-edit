@@ -11,17 +11,43 @@ describe('looksLikeFilename', () => {
     'file.arw',
     'photo.jpg',
     'scan.tiff',
-    '12345'
+    '12345',
+    'PXL_20240101_123456789',
+    'IMG_20240101_123456',
+    '20240101_123456',
+    'IMG_0001_edit',
+    'DSC_0042-2',
+    'IMG_1234.MOV',
+    'clip.mp4',
+    'photo.webp',
+    'shot.avif',
+    'IMGP1234.PEF',
+    'MVIMG_20240101_123456',
+    'IMG_E1234',
+    'PXL_20240101_123456789.MP',
+    'IMG_1234-Edit-2',
+    'DSC00195-Enhanced-NR',
+    '2024-01-01'
   ])('treats %s as a filename', (q) => {
     expect(looksLikeFilename(q)).toBe(true);
   });
 
-  it.each(['red car', 'sunset', 'beach at night', 'dog', '', '   '])(
-    'treats %s as description',
-    (q) => {
-      expect(looksLikeFilename(q)).toBe(false);
-    }
-  );
+  it.each([
+    'red car',
+    'sunset',
+    'beach at night',
+    'dog',
+    'sunset_2',
+    'mt.fuji',
+    'F-150',
+    'T-800',
+    '100-dogs',
+    '2023-vacation',
+    '',
+    '   '
+  ])('treats %s as description', (q) => {
+    expect(looksLikeFilename(q)).toBe(false);
+  });
 });
 
 describe('resolveSearchMode', () => {

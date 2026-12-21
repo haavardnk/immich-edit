@@ -257,3 +257,31 @@ test('smart failure falls back to filename search', async ({ page }) => {
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(toast).toBeHidden();
 });
+
+test('a smart search that fell back keeps paging file name matches', async ({ page }) => {
+  const assets = numberedAssets(4);
+  const smartCursors: unknown[] = [];
+  const metadataPages: unknown[][] = [];
+  await installMocks(page, {
+    assets,
+    searchPages: assets.map((asset) => [asset]),
+    smartFails: true,
+    onSmart: (body) => void smartCursors.push(body.cursor),
+    onMetadata: (body) => void metadataPages.push([body.cursor, filename(body)])
+  });
+
+  await page.goto('/search?q=red%20car');
+  await expect(page.locator('[data-name="IMG_0001.ARW"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await page.getByRole('button', { name: 'Select all', exact: true }).click();
+
+  await expect(page.getByText('4 selected')).toBeVisible();
+  await expect(page.locator('[data-name="IMG_0004.ARW"]')).toBeVisible();
+  expect(smartCursors).toEqual([undefined]);
+  expect(metadataPages).toEqual([
+    [undefined, 'red car'],
+    ['2', 'red car'],
+    ['3', 'red car'],
+    ['4', 'red car']
+  ]);
+});
