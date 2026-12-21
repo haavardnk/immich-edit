@@ -35,6 +35,11 @@ pub fn filter(filter: &BrowseFilter, ids: &Ids) -> Result<Map<String, Value>, Ap
             "this search cannot find photos without people".into(),
         ));
     }
+    if filter.excluded_filename().is_some() {
+        return Err(AppError::BadRequest(
+            "this search cannot exclude file names".into(),
+        ));
+    }
     if filter.min_size.is_some() || filter.max_size.is_some() {
         return Err(AppError::BadRequest(
             "this search cannot filter by file size".into(),
@@ -326,6 +331,10 @@ mod tests {
             },
             BrowseFilter {
                 max_size: Some(5_000_000),
+                ..BrowseFilter::default()
+            },
+            BrowseFilter {
+                filename_excludes: Some("_edit".into()),
                 ..BrowseFilter::default()
             },
         ];

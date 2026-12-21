@@ -37,6 +37,7 @@ const PARAMS: Record<keyof BrowseFilters, string> = {
   tags: 'tag',
   rating: 'rating',
   filename: 'filename',
+  filenameExcludes: 'excludename',
   minSize: 'minsize',
   maxSize: 'maxsize',
   visibility: 'visibility',
@@ -63,6 +64,7 @@ const MATCH_PARAMS: Record<IdFilterKey, string> = {
 
 const TYPED_KEYS: (keyof BrowseFilters)[] = [
   'filename',
+  'filenameExcludes',
   'minSize',
   'maxSize',
   'takenAfter',
@@ -101,6 +103,7 @@ export function readFilterParams(url: ReadonlyURL): BrowseFilters {
     tags: ids(params, 'tags', structured),
     rating: ratings.find((r) => String(r) === get('rating')) ?? FILTER_DEFAULTS.rating,
     filename: get('filename') ?? '',
+    filenameExcludes: get('filenameExcludes') ?? '',
     minSize: megabytes(get('minSize')),
     maxSize: megabytes(get('maxSize')),
     visibility,

@@ -13,6 +13,7 @@ const SEARCH_FILTER_KEYS = new Set([
   'media',
   'rating',
   'filename',
+  'filenameExcludes',
   'description',
   'path',
   'ocr',
@@ -93,6 +94,9 @@ export function searchShapeProblem(
   const picked = ['albums', 'people', 'tags'].map((key) => filter[key] as IdSet | undefined);
   if (flat && picked.some((set) => set && (set.any || set.none))) {
     return 'flat search can only match all of the picked ids';
+  }
+  if (flat && filter.filenameExcludes !== undefined) {
+    return 'flat search cannot exclude file names';
   }
   if (flat && (filter.minSize !== undefined || filter.maxSize !== undefined)) {
     return 'flat search cannot filter by file size';

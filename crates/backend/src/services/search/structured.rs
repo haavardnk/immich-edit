@@ -57,6 +57,13 @@ pub fn filter(filter: &BrowseFilter, ids: &Ids) -> Map<String, Value> {
         };
         body.insert(field.immich_field().into(), matched);
     }
+    if let Some(text) = filter.excluded_filename() {
+        let field = TextField::FileName;
+        let matched = body
+            .entry(field.immich_field())
+            .or_insert_with(|| json!({}));
+        matched["notLike"] = field.immich_text(text).into();
+    }
     range(
         &mut body,
         "takenAt",
@@ -199,6 +206,7 @@ mod tests {
                 media: Some(MediaKind::Photos),
                 rating: Some(RatingMatch::Eq(3)),
                 filename: Some(" DSC ".into()),
+                filename_excludes: Some(" _edit ".into()),
                 taken_before: Some(Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap()),
                 make: ExifMatch::In(vec!["SONY".into(), "FUJIFILM".into()]),
                 lens_model: ExifMatch::Unknown,
@@ -228,7 +236,7 @@ mod tests {
                 "visibility": { "eq": "timeline" },
                 "type": { "eq": "IMAGE" },
                 "rating": { "eq": 3 },
-                "originalFileName": { "like": "DSC" },
+                "originalFileName": { "like": "DSC", "notLike": "\\_edit" },
                 "takenAt": { "lte": "2024-01-01T00:00:00.000Z" },
                 "make": { "in": ["SONY", "FUJIFILM"] },
                 "lensModel": { "eq": null },
@@ -267,6 +275,24 @@ mod tests {
         let body = count(&filter_by, &Ids::default());
         if body != expected {
             panic!("text body was {body}");
+        }
+    }
+
+    #[test]
+    fn an_excluded_name_alone_is_a_not_like_and_a_blank_one_is_dropped() {
+        let cases = [
+            (Some("_edit"), json!({ "notLike": "\\_edit" })),
+            (Some("  "), Value::Null),
+        ];
+        for (excludes, expected) in cases {
+            let filter_by = BrowseFilter {
+                filename_excludes: excludes.map(Into::into),
+                ..BrowseFilter::default()
+            };
+            let body = count(&filter_by, &Ids::default());
+            if body["filter"]["originalFileName"] != expected {
+                panic!("{excludes:?} sent {body}");
+            }
         }
     }
 

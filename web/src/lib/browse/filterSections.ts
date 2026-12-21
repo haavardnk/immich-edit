@@ -28,7 +28,7 @@ export const FILTER_SECTIONS: FilterSection[] = [
   { id: 'date', title: 'Date', keys: ['takenAfter', 'takenBefore', 'addedAfter', 'addedBefore'] },
   { id: 'camera', title: 'Camera', keys: CAMERA_FILTERS },
   { id: 'place', title: 'Place', keys: PLACE_FILTERS },
-  { id: 'file', title: 'File', keys: ['filename', 'minSize', 'maxSize'] }
+  { id: 'file', title: 'File', keys: ['filename', 'filenameExcludes', 'minSize', 'maxSize'] }
 ];
 
 export function isFilterSectionId(value: unknown): value is FilterSectionId {

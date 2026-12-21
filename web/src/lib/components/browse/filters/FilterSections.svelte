@@ -19,6 +19,7 @@
   import { layout } from '#lib/device/layout.svelte.ts';
   import { browseControls, type FilterKey } from '#lib/stores/browseControls.svelte.ts';
   import { browseView } from '#lib/stores/browseView.svelte.ts';
+  import { mdiMinusCircleOutline } from '@mdi/js';
   import { tick } from 'svelte';
 
   let { favoriteLocked = false }: { favoriteLocked?: boolean } = $props();
@@ -76,7 +77,10 @@
     <ExifDrill keys={PLACE_FILTERS} label={section.title} {full} onAll={showAll(section)} />
   {:else}
     {#if supports('filename')}
-      <FilenameFilter />
+      <FilenameFilter key="filename" label="Name contains" />
+    {/if}
+    {#if supports('filenameExcludes')}
+      <FilenameFilter key="filenameExcludes" label="Name excludes" icon={mdiMinusCircleOutline} />
     {/if}
     {#if supports('minSize')}
       <SizeFilter />

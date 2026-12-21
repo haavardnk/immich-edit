@@ -108,6 +108,7 @@ const CHIPS: Record<FilterKey, ChipBuilder> = {
   rejected: (filters) => ({ label: REJECTED_LABELS[filters.rejected] }),
   label: (filters) => labelChip(filters.label),
   filename: (filters) => ({ label: `Name: ${filters.filename}` }),
+  filenameExcludes: (filters) => ({ label: `Name excludes: ${filters.filenameExcludes}` }),
   minSize: sizeChip,
   maxSize: sizeChip,
   takenAfter: dateChip('taken'),

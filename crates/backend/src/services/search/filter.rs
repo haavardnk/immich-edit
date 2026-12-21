@@ -21,6 +21,7 @@ pub struct BrowseFilter {
     pub media: Option<MediaKind>,
     pub rating: Option<RatingMatch>,
     pub filename: Option<String>,
+    pub filename_excludes: Option<String>,
     pub description: Option<String>,
     pub path: Option<String>,
     pub ocr: Option<String>,
@@ -69,6 +70,13 @@ impl BrowseFilter {
         .into_iter()
         .filter_map(|(field, text)| Some((field, text.as_deref()?.trim())))
         .filter(|(_, text)| !text.is_empty())
+    }
+
+    pub fn excluded_filename(&self) -> Option<&str> {
+        self.filename_excludes
+            .as_deref()
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
     }
 
     pub fn takes(
