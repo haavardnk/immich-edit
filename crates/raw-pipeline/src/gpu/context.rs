@@ -79,9 +79,8 @@ impl GpuContext {
                 label: Some("immich-edit gpu"),
                 required_features,
                 required_limits: required_limits(&adapter.limits()),
-                experimental_features: Default::default(),
                 memory_hints: MemoryHints::Performance,
-                trace: wgpu::Trace::Off,
+                ..Default::default()
             })
             .await
             .map_err(|e| PipelineError::Unsupported(format!("gpu device: {e}")))?;

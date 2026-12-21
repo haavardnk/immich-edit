@@ -7,7 +7,7 @@ use super::sweep::NrSweep;
 use super::{chroma, luma};
 use crate::PipelineResult;
 use crate::cancel::CancelToken;
-use crate::gpu::readback::{map_buffer_cancellable, mapped_range};
+use crate::gpu::readback::{map_buffer_cancellable, read_mapped};
 use crate::gpu::renderer::GpuRenderer;
 use crate::ops::denoise::estimate::HIST_LEN;
 use crate::tile::SensorTile;
@@ -56,12 +56,9 @@ impl<'r> NoiseHistogram<'r> {
         encoder.copy_buffer_to_buffer(&self.hist, 0, &readback, 0, HIST_BYTES);
         ctx.queue.submit(Some(encoder.finish()));
         map_buffer_cancellable(ctx, &readback, cancel)?;
-        let slice = readback.slice(..);
-        let data = mapped_range(&slice)?;
-        let profile = NoiseProfile::from_histograms(bytemuck::cast_slice(&data[..]));
-        drop(data);
-        readback.unmap();
-        Ok(profile)
+        read_mapped(&readback, |data| {
+            NoiseProfile::from_histograms(bytemuck::cast_slice(data))
+        })
     }
 }
 

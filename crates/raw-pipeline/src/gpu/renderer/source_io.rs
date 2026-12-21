@@ -141,15 +141,9 @@ impl GpuRenderer {
         );
         self.ctx.queue.submit(Some(encoder.finish()));
         crate::gpu::readback::map_buffer_cancellable(&self.ctx, &buffer, cancel)?;
-        let slice = buffer.slice(..);
-        let data = crate::gpu::readback::mapped_range(&slice)?;
-        let row_bytes = (rect.w * bpp) as usize;
-        for padded_row in data.chunks_exact(padded as usize) {
-            row(&padded_row[..row_bytes]);
-        }
-        drop(data);
-        buffer.unmap();
-        Ok(())
+        crate::gpu::readback::read_mapped(&buffer, |data| {
+            crate::gpu::readback::rows(data, rect.w, rect.h, bpp).for_each(&mut row)
+        })
     }
 }
 

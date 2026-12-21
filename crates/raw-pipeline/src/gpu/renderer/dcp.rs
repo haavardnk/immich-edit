@@ -6,10 +6,8 @@ use crate::dcp::{HsvEncoding, HueSatMap, ToneCurve};
 use crate::gpu::buffer::upload_buffer;
 use crate::gpu::dispatch::{bind_group, buf, copy_texture, dispatch_2d, tex};
 use crate::gpu::display_depth::DisplayDepth;
-use crate::gpu::passes::dcp_huesat::{
-    DcpHueSatParams, huesat_table_view, profile_tone_lut, upload_huesat_table,
-};
-use crate::gpu::texture::full_view;
+use crate::gpu::passes::dcp_huesat::{DcpHueSatParams, profile_tone_lut, upload_huesat_table};
+use crate::gpu::texture::{full_view, volume_view};
 use crate::gpu::uniform_pool::PooledUniform;
 use crate::ops::ResolvedDcp;
 
@@ -63,7 +61,7 @@ impl GpuRenderer {
         let map = resolved
             .and_then(|r| r.base_table.as_deref())
             .unwrap_or_else(|| identity_huesat_map());
-        huesat_table_view(&self.get_or_upload_huesat_texture(map))
+        volume_view(&self.get_or_upload_huesat_texture(map))
     }
 
     pub(super) fn encode_dcp_finish(
@@ -109,7 +107,7 @@ impl GpuRenderer {
             "dcp-finish-scratch",
         );
         let src_view = full_view(post_lin);
-        let table_view = huesat_table_view(&self.get_or_upload_huesat_texture(map));
+        let table_view = volume_view(&self.get_or_upload_huesat_texture(map));
         let dst_view = full_view(&scratch);
         let ub = upload_buffer(
             device,

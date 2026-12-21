@@ -134,6 +134,7 @@ impl FrameReader {
                 format: FORMAT,
                 usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC,
                 view_formats: &[],
+                texture_binding_view_dimension: None,
             });
             let buffer = make_readback_buffer(&ctx.device, dims.0, dims.1);
             self.target = Some(Target {

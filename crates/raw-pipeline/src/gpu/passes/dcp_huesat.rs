@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
 use wgpu::{
-    BindGroupLayout, ComputePipeline, Extent3d, Texture, TextureDescriptor, TextureDimension,
-    TextureUsages, TextureView, TextureViewDescriptor, TextureViewDimension,
+    BindGroupLayout, ComputePipeline, Extent3d, Texture, TextureDimension, TextureViewDimension,
 };
 
 use crate::dcp::{HueSatMap, ToneCurve};
 use crate::gpu::context::GpuContext;
+use crate::gpu::texture::table_texture;
 use crate::ops::curves::{DISPLAY_CURVES_UNIFORM_SIZE, display_curves_wgsl};
 
 use super::common::{make_layout, make_pipeline_raw, storage_entry, tex_entry_with, uniform_entry};
@@ -56,44 +56,14 @@ pub fn upload_huesat_table(ctx: &GpuContext, map: &HueSatMap) -> Texture {
         height: map.sat_div,
         depth_or_array_layers: map.val_div.max(1),
     };
-    let rgba: Vec<f32> = map
-        .data
-        .iter()
-        .flat_map(|px| [px[0], px[1], px[2], 0.0])
-        .collect();
-    let tex = ctx.device.create_texture(&TextureDescriptor {
-        label: Some("dcp-huesat-3d"),
+    table_texture(
+        &ctx.device,
+        &ctx.queue,
+        "dcp-huesat-3d",
+        TextureDimension::D3,
         size,
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: TextureDimension::D3,
-        format: wgpu::TextureFormat::Rgba32Float,
-        usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
-        view_formats: &[],
-    });
-    ctx.queue.write_texture(
-        wgpu::TexelCopyTextureInfo {
-            texture: &tex,
-            mip_level: 0,
-            origin: wgpu::Origin3d::ZERO,
-            aspect: wgpu::TextureAspect::All,
-        },
-        bytemuck::cast_slice(&rgba),
-        wgpu::TexelCopyBufferLayout {
-            offset: 0,
-            bytes_per_row: Some(map.hue_div * 16),
-            rows_per_image: Some(map.sat_div),
-        },
-        size,
-    );
-    tex
-}
-
-pub fn huesat_table_view(texture: &Texture) -> TextureView {
-    texture.create_view(&TextureViewDescriptor {
-        dimension: Some(TextureViewDimension::D3),
-        ..Default::default()
-    })
+        &map.data,
+    )
 }
 
 pub struct DcpHueSatPass {

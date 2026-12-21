@@ -11,7 +11,8 @@ use crate::edits::{
 };
 use crate::gpu::buffer::upload_buffer;
 use crate::gpu::context::GpuContext;
-use crate::gpu::passes::dcp_huesat::{huesat_table_view, upload_huesat_table};
+use crate::gpu::passes::dcp_huesat::upload_huesat_table;
+use crate::gpu::texture::volume_view;
 
 const LEVELS: [f32; 9] = [0.0, 0.015, 0.09, 0.25, 0.5, 0.82, 1.0, 1.7, 3.0];
 
@@ -272,7 +273,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {{
         bytemuck::cast_slice(uniform),
         wgpu::BufferUsages::UNIFORM,
     );
-    let table_view = huesat_table_view(&upload_huesat_table(ctx, table));
+    let table_view = volume_view(&upload_huesat_table(ctx, table));
 
     let bind = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("op-parity"),
@@ -314,18 +315,15 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {{
 
     crate::gpu::readback::map_buffer_cancellable(ctx, &read_buf, None)
         .map_err(|e| e.to_string())?;
-    let slice = read_buf.slice(..);
-    let data = crate::gpu::readback::mapped_range(&slice).map_err(|e| e.to_string())?;
-    let floats: &[f32] = bytemuck::cast_slice(&data);
-    let out = floats
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .map(|c| [c[0], c[1], c[2]])
-        .collect();
-    drop(data);
-    read_buf.unmap();
-    Ok(out)
+    crate::gpu::readback::read_mapped(&read_buf, |data| {
+        bytemuck::cast_slice::<u8, f32>(data)
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|c| [c[0], c[1], c[2]])
+            .collect()
+    })
+    .map_err(|e| e.to_string())
 }
 
 fn run_on_cpu(op: &dyn Op, edits: &Edits, ctx: &OpContext, colors: &[[f32; 3]]) -> Vec<[f32; 3]> {

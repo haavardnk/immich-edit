@@ -11,8 +11,10 @@ pub mod readback;
 mod renderer;
 mod resources;
 pub mod shader_builder;
+#[cfg(test)]
+mod shader_validation;
 pub mod source;
-mod texture;
+pub(crate) mod texture;
 mod texture_pool;
 mod timer;
 #[cfg(test)]

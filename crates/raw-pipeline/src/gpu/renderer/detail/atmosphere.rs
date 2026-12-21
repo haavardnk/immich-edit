@@ -3,6 +3,7 @@ use wgpu::{BufferUsages, CommandEncoderDescriptor, Texture};
 use super::pyramid::level_dims;
 use crate::PipelineResult;
 use crate::cancel::CancelToken;
+use crate::gpu::readback::{map_buffer_cancellable, padded_row, read_mapped, readback_size, rows};
 use crate::gpu::renderer::GpuRenderer;
 use crate::gpu::texture::extent_2d;
 
@@ -54,19 +55,9 @@ impl GpuRenderer {
         (wl, hl): (u32, u32),
         cancel: Option<&CancelToken>,
     ) -> PipelineResult<[f32; 3]> {
-        let bpp: u32 = 8;
-        let row_align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
-        let unpadded = wl * bpp;
-        let rem = unpadded % row_align;
-        let padded = if rem == 0 {
-            unpadded
-        } else {
-            unpadded + (row_align - rem)
-        };
-        let buffer_size = (padded as u64) * (hl as u64);
         let buf = self.ctx.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("dehaze-atm-readback"),
-            size: buffer_size,
+            size: readback_size(wl, hl, 8),
             usage: BufferUsages::COPY_DST | BufferUsages::MAP_READ,
             mapped_at_creation: false,
         });
@@ -87,7 +78,7 @@ impl GpuRenderer {
                 buffer: &buf,
                 layout: wgpu::TexelCopyBufferLayout {
                     offset: 0,
-                    bytes_per_row: Some(padded),
+                    bytes_per_row: Some(padded_row(wl, 8)),
                     rows_per_image: Some(hl),
                 },
             },
@@ -95,24 +86,17 @@ impl GpuRenderer {
         );
         self.ctx.queue.submit(Some(encoder.finish()));
 
-        crate::gpu::readback::map_buffer_cancellable(&self.ctx, &buf, cancel)?;
-        let slice = buf.slice(..);
-        let data = crate::gpu::readback::mapped_range(&slice)?;
-        let px_count = (wl * hl) as usize;
-        let mut rgb = Vec::with_capacity(px_count * 3);
-        let unpadded_bytes = (wl * 8) as usize;
-        let padded_bytes = padded as usize;
-        for row in 0..hl as usize {
-            let start = row * padded_bytes;
-            let row_u16: &[u16] = bytemuck::cast_slice(&data[start..start + unpadded_bytes]);
-            for px in row_u16.as_chunks::<4>().0 {
-                rgb.push(half::f16::from_bits(px[0]).to_f32());
-                rgb.push(half::f16::from_bits(px[1]).to_f32());
-                rgb.push(half::f16::from_bits(px[2]).to_f32());
+        map_buffer_cancellable(&self.ctx, &buf, cancel)?;
+        let rgb = read_mapped(&buf, |data| {
+            let mut rgb = Vec::with_capacity((wl * hl) as usize * 3);
+            for row in rows(data, wl, hl, 8) {
+                let row_u16: &[u16] = bytemuck::cast_slice(row);
+                for px in row_u16.as_chunks::<4>().0 {
+                    rgb.extend(px[..3].iter().map(|&c| half::f16::from_bits(c).to_f32()));
+                }
             }
-        }
-        drop(data);
-        buf.unmap();
+            rgb
+        })?;
 
         Ok(crate::cpu::dehaze::atmosphere_from_rgb(
             &rgb,
