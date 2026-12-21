@@ -4,6 +4,7 @@ import { BROWSE_PAGE_SIZE, searchMetadata, searchSmart } from '#lib/api/search.t
 import { loadCullTags, stampCullTags } from '#lib/stores/cullTags.ts';
 import { immichCapabilities } from '#lib/stores/immichCapabilities.svelte.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
+import { immichLanguage } from '#lib/browse/searchLanguage.ts';
 import type { BrowseFeedOptions } from '#lib/stores/browseFeed.svelte.ts';
 import type { SearchMode } from './searchMode';
 import type { AssetSummary } from '#lib/types/album.ts';
@@ -23,7 +24,12 @@ export async function runSearch(
     return fallbackPage(text, filter, cursor.slice(FALLBACK_CURSOR.length));
   }
   try {
-    return await searchSmart({ ...page, text, filter });
+    return await searchSmart({
+      ...page,
+      text,
+      filter,
+      language: immichLanguage(navigator.language)
+    });
   } catch (e) {
     if (cursor) throw e;
     toasts.push('warn', 'Smart search unavailable, showing filename matches');

@@ -138,6 +138,9 @@ pub fn smart(query: &SmartQuery, ids: &Ids, page: u32) -> Result<Value, AppError
     body.insert("query".into(), query.text.clone().into());
     body.insert("size".into(), query.size.into());
     body.insert("page".into(), page.into());
+    if let Some(language) = &query.language {
+        body.insert("language".into(), language.as_str().into());
+    }
     if query.with_exif {
         body.insert("withExif".into(), true.into());
     }
@@ -303,9 +306,31 @@ mod tests {
                 size: 10,
                 cursor: None,
                 with_exif: false,
+                language: None,
             };
             if smart(&query, &Ids::default(), 1).is_ok() != accepted {
                 panic!("smart search with {:?}", query.filter);
+            }
+        }
+    }
+
+    #[test]
+    fn a_smart_body_names_the_query_language_only_when_given() {
+        for language in [Some("de-DE"), None] {
+            let query = SmartQuery {
+                text: "Hund".into(),
+                filter: BrowseFilter::default(),
+                size: 10,
+                cursor: None,
+                with_exif: false,
+                language: language.map(Into::into),
+            };
+            let body = match smart(&query, &Ids::default(), 1) {
+                Ok(body) => body,
+                Err(e) => panic!("smart body failed: {e:?}"),
+            };
+            if body.get("language").and_then(Value::as_str) != language {
+                panic!("smart body was {body}");
             }
         }
     }

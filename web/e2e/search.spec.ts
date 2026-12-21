@@ -238,6 +238,24 @@ test('smart search on Immich 4 filters rejects, ranges and size on the server', 
   expect(filters.at(-1)?.rating).toEqual({ gte: 4 });
 });
 
+test.describe('smart search on a Norwegian browser', () => {
+  test.use({ locale: 'nb' });
+
+  test('names the Norwegian language the way Immich spells it', async ({ page }) => {
+    let smartBody: Record<string, unknown> | null = null;
+    await installMocks(page, {
+      onSmart: (body) => {
+        smartBody = body;
+      }
+    });
+
+    await page.goto('/search?q=hund');
+    await expect(page.locator(TILE).first()).toBeVisible();
+
+    expect(smartBody?.['language']).toBe('nb-NO');
+  });
+});
+
 test('smart failure falls back to filename search', async ({ page }) => {
   let metadataBody: Record<string, unknown> | null = null;
   await installMocks(page, {

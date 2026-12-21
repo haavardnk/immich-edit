@@ -79,6 +79,7 @@ export interface SmartQuery {
   size: number;
   cursor?: string;
   withExif?: boolean;
+  language?: string;
 }
 
 export interface SearchPage {

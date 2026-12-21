@@ -139,11 +139,14 @@ pub fn page(query: &PageQuery, ids: &Ids, cursor: Option<&str>) -> Value {
 }
 
 pub fn smart(query: &SmartQuery, ids: &Ids, cursor: Option<&str>) -> Value {
-    let body = json!({
+    let mut body = json!({
         "filter": filter(&query.filter, ids),
         "query": query.text,
         "size": query.size,
     });
+    if let Some(language) = &query.language {
+        body["language"] = language.as_str().into();
+    }
     paged(body, cursor, query.with_exif)
 }
 
@@ -297,6 +300,26 @@ mod tests {
     }
 
     #[test]
+    fn a_smart_body_names_the_query_language_only_when_given() {
+        for language in [Some("zh-TW"), None] {
+            let query = SmartQuery {
+                text: "dog".into(),
+                filter: BrowseFilter::default(),
+                size: 10,
+                cursor: None,
+                with_exif: false,
+                language: language.map(Into::into),
+            };
+            let body = smart(&query, &Ids::default(), None);
+            if body.get("language").and_then(Value::as_str) != language
+                || body.get("language").is_some_and(Value::is_null)
+            {
+                panic!("smart body was {body}");
+            }
+        }
+    }
+
+    #[test]
     fn smart_search_carries_text_matches_and_an_at_most_rating() {
         let query = SmartQuery {
             text: "boats".into(),
@@ -308,11 +331,13 @@ mod tests {
             size: 50,
             cursor: None,
             with_exif: false,
+            language: Some("nb-NO".into()),
         };
         let expected = json!({
             "query": "boats",
             "size": 50,
             "cursor": "next",
+            "language": "nb-NO",
             "filter": {
                 "trashedAt": { "eq": null },
                 "originalFileName": { "like": "DSC" },
