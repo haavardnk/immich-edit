@@ -54,4 +54,12 @@ describe('runSearch smart fallback', () => {
     expect(metadata).not.toHaveBeenCalled();
   });
 
+  it('names the Immich language of the browser', async () => {
+    smart.mockResolvedValue(found(null));
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('nb');
+
+    await runSearch('hund', 'context', {}, undefined);
+
+    expect(smart.mock.calls[0]?.[0]).toMatchObject({ text: 'hund', language: 'nb-NO' });
+  });
 });

@@ -57,6 +57,8 @@ pub struct SmartQuery {
     pub cursor: Option<String>,
     #[serde(default)]
     pub with_exif: bool,
+    #[serde(default)]
+    pub language: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

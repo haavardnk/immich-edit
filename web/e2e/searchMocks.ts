@@ -48,7 +48,7 @@ export type ExifFilter = Partial<Record<ExifKey, (string | null)[]>>;
 
 const SEARCH_BODY_KEYS: Record<string, Set<string>> = {
   '/api/search/metadata': new Set(['filter', 'sort', 'size', 'cursor', 'withExif']),
-  '/api/search/smart': new Set(['text', 'filter', 'size', 'cursor', 'withExif']),
+  '/api/search/smart': new Set(['text', 'filter', 'size', 'cursor', 'withExif', 'language']),
   '/api/search/statistics': new Set(['filter']),
   '/api/search/window': new Set(['assetId', 'radius', 'before', 'after', 'filter', 'sort']),
   '/api/search/months': new Set(['filter']),
