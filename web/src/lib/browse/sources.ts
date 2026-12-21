@@ -9,6 +9,8 @@ import type { SearchMode } from './searchMode';
 import type { AssetSummary } from '#lib/types/album.ts';
 import type { BrowseFilter, SearchPage } from '#lib/types/search.ts';
 
+const FALLBACK_CURSOR = 'filename:';
+
 export async function runSearch(
   text: string,
   mode: SearchMode,
@@ -17,13 +19,30 @@ export async function runSearch(
 ): Promise<SearchPage> {
   const page = { size: BROWSE_PAGE_SIZE, withExif: true, cursor };
   if (mode !== 'context') return searchMetadata({ ...page, filter: { ...filter, [mode]: text } });
+  if (cursor?.startsWith(FALLBACK_CURSOR)) {
+    return fallbackPage(text, filter, cursor.slice(FALLBACK_CURSOR.length));
+  }
   try {
     return await searchSmart({ ...page, text, filter });
   } catch (e) {
     if (cursor) throw e;
     toasts.push('warn', 'Smart search unavailable, showing filename matches');
-    return await searchMetadata({ ...page, filter: { ...filter, filename: text } });
+    return await fallbackPage(text, filter, undefined);
   }
+}
+
+async function fallbackPage(
+  text: string,
+  filter: BrowseFilter,
+  cursor: string | undefined
+): Promise<SearchPage> {
+  const found = await searchMetadata({
+    size: BROWSE_PAGE_SIZE,
+    withExif: true,
+    cursor,
+    filter: { ...filter, filename: text }
+  });
+  return { ...found, nextCursor: found.nextCursor && `${FALLBACK_CURSOR}${found.nextCursor}` };
 }
 
 export function searchFeed(query: () => string, mode: () => SearchMode): BrowseFeedOptions {

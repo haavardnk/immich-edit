@@ -13,13 +13,15 @@ export const SEARCH_MODES: readonly SearchModeOption[] = [
   { mode: 'ocr', label: 'OCR' }
 ];
 
-const IMAGE_EXT = /\.(arw|cr2|cr3|dng|nef|raf|orf|rw2|jpg|jpeg|png|heic|tif|tiff)$/i;
-const CAMERA_NAME = /^_?[a-z]{0,4}_?\d{3,}$/i;
+const MEDIA_EXT =
+  /\.(arw|cr2|cr3|crw|dng|nef|nrw|raf|orf|rw2|pef|srw|3fr|iiq|x3f|jpg|jpeg|png|heic|heif|avif|webp|jxl|gif|tif|tiff|mp|mov|mp4|m4v|avi|mts|3gp)$/i;
+const CAMERA_NAME = /^_?[a-z]{1,5}(?:_[a-z])?_?\d{3,}(?:[_-][a-z0-9]+)*$/i;
+const NUMBERED_NAME = /^\d{3,}(?:[_-]\d+)*$/;
 
 export function looksLikeFilename(query: string): boolean {
   const q = query.trim();
   if (!q || /\s/.test(q)) return false;
-  return IMAGE_EXT.test(q) || CAMERA_NAME.test(q);
+  return MEDIA_EXT.test(q) || CAMERA_NAME.test(q) || NUMBERED_NAME.test(q);
 }
 
 export function searchModeAvailable(mode: SearchMode): boolean {
