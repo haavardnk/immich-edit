@@ -4,9 +4,9 @@ use super::GpuRenderer;
 use super::dcp::identity_huesat_map;
 use super::masks::Retained;
 use crate::gpu::dispatch::{bind_group, dispatch_2d, tex};
-use crate::gpu::passes::dcp_huesat::huesat_table_view;
 use crate::gpu::passes::hdr_gain::{HDR_GAIN_FORMAT, HdrGainParams};
 use crate::gpu::texture::full_view;
+use crate::gpu::texture::volume_view;
 use crate::gpu::texture_pool::{PooledTexture, TextureKey};
 use crate::hdr::HdrGain;
 
@@ -36,7 +36,7 @@ impl GpuRenderer {
         );
         let uniform = self.uniform(&HdrGainParams::new(gain, table), "hdr-gain-uniform");
         let src_view = full_view(linear);
-        let table_view = huesat_table_view(&self.get_or_upload_huesat_texture(table));
+        let table_view = volume_view(&self.get_or_upload_huesat_texture(table));
         let gain_view = full_view(&target);
         let bg = bind_group(
             device,

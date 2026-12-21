@@ -32,6 +32,23 @@ const MARKESTEIJN_HOMOGENEITY_WGSL: &str =
 const MARKESTEIJN_OUTPUT_WGSL: &str =
     include_str!("../../../assets/shaders/markesteijn_output.wgsl");
 
+pub(crate) const RCD_STAGES: [(&str, &str); 5] = [
+    ("rcd_pad.wgsl", RCD_PAD_WGSL),
+    ("rcd_directions.wgsl", RCD_DIRECTIONS_WGSL),
+    ("rcd_green.wgsl", RCD_GREEN_WGSL),
+    ("rcd_chroma.wgsl", RCD_CHROMA_WGSL),
+    ("rcd_output.wgsl", RCD_OUTPUT_WGSL),
+];
+
+pub(crate) const MARKESTEIJN_STAGES: [(&str, &str); 6] = [
+    ("markesteijn_pad.wgsl", MARKESTEIJN_PAD_WGSL),
+    ("markesteijn_green.wgsl", MARKESTEIJN_GREEN_WGSL),
+    ("markesteijn_chroma.wgsl", MARKESTEIJN_CHROMA_WGSL),
+    ("markesteijn_derivative.wgsl", MARKESTEIJN_DERIVATIVE_WGSL),
+    ("markesteijn_homogeneity.wgsl", MARKESTEIJN_HOMOGENEITY_WGSL),
+    ("markesteijn_output.wgsl", MARKESTEIJN_OUTPUT_WGSL),
+];
+
 pub fn rcd_wgsl(pass: &str) -> String {
     format!("const PAD: i32 = {RCD_BORDER};\n{RCD_COMMON_WGSL}\n{pass}")
 }
@@ -98,15 +115,8 @@ impl MarkesteijnPass {
                 storage_entry(9, ctx.linear_format),
             ],
         );
-        let stages = [
-            ("markesteijn_pad.wgsl", MARKESTEIJN_PAD_WGSL),
-            ("markesteijn_green.wgsl", MARKESTEIJN_GREEN_WGSL),
-            ("markesteijn_chroma.wgsl", MARKESTEIJN_CHROMA_WGSL),
-            ("markesteijn_derivative.wgsl", MARKESTEIJN_DERIVATIVE_WGSL),
-            ("markesteijn_homogeneity.wgsl", MARKESTEIJN_HOMOGENEITY_WGSL),
-            ("markesteijn_output.wgsl", MARKESTEIJN_OUTPUT_WGSL),
-        ]
-        .map(|(label, pass)| make_pipeline(ctx, &layout, label, &markesteijn_wgsl(pass)));
+        let stages = MARKESTEIJN_STAGES
+            .map(|(label, pass)| make_pipeline(ctx, &layout, label, &markesteijn_wgsl(pass)));
         Self { layout, stages }
     }
 }
@@ -127,14 +137,8 @@ impl RcdPass {
                 storage_entry(7, ctx.linear_format),
             ],
         );
-        let stages = [
-            ("rcd_pad.wgsl", RCD_PAD_WGSL),
-            ("rcd_directions.wgsl", RCD_DIRECTIONS_WGSL),
-            ("rcd_green.wgsl", RCD_GREEN_WGSL),
-            ("rcd_chroma.wgsl", RCD_CHROMA_WGSL),
-            ("rcd_output.wgsl", RCD_OUTPUT_WGSL),
-        ]
-        .map(|(label, pass)| make_pipeline(ctx, &layout, label, &rcd_wgsl(pass)));
+        let stages =
+            RCD_STAGES.map(|(label, pass)| make_pipeline(ctx, &layout, label, &rcd_wgsl(pass)));
         Self { layout, stages }
     }
 }

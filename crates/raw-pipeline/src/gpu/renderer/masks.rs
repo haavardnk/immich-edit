@@ -17,7 +17,7 @@ use crate::gpu::passes::mask_weight::{
     ATLAS_DIM, ATLAS_LAYERS, COMPONENT_BYTES, MaskWeightParams, pack_layer_eval,
     resample_raster_to_atlas,
 };
-use crate::gpu::texture::STORAGE_SAMPLED;
+use crate::gpu::texture::{STORAGE_SAMPLED, texture_array_2d};
 use crate::gpu::texture_pool::{PooledTexture, TextureKey};
 use crate::mask_raster::RasterMap;
 
@@ -76,20 +76,14 @@ pub(super) struct MaskAtlas {
 
 impl MaskAtlas {
     fn new(device: &wgpu::Device) -> Self {
-        let texture = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("mask-raster-atlas"),
-            size: Extent3d {
-                width: ATLAS_DIM,
-                height: ATLAS_DIM,
-                depth_or_array_layers: ATLAS_LAYERS,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::R8Unorm,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-            view_formats: &[],
-        });
+        let texture = texture_array_2d(
+            device,
+            "mask-raster-atlas",
+            wgpu::TextureFormat::R8Unorm,
+            (ATLAS_DIM, ATLAS_DIM),
+            ATLAS_LAYERS,
+            wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        );
         Self {
             texture,
             resident: vec![None; ATLAS_LAYERS as usize],

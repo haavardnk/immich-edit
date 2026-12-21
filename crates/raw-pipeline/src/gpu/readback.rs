@@ -99,32 +99,22 @@ pub fn map_buffer_cancellable(
     slice.map_async(MapMode::Read, move |r| {
         let _ = sender.send(r);
     });
-    let mut cancelled = false;
     loop {
-        let _ = ctx.device.poll(wgpu::PollType::Poll);
+        let _ = ctx.device.poll(wgpu::PollType::Wait {
+            submission_index: None,
+            timeout: Some(CANCEL_POLL_INTERVAL),
+        });
         match receiver.try_recv() {
             Ok(result) => {
-                let map_err = result.err();
-                if cancelled {
-                    if map_err.is_none() {
+                if cancel.is_some_and(CancelToken::is_cancelled) {
+                    if result.is_ok() {
                         buffer.unmap();
                     }
-                    return Err(crate::PipelineError::Cancelled);
+                    return Err(PipelineError::Cancelled);
                 }
-                if let Some(e) = map_err {
-                    return Err(PipelineError::Render(format!("readback map: {e}")));
-                }
-                return Ok(());
+                return result.map_err(|e| PipelineError::Render(format!("readback map: {e}")));
             }
-            Err(TryRecvError::Empty) => {
-                if !cancelled
-                    && let Some(tok) = cancel
-                    && tok.is_cancelled()
-                {
-                    cancelled = true;
-                }
-                std::thread::sleep(CANCEL_POLL_INTERVAL);
-            }
+            Err(TryRecvError::Empty) => {}
             Err(TryRecvError::Disconnected) => {
                 return Err(PipelineError::Render("readback channel closed".into()));
             }
@@ -145,10 +135,54 @@ pub async fn map_read(buffer: &Buffer) -> PipelineResult<()> {
     }
 }
 
-pub fn mapped_range(slice: &wgpu::BufferSlice) -> PipelineResult<wgpu::BufferView> {
-    slice
+pub(crate) fn read_mapped<T>(buffer: &Buffer, read: impl FnOnce(&[u8]) -> T) -> PipelineResult<T> {
+    let out = buffer
+        .slice(..)
         .get_mapped_range()
-        .map_err(|e| PipelineError::Render(format!("readback range: {e}")))
+        .map(|data| read(&data))
+        .map_err(|e| PipelineError::Render(format!("readback range: {e}")));
+    buffer.unmap();
+    out
+}
+
+pub(crate) fn rows(data: &[u8], width: u32, height: u32, bpp: u32) -> impl Iterator<Item = &[u8]> {
+    let unpadded = (width * bpp) as usize;
+    data.chunks_exact(padded_row(width, bpp) as usize)
+        .take(height as usize)
+        .map(move |row| &row[..unpadded])
+}
+
+fn rgba8(buffer: &Buffer, width: u32, height: u32) -> PipelineResult<Vec<u8>> {
+    read_mapped(buffer, |data| {
+        rows(data, width, height, 4).collect::<Vec<_>>().concat()
+    })
+}
+
+fn r32float_as_f16(buffer: &Buffer, width: u32, height: u32) -> PipelineResult<Vec<half::f16>> {
+    read_mapped(buffer, |data| {
+        let mut out = Vec::with_capacity(width as usize * height as usize);
+        for row in rows(data, width, height, 4) {
+            out.extend(
+                row.as_chunks::<4>()
+                    .0
+                    .iter()
+                    .map(|b| half::f16::from_f32(f32::from_le_bytes(*b))),
+            );
+        }
+        out
+    })
+}
+
+fn take_u32_ranges(
+    buffer: &Buffer,
+    ranges: &[std::ops::Range<u64>],
+) -> PipelineResult<Vec<Vec<u32>>> {
+    read_mapped(buffer, |data| {
+        ranges
+            .iter()
+            .map(|r| bytemuck::pod_collect_to_vec(&data[r.start as usize..r.end as usize]))
+            .collect()
+    })
 }
 
 #[cfg(feature = "native")]
@@ -159,20 +193,14 @@ pub fn read_rgba8(
     height: u32,
     cancel: Option<&CancelToken>,
 ) -> PipelineResult<Vec<u8>> {
-    let padded = padded_row(width, 4) as usize;
-    let unpadded = (width * 4) as usize;
     map_buffer_cancellable(ctx, buffer, cancel)?;
-    let slice = buffer.slice(..);
+    rgba8(buffer, width, height)
+}
 
-    let data = mapped_range(&slice)?;
-    let mut out = Vec::with_capacity(unpadded * height as usize);
-    for row in 0..height as usize {
-        let start = row * padded;
-        out.extend_from_slice(&data[start..start + unpadded]);
-    }
-    drop(data);
-    buffer.unmap();
-    Ok(out)
+#[cfg(feature = "web")]
+pub async fn read_rgba8_async(buffer: &Buffer, width: u32, height: u32) -> PipelineResult<Vec<u8>> {
+    map_read(buffer).await?;
+    rgba8(buffer, width, height)
 }
 
 #[cfg(feature = "native")]
@@ -197,44 +225,6 @@ pub async fn read_r32float_as_f16_async(
     r32float_as_f16(buffer, width, height)
 }
 
-fn r32float_as_f16(buffer: &Buffer, width: u32, height: u32) -> PipelineResult<Vec<half::f16>> {
-    let padded = padded_row(width, 4) as usize;
-    let unpadded = (width * 4) as usize;
-    let slice = buffer.slice(..);
-    let data = mapped_range(&slice)?;
-    let mut out = Vec::with_capacity(width as usize * height as usize);
-    for row in 0..height as usize {
-        let start = row * padded;
-        out.extend(
-            data[start..start + unpadded]
-                .as_chunks::<4>()
-                .0
-                .iter()
-                .map(|b| half::f16::from_f32(f32::from_le_bytes(*b))),
-        );
-    }
-    drop(data);
-    buffer.unmap();
-    Ok(out)
-}
-
-#[cfg(feature = "web")]
-pub async fn read_rgba8_async(buffer: &Buffer, width: u32, height: u32) -> PipelineResult<Vec<u8>> {
-    let padded = padded_row(width, 4) as usize;
-    let unpadded = (width * 4) as usize;
-    map_read(buffer).await?;
-    let slice = buffer.slice(..);
-    let data = mapped_range(&slice)?;
-    let mut out = Vec::with_capacity(unpadded * height as usize);
-    for row in 0..height as usize {
-        let start = row * padded;
-        out.extend_from_slice(&data[start..start + unpadded]);
-    }
-    drop(data);
-    buffer.unmap();
-    Ok(out)
-}
-
 #[cfg(feature = "native")]
 pub fn read_rgba16uint_as_rgb(
     ctx: &GpuContext,
@@ -243,23 +233,17 @@ pub fn read_rgba16uint_as_rgb(
     height: u32,
     cancel: Option<&CancelToken>,
 ) -> PipelineResult<Vec<u16>> {
-    let padded = padded_row(width, 8) as usize;
-    let unpadded_bytes = (width * 8) as usize;
     map_buffer_cancellable(ctx, buffer, cancel)?;
-    let slice = buffer.slice(..);
-
-    let data = mapped_range(&slice)?;
-    let mut out = Vec::with_capacity((width * height) as usize * 3);
-    for row in 0..height as usize {
-        let start = row * padded;
-        let row_u16: &[u16] = bytemuck::cast_slice(&data[start..start + unpadded_bytes]);
-        for px in row_u16.as_chunks::<4>().0 {
-            out.extend_from_slice(&px[..3]);
+    read_mapped(buffer, |data| {
+        let mut out = Vec::with_capacity((width * height) as usize * 3);
+        for row in rows(data, width, height, 8) {
+            let row_u16: &[u16] = bytemuck::cast_slice(row);
+            for px in row_u16.as_chunks::<4>().0 {
+                out.extend_from_slice(&px[..3]);
+            }
         }
-    }
-    drop(data);
-    buffer.unmap();
-    Ok(out)
+        out
+    })
 }
 
 #[cfg(feature = "native")]
@@ -282,17 +266,5 @@ pub async fn read_u32_ranges_async(
     take_u32_ranges(buffer, ranges)
 }
 
-fn take_u32_ranges(
-    buffer: &Buffer,
-    ranges: &[std::ops::Range<u64>],
-) -> PipelineResult<Vec<Vec<u32>>> {
-    let slice = buffer.slice(..);
-    let data = mapped_range(&slice)?;
-    let out = ranges
-        .iter()
-        .map(|r| bytemuck::pod_collect_to_vec(&data[r.start as usize..r.end as usize]))
-        .collect();
-    drop(data);
-    buffer.unmap();
-    Ok(out)
-}
+#[cfg(all(test, feature = "native"))]
+mod tests;

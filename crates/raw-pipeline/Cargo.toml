@@ -46,7 +46,7 @@ thiserror = { workspace = true }
 tracing = { workspace = true }
 sha2 = "0.11"
 hex = "0.4"
-wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "wgsl"] }
+wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
 bytemuck = { version = "1", features = ["derive"] }
 parking_lot = "0.13"
 lru = "0.19"

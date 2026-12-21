@@ -1,9 +1,6 @@
 use std::sync::Arc;
 
-use wgpu::{
-    BufferUsages, CommandEncoder, Extent3d, Texture, TextureDescriptor, TextureDimension,
-    TextureUsages, TextureViewDescriptor,
-};
+use wgpu::{BufferUsages, CommandEncoder, Extent3d, Texture, TextureDimension, TextureUsages};
 
 use crate::edits::Edits;
 use crate::frame::RenderOptions;
@@ -11,7 +8,7 @@ use crate::gpu::buffer::upload_buffer;
 use crate::gpu::dispatch::{bind_group, buf, dispatch_2d, tex};
 use crate::gpu::display_depth::DisplayDepth;
 use crate::gpu::passes::lut::{LutParams, SHAPER_ROW};
-use crate::gpu::texture::{STORAGE_SAMPLED, full_view};
+use crate::gpu::texture::{STORAGE_SAMPLED, full_view, table_texture, volume_view};
 use crate::gpu::texture_pool::{PooledTexture, TextureKey};
 use crate::lut::{CubeLut, Domain, Lut1d, Lut3d};
 
@@ -97,7 +94,9 @@ impl GpuRenderer {
     fn upload_cube(&self, cube: Option<&Lut3d>) -> Texture {
         let n = cube.map_or(1, |c| c.size() as u32);
         let data = cube.map_or(&[[0.0; 3]][..], Lut3d::data);
-        self.upload_rgba(
+        table_texture(
+            &self.ctx.device,
+            &self.ctx.queue,
             "lut-3d",
             TextureDimension::D3,
             Extent3d {
@@ -120,7 +119,9 @@ impl GpuRenderer {
             .copied()
             .chain(std::iter::repeat_n(last, (width * height - n) as usize))
             .collect();
-        self.upload_rgba(
+        table_texture(
+            &self.ctx.device,
+            &self.ctx.queue,
             "lut-shaper",
             TextureDimension::D2,
             Extent3d {
@@ -130,45 +131,6 @@ impl GpuRenderer {
             },
             &padded,
         )
-    }
-
-    fn upload_rgba(
-        &self,
-        label: &str,
-        dimension: TextureDimension,
-        size: Extent3d,
-        data: &[[f32; 3]],
-    ) -> Texture {
-        let rgba: Vec<f32> = data
-            .iter()
-            .flat_map(|px| [px[0], px[1], px[2], 1.0])
-            .collect();
-        let tex = self.ctx.device.create_texture(&TextureDescriptor {
-            label: Some(label),
-            size,
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension,
-            format: wgpu::TextureFormat::Rgba32Float,
-            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
-            view_formats: &[],
-        });
-        self.ctx.queue.write_texture(
-            wgpu::TexelCopyTextureInfo {
-                texture: &tex,
-                mip_level: 0,
-                origin: wgpu::Origin3d::ZERO,
-                aspect: wgpu::TextureAspect::All,
-            },
-            bytemuck::cast_slice(&rgba),
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(size.width * 16),
-                rows_per_image: Some(size.height),
-            },
-            size,
-        );
-        tex
     }
 
     fn encode_lut(
@@ -186,10 +148,7 @@ impl GpuRenderer {
             DisplayDepth::Sixteen => &self.passes.depth16(&self.ctx).lut,
         };
         let src_view = full_view(src.texture);
-        let lut_view = textures.cube.create_view(&TextureViewDescriptor {
-            dimension: Some(wgpu::TextureViewDimension::D3),
-            ..Default::default()
-        });
+        let lut_view = volume_view(&textures.cube);
         let shaper_view = full_view(&textures.shaper);
         let dst_view = full_view(dst);
         let ub = upload_buffer(

@@ -6,7 +6,7 @@ use wgpu::{CommandEncoderDescriptor, QUERY_SIZE};
 use super::{GpuTimer, MAX_QUERIES, Pass, RenderTimings, TimerSlot};
 #[cfg(feature = "native")]
 use crate::cancel::CancelToken;
-use crate::gpu::readback::mapped_range;
+use crate::gpu::readback::read_mapped;
 use crate::timing::StageTiming;
 use crate::{PipelineError, PipelineResult};
 
@@ -78,16 +78,14 @@ impl RenderTimings<'_> {
 
     fn record(&self, slot: &TimerSlot, passes: Vec<Pass>) -> PipelineResult<()> {
         let size = passes.len() as u64 * 2 * u64::from(QUERY_SIZE);
-        let ticks: Vec<u64> = {
-            let slice = slot.readback.slice(..size);
-            let data = mapped_range(&slice)?;
-            data.as_chunks::<{ QUERY_SIZE as usize }>()
+        let ticks: Vec<u64> = read_mapped(&slot.readback, |data| {
+            data[..size as usize]
+                .as_chunks::<{ QUERY_SIZE as usize }>()
                 .0
                 .iter()
                 .map(|b| u64::from_le_bytes(*b))
                 .collect()
-        };
-        slot.readback.unmap();
+        })?;
         let period = f64::from(self.ctx.queue.get_timestamp_period());
         for pass in passes {
             let begin = ticks[pass.begin as usize];

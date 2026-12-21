@@ -41,6 +41,7 @@ use super::passes::retouch::{RETOUCH_APPLY_WGSL, RETOUCH_PREP_WGSL, RetouchParam
 use super::passes::sensor::{SensorParams, sensor_wgsl};
 use super::passes::sharpen::{SHARPEN_BLUR_WGSL, SHARPEN_WGSL, SharpenBlurParams, SharpenParams};
 use super::shader_builder::{self, BuiltProcessShader, StageMask};
+use super::shader_validation::parse;
 use super::uniforms::ProcessHeader;
 use crate::edits::CurvesEdits;
 use crate::ops::curves::{DISPLAY_CURVES_UNIFORM_SIZE, display_curves_uniform};
@@ -98,10 +99,6 @@ macro_rules! layout {
             }),*],
         }
     }};
-}
-
-fn parse(src: &str) -> Module {
-    naga::front::wgsl::parse_str(src).unwrap_or_else(|e| panic!("{}", e.emit_to_string(src)))
 }
 
 fn scalar_kind(module: &Module, ty: Handle<Type>) -> ScalarKind {
@@ -490,7 +487,10 @@ fn process_uniform_mirrors_header_and_op_slots() {
     let shaders: Vec<BuiltProcessShader> = masks
         .into_iter()
         .map(|mask| shader_builder::build_for(&registry, mask, DisplayDepth::Eight))
-        .chain([shader_builder::build_prepare_wb(&registry)])
+        .chain([
+            shader_builder::build_for(&registry, StageMask::fast(), DisplayDepth::Sixteen),
+            shader_builder::build_prepare_wb(&registry),
+        ])
         .collect();
     for built in &shaders {
         let wgsl = uniform_struct(&built.wgsl);

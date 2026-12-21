@@ -1,6 +1,6 @@
 use wgpu::{
     Device, Extent3d, Queue, TexelCopyBufferLayout, Texture, TextureDescriptor, TextureDimension,
-    TextureFormat, TextureUsages, TextureView, TextureViewDescriptor,
+    TextureFormat, TextureUsages, TextureView, TextureViewDescriptor, TextureViewDimension,
 };
 
 pub(super) const STORAGE_SAMPLED: TextureUsages =
@@ -16,11 +16,37 @@ pub(super) fn extent_2d((width, height): (u32, u32)) -> Extent3d {
     }
 }
 
-pub(super) fn texture_size(format: TextureFormat, (w, h): (u32, u32), mip_level_count: u32) -> u64 {
-    let texel = u64::from(format.block_copy_size(None).unwrap_or(0));
-    (0..mip_level_count)
-        .map(|level| u64::from((w >> level).max(1)) * u64::from((h >> level).max(1)) * texel)
-        .sum()
+fn descriptor(
+    label: Option<&str>,
+    format: TextureFormat,
+    size: Extent3d,
+    dimension: TextureDimension,
+    mip_level_count: u32,
+    usage: TextureUsages,
+) -> TextureDescriptor<'_> {
+    TextureDescriptor {
+        label,
+        size,
+        mip_level_count,
+        sample_count: 1,
+        dimension,
+        format,
+        usage,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    }
+}
+
+pub(super) fn texture_size(format: TextureFormat, dims: (u32, u32), mip_level_count: u32) -> u64 {
+    descriptor(
+        None,
+        format,
+        extent_2d(dims),
+        TextureDimension::D2,
+        mip_level_count,
+        TextureUsages::empty(),
+    )
+    .theoretical_memory_footprint()
 }
 
 pub(super) fn texture_2d(
@@ -31,16 +57,67 @@ pub(super) fn texture_2d(
     mip_level_count: u32,
     usage: TextureUsages,
 ) -> Texture {
-    device.create_texture(&TextureDescriptor {
-        label: Some(label),
-        size: extent_2d(dims),
-        mip_level_count,
-        sample_count: 1,
-        dimension: TextureDimension::D2,
+    device.create_texture(&descriptor(
+        Some(label),
         format,
+        extent_2d(dims),
+        TextureDimension::D2,
+        mip_level_count,
         usage,
-        view_formats: &[],
-    })
+    ))
+}
+
+pub(super) fn texture_array_2d(
+    device: &Device,
+    label: &str,
+    format: TextureFormat,
+    (width, height): (u32, u32),
+    layers: u32,
+    usage: TextureUsages,
+) -> Texture {
+    let size = Extent3d {
+        width,
+        height,
+        depth_or_array_layers: layers,
+    };
+    device.create_texture(&descriptor(
+        Some(label),
+        format,
+        size,
+        TextureDimension::D2,
+        1,
+        usage,
+    ))
+}
+
+pub(super) fn table_texture(
+    device: &Device,
+    queue: &Queue,
+    label: &str,
+    dimension: TextureDimension,
+    size: Extent3d,
+    rgb: &[[f32; 3]],
+) -> Texture {
+    let rgba: Vec<[f32; 4]> = rgb.iter().map(|&[r, g, b]| [r, g, b, 1.0]).collect();
+    let texture = device.create_texture(&descriptor(
+        Some(label),
+        TextureFormat::Rgba32Float,
+        size,
+        dimension,
+        1,
+        TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+    ));
+    queue.write_texture(
+        texture.as_image_copy(),
+        bytemuck::cast_slice(&rgba),
+        TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(size.width * 16),
+            rows_per_image: Some(size.height),
+        },
+        size,
+    );
+    texture
 }
 
 pub(super) fn write_texture_2d(
@@ -64,6 +141,13 @@ pub(super) fn write_texture_2d(
 
 pub(super) fn full_view(texture: &Texture) -> TextureView {
     texture.create_view(&TextureViewDescriptor::default())
+}
+
+pub(crate) fn volume_view(texture: &Texture) -> TextureView {
+    texture.create_view(&TextureViewDescriptor {
+        dimension: Some(TextureViewDimension::D3),
+        ..Default::default()
+    })
 }
 
 pub(super) fn mip_view(texture: &Texture, level: u32) -> TextureView {
