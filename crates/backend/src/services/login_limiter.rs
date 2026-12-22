@@ -20,9 +20,15 @@ const PER_IDENTITY: Bucket = Bucket {
     window: Duration::from_secs(60 * 60),
 };
 
+const PER_ADDRESS: Bucket = Bucket {
+    max_failures: 50,
+    window: Duration::from_secs(15 * 60),
+};
+
 pub struct LoginKey {
     per_client: String,
     per_identity: Option<String>,
+    per_address: Option<String>,
 }
 
 impl LoginKey {
@@ -31,6 +37,7 @@ impl LoginKey {
         Self {
             per_client: format!("{ip}|{scope}|{identity}"),
             per_identity: Some(format!("{scope}|{identity}")),
+            per_address: Some(format!("address|{ip}|{scope}")),
         }
     }
 
@@ -38,6 +45,7 @@ impl LoginKey {
         Self {
             per_client: format!("{ip}|{scope}"),
             per_identity: None,
+            per_address: None,
         }
     }
 }
@@ -53,6 +61,7 @@ pub struct LoginLimiter {
     inner: Mutex<HashMap<String, Entry>>,
     per_client: Bucket,
     per_identity: Bucket,
+    per_address: Bucket,
 }
 
 impl Default for LoginLimiter {
@@ -67,31 +76,35 @@ impl LoginLimiter {
             inner: Mutex::new(HashMap::new()),
             per_client: PER_CLIENT,
             per_identity: PER_IDENTITY,
+            per_address: PER_ADDRESS,
         }
     }
 
     pub fn retry_after(&self, key: &LoginKey) -> Option<Duration> {
         let map = self.inner.lock().unwrap();
         let now = Instant::now();
-        let client = locked_for(&map, &key.per_client, now);
-        let identity = key
-            .per_identity
-            .as_deref()
-            .and_then(|k| locked_for(&map, k, now));
-        match (client, identity) {
-            (Some(a), Some(b)) => Some(a.max(b)),
-            (a, b) => a.or(b),
-        }
+        [
+            Some(key.per_client.as_str()),
+            key.per_identity.as_deref(),
+            key.per_address.as_deref(),
+        ]
+        .into_iter()
+        .flatten()
+        .filter_map(|k| locked_for(&map, k, now))
+        .max()
     }
 
     pub fn record_failure(&self, key: &LoginKey) {
         let mut map = self.inner.lock().unwrap();
         let now = Instant::now();
-        evict(&mut map, now);
         bump(&mut map, &key.per_client, self.per_client, now);
         if let Some(identity) = key.per_identity.as_deref() {
             bump(&mut map, identity, self.per_identity, now);
         }
+        if let Some(address) = key.per_address.as_deref() {
+            bump(&mut map, address, self.per_address, now);
+        }
+        evict(&mut map, now);
     }
 
     pub fn record_success(&self, key: &LoginKey) {
@@ -117,13 +130,13 @@ fn evict(map: &mut HashMap<String, Entry>, now: Instant) {
         now.duration_since(entry.window_start) <= entry.window
             || entry.locked_until.is_some_and(|until| until > now)
     });
-    if map.len() >= MAX_ENTRIES
-        && let Some(oldest) = map
+    while map.len() > MAX_ENTRIES
+        && let Some(victim) = map
             .iter()
-            .min_by_key(|(_, entry)| entry.window_start)
+            .min_by_key(|(_, entry)| (entry.locked_until, entry.window_start))
             .map(|(key, _)| key.clone())
     {
-        map.remove(&oldest);
+        map.remove(&victim);
     }
 }
 
@@ -201,6 +214,40 @@ mod tests {
     }
 
     #[test]
+    fn locks_one_address_spraying_many_identities() {
+        let limiter = LoginLimiter::new();
+        for n in 0..PER_ADDRESS.max_failures {
+            let k = key("1.2.3.4", &format!("user{n}@b"));
+            limiter.record_failure(&k);
+            limiter.record_success(&key("1.2.3.4", "owner@b"));
+        }
+        if limiter.retry_after(&key("1.2.3.4", "fresh@b")).is_none() {
+            panic!("an address must lock once it fails across enough identities");
+        }
+        if limiter.retry_after(&key("5.6.7.8", "fresh@b")).is_some() {
+            panic!("another address must still be able to try");
+        }
+    }
+
+    #[test]
+    fn a_full_table_keeps_active_lockouts_and_its_cap() {
+        let limiter = LoginLimiter::new();
+        let victim = key("1.2.3.4", "victim@b");
+        for _ in 0..PER_CLIENT.max_failures {
+            limiter.record_failure(&victim);
+        }
+        for n in 0..MAX_ENTRIES / 2 {
+            limiter.record_failure(&key(&format!("10.{}.{}.1", n / 256, n % 256), "x@b"));
+        }
+        if limiter.retry_after(&victim).is_none() {
+            panic!("filling the table must not evict an active lockout");
+        }
+        if limiter.inner.lock().unwrap().len() > MAX_ENTRIES {
+            panic!("the table must stay within its cap");
+        }
+    }
+
+    #[test]
     fn a_client_without_an_identity_has_no_shared_bucket() {
         let limiter = LoginLimiter::new();
         for n in 0..PER_IDENTITY.max_failures {
@@ -236,6 +283,7 @@ mod tests {
                 window: Duration::from_millis(60),
             },
             per_identity: PER_IDENTITY,
+            per_address: PER_ADDRESS,
         };
         let k = key("1.2.3.4", "a@b");
         limiter.record_failure(&k);
