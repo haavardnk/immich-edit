@@ -77,7 +77,7 @@ pub fn validate_redirect_uri(raw: &str, headers: &HeaderMap) -> Result<Url, AppE
 pub fn safe_next(next: Option<String>) -> Option<String> {
     let base = Url::parse(NEXT_BASE).ok()?;
     let url = base.join(&next?).ok()?;
-    if url.origin() != base.origin() {
+    if url.origin() != base.origin() || url.path().starts_with("//") {
         return None;
     }
     let mut target = url.path().to_string();
@@ -270,6 +270,9 @@ mod tests {
             "/\t/evil.test",
             "/\n/evil.test",
             "/\r/evil.test",
+            "/.//evil.test",
+            "/x/..//evil.test",
+            "/./\\evil.test",
             "https://evil.test",
             "javascript:alert(1)",
         ] {

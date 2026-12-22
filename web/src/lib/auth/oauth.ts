@@ -35,6 +35,6 @@ export function safeNext(raw: string | null): string {
   } catch {
     return '/';
   }
-  if (url.origin !== NEXT_BASE) return '/';
+  if (url.origin !== NEXT_BASE || url.pathname.startsWith('//')) return '/';
   return `${url.pathname}${url.search}${url.hash}`;
 }

@@ -65,6 +65,9 @@ describe('safeNext', () => {
     ['/\t/evil.test', '/'],
     ['/\n/evil.test', '/'],
     ['/\r/evil.test', '/'],
+    ['/.//evil.test', '/'],
+    ['/x/..//evil.test', '/'],
+    ['/./\\evil.test', '/'],
     ['https://evil.test', '/'],
     ['javascript:alert(1)', '/'],
     [null, '/']
