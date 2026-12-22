@@ -1,5 +1,8 @@
+use std::time::Duration;
+
 use axum::body::Body;
 use axum::http::Request;
+use http_body_util::BodyExt;
 use immich_edit_backend::services::auth_store::AuthKind;
 use immich_edit_backend::services::export::pins_edits;
 use immich_edit_backend::services::job_store::{JobItemRecord, JobRecord, NewJob, NewJobItem};
@@ -11,6 +14,25 @@ use super::{TEST_API_KEY, asset_id, empty_request, get};
 
 pub fn download_request(id: Uuid) -> Request<Body> {
     get(&format!("/api/jobs/{id}/download"))
+}
+
+pub fn events_request(id: Uuid) -> Request<Body> {
+    get(&format!("/api/jobs/{id}/events"))
+}
+
+pub async fn next_job_event(body: &mut Body) -> Value {
+    let frame = tokio::time::timeout(Duration::from_secs(5), body.frame())
+        .await
+        .expect("a job event within 5 s")
+        .expect("an open stream")
+        .expect("a readable frame");
+    let bytes = frame.into_data().expect("a data frame");
+    let text = std::str::from_utf8(&bytes).unwrap();
+    let data = text
+        .lines()
+        .find_map(|line| line.strip_prefix("data: "))
+        .unwrap_or_else(|| panic!("no data line in {text:?}"));
+    serde_json::from_str(data).unwrap()
 }
 
 pub fn retry_request(id: Uuid) -> Request<Body> {

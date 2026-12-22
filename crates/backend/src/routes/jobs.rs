@@ -5,6 +5,7 @@ use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::Response;
 use axum::response::sse::{Event, KeepAlive, Sse};
 use serde::{Deserialize, Serialize};
+use tokio::sync::broadcast;
 use tokio_stream::wrappers::BroadcastStream;
 use tokio_stream::wrappers::errors::BroadcastStreamRecvError;
 use tokio_stream::{Stream, StreamExt};
@@ -19,7 +20,9 @@ use crate::services::export::{
     DOWNLOAD_ZIP_KIND, EXPORT_JOB_KIND, ExportVariants, build_zip_archive, cleanup_zip_job,
     confirm_zip_archive, discard_zip_archive, expand_items, pins_edits,
 };
-use crate::services::job_store::{JobItemRecord, JobItemStatus, JobRecord, JobStatus, NewJob};
+use crate::services::job_store::{
+    JobItemRecord, JobItemStatus, JobRecord, JobStatus, JobStore, NewJob,
+};
 use crate::services::paste_edits::PASTE_EDITS_KIND;
 use crate::services::reset_edits::RESET_EDITS_KIND;
 use crate::state::AppState;
@@ -218,19 +221,46 @@ pub async fn events(
     ctx: AuthCtx,
     Path(id): Path<Uuid>,
 ) -> Result<Sse<impl Stream<Item = Result<Event, !>>>, AppError> {
-    let job = owned_job(&state, &ctx, id).await?;
     let rx = state.jobs.subscribe();
+    let job = owned_job(&state, &ctx, id).await?;
     let snapshot = tokio_stream::once(Ok(job_event(&job)));
-    let owner = ctx.owner;
-    let updates = BroadcastStream::new(rx).filter_map(move |res| match res {
-        Ok(rec) if rec.id == id && rec.user_id == owner => Some(Ok(job_event(&rec))),
-        Ok(_) => None,
-        Err(BroadcastStreamRecvError::Lagged(skipped)) => {
-            tracing::warn!(job_id = %id, skipped, "job event stream lagged");
+    let updates = job_updates(state.jobs.clone(), rx, id, ctx.owner);
+    Ok(Sse::new(snapshot.chain(updates)).keep_alive(KeepAlive::default()))
+}
+
+fn job_updates(
+    jobs: JobStore,
+    rx: broadcast::Receiver<JobRecord>,
+    id: Uuid,
+    owner: Uuid,
+) -> impl Stream<Item = Result<Event, !>> {
+    BroadcastStream::new(rx)
+        .then(move |res| {
+            let jobs = jobs.clone();
+            async move {
+                match res {
+                    Ok(rec) => Some(rec),
+                    Err(BroadcastStreamRecvError::Lagged(skipped)) => {
+                        tracing::warn!(job_id = %id, skipped, "job event stream lagged");
+                        reload_job(&jobs, id).await
+                    }
+                }
+            }
+        })
+        .filter_map(move |rec| {
+            rec.filter(|rec| rec.id == id && rec.user_id == owner)
+                .map(|rec| Ok(job_event(&rec)))
+        })
+}
+
+async fn reload_job(jobs: &JobStore, id: Uuid) -> Option<JobRecord> {
+    match jobs.get_job(id).await {
+        Ok(job) => job,
+        Err(error) => {
+            tracing::warn!(job_id = %id, %error, "reload lagged job");
             None
         }
-    });
-    Ok(Sse::new(snapshot.chain(updates)).keep_alive(KeepAlive::default()))
+    }
 }
 
 fn job_event(job: &JobRecord) -> Event {

@@ -35,6 +35,25 @@ async fn a_restart_requeues_running_work() {
 }
 
 #[tokio::test]
+async fn a_lagged_event_stream_still_reports_the_latest_state() {
+    let server = MockServer::start().await;
+    let state = test_state(&server).await;
+    let token = seed_session(&server, &state).await;
+    let job = JobSeed::new(DOWNLOAD_ZIP_KIND).create(&state, &token).await;
+    let app = wrap_auth(router(state.clone()), token.clone());
+    let res = app.oneshot(events_request(job.id)).await.unwrap();
+    let mut body = res.into_body();
+    assert_eq!(next_job_event(&mut body).await["status"], "pending");
+
+    assert!(state.jobs.cancel_job(job.id).await.unwrap());
+    for _ in 0..300 {
+        JobSeed::new(DOWNLOAD_ZIP_KIND).create(&state, &token).await;
+    }
+
+    assert_eq!(next_job_event(&mut body).await["status"], "cancelled");
+}
+
+#[tokio::test]
 async fn a_zip_item_reports_metadata_warnings() {
     let server = MockServer::start().await;
     mock_original_with(
