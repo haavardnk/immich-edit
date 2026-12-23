@@ -95,6 +95,7 @@ pub async fn create(
             cred: ctx.cred.as_slice(),
             auth_kind: ctx.auth_kind,
             pin_edits: pins_edits(kind),
+            items_wait: false,
         })
         .await?;
     Ok(Json(job))

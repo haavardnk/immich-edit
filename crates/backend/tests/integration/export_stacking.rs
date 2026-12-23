@@ -223,8 +223,8 @@ async fn a_second_preset_stacks_onto_the_first() {
 async fn the_first_preset_ends_on_top_when_it_finishes_last() {
     let fake = Shared::default();
     let (_server, state) = start_job(&fake, web_and_print()).await;
-    let web_item = state.jobs.claim_next_item().await.unwrap().unwrap();
-    let print_item = state.jobs.claim_next_item().await.unwrap().unwrap();
+    let web_item = claim_next(&state).await;
+    let print_item = claim_next(&state).await;
     assert_eq!((web_item.variant, print_item.variant), (0, 1));
 
     let print_result = run_item(&state, print_item).await;
@@ -244,8 +244,8 @@ async fn the_first_preset_ends_on_top_when_it_finishes_last() {
 async fn presets_finishing_together_share_one_stack() {
     let fake = Shared::default();
     let (_server, state) = start_job(&fake, web_and_print()).await;
-    let web_item = state.jobs.claim_next_item().await.unwrap().unwrap();
-    let print_item = state.jobs.claim_next_item().await.unwrap().unwrap();
+    let web_item = claim_next(&state).await;
+    let print_item = claim_next(&state).await;
 
     let (web_result, print_result) =
         tokio::join!(run_item(&state, web_item), run_item(&state, print_item));

@@ -2,7 +2,7 @@ use crate::common::*;
 use axum::http::StatusCode;
 use immich_edit_backend::services::export::{BatchExecutor, DOWNLOAD_ZIP_KIND};
 use immich_edit_backend::services::job_runner::JobExecutor;
-use immich_edit_backend::services::job_store::{JobItemStatus, JobStatus};
+use immich_edit_backend::services::job_store::{JobItemStatus, JobLane, JobStatus};
 use serde_json::json;
 use tower::ServiceExt;
 use wiremock::{MockServer, ResponseTemplate};
@@ -14,7 +14,7 @@ async fn a_restart_requeues_running_work() {
     let token = seed_session(&server, &state).await;
     let job = JobSeed::new(DOWNLOAD_ZIP_KIND).create(&state, &token).await;
 
-    let item = state.jobs.claim_next_item().await.unwrap().unwrap();
+    let item = claim_next(&state).await;
     assert_eq!(item.status, JobItemStatus::Running);
     assert_eq!(
         state.jobs.get_job(job.id).await.unwrap().unwrap().status,
@@ -31,7 +31,14 @@ async fn a_restart_requeues_running_work() {
         state.jobs.list_items(job.id).await.unwrap()[0].status,
         JobItemStatus::Pending
     );
-    assert!(state.jobs.claim_next_item().await.unwrap().is_some());
+    assert!(
+        state
+            .jobs
+            .claim_next_item(JobLane::Render)
+            .await
+            .unwrap()
+            .is_some()
+    );
 }
 
 #[tokio::test]
@@ -68,7 +75,7 @@ async fn a_zip_item_reports_metadata_warnings() {
     let state = test_state(&server).await;
     let token = seed_session(&server, &state).await;
     let job = JobSeed::new(DOWNLOAD_ZIP_KIND).create(&state, &token).await;
-    let item = state.jobs.claim_next_item().await.unwrap().unwrap();
+    let item = claim_next(&state).await;
 
     let result = BatchExecutor::new(state).execute(job, item).await.unwrap();
 
