@@ -54,6 +54,7 @@
     "@immich/ui": "0.96.0",
     "@internationalized/date": "3.12.4",
     "@mdi/js": "^7.4.47",
+    "@noble/hashes": "2.4.0",
     "@photostructure/tz-lookup": "11.8.0",
     "@tmcw/togeojson": "7.1.4",
     "bits-ui": "2.24.0",
