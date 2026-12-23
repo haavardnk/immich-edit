@@ -173,7 +173,7 @@ pub async fn export_to_immich(
             return settle_existing(state, immich, export, job, hash, existing, job_item).await;
         }
     }
-    let template = NameTemplate::parse(body.params.filename_template.as_deref())?;
+    let template = EXPORT_NAMES.parse(body.params.filename_template.as_deref())?;
     if trashes(body.replace_original, body.on_conflict) {
         trash::ensure_enabled(immich).await?;
     }
