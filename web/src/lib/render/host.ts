@@ -1,53 +1,28 @@
 import type { Edits } from '#lib/types/edits.ts';
+import { WorkerHost, type Port } from '#lib/utils/workerHost.ts';
 import type {
   Call,
   GpuLimits,
   RenderInputs,
   RenderView,
   RenderedFrame,
-  Reply,
-  Request,
   SourceInfo,
   Started,
   TickSample
 } from './protocol';
 
-export interface PortEvents {
-  message: MessageEvent<Reply>;
-  error: ErrorEvent;
-}
-
-export interface Port {
-  postMessage(message: Request, transfer: Transferable[]): void;
-  addEventListener<K extends keyof PortEvents>(
-    type: K,
-    listener: (event: PortEvents[K]) => void
-  ): void;
-  terminate(): void;
-}
-
-function spawnWorker(): Port {
+function spawnWorker(): Port<Call> {
   return new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
 }
 
-export class RenderHost {
-  private readonly port: Port;
-  private readonly pending = new Map<
-    number,
-    { resolve: (v: unknown) => void; reject: (e: Error) => void }
-  >();
-  private nextId = 0;
+export class RenderHost extends WorkerHost<Call> {
   private started: Started = {
     adapter: '',
     limits: { max_texture_dimension_2d: 0, max_buffer_size: 0 }
   };
 
-  private constructor(port: Port) {
-    this.port = port;
-    port.addEventListener('message', ({ data }) => this.settle(data));
-    port.addEventListener('error', (event) =>
-      this.rejectAll(new Error(event.message || 'the render worker crashed'))
-    );
+  private constructor(port: Port<Call>) {
+    super(port, 'renderer');
   }
 
   get adapter(): string {
@@ -58,7 +33,7 @@ export class RenderHost {
     return this.started.limits;
   }
 
-  static async start(spawn: () => Port = spawnWorker): Promise<RenderHost> {
+  static async start(spawn: () => Port<Call> = spawnWorker): Promise<RenderHost> {
     const host = new RenderHost(spawn());
     try {
       host.started = await host.call<Started>({ op: 'init' });
@@ -111,31 +86,5 @@ export class RenderHost {
 
   benchmark(edge: number): Promise<TickSample> {
     return this.call({ op: 'benchmark', edge });
-  }
-
-  dispose(): void {
-    this.port.terminate();
-    this.rejectAll(new Error('the renderer was disposed'));
-  }
-
-  private rejectAll(error: Error): void {
-    for (const { reject } of this.pending.values()) reject(error);
-    this.pending.clear();
-  }
-
-  private call<T>(call: Call, transfer: Transferable[] = []): Promise<T> {
-    const id = this.nextId++;
-    return new Promise<T>((resolve, reject) => {
-      this.pending.set(id, { resolve: resolve as (v: unknown) => void, reject });
-      this.port.postMessage({ id, call }, transfer);
-    });
-  }
-
-  private settle(reply: Reply): void {
-    const waiter = this.pending.get(reply.id);
-    if (!waiter) return;
-    this.pending.delete(reply.id);
-    if (reply.ok) waiter.resolve(reply.value);
-    else waiter.reject(new Error(reply.error));
   }
 }

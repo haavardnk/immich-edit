@@ -97,11 +97,3 @@ export type Call =
   | { op: 'setDcp'; bytes: ArrayBuffer | null }
   | { op: 'render'; edits: Edits; view: RenderView }
   | { op: 'benchmark'; edge: number };
-
-export interface Request {
-  id: number;
-  call: Call;
-}
-
-export type Reply =
-  { id: number; ok: true; value: unknown } | { id: number; ok: false; error: string };
