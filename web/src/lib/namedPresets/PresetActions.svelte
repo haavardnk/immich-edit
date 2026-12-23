@@ -1,10 +1,8 @@
 <script lang="ts">
-  import type { ExportPreset } from '#lib/api/exportPresets.ts';
   import MenuItem from '#lib/components/MenuItem.svelte';
   import MenuRow from '#lib/components/MenuRow.svelte';
   import Popover from '#lib/components/Popover.svelte';
   import { appear } from '#lib/motion/reveal.ts';
-  import { exportPresets } from '#lib/panels/export/exportPresets.svelte.ts';
   import { IconButton } from '@immich/ui';
   import {
     mdiCheck,
@@ -18,15 +16,17 @@
   import { tick } from 'svelte';
 
   let {
-    preset,
+    name,
     hidden = false,
-    defaultable = false,
+    isDefault = false,
+    ondefault,
     onrename,
     ondelete
   }: {
-    preset: ExportPreset;
+    name: string;
     hidden?: boolean;
-    defaultable?: boolean;
+    isDefault?: boolean;
+    ondefault?: () => void;
     onrename: () => void;
     ondelete: () => void;
   } = $props();
@@ -54,7 +54,7 @@
 
   function toggleDefault(): void {
     onOpenChange(false);
-    void exportPresets.setDefault(preset.is_default ? null : preset);
+    ondefault?.();
   }
 
   function closeFocus(event: Event): void {
@@ -73,8 +73,8 @@
   {onOpenChange}
   align="end"
   contentClass="w-48 py-1"
-  title={preset.name}
-  tooltip="Actions for {preset.name}"
+  title={name}
+  tooltip="Actions for {name}"
   onCloseAutoFocus={closeFocus}
   onExited={exited}
 >
@@ -88,17 +88,17 @@
       class="shrink-0 text-dark/65 touch:size-11 {hidden ? 'invisible' : ''}"
       icon={mdiDotsHorizontal}
       title=""
-      aria-label="Actions for {preset.name}"
+      aria-label="Actions for {name}"
       data-preset-actions
       aria-hidden={hidden || undefined}
       tabindex={hidden ? -1 : undefined}
     />
   {/snippet}
   <div bind:this={menu} class="flex flex-col">
-    {#if defaultable}
+    {#if ondefault}
       <MenuItem
-        icon={preset.is_default ? mdiStarOffOutline : mdiStarOutline}
-        label={preset.is_default ? 'Remove as default' : 'Set as default'}
+        icon={isDefault ? mdiStarOffOutline : mdiStarOutline}
+        label={isDefault ? 'Remove as default' : 'Set as default'}
         onclick={toggleDefault}
       />
     {/if}
@@ -108,7 +108,7 @@
         <MenuRow
           icon={mdiCheck}
           label="Confirm delete"
-          aria-label="Confirm delete {preset.name}"
+          aria-label="Confirm delete {name}"
           danger
           data-confirm-delete
           onclick={() => after(ondelete)}

@@ -15,7 +15,6 @@ export interface PresetLine {
 }
 
 export interface PresetRow extends Pick<PresetLine, 'replaces' | 'summary'> {
-  preset: ExportPreset;
   saveOnly: boolean;
 }
 
@@ -42,9 +41,7 @@ export function summaryText({
   return replaces ? `Replaces original · ${summary}` : summary;
 }
 
-export function presetRows(presets: readonly ExportPreset[], shareHints: boolean): PresetRow[] {
-  return presets.map((preset) => {
-    const { form, immich, replaces, summary } = presetLine(preset);
-    return { preset, replaces, summary, saveOnly: shareHints && !immich && saveOnly(form.format) };
-  });
+export function presetRow(preset: ExportPreset, shareHints: boolean): PresetRow {
+  const { form, immich, replaces, summary } = presetLine(preset);
+  return { replaces, summary, saveOnly: shareHints && !immich && saveOnly(form.format) };
 }

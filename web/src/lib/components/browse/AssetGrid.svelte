@@ -9,6 +9,7 @@
   import RangeBubble from '#lib/components/browse/RangeBubble.svelte';
   import { selection } from '#lib/stores/selection.svelte.ts';
   import { places } from '#lib/stores/places.svelte.ts';
+  import { browsing } from '#lib/stores/browsing.svelte.ts';
   import { browseView } from '#lib/stores/browseView.svelte.ts';
   import { browseControls } from '#lib/stores/browseControls.svelte.ts';
   import { hides } from '#lib/browse/loadedFilter.ts';
@@ -107,6 +108,7 @@
   const idle = (): boolean => browseView.loupeId === null && !selectAll.busy;
 
   const marquee = new GridMarquee({
+    selection,
     items: () => items,
     layout: () => layout,
     pad: PAD,
@@ -114,11 +116,13 @@
   });
 
   const range = new TouchRange({
+    selection,
     items: () => items,
     layout: () => layout,
     pad: PAD,
     root: () => root ?? null,
     scroller: () => scroll.parent,
+    onpick: (id) => browseView.setActive(id),
     place: tileDrag()?.touch ?? null
   });
 
@@ -201,6 +205,8 @@
 >
   {#if days}
     <GridDayHeaders
+      {selection}
+      pager={browsing}
       headers={layout.headers}
       {days}
       {items}

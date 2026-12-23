@@ -2,12 +2,12 @@
   import DayHeader from '#lib/components/browse/DayHeader.svelte';
   import { dayTitle, daySubtitle, type DayGroup } from '#lib/browse/dayGroups.ts';
   import { visibleHeaders, type DayHeaderBox } from '#lib/browse/dayLayout.ts';
-  import { pickDays } from '#lib/browse/selectDay.ts';
-  import { browsing } from '#lib/stores/browsing.svelte.ts';
-  import { selection } from '#lib/stores/selection.svelte.ts';
-  import type { AssetSummary } from '#lib/types/album.ts';
+  import { pickDays, type DayPager } from '#lib/browse/selectDay.ts';
+  import type { SelectionStore } from '#lib/stores/selection.svelte.ts';
 
   let {
+    selection,
+    pager,
     headers,
     days,
     items,
@@ -16,9 +16,11 @@
     pad,
     locked
   }: {
+    selection: SelectionStore;
+    pager: DayPager;
     headers: readonly DayHeaderBox[];
     days: readonly DayGroup[];
-    items: readonly AssetSummary[];
+    items: readonly { id: string }[];
     startIndex: number;
     endIndex: number;
     pad: number;
@@ -66,7 +68,7 @@
     try {
       await pickDays(
         {
-          pager: browsing,
+          pager,
           groups: () => days,
           indexOf,
           ids: (start, end) => items.slice(start, end).map((asset) => asset.id),
