@@ -85,9 +85,8 @@ fn resolves_case_insensitive() {
 use crate::common::*;
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
-use bytes::Bytes;
-use immich_edit_backend::immich::client::{ImmichAuth, UploadRequest};
-use immich_edit_backend::immich::{ClientTimeout, ImmichClient};
+use immich_edit_backend::immich::client::ImmichAuth;
+use immich_edit_backend::immich::{ClientTimeout, ImmichClient, UploadRequest};
 use std::time::Duration;
 use tower::ServiceExt;
 use uuid::Uuid;
@@ -561,10 +560,12 @@ async fn upload_asset_sends_only_supported_multipart_fields() {
         .upload_asset(UploadRequest {
             filename: "DSC0001_edit.jpg",
             content_type: "image/jpeg",
-            bytes: Bytes::from_static(&[0xFF, 0xD8]),
+            content: [0xFF, 0xD8].as_slice(),
+            size: 2,
             is_favorite: true,
             created_at: "2026-01-01T00:00:00Z",
             modified_at: "2026-01-01T00:00:00Z",
+            stall: Duration::from_secs(5),
         })
         .await
         .unwrap();

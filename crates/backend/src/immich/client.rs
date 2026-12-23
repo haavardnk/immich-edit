@@ -3,6 +3,7 @@ use std::time::Duration;
 use bytes::Bytes;
 use reqwest::Client;
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
+use tokio::io::AsyncRead;
 use url::Url;
 use uuid::Uuid;
 
@@ -15,6 +16,7 @@ use super::dto::{
 use super::original::{self, Split};
 use super::playback::{self, Playback};
 use super::transport::{body_err, parse_json, run, send, send_post_json};
+use super::upload::{self, UploadRequest};
 use super::{ImmichError, ImmichResult};
 use crate::config::CfAccess;
 use crate::telemetry::ErrorChain;
@@ -405,20 +407,12 @@ impl ImmichClient {
         }
     }
 
-    pub async fn upload_asset(&self, req: UploadRequest<'_>) -> ImmichResult<UploadResponse> {
+    pub async fn upload_asset<R>(&self, req: UploadRequest<'_, R>) -> ImmichResult<UploadResponse>
+    where
+        R: AsyncRead + Send + 'static,
+    {
         let url = self.url("api/assets")?;
-        let part = reqwest::multipart::Part::bytes(req.bytes.to_vec())
-            .file_name(req.filename.to_string())
-            .mime_str(req.content_type)
-            .map_err(|e| ImmichError::Decode(format!("mime: {e}")))?;
-        let form = reqwest::multipart::Form::new()
-            .text("filename", req.filename.to_string())
-            .text("fileCreatedAt", req.created_at.to_string())
-            .text("fileModifiedAt", req.modified_at.to_string())
-            .text("isFavorite", req.is_favorite.to_string())
-            .part("assetData", part);
-        let bytes = send(self.authed(self.http.post(url).multipart(form))).await?;
-        parse_json(&bytes)
+        parse_json(&upload::send(self.authed(self.http.post(url)), req).await?)
     }
 
     pub async fn add_assets_to_album(
@@ -611,15 +605,6 @@ impl ImmichClient {
 pub struct CopyFlags {
     pub stack: bool,
     pub favorite: bool,
-}
-
-pub struct UploadRequest<'a> {
-    pub filename: &'a str,
-    pub content_type: &'a str,
-    pub bytes: Bytes,
-    pub is_favorite: bool,
-    pub created_at: &'a str,
-    pub modified_at: &'a str,
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
