@@ -1,11 +1,13 @@
+use std::io::Cursor;
+use std::time::Duration;
+
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::asset_key::AssetKey;
 use crate::error::AppError;
-use crate::immich::ImmichClient;
-use crate::immich::client::UploadRequest;
+use crate::immich::{ImmichClient, UploadRequest};
 use crate::names::display_name;
 use crate::services::edits_store::{
     ExportJobBaseline, ExportJobKey, ExportJobStatus, ExportOutputKey,
@@ -224,10 +226,12 @@ pub async fn export_to_immich(
             .upload_asset(UploadRequest {
                 filename: &filename,
                 content_type: rendered.output.content_type(),
-                bytes: rendered.bytes,
+                size: rendered.bytes.len() as u64,
+                content: Cursor::new(rendered.bytes),
                 is_favorite: body.favorite,
                 created_at,
                 modified_at: &now,
+                stall: Duration::from_secs(state.config.original_timeout_secs),
             })
             .await?;
 
