@@ -5,7 +5,9 @@ use axum::http::Request;
 use http_body_util::BodyExt;
 use immich_edit_backend::services::auth_store::AuthKind;
 use immich_edit_backend::services::export::pins_edits;
-use immich_edit_backend::services::job_store::{JobItemRecord, JobRecord, NewJob, NewJobItem};
+use immich_edit_backend::services::job_store::{
+    JobItemRecord, JobLane, JobRecord, NewJob, NewJobItem,
+};
 use immich_edit_backend::state::AppState;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -39,8 +41,13 @@ pub fn retry_request(id: Uuid) -> Request<Body> {
     empty_request("POST", &format!("/api/jobs/{id}/retry"))
 }
 
+pub async fn claim_next(state: &AppState) -> JobItemRecord {
+    let claimed = state.jobs.claim_next_item(JobLane::Render).await;
+    claimed.unwrap().unwrap()
+}
+
 pub async fn complete_next(state: &AppState) -> JobItemRecord {
-    let item = state.jobs.claim_next_item().await.unwrap().unwrap();
+    let item = claim_next(state).await;
     state
         .jobs
         .complete_item(item.id, &json!({ "ok": true }))
@@ -50,7 +57,7 @@ pub async fn complete_next(state: &AppState) -> JobItemRecord {
 }
 
 pub async fn fail_next(state: &AppState) -> JobItemRecord {
-    let item = state.jobs.claim_next_item().await.unwrap().unwrap();
+    let item = claim_next(state).await;
     state.jobs.fail_item(item.id, "boom").await.unwrap();
     item
 }
@@ -111,6 +118,7 @@ impl JobSeed {
                 cred: TEST_API_KEY.as_bytes(),
                 auth_kind: AuthKind::ApiKey,
                 pin_edits: pins_edits(&self.kind),
+                items_wait: false,
             })
             .await
             .unwrap()

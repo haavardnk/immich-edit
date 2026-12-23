@@ -16,6 +16,14 @@ mod retry;
 use crate::services::auth_store::AuthKind;
 use crate::services::crypto::{InstanceCrypto, SecretBytes};
 
+pub const IMPORT_JOB_KIND: &str = "import";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JobLane {
+    Render,
+    Import,
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum JobStoreError {
     #[error("db: {0}")]
@@ -41,6 +49,7 @@ pub enum JobStatus {
 #[serde(rename_all = "lowercase")]
 #[sqlx(rename_all = "lowercase")]
 pub enum JobItemStatus {
+    Waiting,
     Pending,
     Running,
     Completed,
@@ -118,6 +127,7 @@ pub struct NewJob<'a> {
     pub cred: &'a [u8],
     pub auth_kind: AuthKind,
     pub pin_edits: bool,
+    pub items_wait: bool,
 }
 
 #[derive(Clone)]
@@ -157,12 +167,18 @@ impl JobStore {
             cred,
             auth_kind,
             pin_edits,
+            items_wait,
         } = job;
         let id = Uuid::new_v4();
         let now = Utc::now().to_rfc3339();
         let target_json = serde_json::to_string(target)?;
         let params_json = serde_json::to_string(params)?;
         let total = items.len() as i64;
+        let item_status = if items_wait {
+            JobItemStatus::Waiting
+        } else {
+            JobItemStatus::Pending
+        };
 
         let mut tx = self.pool.begin().await?;
         sqlx::query(
@@ -187,11 +203,12 @@ impl JobStore {
         for item in items {
             sqlx::query(
                 "INSERT INTO job_items (id, job_id, asset_id, status, idempotency_key, attempts, position, variant, created_at, updated_at) \
-                 VALUES (?, ?, ?, 'pending', ?, 0, ?, ?, ?, ?)",
+                 VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)",
             )
             .bind(Uuid::new_v4().to_string())
             .bind(id.to_string())
             .bind(&item.asset_id)
+            .bind(item_status)
             .bind(item.idempotency_key.as_deref())
             .bind(item.position)
             .bind(item.variant)
@@ -248,7 +265,24 @@ impl JobStore {
         .await?)
     }
 
-    pub async fn claim_next_item(&self) -> Result<Option<JobItemRecord>, JobStoreError> {
+    pub async fn release_item(&self, job_id: Uuid, asset_id: &str) -> Result<bool, JobStoreError> {
+        let released = sqlx::query(
+            "UPDATE job_items SET status = 'pending', updated_at = ? \
+             WHERE job_id = ? AND asset_id = ? AND status = 'waiting' \
+               AND EXISTS (SELECT 1 FROM jobs WHERE id = job_id AND status IN ('pending', 'running'))",
+        )
+        .bind(Utc::now().to_rfc3339())
+        .bind(job_id.to_string())
+        .bind(asset_id)
+        .execute(&self.pool)
+        .await?;
+        Ok(released.rows_affected() > 0)
+    }
+
+    pub async fn claim_next_item(
+        &self,
+        lane: JobLane,
+    ) -> Result<Option<JobItemRecord>, JobStoreError> {
         let now = Utc::now().to_rfc3339();
         let item = sqlx::query_as::<_, JobItemRecord>(
             "UPDATE job_items \
@@ -259,11 +293,14 @@ impl JobStore {
                  WHERE ji.status = 'pending' \
                    AND j.status IN ('pending', 'running') \
                    AND j.cancelled_at IS NULL \
+                   AND (j.kind = ?) = ? \
                  ORDER BY ji.created_at ASC, ji.position ASC, ji.variant ASC LIMIT 1 \
              ) \
              RETURNING id, job_id, asset_id, status, error, result_json, idempotency_key, attempts, position, variant, created_at, updated_at",
         )
         .bind(&now)
+        .bind(IMPORT_JOB_KIND)
+        .bind(lane == JobLane::Import)
         .fetch_optional(&self.pool)
         .await?;
 
@@ -325,13 +362,13 @@ impl JobStore {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::services::crypto::InstanceCrypto;
     use crate::services::edits_store::EditsStore;
     use serde_json::json;
 
-    pub(super) async fn store() -> JobStore {
+    pub(in crate::services) async fn store() -> JobStore {
         let edits = EditsStore::migrated_memory().await.expect("memory store");
         let dir = tempfile::tempdir().unwrap();
         let crypto = std::sync::Arc::new(
@@ -339,14 +376,6 @@ mod tests {
         );
         std::mem::forget(dir);
         JobStore::new(edits.pool(), crypto)
-    }
-
-    pub(super) async fn create(store: &JobStore, ids: &[&str]) -> JobRecord {
-        let items: Vec<NewJobItem> = (1_i64..)
-            .zip(ids)
-            .map(|(position, id)| item(id, position, 0))
-            .collect();
-        create_items(store, &items).await
     }
 
     pub(super) fn item(asset_id: &str, position: i64, variant: i64) -> NewJobItem {
@@ -358,22 +387,98 @@ mod tests {
         }
     }
 
-    pub(super) async fn create_items(store: &JobStore, items: &[NewJobItem]) -> JobRecord {
+    async fn seed(
+        store: &JobStore,
+        kind: &str,
+        items: &[NewJobItem],
+        items_wait: bool,
+    ) -> JobRecord {
         store
             .create_job(NewJob {
                 owner: Uuid::nil(),
                 server_epoch: 1,
                 auth_session_id: Uuid::nil(),
-                kind: "test",
+                kind,
                 target: &json!(null),
                 params: &json!(null),
                 items,
                 cred: b"test-key",
                 auth_kind: AuthKind::ApiKey,
                 pin_edits: false,
+                items_wait,
             })
             .await
             .unwrap()
+    }
+
+    fn numbered(ids: &[&str]) -> Vec<NewJobItem> {
+        (1_i64..)
+            .zip(ids)
+            .map(|(position, id)| item(id, position, 0))
+            .collect()
+    }
+
+    pub(in crate::services) async fn create_kind(
+        store: &JobStore,
+        kind: &str,
+        ids: &[&str],
+    ) -> JobRecord {
+        seed(store, kind, &numbered(ids), false).await
+    }
+
+    pub(super) async fn create(store: &JobStore, ids: &[&str]) -> JobRecord {
+        create_kind(store, "test", ids).await
+    }
+
+    pub(super) async fn create_items(store: &JobStore, items: &[NewJobItem]) -> JobRecord {
+        seed(store, "test", items, false).await
+    }
+
+    pub(super) async fn claim(store: &JobStore) -> Option<JobItemRecord> {
+        store.claim_next_item(JobLane::Render).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn each_lane_claims_only_its_own_kinds() {
+        let store = store().await;
+        let import = create_kind(&store, IMPORT_JOB_KIND, &["file"]).await;
+        let export = create(&store, &["photo"]).await;
+
+        for (lane, job) in [(JobLane::Render, export), (JobLane::Import, import)] {
+            let claimed = store.claim_next_item(lane).await.unwrap().unwrap();
+            assert_eq!(claimed.job_id, job.id, "{lane:?}");
+            assert!(store.claim_next_item(lane).await.unwrap().is_none());
+        }
+    }
+
+    #[tokio::test]
+    async fn a_job_stays_open_until_its_waiting_items_are_done() {
+        let store = store().await;
+        let job = seed(&store, "test", &numbered(&["a", "b"]), true).await;
+        assert_eq!((job.total, job.status), (2, JobStatus::Pending));
+        assert!(claim(&store).await.is_none());
+
+        for (id, status) in [("b", JobStatus::Running), ("a", JobStatus::Completed)] {
+            assert!(store.job_credential(job.id).await.unwrap().is_some());
+            assert!(store.release_item(job.id, id).await.unwrap());
+            assert!(!store.release_item(job.id, id).await.unwrap());
+            store.requeue_running().await.unwrap();
+            let claimed = claim(&store).await.unwrap();
+            assert_eq!(claimed.asset_id, id);
+            assert!(claim(&store).await.is_none());
+            store.complete_item(claimed.id, &json!({})).await.unwrap();
+            assert_eq!(store.get_job(job.id).await.unwrap().unwrap().status, status);
+        }
+        assert!(store.job_credential(job.id).await.unwrap().is_none());
+    }
+
+    #[tokio::test]
+    async fn a_cancelled_job_releases_no_waiting_item() {
+        let store = store().await;
+        let job = seed(&store, "test", &numbered(&["a"]), true).await;
+        store.cancel_job(job.id).await.unwrap();
+        assert!(!store.release_item(job.id, "a").await.unwrap());
+        assert!(store.job_credential(job.id).await.unwrap().is_none());
     }
 
     #[tokio::test]
@@ -383,7 +488,7 @@ mod tests {
         assert_eq!(job.total, 2);
         assert_eq!(job.status, JobStatus::Pending);
 
-        let first = store.claim_next_item().await.unwrap().unwrap();
+        let first = claim(&store).await.unwrap();
         assert_eq!(first.status, JobItemStatus::Running);
         assert_eq!(first.attempts, 1);
         store
@@ -391,10 +496,10 @@ mod tests {
             .await
             .unwrap();
 
-        let second = store.claim_next_item().await.unwrap().unwrap();
+        let second = claim(&store).await.unwrap();
         store.fail_item(second.id, "boom").await.unwrap();
 
-        assert!(store.claim_next_item().await.unwrap().is_none());
+        assert!(claim(&store).await.is_none());
 
         let done = store.get_job(job.id).await.unwrap().unwrap();
         assert_eq!(done.status, JobStatus::Completed);
@@ -414,7 +519,7 @@ mod tests {
             .map(|item| (item.asset_id, item.position))
             .collect();
         assert_eq!(listed, [("c".into(), 1), ("a".into(), 2), ("b".into(), 3)]);
-        let claimed = store.claim_next_item().await.unwrap().unwrap();
+        let claimed = claim(&store).await.unwrap();
         assert_eq!((claimed.asset_id.as_str(), claimed.position), ("c", 1));
     }
 
@@ -446,7 +551,7 @@ mod tests {
 
         assert_eq!(order(store.list_items(job.id).await.unwrap()), want);
         let mut claimed = Vec::new();
-        while let Some(next) = store.claim_next_item().await.unwrap() {
+        while let Some(next) = claim(&store).await {
             claimed.push(next);
         }
         assert_eq!(order(claimed), want);
@@ -457,7 +562,7 @@ mod tests {
         let store = store().await;
         let job = create(&store, &["a", "b"]).await;
         assert!(store.cancel_job(job.id).await.unwrap());
-        assert!(store.claim_next_item().await.unwrap().is_none());
+        assert!(claim(&store).await.is_none());
 
         let cancelled = store.get_job(job.id).await.unwrap().unwrap();
         assert_eq!(cancelled.status, JobStatus::Cancelled);
@@ -469,7 +574,7 @@ mod tests {
     async fn requeue_resets_running_state() {
         let store = store().await;
         let job = create(&store, &["a"]).await;
-        let claimed = store.claim_next_item().await.unwrap().unwrap();
+        let claimed = claim(&store).await.unwrap();
         assert_eq!(claimed.status, JobItemStatus::Running);
 
         let requeued = store.requeue_running().await.unwrap();
@@ -477,7 +582,7 @@ mod tests {
 
         let job = store.get_job(job.id).await.unwrap().unwrap();
         assert_eq!(job.status, JobStatus::Pending);
-        let again = store.claim_next_item().await.unwrap().unwrap();
+        let again = claim(&store).await.unwrap();
         assert_eq!(again.attempts, 2);
     }
 
@@ -491,7 +596,7 @@ mod tests {
             if cancel {
                 store.cancel_job(job.id).await.unwrap();
             } else {
-                let claimed = store.claim_next_item().await.unwrap().unwrap();
+                let claimed = claim(&store).await.unwrap();
                 store
                     .complete_item(claimed.id, &json!({"ok": true}))
                     .await
@@ -561,6 +666,7 @@ mod tests {
             assert_eq!(back, status);
         }
         let items = [
+            (JobItemStatus::Waiting, "waiting"),
             (JobItemStatus::Pending, "pending"),
             (JobItemStatus::Running, "running"),
             (JobItemStatus::Completed, "completed"),

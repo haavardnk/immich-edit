@@ -92,6 +92,7 @@ mod tests {
                 cred: b"test-key",
                 auth_kind: AuthKind::ApiKey,
                 pin_edits,
+                items_wait: false,
             })
             .await
             .unwrap()

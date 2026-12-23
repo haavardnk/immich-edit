@@ -288,6 +288,6 @@ async fn retrying_a_failed_preset_keeps_its_variant() {
         states,
         [(0, JobItemStatus::Completed), (1, JobItemStatus::Pending)]
     );
-    let reclaimed = state.jobs.claim_next_item().await.unwrap().unwrap();
+    let reclaimed = claim_next(&state).await;
     assert_eq!((reclaimed.id, reclaimed.variant), (failed.id, 1));
 }

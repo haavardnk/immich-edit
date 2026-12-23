@@ -30,7 +30,7 @@ export const TRANSFER_JOB_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 export type JobStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
-export type JobItemStatus = 'pending' | 'running' | 'completed' | 'failed';
+export type JobItemStatus = 'waiting' | 'pending' | 'running' | 'completed' | 'failed';
 
 export interface Job {
   id: string;

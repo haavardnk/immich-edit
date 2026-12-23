@@ -97,7 +97,7 @@ async fn retrying_a_finished_job_requeues_only_its_failed_items() {
     assert_eq!(item(failed.id)["status"], "pending");
     assert_eq!(item(failed.id)["error"], Value::Null);
     assert!(state.jobs.job_credential(job.id).await.unwrap().is_some());
-    let reclaimed = state.jobs.claim_next_item().await.unwrap().unwrap();
+    let reclaimed = claim_next(&state).await;
     assert_eq!(reclaimed.id, failed.id);
     assert_eq!(reclaimed.asset_id, second.to_string());
 }
@@ -110,7 +110,7 @@ async fn an_unfinished_job_cannot_be_retried() {
         let token = seed_session(&server, &state).await;
         let job = JobSeed::new(DOWNLOAD_ZIP_KIND).create(&state, &token).await;
         if claimed {
-            state.jobs.claim_next_item().await.unwrap().unwrap();
+            claim_next(&state).await;
         }
 
         expect_retry_conflict(

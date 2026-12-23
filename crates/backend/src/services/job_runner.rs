@@ -6,8 +6,10 @@ use std::time::Duration;
 use tokio::sync::{Semaphore, watch};
 use tracing::Instrument;
 
-use crate::services::job_store::{JobItemRecord, JobRecord, JobStore};
+use crate::services::job_store::{JobItemRecord, JobLane, JobRecord, JobStore};
 use crate::telemetry::ErrorChain;
+
+const IMPORT_SLOTS: usize = 2;
 
 pub type ItemOutcome = Result<serde_json::Value, JobItemError>;
 
@@ -82,19 +84,28 @@ impl JobRunner {
         }
     }
 
-    pub async fn run(self, mut shutdown: watch::Receiver<bool>) {
+    pub async fn run(self, shutdown: watch::Receiver<bool>) {
         if let Err(err) = self.store.requeue_running().await {
             tracing::error!(error = %err, "job runner failed to requeue running items");
         }
-        let sem = Arc::new(Semaphore::new(self.concurrency));
+        tokio::join!(
+            self.run_lane(JobLane::Render, self.concurrency, shutdown.clone()),
+            self.run_lane(JobLane::Import, IMPORT_SLOTS, shutdown),
+        );
+        tracing::info!("job runner stopped");
+    }
+
+    async fn run_lane(&self, lane: JobLane, slots: usize, mut shutdown: watch::Receiver<bool>) {
+        let sem = Arc::new(Semaphore::new(slots));
         loop {
             if *shutdown.borrow() {
                 break;
             }
-            let Ok(permit) = sem.clone().acquire_owned().await else {
-                break;
+            let permit = tokio::select! {
+                Ok(permit) = sem.clone().acquire_owned() => permit,
+                _ = shutdown.changed() => break,
             };
-            match self.store.claim_next_item().await {
+            match self.store.claim_next_item(lane).await {
                 Ok(Some(item)) => {
                     let job = match self.store.get_job(item.job_id).await {
                         Ok(Some(job)) => job,
@@ -151,15 +162,14 @@ impl JobRunner {
                 }
             }
         }
-        tracing::info!("job runner stopped");
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::services::edits_store::EditsStore;
-    use crate::services::job_store::{NewJob, NewJobItem};
+    use crate::services::job_store::tests::{create_kind, store};
+    use crate::services::job_store::{IMPORT_JOB_KIND, JobStatus};
     use serde_json::json;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -170,11 +180,14 @@ mod tests {
     impl JobExecutor for CountingExecutor {
         fn execute(
             &self,
-            _job: JobRecord,
+            job: JobRecord,
             item: JobItemRecord,
         ) -> Pin<Box<dyn Future<Output = ItemOutcome> + Send>> {
             let runs = self.runs.clone();
             Box::pin(async move {
+                if job.kind == IMPORT_JOB_KIND {
+                    std::future::pending::<()>().await;
+                }
                 runs.fetch_add(1, Ordering::SeqCst);
                 if item.asset_id == "bad" {
                     Err(JobItemError::msg("boom"))
@@ -185,69 +198,36 @@ mod tests {
         }
     }
 
-    #[tokio::test]
-    async fn runner_processes_all_items() {
-        let edits = EditsStore::migrated_memory().await.unwrap();
-        let dir = tempfile::tempdir().unwrap();
-        let crypto = Arc::new(
-            crate::services::crypto::InstanceCrypto::load_or_create(
-                &dir.path().join("instance.key"),
-                false,
-            )
-            .unwrap(),
-        );
-        let store = JobStore::new(edits.pool(), crypto);
-        let runs = Arc::new(AtomicUsize::new(0));
-        let executor = Arc::new(CountingExecutor { runs: runs.clone() });
-
-        let job = store
-            .create_job(NewJob {
-                owner: uuid::Uuid::nil(),
-                server_epoch: 1,
-                auth_session_id: uuid::Uuid::nil(),
-                kind: "test",
-                target: &json!(null),
-                params: &json!(null),
-                items: &[
-                    NewJobItem {
-                        asset_id: "ok".into(),
-                        idempotency_key: None,
-                        position: 1,
-                        variant: 0,
-                    },
-                    NewJobItem {
-                        asset_id: "bad".into(),
-                        idempotency_key: None,
-                        position: 2,
-                        variant: 0,
-                    },
-                ],
-                cred: b"test-key",
-                auth_kind: crate::services::auth_store::AuthKind::ApiKey,
-                pin_edits: false,
-            })
-            .await
-            .unwrap();
-
-        let (tx, rx) = watch::channel(false);
-        let handle = tokio::spawn(JobRunner::new(store.clone(), executor, 2).run(rx));
-
-        let mut done = false;
-        for _ in 0..50 {
-            let current = store.get_job(job.id).await.unwrap().unwrap();
-            if current.completed + current.failed == current.total {
-                done = true;
-                break;
+    async fn settled(store: &JobStore, id: uuid::Uuid) -> JobRecord {
+        for _ in 0..250 {
+            let job = store.get_job(id).await.unwrap().unwrap();
+            if job.completed + job.failed == job.total {
+                return job;
             }
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
-        let _ = tx.send(true);
-        let _ = handle.await;
+        panic!("job {id} never settled");
+    }
 
-        assert!(done);
+    #[tokio::test]
+    async fn a_stuck_import_holds_up_neither_exports_nor_a_stop() {
+        let store = store().await;
+        let runs = Arc::new(AtomicUsize::new(0));
+        let executor = Arc::new(CountingExecutor { runs: runs.clone() });
+        let import = create_kind(&store, IMPORT_JOB_KIND, &["1", "2", "3"]).await;
+        let export = create_kind(&store, "test", &["ok", "bad"]).await;
+
+        let (tx, rx) = watch::channel(false);
+        let runner = JobRunner::new(store.clone(), executor, 1);
+        let handle = tokio::spawn(runner.run(rx));
+        let done = settled(&store, export.id).await;
+
+        assert_eq!((done.completed, done.failed), (1, 1));
         assert_eq!(runs.load(Ordering::SeqCst), 2);
-        let final_job = store.get_job(job.id).await.unwrap().unwrap();
-        assert_eq!(final_job.completed, 1);
-        assert_eq!(final_job.failed, 1);
+        let import = store.get_job(import.id).await.unwrap().unwrap();
+        assert_eq!(import.status, JobStatus::Running);
+        tx.send(true).unwrap();
+        let stopped = tokio::time::timeout(Duration::from_secs(5), handle).await;
+        stopped.expect("the runner stops with a full lane").unwrap();
     }
 }
