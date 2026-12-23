@@ -210,7 +210,7 @@ async fn run_zip_item(
         seq,
     } = item_export(job, item)?;
     let edits = state.jobs.pinned_edits(job.id, asset_id).await?;
-    let template = NameTemplate::parse(params.params.filename_template.as_deref())?;
+    let template = EXPORT_NAMES.parse(params.params.filename_template.as_deref())?;
     let original = immich.asset(asset_id.source()).await?;
     let rendered = render_export(
         state,

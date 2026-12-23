@@ -17,6 +17,7 @@ pub mod edits_store;
 #[cfg(feature = "ml")]
 pub mod embedding_cache;
 pub mod export;
+pub mod file_names;
 pub mod hdr_scan;
 pub mod immich_capabilities;
 pub mod instance_store;
@@ -24,6 +25,7 @@ pub mod job_runner;
 pub mod job_store;
 pub mod keyed_lock;
 pub mod lens_refit;
+pub mod library_attach;
 pub mod login_limiter;
 pub mod login_session;
 pub mod lut_store;

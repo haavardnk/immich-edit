@@ -4,7 +4,8 @@ use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::asset_key::AssetKey;
-use crate::services::edits_store::EditWrite;
+use crate::immich::ImmichClient;
+use crate::services::edits_store::{EditWrite, PresetRecord};
 use crate::services::job_runner::{ItemOutcome, JobItemError};
 use crate::services::job_store::JobRecord;
 use crate::services::preset_merge::{PresetTarget, merge_preset};
@@ -44,43 +45,46 @@ pub async fn run_apply_preset_item(
         .get_preset(job.user_id, params.preset_id)
         .await?
         .ok_or_else(|| JobItemError::msg("preset not found"))?;
-    let current = state
-        .edits
-        .get_edits_or_default(job.user_id, asset_id)
-        .await?;
     let immich = crate::services::export::job_immich(state, job).await?;
+    let identity = RenderIdentity {
+        owner: job.user_id,
+        server_epoch: job.server_epoch,
+    };
+    apply_preset(state, &immich, identity, asset_id, &preset, params.amount).await
+}
+
+pub async fn apply_preset(
+    state: &AppState,
+    immich: &ImmichClient,
+    identity: RenderIdentity,
+    asset_id: AssetKey,
+    preset: &PresetRecord,
+    amount: f64,
+) -> ItemOutcome {
+    let owner = identity.owner;
+    let current = state.edits.get_edits_or_default(owner, asset_id).await?;
     let asset = immich.asset(asset_id.source()).await?;
     asset.ensure_developable()?;
     let target = PresetTarget {
-        identity: RenderIdentity {
-            owner: job.user_id,
-            server_epoch: job.server_epoch,
-        },
-        immich: &immich,
+        identity,
+        immich,
         source: asset_id.source(),
         known: Some(&asset),
     };
-    let merged = merge_preset(state, target, current, &preset, params.amount).await?;
-    let manifest = EditManifest::from_edits(&merged);
-    let action = preset_action(&preset.name, params.amount);
-    let saved = state
-        .edits
-        .put(
-            job.user_id,
-            asset_id,
-            EditWrite {
-                manifest,
-                immich_updated_at: asset.updated_at,
-                immich_checksum: asset.checksum,
-                action: Some(&action),
-            },
-        )
-        .await?;
+    let merged = merge_preset(state, target, current, preset, amount).await?;
+    let action = preset_action(&preset.name, amount);
+    let write = EditWrite {
+        manifest: EditManifest::from_edits(&merged),
+        immich_updated_at: asset.updated_at,
+        immich_checksum: asset.checksum,
+        action: Some(&action),
+    };
+    let saved = state.edits.put(owner, asset_id, write).await?;
     Ok(serde_json::json!({
         "hash": saved.hash,
         "updated_at": saved.updated_at,
         "preset": preset.name,
-        "amount": params.amount,
+        "amount": amount,
     }))
 }
 
