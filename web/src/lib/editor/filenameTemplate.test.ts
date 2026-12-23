@@ -63,6 +63,13 @@ describe('filename templates', () => {
     expect(name).toBe(c.expect);
   });
 
+  it('keeps to the tokens and the fallback of the rules it is given', () => {
+    const rules = { fallback: '{date}', tokens: { name: 'Original name', date: 'Capture date' } };
+    const photo = { original: 'IMG_1.ARW', date: '2026-01-02', position: 1, total: 1 };
+    expect(templateError('{seq}', rules)).toBe('Unknown filename token {seq}');
+    expect(renderTemplate('', photo, rules)).toBe('2026-01-02');
+  });
+
   it('dates a photo by local capture time, then EXIF, then the file', () => {
     const asset = {
       localDateTime: '2025-12-31T23:30:00.000Z',

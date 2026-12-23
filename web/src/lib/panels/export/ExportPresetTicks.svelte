@@ -7,18 +7,16 @@
   import { mergeProps } from 'bits-ui';
   import EarlierExport from '#lib/panels/export/EarlierExport.svelte';
   import PresetSummary from '#lib/panels/export/PresetSummary.svelte';
-  import { summaryText } from '#lib/panels/export/presetLine.ts';
+  import { exportPresets } from '#lib/panels/export/exportPresets.svelte.ts';
+  import { presetRow, summaryText } from '#lib/panels/export/presetLine.ts';
   import type { PresetExporter } from '#lib/panels/export/presetExporter.ts';
-  import type { PresetRow } from '#lib/panels/export/presetLine.ts';
 
   let {
     exporter,
-    rows,
     onback,
     onexported
   }: {
     exporter: PresetExporter;
-    rows: readonly PresetRow[];
     onback: () => void;
     onexported: () => void;
   } = $props();
@@ -47,7 +45,8 @@
   <span class="text-xs font-medium text-dark touch:text-sm">Export with several presets</span>
 </div>
 <ul class="py-1" aria-label="Export presets">
-  {#each rows as { preset, summary, replaces, saveOnly: onlySave } (preset.id)}
+  {#each exportPresets.presets as preset (preset.id)}
+    {@const line = presetRow(preset, exporter.shareHints)}
     {@const checkId = `${uid}-${preset.id}`}
     {@const summaryId = `${checkId}-summary`}
     <li
@@ -64,7 +63,7 @@
         aria-describedby={summaryId}
         bind:checked={() => selection.has(preset.id), (on) => selection.toggle(preset.id, on)}
       />
-      <TruncationTooltip text="{preset.name}: {summaryText({ replaces, summary })}">
+      <TruncationTooltip text="{preset.name}: {summaryText(line)}">
         {#snippet child({ props })}
           <label
             {...mergeProps(props, {
@@ -81,12 +80,12 @@
               data-truncate
               class="block truncate text-micro text-dark/65 touch:text-xs"
             >
-              <PresetSummary {summary} {replaces} />
+              <PresetSummary {...line} />
             </span>
           </label>
         {/snippet}
       </TruncationTooltip>
-      {#if onlySave}
+      {#if line.saveOnly}
         <Badge size="tiny" color="warning" class="shrink-0">Save only</Badge>
       {/if}
     </li>

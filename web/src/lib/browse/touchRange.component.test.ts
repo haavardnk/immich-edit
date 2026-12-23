@@ -45,11 +45,13 @@ beforeEach(() => {
   root.getBoundingClientRect = () =>
     ({ left: 0, top: 0, right: 400, bottom: 200, width: 400, height: 200 }) as DOMRect;
   range = new TouchRange({
+    selection,
     items: () => ITEMS,
     layout: grid,
     pad: 0,
     root: () => root,
-    scroller: () => null
+    scroller: () => null,
+    onpick: () => {}
   });
   arbiter = gestureArbiter([range.recognizer(() => true)]);
 });

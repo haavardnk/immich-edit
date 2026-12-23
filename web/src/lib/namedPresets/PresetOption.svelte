@@ -1,42 +1,42 @@
 <script lang="ts">
-  import type { ExportPreset } from '#lib/api/exportPresets.ts';
   import TruncationTooltip from '#lib/components/TruncationTooltip.svelte';
   import { appear } from '#lib/motion/reveal.ts';
-  import ExportPresetActions from '#lib/panels/export/ExportPresetActions.svelte';
-  import PresetNameField from '#lib/panels/export/PresetNameField.svelte';
-  import PresetSummary from '#lib/panels/export/PresetSummary.svelte';
-  import { summaryText } from '#lib/panels/export/presetLine.ts';
-  import { PresetRowEditing } from '#lib/panels/export/presetRowEditing.svelte.ts';
   import { Badge, Button, Icon } from '@immich/ui';
   import { mdiCheck } from '@mdi/js';
   import { mergeProps } from 'bits-ui';
+  import type { Snippet } from 'svelte';
 
   let {
-    preset,
-    summary,
-    replaces,
-    saveOnly,
+    name,
+    details,
     current,
+    isDefault = false,
+    element = $bindable(null),
+    summary = plain,
+    heading,
+    badge,
+    actions,
     onapply
   }: {
-    preset: ExportPreset;
-    summary: string;
-    replaces: boolean;
-    saveOnly: boolean;
+    name: string;
+    details: string;
     current: boolean;
+    isDefault?: boolean;
+    element?: HTMLElement | null;
+    summary?: Snippet;
+    heading?: Snippet;
+    badge?: Snippet;
+    actions?: Snippet;
     onapply: () => void;
   } = $props();
 
   const uid = $props.id();
-  let row = $state<HTMLElement | null>(null);
-  const editing = new PresetRowEditing(
-    () => preset,
-    () => row
-  );
 </script>
 
+{#snippet plain()}{details}{/snippet}
+
 <div
-  bind:this={row}
+  bind:this={element}
   class="flex min-h-11 items-center gap-2.5 ps-3 pe-1 transition-colors duration-fast touch:min-h-15 touch:gap-3 touch:ps-4 {current
     ? 'bg-primary/10'
     : 'hover:bg-light-950/5'}"
@@ -46,26 +46,16 @@
       <span in:appear class="flex"><Icon icon={mdiCheck} size="16px" /></span>
     {/if}
   </span>
-  {#if editing.renaming}
-    <div class="flex min-w-0 flex-1 py-1.5">
-      <PresetNameField
-        initial={preset.name}
-        ariaLabel="Preset name"
-        except={preset.id}
-        onsave={editing.rename}
-        oncancel={() => void editing.end()}
-      />
-    </div>
+  {#if heading}
+    <div class="flex min-w-0 flex-1 py-1.5">{@render heading()}</div>
   {:else}
     <div in:appear class="flex min-w-0 flex-1 items-center gap-2.5 touch:gap-3">
-      <TruncationTooltip text="{preset.name}: {summaryText({ replaces, summary })}">
+      <TruncationTooltip text="{name}: {details}">
         {#snippet child({ props })}
           <Button
             {...mergeProps(props, {
               onclick: onapply,
-              'aria-describedby': preset.is_default
-                ? `${uid}-summary ${uid}-default`
-                : `${uid}-summary`
+              'aria-describedby': isDefault ? `${uid}-summary ${uid}-default` : `${uid}-summary`
             })}
             type="button"
             size="tiny"
@@ -75,7 +65,7 @@
             aria-current={current ? 'true' : undefined}
           >
             <span data-truncate class="block truncate text-xs text-dark touch:text-body">
-              {preset.name}
+              {name}
             </span>
             <span
               id="{uid}-summary"
@@ -83,26 +73,18 @@
               aria-hidden="true"
               class="block truncate text-micro text-dark/65 touch:text-xs"
             >
-              <PresetSummary {summary} {replaces} />
+              {@render summary()}
             </span>
           </Button>
         {/snippet}
       </TruncationTooltip>
-      {#if preset.is_default}
+      {#if isDefault}
         <span id="{uid}-default" transition:appear class="flex shrink-0">
           <Badge size="tiny" color="primary">Default</Badge>
         </span>
       {/if}
-      {#if saveOnly}
-        <Badge size="tiny" color="warning" class="shrink-0">Save only</Badge>
-      {/if}
+      {@render badge?.()}
     </div>
   {/if}
-  <ExportPresetActions
-    {preset}
-    hidden={editing.renaming}
-    defaultable
-    onrename={editing.start}
-    ondelete={() => void editing.remove()}
-  />
+  {@render actions?.()}
 </div>

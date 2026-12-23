@@ -10,7 +10,6 @@
   import { exportPresets } from '#lib/panels/export/exportPresets.svelte.ts';
   import { exportSettings } from '#lib/panels/export/exportSettings.svelte.ts';
   import type { PresetExporter } from '#lib/panels/export/presetExporter.ts';
-  import { presetRows } from '#lib/panels/export/presetLine.ts';
   import { presetUsesLibrary, replaceToSave } from '#lib/panels/export/presetState.ts';
   import { ensureLibraryLoaded } from '#lib/panels/export/settings.ts';
 
@@ -28,7 +27,6 @@
   let ticking = $state(false);
   let pane = $state<HTMLElement | null>(null);
 
-  const rows = $derived(presetRows(exportPresets.presets, exporter.shareHints));
   const name = $derived(exportPresets.current?.name ?? 'No preset');
   const tone = $derived(exportPresets.current ? 'text-light-950' : 'text-dark/65');
   const size = $derived(
@@ -105,17 +103,16 @@
         {#if ticking}
           <ExportPresetTicks
             {exporter}
-            {rows}
             onback={() => void switchTo(false)}
             onexported={() => (open = false)}
           />
         {:else}
           <div class="px-3 pt-2 text-xs font-medium text-dark touch:hidden">Export presets</div>
           <ExportPresetPicker
-            {rows}
             target={exporter}
             {edited}
             {replaceAllowed}
+            shareHints={exporter.shareHints}
             onapply={() => (open = false)}
             onseveral={() => void switchTo(true)}
           />

@@ -1,4 +1,4 @@
-class SelectionStore {
+export class SelectionStore {
   selected = $state(new Set<string>());
   mode = $state(false);
   anchorId: string | null = null;
