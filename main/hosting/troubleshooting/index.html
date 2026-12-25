@@ -158,6 +158,10 @@
 <td>Large RAW or slow link; raise <code dir="auto">ORIGINAL_TIMEOUT_SECS</code> / <code dir="auto">EXPORT_TIMEOUT_SECS</code> and proxy <code dir="auto">proxy_read_timeout</code>.</td>
 </tr>
 <tr>
+<td><code dir="auto">… is over the upload limit of a proxy in front of Immich</code></td>
+<td>The proxy between immich-edit and Immich refused the file. Set the Immich URL to its internal address, or raise the proxy’s body size limit.</td>
+</tr>
+<tr>
 <td><code dir="auto">This photo is too large for the server's memory</code></td>
 <td>Exceeds host RAM budget on CPU fallback; raise container memory limit or lower <code dir="auto">RAW_FRAME_CACHE_MB</code>.</td>
 </tr>
