@@ -23,6 +23,7 @@ pub mod frames;
 pub mod hdr_files;
 pub mod headers;
 pub mod health;
+pub mod imports;
 pub mod jobs;
 pub mod lens_profile;
 pub mod luts;

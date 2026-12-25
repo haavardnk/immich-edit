@@ -16,6 +16,7 @@ use crate::services::edits_store::EditsStore;
 use crate::services::embedding_cache::EmbeddingCache;
 use crate::services::hdr_scan::HdrScanner;
 use crate::services::immich_capabilities::CapabilityCache;
+use crate::services::imports::{ImportStaging, ImportStore};
 use crate::services::instance_store::InstanceStore;
 use crate::services::job_store::JobStore;
 use crate::services::keyed_lock::KeyedLocks;
@@ -53,6 +54,7 @@ pub struct AppState {
     pub capabilities: CapabilityCache,
     pub edits: EditsStore,
     pub jobs: JobStore,
+    pub imports: ImportStaging,
     pub render: RenderService,
     pub queue: RenderQueue,
     pub preview_meta: PreviewMetaStore,
@@ -104,6 +106,12 @@ impl AppState {
         let auth = AuthStore::new(edits.pool(), crypto.clone());
         let login_limiter = Arc::new(LoginLimiter::new());
         let jobs = JobStore::new(edits.pool(), crypto.clone());
+        let imports = ImportStaging::new(
+            &config.data_dir,
+            config.import_staging_gb.saturating_mul(1024 * 1024 * 1024),
+            ImportStore::new(edits.pool()),
+        )
+        .map_err(|e| anyhow::anyhow!("import staging: {e}"))?;
         let migrated = crate::services::raster_store::migrate_legacy_layout(&config.data_dir)
             .map_err(|e| anyhow::anyhow!("raster migration: {e}"))?;
         if migrated > 0 {
@@ -204,6 +212,7 @@ impl AppState {
             capabilities: CapabilityCache::new(),
             edits,
             jobs,
+            imports,
             render,
             queue,
             preview_meta: PreviewMetaStore::new(),
