@@ -20,6 +20,7 @@ pub mod export;
 pub mod file_names;
 pub mod hdr_scan;
 pub mod immich_capabilities;
+pub mod imports;
 pub mod instance_store;
 pub mod job_runner;
 pub mod job_store;

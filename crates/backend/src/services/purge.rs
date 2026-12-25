@@ -4,10 +4,13 @@ use crate::error::AppError;
 use crate::state::AppState;
 
 pub async fn purge_owner(state: &AppState, owner: Uuid) -> Result<(), AppError> {
+    state.auth.revoke_all_for_user(owner).await?;
     state.queue.cancel_owner(owner).await;
     state.jobs.purge_owner(owner).await?;
     state.edits.purge_owner(owner).await?;
-    state.auth.revoke_all_for_user(owner).await?;
+    if let Err(error) = state.imports.remove_purged(Some(owner)).await {
+        tracing::warn!(%owner, %error, "purge import staging");
+    }
     state.rasters.purge_owner(owner).await?;
     state.edited_thumb.purge_owner(owner).await?;
     state.render.denoise().store().purge_owner(owner).await;
@@ -34,4 +37,7 @@ pub async fn purge_instance(state: &AppState) {
     #[cfg(feature = "ml")]
     state.denoise.purge_all();
     crate::services::export::purge_all_exports(state).await;
+    if let Err(error) = state.imports.remove_purged(None).await {
+        tracing::warn!(%error, "purge import staging after rebind");
+    }
 }
