@@ -24,6 +24,7 @@ Environment variables override TOML values.
 | `MASK_CACHE_MB` | `512` | Disk budget for unreferenced mask rasters |
 | `EMBEDDING_CACHE_MB` | `2048` | Disk budget for click-model embeddings |
 | `DENOISE_CACHE_MB` | `4096` | Disk budget for AI Denoise results (newest 2 kept in RAM) |
+| `IMPORT_STAGING_GB` | `50` | Disk limit for imported files waiting to reach Immich, for all users together. One larger file still imports on its own. Copying also pauses when less than 2 GB of disk space would be left |
 | `IMMICH_EDIT_RENDERER` | `auto` | `auto`, `gpu`, or `cpu` (TOML key: `renderer`) |
 | `GPU_TIMESTAMPS` | `false` | Record per-stage GPU device timing in Diagnostics |
 | `ML_RUNTIME` | `auto` | `auto`, `gpu`, `cpu`, or `off` |
