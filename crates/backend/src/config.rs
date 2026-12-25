@@ -35,6 +35,7 @@ pub struct Config {
     pub mask_cache_mb: u64,
     pub embedding_cache_mb: u64,
     pub denoise_cache_mb: u64,
+    pub import_staging_gb: u64,
     pub raw_frame_cache_mb: u64,
     pub quality_frame_cache_mb: u64,
     pub gpu_texture_cache_mb: Option<u64>,
@@ -76,6 +77,7 @@ struct FileConfig {
     mask_cache_mb: Option<u64>,
     embedding_cache_mb: Option<u64>,
     denoise_cache_mb: Option<u64>,
+    import_staging_gb: Option<u64>,
     raw_frame_cache_mb: Option<u64>,
     quality_frame_cache_mb: Option<u64>,
     gpu_texture_cache_mb: Option<u64>,
@@ -209,6 +211,13 @@ impl Config {
                 value: "0".into(),
             });
         }
+        let import_staging_gb = parse_or("IMPORT_STAGING_GB", file.import_staging_gb, 50u64)?;
+        if import_staging_gb == 0 {
+            return Err(ConfigError::InvalidValue {
+                key: "IMPORT_STAGING_GB".into(),
+                value: "0".into(),
+            });
+        }
         let raw_frame_cache_mb = parse_or(
             "RAW_FRAME_CACHE_MB",
             file.raw_frame_cache_mb,
@@ -319,6 +328,7 @@ impl Config {
             mask_cache_mb,
             embedding_cache_mb,
             denoise_cache_mb,
+            import_staging_gb,
             raw_frame_cache_mb,
             quality_frame_cache_mb,
             gpu_texture_cache_mb,
@@ -367,6 +377,7 @@ impl Config {
             mask_cache_mb: self.mask_cache_mb,
             embedding_cache_mb: self.embedding_cache_mb,
             denoise_cache_mb: self.denoise_cache_mb,
+            import_staging_gb: self.import_staging_gb,
             raw_frame_cache_mb: self.raw_frame_cache_mb,
             quality_frame_cache_mb: self.quality_frame_cache_mb,
             gpu_texture_cache_mb: self.gpu_texture_cache_mb,
@@ -399,6 +410,7 @@ pub struct RedactedConfig {
     pub mask_cache_mb: u64,
     pub embedding_cache_mb: u64,
     pub denoise_cache_mb: u64,
+    pub import_staging_gb: u64,
     pub raw_frame_cache_mb: u64,
     pub quality_frame_cache_mb: u64,
     pub gpu_texture_cache_mb: Option<u64>,
@@ -442,6 +454,7 @@ mod tests {
             "MASK_CACHE_MB",
             "EMBEDDING_CACHE_MB",
             "DENOISE_CACHE_MB",
+            "IMPORT_STAGING_GB",
             "IMMICH_EDIT_RENDERER",
             "GPU_TIMESTAMPS",
             "IMMICH_EDIT_CONFIG",
@@ -494,6 +507,9 @@ mod tests {
         }
         if cfg.redacted().denoise_cache_mb != 4096 {
             panic!("redacted denoise_cache_mb");
+        }
+        if cfg.import_staging_gb != 50 {
+            panic!("import_staging_gb");
         }
         if cfg.quality_frame_cache_mb != 512 {
             panic!("quality_frame_cache_mb");

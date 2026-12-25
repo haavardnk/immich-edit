@@ -46,6 +46,7 @@ mod hdr_files;
 mod hdr_views;
 mod health;
 mod immich_capabilities;
+mod imports;
 mod input_validation;
 mod jobs;
 mod jobs_lifecycle;

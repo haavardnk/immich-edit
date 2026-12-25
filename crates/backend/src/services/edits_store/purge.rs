@@ -14,7 +14,8 @@ pub(super) const ASSET_TABLES: [&str; 8] = [
     "hdr_probes",
 ];
 
-const OWNER_TABLES: [&str; 5] = [
+const OWNER_TABLES: [&str; 6] = [
+    "imports",
     "presets",
     "saved_views",
     "saved_places",
