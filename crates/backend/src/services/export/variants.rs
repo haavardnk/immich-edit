@@ -234,6 +234,7 @@ mod tests {
             id: Uuid::new_v4(),
             user_id: Uuid::nil(),
             server_epoch: 1,
+            auth_session_id: None,
             kind: DOWNLOAD_ZIP_KIND.into(),
             status: JobStatus::Running,
             target: Value::Null,

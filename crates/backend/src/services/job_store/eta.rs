@@ -83,6 +83,7 @@ mod tests {
             id: Uuid::nil(),
             user_id: Uuid::nil(),
             server_epoch: 1,
+            auth_session_id: None,
             kind: "test".into(),
             status: JobStatus::Running,
             target: json!(null),

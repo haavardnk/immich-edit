@@ -63,6 +63,8 @@ pub struct AssetSummary {
     pub thumbhash: Option<String>,
     #[serde(rename = "isFavorite", default)]
     pub is_favorite: bool,
+    #[serde(rename = "isTrashed", default, skip_serializing)]
+    pub is_trashed: bool,
     #[serde(rename = "exifInfo", default, deserialize_with = "exif::located")]
     pub exif_info: Option<ExifInfo>,
     #[serde(default)]
@@ -232,6 +234,23 @@ pub struct UploadCheck {
     pub action: String,
     #[serde(rename = "assetId", default)]
     pub asset_id: Option<Uuid>,
+    #[serde(rename = "isTrashed", default)]
+    pub is_trashed: Option<bool>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct Quota {
+    #[serde(rename = "quotaSizeInBytes", default)]
+    pub size: Option<u64>,
+    #[serde(rename = "quotaUsageInBytes", default)]
+    pub used: Option<u64>,
+}
+
+impl Quota {
+    pub fn has_room_for(self, bytes: u64) -> bool {
+        self.size
+            .is_none_or(|size| self.used.unwrap_or(0).saturating_add(bytes) <= size)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

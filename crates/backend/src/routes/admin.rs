@@ -19,6 +19,7 @@ pub async fn list_users(
     _admin: AdminCtx,
 ) -> Result<Response, AppError> {
     let users = state.auth.list_users().await?;
+    let unfinished = state.imports.store().unfinished_files().await?;
     let body: Vec<serde_json::Value> = users
         .iter()
         .map(|u| {
@@ -28,6 +29,7 @@ pub async fn list_users(
                 "name": u.name,
                 "is_admin": u.is_admin,
                 "access_enabled": u.access_enabled,
+                "unfinished_imports": unfinished.get(&u.id).copied().unwrap_or(0),
             })
         })
         .collect();
@@ -77,12 +79,14 @@ pub async fn instance_info(
     _admin: AdminCtx,
 ) -> Result<Response, AppError> {
     let cfg = state.instance.get().await?;
+    let unfinished = state.imports.store().unfinished_files().await?;
     Ok((
         StatusCode::OK,
         Json(json!({
             "server_epoch": cfg.server_epoch,
             "immich_url": cfg.immich_url,
             "configured_at": cfg.configured_at,
+            "unfinished_imports": unfinished.values().sum::<i64>(),
         })),
     )
         .into_response())
@@ -153,7 +157,7 @@ pub async fn rebind(
 
     let response =
         finish_rebind(&state, base.as_str(), &user, kind, &cred, &headers, &client).await?;
-    purge::purge_instance(&state).await;
+    let _ = tokio::spawn(async move { purge::purge_instance(&state).await }).await;
     Ok(response)
 }
 

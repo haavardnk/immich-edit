@@ -57,6 +57,16 @@ pub enum AppError {
     RateLimited(Option<u64>),
     #[error("the Immich trash is turned off")]
     TrashDisabled,
+    #[error("chunk offset differs; the server has {0} bytes")]
+    ChunkOffset(u64),
+    #[error("chunk does not match its SHA-1")]
+    ChunkMismatch,
+    #[error("import staging is full")]
+    StagingFull,
+    #[error("the server disk is almost full")]
+    DiskFull,
+    #[error("the Immich quota has no room")]
+    QuotaFull,
 }
 
 impl AppError {
@@ -156,6 +166,31 @@ impl AppError {
                 StatusCode::CONFLICT,
                 "trash_disabled",
                 "The Immich trash is turned off, so Immich would delete these photos for good. Turn the trash on in Immich's administration settings first.".into(),
+            ),
+            Self::ChunkOffset(received) => (
+                StatusCode::CONFLICT,
+                "chunk_offset",
+                format!("The server has {received} bytes of this file."),
+            ),
+            Self::ChunkMismatch => (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "chunk_mismatch",
+                "The chunk changed on the way to the server.".into(),
+            ),
+            Self::QuotaFull => (
+                StatusCode::INSUFFICIENT_STORAGE,
+                "quota_full",
+                "These files do not fit in your Immich storage quota.".into(),
+            ),
+            Self::StagingFull => (
+                StatusCode::INSUFFICIENT_STORAGE,
+                "staging_full",
+                "Import staging is full. Copying continues as files reach Immich.".into(),
+            ),
+            Self::DiskFull => (
+                StatusCode::INSUFFICIENT_STORAGE,
+                "disk_full",
+                "The server's disk is almost full. Free space on it to continue copying.".into(),
             ),
         }
     }
@@ -280,6 +315,23 @@ impl From<crate::services::edits_store::EditsStoreError> for AppError {
 }
 
 internal_from!(crate::services::job_store::JobStoreError, "job store");
+internal_from!(crate::services::imports::ImportStoreError, "import store");
+
+impl From<crate::services::imports::StagingError> for AppError {
+    fn from(err: crate::services::imports::StagingError) -> Self {
+        use crate::services::imports::{Shortage, StagingError as E};
+        match err {
+            E::NotFound => Self::NotFound,
+            E::Finished => Self::Conflict("This import is finished.".into()),
+            E::Offset(received) => Self::ChunkOffset(received),
+            E::Mismatch => Self::ChunkMismatch,
+            E::ChunkLength => Self::BadRequest(err.to_string()),
+            E::Full(Shortage::Limit) => Self::StagingFull,
+            E::Full(Shortage::Disk) => Self::DiskFull,
+            e => Self::internal("import staging", &e),
+        }
+    }
+}
 internal_from!(std::io::Error, "io");
 store_from!(crate::services::dcp_store::DcpStoreError, "dcp", dup);
 store_from!(crate::services::lut_store::LutStoreError, "lut", dup);
@@ -321,11 +373,14 @@ impl IntoResponse for AppError {
             .try_with(|s| s.clone())
             .unwrap_or_else(|_| Uuid::new_v4().to_string());
         let (status, code, message) = self.parts();
-        let body: Value = json!({
+        let mut body: Value = json!({
             "code": code,
             "message": message,
             "request_id": request_id,
         });
+        if let Self::ChunkOffset(received) = self {
+            body["received"] = json!(received);
+        }
         let mut resp = (status, Json(body)).into_response();
         resp.extensions_mut().insert(ErrorReport {
             code: Some(code),

@@ -273,6 +273,22 @@ pub fn router_with_web_dir(state: AppState, web_dir: &Path) -> Router {
                 .post(routes::jobs::create)
                 .delete(routes::jobs::clear),
         )
+        .route(
+            "/imports",
+            get(routes::imports::list).post(routes::imports::create),
+        )
+        .route(
+            "/imports/{id}",
+            get(routes::imports::get).delete(routes::imports::discard),
+        )
+        .route("/imports/known", post(routes::imports::known))
+        .route("/imports/{id}/resume", post(routes::imports::resume))
+        .route("/imports/{id}/finish", post(routes::imports::finish))
+        .route(
+            "/imports/{id}/files/{position}",
+            put(routes::imports::append)
+                .layer(DefaultBodyLimit::max(routes::imports::MAX_CHUNK_BYTES)),
+        )
         .route("/jobs/{id}", get(routes::jobs::get))
         .route("/jobs/{id}/cancel", post(routes::jobs::cancel))
         .route("/jobs/{id}/retry", post(routes::jobs::retry))

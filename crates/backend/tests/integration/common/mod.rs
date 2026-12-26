@@ -12,6 +12,7 @@ use immich_edit_backend::services::edited_thumb::EditedThumbService;
 use immich_edit_backend::services::edits_store::EditsStore;
 #[cfg(feature = "ml")]
 use immich_edit_backend::services::embedding_cache::EmbeddingCache;
+use immich_edit_backend::services::imports::{ImportStaging, ImportStore};
 use immich_edit_backend::services::instance_store::{InstanceStore, InstanceStoreError};
 use immich_edit_backend::services::job_store::JobStore;
 use immich_edit_backend::services::login_limiter::LoginLimiter;
@@ -44,6 +45,7 @@ mod export_conflict;
 mod export_jobs;
 mod http;
 mod immich;
+mod imports;
 mod jobs;
 mod logs;
 #[cfg(feature = "ml")]
@@ -57,6 +59,7 @@ pub use export_conflict::*;
 pub use export_jobs::*;
 pub use http::*;
 pub use immich::*;
+pub use imports::*;
 pub use jobs::*;
 pub use logs::*;
 #[cfg(feature = "ml")]
@@ -87,6 +90,7 @@ pub async fn test_state(server: &MockServer) -> AppState {
         mask_cache_mb: 1024,
         embedding_cache_mb: 512,
         denoise_cache_mb: 512,
+        import_staging_gb: 50,
         raw_frame_cache_mb: 256,
         quality_frame_cache_mb: 256,
         gpu_texture_cache_mb: Some(256),
@@ -164,6 +168,7 @@ pub async fn test_state(server: &MockServer) -> AppState {
         map: immich_edit_backend::services::map::MapService::new(
             immich_edit_backend::services::map::MapSettings::default(),
         ),
+        imports: ImportStaging::new(&cache_dir, 50 << 30, ImportStore::new(edits.pool())).unwrap(),
         edits,
         jobs,
         render,

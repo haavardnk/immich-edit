@@ -57,6 +57,7 @@ pub async fn run() -> anyhow::Result<()> {
     });
 
     services::orphan_sweep::spawn(state.clone(), shutdown_tx.subscribe());
+    services::imports::spawn_sweep(state.imports.clone(), shutdown_tx.subscribe());
 
     #[cfg(feature = "ml")]
     {

@@ -105,7 +105,10 @@ async fn run_post_upload(
     if let Some(update) =
         immich_metadata::bulk_update(new_id, original.exif_info.as_ref(), body.params.metadata())
     {
-        if !immich_metadata::await_extraction(immich, new_id).await {
+        if !immich_metadata::await_extraction(immich, new_id, immich_metadata::EXTRACTION_WAIT)
+            .await
+        {
+            tracing::warn!(asset = %new_id, "Immich has not read the upload yet; copying metadata anyway");
             warnings.push("Metadata copied before Immich read the upload".into());
         }
         if let Err(e) = immich.update_assets(&update).await {
