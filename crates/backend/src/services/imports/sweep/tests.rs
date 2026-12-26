@@ -4,24 +4,30 @@ use uuid::Uuid;
 
 use super::*;
 use crate::services::edits_store::EditsStore;
+use crate::services::imports::ImportOptions;
 use crate::services::imports::{Chunk, ImportStore, NewImportFile};
 
 const OWNER: Uuid = Uuid::from_u128(7);
 
 async fn import(staging: &ImportStaging, sent: &'static [u8]) -> Uuid {
     let file = NewImportFile {
+        shot: 1,
+        restore: false,
         path: "IMG_1.CR3".into(),
         size: 6,
         modified_at: None,
         captured_at: None,
     };
-    let record = staging.store().create(OWNER, &[file]).await.unwrap();
+    let id = staging
+        .store()
+        .create(OWNER, &[file], &ImportOptions::default())
+        .await
+        .unwrap();
     let chunk = Chunk {
         offset: 0,
         sha1: Sha1::digest(sent).into(),
         bytes: Bytes::from_static(sent),
     };
-    let id = record.summary.id;
     staging.append(OWNER, id, 0, chunk).await.unwrap();
     id
 }
@@ -66,7 +72,7 @@ async fn files_the_database_does_not_know_are_kept() {
         .unwrap()
         .with_file_name(Uuid::from_u128(2).to_string());
     std::fs::create_dir(&empty).unwrap();
-    staging.store().delete(OWNER, id).await.unwrap();
+    staging.store().delete_unsent(OWNER, id).await.unwrap();
 
     staging
         .sweep(Utc::now() + Duration::days(15))

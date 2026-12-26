@@ -64,9 +64,9 @@ impl JobStore {
     pub async fn cancel_active_for_session(&self, session_id: Uuid) -> Result<u64, JobStoreError> {
         self.cancel_where(
             "UPDATE jobs SET status = 'cancelled', cancelled_at = ?2, updated_at = ?2 \
-             WHERE auth_session_id = ?1 AND status IN ('pending', 'running')",
+             WHERE auth_session_id = ?1 AND status IN ('pending', 'running') AND kind != 'import'",
             "DELETE FROM job_credentials WHERE job_id IN \
-             (SELECT id FROM jobs WHERE auth_session_id = ?1 AND status = 'cancelled')",
+             (SELECT id FROM jobs WHERE auth_session_id = ?1 AND (status = 'cancelled' OR kind = 'import'))",
             &[session_id.to_string()],
         )
         .await
@@ -79,9 +79,11 @@ impl JobStore {
     ) -> Result<u64, JobStoreError> {
         self.cancel_where(
             "UPDATE jobs SET status = 'cancelled', cancelled_at = ?3, updated_at = ?3 \
-             WHERE user_id = ?1 AND auth_session_id != ?2 AND status IN ('pending', 'running')",
+             WHERE user_id = ?1 AND auth_session_id != ?2 AND status IN ('pending', 'running') \
+               AND kind != 'import'",
             "DELETE FROM job_credentials WHERE job_id IN \
-             (SELECT id FROM jobs WHERE user_id = ?1 AND auth_session_id != ?2 AND status = 'cancelled')",
+             (SELECT id FROM jobs WHERE user_id = ?1 AND auth_session_id != ?2 \
+              AND (status = 'cancelled' OR kind = 'import'))",
             &[owner.to_string(), current_session_id.to_string()],
         )
         .await

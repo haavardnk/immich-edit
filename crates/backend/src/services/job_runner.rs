@@ -14,12 +14,18 @@ const IMPORT_SLOTS: usize = 2;
 pub type ItemOutcome = Result<serde_json::Value, JobItemError>;
 
 #[derive(Debug, thiserror::Error)]
-#[error("{0}")]
-pub struct JobItemError(String);
+pub enum JobItemError {
+    #[error("{0}")]
+    Failed(String),
+    #[error("signed out of Immich")]
+    SignedOut,
+    #[error("waiting for Immich")]
+    Later,
+}
 
 impl JobItemError {
     pub fn msg(message: impl Into<String>) -> Self {
-        Self(message.into())
+        Self::Failed(message.into())
     }
 }
 
@@ -27,7 +33,7 @@ macro_rules! item_error_from {
     ($($ty:path),+ $(,)?) => {
         $(impl From<$ty> for JobItemError {
             fn from(err: $ty) -> Self {
-                Self(ErrorChain(&err).to_string())
+                Self::Failed(ErrorChain(&err).to_string())
             }
         })+
     };
@@ -132,9 +138,14 @@ impl JobRunner {
                     tokio::spawn(
                         async move {
                             let item_id = item.id;
+                            let session = job.auth_session_id.clone();
                             let outcome = executor.execute(job, item).await;
                             let res = match outcome {
                                 Ok(value) => store.complete_item(item_id, &value).await,
+                                Err(JobItemError::Later) => store.postpone_item(item_id).await,
+                                Err(JobItemError::SignedOut) => {
+                                    store.pause_item(item_id, session.as_deref()).await
+                                }
                                 Err(error) => {
                                     tracing::warn!(error = %ErrorChain(&error), "job item failed");
                                     store.fail_item(item_id, &error.to_string()).await
