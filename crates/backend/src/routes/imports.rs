@@ -9,7 +9,10 @@ mod file_list;
 
 use crate::error::AppError;
 use crate::routes::auth::AuthCtx;
-use crate::services::imports::{Chunk, ImportRecord, ImportSummary};
+use crate::services::import_job;
+use crate::services::imports::{
+    Chunk, IMPORT_NAMES, ImportOptions, ImportRecord, ImportSummary, KnownPhoto, find_known,
+};
 use crate::state::AppState;
 use file_list::FileEntry;
 
@@ -18,6 +21,13 @@ const CHUNK_SHA1: &str = "x-chunk-sha1";
 
 #[derive(Debug, Deserialize)]
 pub struct CreateBody {
+    files: Vec<FileEntry>,
+    #[serde(default)]
+    options: ImportOptions,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct KnownBody {
     files: Vec<FileEntry>,
 }
 
@@ -44,8 +54,58 @@ pub async fn create(
     Json(body): Json<CreateBody>,
 ) -> Result<(StatusCode, Json<ImportRecord>), AppError> {
     let files = file_list::validate(body.files)?;
-    let record = state.imports.store().create(ctx.owner, &files).await?;
-    Ok((StatusCode::CREATED, Json(record)))
+    check_options(&state, &ctx, &body.options).await?;
+    let bytes: i64 = files.iter().map(|file| file.size).sum();
+    match ctx.immich.quota().await {
+        Ok(quota) if !quota.has_room_for(bytes.max(0) as u64) => return Err(AppError::QuotaFull),
+        Ok(_) => {}
+        Err(error) => tracing::warn!(%error, "import without a quota check"),
+    }
+    let store = state.imports.store();
+    let id = store.create(ctx.owner, &files, &body.options).await?;
+    import_job::start(&state, ctx.job_sign_in(), id).await?;
+    Ok((StatusCode::CREATED, Json(record(&state, &ctx, id).await?)))
+}
+
+async fn check_options(
+    state: &AppState,
+    ctx: &AuthCtx,
+    options: &ImportOptions,
+) -> Result<(), AppError> {
+    IMPORT_NAMES.parse(options.filename_template.as_deref())?;
+    if let Some(preset) = options.preset {
+        let found = state.edits.get_preset(ctx.owner, preset.id).await?;
+        found.ok_or_else(|| AppError::BadRequest("preset not found".into()))?;
+    }
+    Ok(())
+}
+
+async fn record(state: &AppState, ctx: &AuthCtx, id: Uuid) -> Result<ImportRecord, AppError> {
+    let record = state.imports.store().get(ctx.owner, id).await?;
+    record.ok_or(AppError::NotFound)
+}
+
+pub async fn known(
+    State(state): State<AppState>,
+    ctx: AuthCtx,
+    Json(body): Json<KnownBody>,
+) -> Result<Json<Vec<Option<KnownPhoto>>>, AppError> {
+    let files = file_list::card_files(body.files)?;
+    let store = state.imports.store();
+    Ok(Json(
+        find_known(&ctx.immich, store, ctx.owner, &files).await?,
+    ))
+}
+
+pub async fn resume(
+    State(state): State<AppState>,
+    ctx: AuthCtx,
+    Path(id): Path<Uuid>,
+) -> Result<Json<ImportRecord>, AppError> {
+    let job = record(&state, &ctx, id).await?.summary.job_id;
+    let job = job.and_then(|job| job.parse().ok());
+    import_job::resume(&state, ctx.job_sign_in(), id, job).await?;
+    Ok(Json(record(&state, &ctx, id).await?))
 }
 
 pub async fn get(
@@ -53,8 +113,7 @@ pub async fn get(
     ctx: AuthCtx,
     Path(id): Path<Uuid>,
 ) -> Result<Json<ImportRecord>, AppError> {
-    let record = state.imports.store().get(ctx.owner, id).await?;
-    record.map(Json).ok_or(AppError::NotFound)
+    Ok(Json(record(&state, &ctx, id).await?))
 }
 
 pub async fn append(
@@ -88,11 +147,12 @@ pub async fn discard(
     ctx: AuthCtx,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, AppError> {
-    if state.imports.discard(ctx.owner, id).await? {
-        Ok(StatusCode::NO_CONTENT)
-    } else {
-        Err(AppError::NotFound)
+    let job = record(&state, &ctx, id).await?.summary.job_id;
+    if let Some(job) = job.and_then(|job| job.parse().ok()) {
+        state.jobs.cancel_job(job).await?;
     }
+    state.imports.discard(ctx.owner, id).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 fn chunk_sha1(headers: &HeaderMap) -> Result<[u8; 20], AppError> {

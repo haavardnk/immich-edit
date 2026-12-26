@@ -21,6 +21,7 @@ pub struct UploadRequest<'a, R> {
     pub content_type: &'a str,
     pub content: R,
     pub size: u64,
+    pub sidecar: Option<Vec<u8>>,
     pub is_favorite: bool,
     pub created_at: &'a str,
     pub modified_at: &'a str,
@@ -42,7 +43,14 @@ where
         .file_name(upload.filename.to_string())
         .mime_str(upload.content_type)
         .map_err(|e| ImmichError::Decode(format!("mime: {e}")))?;
-    let form = Form::new()
+    let form = match upload.sidecar {
+        Some(sidecar) => {
+            let name = format!("{}.xmp", upload.filename);
+            Form::new().part("sidecarData", Part::bytes(sidecar).file_name(name))
+        }
+        None => Form::new(),
+    };
+    let form = form
         .text("filename", upload.filename.to_string())
         .text("fileCreatedAt", upload.created_at.to_string())
         .text("fileModifiedAt", upload.modified_at.to_string())
@@ -121,6 +129,7 @@ mod tests {
             content_type: "image/tiff",
             content: Cursor::new(vec![7u8; SIZE]),
             size: SIZE as u64,
+            sidecar: None,
             is_favorite: false,
             created_at: "2026-01-01T00:00:00Z",
             modified_at: "2026-01-01T00:00:00Z",
