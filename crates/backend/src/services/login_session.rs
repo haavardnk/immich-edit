@@ -9,6 +9,7 @@ use time::Duration;
 use crate::error::AppError;
 use crate::immich::client::ImmichUser;
 use crate::services::auth_store::{AuthKind, UserRecord};
+use crate::services::job_store::JobSignIn;
 use crate::state::AppState;
 
 pub const AUTH_COOKIE: &str = "immich_edit_auth";
@@ -100,7 +101,24 @@ pub async fn start_session(
             Some(&client.ip),
         )
         .await?;
+    if let Err(error) = resume_imports(state, &token).await {
+        tracing::warn!(user = %stored.id, %error, "resume imports after sign-in");
+    }
     Ok((stored, token))
+}
+
+async fn resume_imports(state: &AppState, token: &str) -> Result<(), AppError> {
+    let Some(session) = state.auth.authenticate(token).await? else {
+        return Ok(());
+    };
+    let sign_in = JobSignIn {
+        owner: session.user.id,
+        server_epoch: session.server_epoch,
+        session_id: session.session_id,
+        cred: session.immich_cred.as_slice(),
+        auth_kind: session.auth_kind,
+    };
+    Ok(state.jobs.resume_imports(sign_in).await?)
 }
 
 pub async fn finish_login(

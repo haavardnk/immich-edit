@@ -7,8 +7,9 @@ use uuid::Uuid;
 use crate::asset_key::AssetKey;
 use crate::error::AppError;
 use crate::immich::{ClientTimeout, ImmichClient};
+use crate::services::import_job;
 use crate::services::job_runner::{ItemOutcome, JobExecutor, JobItemError};
-use crate::services::job_store::{JobItemRecord, JobRecord};
+use crate::services::job_store::{IMPORT_JOB_KIND, JobItemRecord, JobRecord};
 use crate::services::render::RenderIdentity;
 use crate::services::trash;
 use crate::state::AppState;
@@ -102,6 +103,9 @@ impl JobExecutor for BatchExecutor {
     ) -> Pin<Box<dyn Future<Output = ItemOutcome> + Send>> {
         let state = self.state.clone();
         Box::pin(async move {
+            if job.kind == IMPORT_JOB_KIND {
+                return import_job::run_import_item(&state, &job, &item).await;
+            }
             let asset_id = item
                 .asset_id
                 .parse::<AssetKey>()

@@ -139,6 +139,9 @@ Batch apply, copy/paste, reset, download, and Immich upload jobs persist in SQLi
 an encrypted copy of the submitting user's Immich credential while active. The credential is
 deleted when the job reaches a terminal state.
 
+The browser uploads import files in chunks to `DATA_DIR/imports`, and an import job sends them to
+Immich. A daily sweep drops partly received files after 14 idle days but keeps complete ones.
+
 ## Models
 
 The model catalog is compiled into `crates/ml`, but model files are downloaded only after an

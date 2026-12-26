@@ -44,6 +44,7 @@ pub use archive::*;
 pub use batch::*;
 pub use conflict::ConflictPolicy;
 pub use immich::*;
+pub use immich_metadata::await_extraction;
 pub use naming::*;
 pub use output_lookup::{
     ExportOutputsQuery, ExportOutputsSummary, ExportedFile, OutputLookup, find_export_outputs,
