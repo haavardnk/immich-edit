@@ -227,6 +227,7 @@ pub async fn export_to_immich(
                 filename: &filename,
                 content_type: rendered.output.content_type(),
                 size: rendered.bytes.len() as u64,
+                sidecar: None,
                 content: Cursor::new(rendered.bytes),
                 is_favorite: body.favorite,
                 created_at,

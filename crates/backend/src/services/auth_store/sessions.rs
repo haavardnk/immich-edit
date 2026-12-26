@@ -253,10 +253,19 @@ impl AuthStore {
 
     pub async fn cleanup_expired(&self) -> Result<(), AuthStoreError> {
         let now = Utc::now().to_rfc3339();
+        let mut tx = self.pool.begin().await?;
         sqlx::query("DELETE FROM sessions WHERE expires_at <= ?1 OR absolute_expires_at <= ?1")
             .bind(now)
-            .execute(&self.pool)
+            .execute(&mut *tx)
             .await?;
+        sqlx::query(
+            "DELETE FROM job_credentials WHERE job_id IN ( \
+                 SELECT id FROM jobs WHERE kind = 'import' \
+                   AND auth_session_id NOT IN (SELECT id FROM sessions))",
+        )
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
         Ok(())
     }
 }

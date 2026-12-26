@@ -52,6 +52,7 @@ struct Inner {
     room: Room,
     hashes: RunningHashes,
     locks: KeyedLocks<(Uuid, i64)>,
+    shots: KeyedLocks<(Uuid, i64)>,
 }
 
 #[derive(Clone)]
@@ -71,6 +72,7 @@ impl ImportStaging {
                 room: Room::new(limit),
                 hashes: RunningHashes::default(),
                 locks: KeyedLocks::default(),
+                shots: KeyedLocks::default(),
             }),
         })
     }
@@ -93,6 +95,14 @@ impl ImportStaging {
         position: i64,
     ) -> crate::services::keyed_lock::KeyedGuard<(Uuid, i64)> {
         self.inner.locks.lock((import, position)).await
+    }
+
+    pub async fn lock_shot(
+        &self,
+        import: Uuid,
+        shot: i64,
+    ) -> crate::services::keyed_lock::KeyedGuard<(Uuid, i64)> {
+        self.inner.shots.lock((import, shot)).await
     }
 
     pub fn file_path(&self, owner: Uuid, import: Uuid, position: i64) -> io::Result<PathBuf> {
@@ -230,7 +240,7 @@ impl ImportStaging {
     pub async fn discard(&self, owner: Uuid, import: Uuid) -> Result<bool, StagingError> {
         let staging = self.clone();
         tokio::spawn(async move {
-            let found = staging.inner.store.delete(owner, import).await?;
+            let found = staging.inner.store.delete_unsent(owner, import).await?;
             if found {
                 let dir = staging.import_dir(owner, import)?;
                 staging.remove_folder(import, dir).await?;

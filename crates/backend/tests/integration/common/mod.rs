@@ -45,6 +45,7 @@ mod export_conflict;
 mod export_jobs;
 mod http;
 mod immich;
+mod imports;
 mod jobs;
 mod logs;
 #[cfg(feature = "ml")]
@@ -58,6 +59,7 @@ pub use export_conflict::*;
 pub use export_jobs::*;
 pub use http::*;
 pub use immich::*;
+pub use imports::*;
 pub use jobs::*;
 pub use logs::*;
 #[cfg(feature = "ml")]

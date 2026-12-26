@@ -65,6 +65,8 @@ pub enum AppError {
     StagingFull,
     #[error("the server disk is almost full")]
     DiskFull,
+    #[error("the Immich quota has no room")]
+    QuotaFull,
 }
 
 impl AppError {
@@ -174,6 +176,11 @@ impl AppError {
                 StatusCode::UNPROCESSABLE_ENTITY,
                 "chunk_mismatch",
                 "The chunk changed on the way to the server.".into(),
+            ),
+            Self::QuotaFull => (
+                StatusCode::INSUFFICIENT_STORAGE,
+                "quota_full",
+                "These files do not fit in your Immich storage quota.".into(),
             ),
             Self::StagingFull => (
                 StatusCode::INSUFFICIENT_STORAGE,

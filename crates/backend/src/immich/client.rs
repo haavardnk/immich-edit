@@ -132,6 +132,10 @@ impl ImmichClient {
         self.get_json("api/users/me").await
     }
 
+    pub async fn quota(&self) -> ImmichResult<super::dto::Quota> {
+        self.get_json("api/users/me").await
+    }
+
     pub async fn user(&self, id: Uuid) -> ImmichResult<UserName> {
         self.get_json(&format!("api/users/{id}")).await
     }

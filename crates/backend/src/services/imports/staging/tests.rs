@@ -1,5 +1,6 @@
 use super::*;
 use crate::services::edits_store::EditsStore;
+use crate::services::imports::ImportOptions;
 use crate::services::imports::NewImportFile;
 
 const OWNER: Uuid = Uuid::from_u128(7);
@@ -17,12 +18,17 @@ async fn setup(dir: &Path) -> (ImportStaging, ImportStore, Uuid) {
     let store = ImportStore::new(edits.pool());
     let staging = ImportStaging::new(dir, 1 << 30, store.clone()).unwrap();
     let file = NewImportFile {
+        shot: 1,
+        restore: false,
         path: "IMG_1.CR3".into(),
         size: 6,
         modified_at: None,
         captured_at: None,
     };
-    let import = store.create(OWNER, &[file]).await.unwrap().summary.id;
+    let import = store
+        .create(OWNER, &[file], &ImportOptions::default())
+        .await
+        .unwrap();
     (staging, store, import)
 }
 

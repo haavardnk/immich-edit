@@ -1,21 +1,24 @@
 use std::collections::HashSet;
 
-use chrono::DateTime;
+use chrono::{DateTime, NaiveDateTime};
 use serde::Deserialize;
 
 use crate::error::AppError;
-use crate::services::imports::NewImportFile;
+use crate::services::imports::{CardFile, FileKind, NewImportFile, assign_shots, camera_time};
 
 const MAX_FILES: usize = 10_000;
 const MAX_PATH_CHARS: usize = 1024;
 const MAX_FILE_BYTES: i64 = 1 << 40;
+const MAX_SIDECAR_BYTES: i64 = 16 << 20;
 
 #[derive(Debug, Deserialize)]
 pub struct FileEntry {
     pub path: String,
     pub size: i64,
     pub modified_at: Option<String>,
-    pub captured_at: Option<String>,
+    pub captured_at: Option<NaiveDateTime>,
+    #[serde(default)]
+    pub restore: bool,
 }
 
 pub fn validate(entries: Vec<FileEntry>) -> Result<Vec<NewImportFile>, AppError> {
@@ -25,9 +28,13 @@ pub fn validate(entries: Vec<FileEntry>) -> Result<Vec<NewImportFile>, AppError>
     if entries.len() > MAX_FILES {
         return Err(AppError::BadRequest(format!("at most {MAX_FILES} files")));
     }
+    let shots = {
+        let paths: Vec<&str> = entries.iter().map(|entry| entry.path.as_str()).collect();
+        assign_shots(&paths).map_err(AppError::BadRequest)?
+    };
     let mut paths = HashSet::new();
     let mut files = Vec::new();
-    for entry in entries {
+    for (entry, shot) in entries.into_iter().zip(shots) {
         if !is_card_path(&entry.path) {
             return Err(AppError::BadRequest(format!(
                 "invalid path {:?}",
@@ -40,6 +47,12 @@ pub fn validate(entries: Vec<FileEntry>) -> Result<Vec<NewImportFile>, AppError>
                 entry.path
             )));
         }
+        if FileKind::of(&entry.path) == FileKind::Sidecar && entry.size > MAX_SIDECAR_BYTES {
+            return Err(AppError::BadRequest(format!(
+                "{} is too large for a sidecar",
+                entry.path
+            )));
+        }
         if !paths.insert(entry.path.clone()) {
             return Err(AppError::BadRequest(format!(
                 "{} is listed twice",
@@ -48,12 +61,28 @@ pub fn validate(entries: Vec<FileEntry>) -> Result<Vec<NewImportFile>, AppError>
         }
         files.push(NewImportFile {
             modified_at: timestamp(entry.modified_at)?,
-            captured_at: timestamp(entry.captured_at)?,
+            captured_at: entry.captured_at.map(camera_time),
+            restore: entry.restore,
+            shot,
             path: entry.path,
             size: entry.size,
         });
     }
     Ok(files)
+}
+
+pub fn card_files(entries: Vec<FileEntry>) -> Result<Vec<CardFile>, AppError> {
+    if entries.len() > MAX_FILES {
+        return Err(AppError::BadRequest(format!("at most {MAX_FILES} files")));
+    }
+    Ok(entries
+        .into_iter()
+        .map(|entry| CardFile {
+            path: entry.path,
+            size: entry.size,
+            taken: entry.captured_at,
+        })
+        .collect())
 }
 
 fn is_card_path(path: &str) -> bool {

@@ -4,12 +4,31 @@ use sqlx::SqlitePool;
 use uuid::Uuid;
 use uuid::fmt::Hyphenated;
 
+use super::ImportOptions;
+use crate::services::job_store::release_shots;
+
+macro_rules! files {
+    ($tail:literal) => {
+        concat!(
+            "SELECT position, shot, path, size, modified_at, captured_at, received, state, ",
+            "asset_id, added, restore, attached, updated_at, sha1 ",
+            "FROM import_files ",
+            $tail
+        )
+    };
+}
+
+mod sending;
 mod stale;
+
+pub use sending::Shot;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ImportStoreError {
     #[error("db: {0}")]
     Db(#[from] sqlx::Error),
+    #[error("options: {0}")]
+    Options(#[from] serde_json::Error),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
@@ -18,26 +37,38 @@ pub enum ImportStoreError {
 pub enum FileState {
     Receiving,
     Staged,
+    Sent,
     Skipped,
 }
 
 #[derive(Debug, Clone)]
 pub struct NewImportFile {
+    pub shot: i64,
     pub path: String,
     pub size: i64,
     pub modified_at: Option<String>,
     pub captured_at: Option<String>,
+    pub restore: bool,
 }
 
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
 pub struct ImportFile {
     pub position: i64,
+    pub shot: i64,
     pub path: String,
     pub size: i64,
     pub modified_at: Option<String>,
     pub captured_at: Option<String>,
     pub received: i64,
     pub state: FileState,
+    pub asset_id: Option<String>,
+    pub added: bool,
+    #[serde(skip)]
+    pub restore: bool,
+    #[serde(skip)]
+    pub attached: bool,
+    #[serde(skip)]
+    pub updated_at: String,
     #[serde(skip)]
     pub sha1: Option<String>,
 }
@@ -48,8 +79,11 @@ pub struct ImportSummary {
     pub id: Uuid,
     pub created_at: String,
     pub finished_at: Option<String>,
+    pub job_id: Option<String>,
+    pub paused: bool,
     pub total: i64,
     pub staged: i64,
+    pub sent: i64,
     pub size: i64,
     pub received: i64,
 }
@@ -83,20 +117,13 @@ pub struct Progress<'a> {
 macro_rules! summary {
     ($tail:literal) => {
         concat!(
-            "SELECT i.id, i.created_at, i.finished_at, COUNT(f.position) AS total, ",
+            "SELECT i.id, i.created_at, i.finished_at, i.job_id, COUNT(f.position) AS total, ",
+            "EXISTS (SELECT 1 FROM jobs j WHERE j.id = i.job_id AND j.status IN ('pending', 'running') ",
+            "AND NOT EXISTS (SELECT 1 FROM job_credentials c WHERE c.job_id = j.id)) AS paused, ",
+            "COALESCE(SUM(f.state = 'sent'), 0) AS sent, ",
             "COALESCE(SUM(f.state = 'staged'), 0) AS staged, COALESCE(SUM(f.size), 0) AS size, ",
             "COALESCE(SUM(f.received), 0) AS received ",
             "FROM imports i LEFT JOIN import_files f ON f.import_id = i.id ",
-            $tail
-        )
-    };
-}
-
-macro_rules! files {
-    ($tail:literal) => {
-        concat!(
-            "SELECT position, path, size, modified_at, captured_at, received, state, sha1 ",
-            "FROM import_files ",
             $tail
         )
     };
@@ -116,20 +143,24 @@ impl ImportStore {
         &self,
         owner: Uuid,
         files: &[NewImportFile],
-    ) -> Result<ImportRecord, ImportStoreError> {
+        options: &ImportOptions,
+    ) -> Result<Uuid, ImportStoreError> {
         let id = Uuid::new_v4();
         let now = Utc::now().to_rfc3339();
         let mut tx = self.pool.begin().await?;
-        sqlx::query("INSERT INTO imports (id, user_id, created_at) VALUES (?1, ?2, ?3)")
-            .bind(id.to_string())
-            .bind(owner.to_string())
-            .bind(&now)
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "INSERT INTO imports (id, user_id, created_at, options_json) VALUES (?1, ?2, ?3, ?4)",
+        )
+        .bind(id.to_string())
+        .bind(owner.to_string())
+        .bind(&now)
+        .bind(serde_json::to_string(options)?)
+        .execute(&mut *tx)
+        .await?;
         for (position, file) in files.iter().enumerate() {
             sqlx::query(
-                "INSERT INTO import_files (import_id, position, path, size, modified_at, captured_at, updated_at) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                "INSERT INTO import_files (import_id, position, path, size, modified_at, captured_at, updated_at, shot, restore) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             )
             .bind(id.to_string())
             .bind(position as i64)
@@ -138,13 +169,13 @@ impl ImportStore {
             .bind(file.modified_at.as_deref())
             .bind(file.captured_at.as_deref())
             .bind(&now)
+            .bind(file.shot)
+            .bind(file.restore)
             .execute(&mut *tx)
             .await?;
         }
         tx.commit().await?;
-        self.get(owner, id)
-            .await?
-            .ok_or(ImportStoreError::Db(sqlx::Error::RowNotFound))
+        Ok(id)
     }
 
     pub async fn list(&self, owner: Uuid) -> Result<Vec<ImportSummary>, ImportStoreError> {
@@ -213,10 +244,12 @@ impl ImportStore {
         position: i64,
         progress: Progress<'_>,
     ) -> Result<bool, ImportStoreError> {
-        let updated = sqlx::query(
+        let mut tx = self.pool.begin().await?;
+        let shot = sqlx::query_scalar::<_, i64>(
             "UPDATE import_files SET received = ?3, state = ?4, sha1 = ?5, updated_at = ?6 \
              WHERE import_id = ?1 AND position = ?2 AND state = 'receiving' \
-               AND EXISTS (SELECT 1 FROM imports WHERE id = ?1 AND finished_at IS NULL)",
+               AND EXISTS (SELECT 1 FROM imports WHERE id = ?1 AND finished_at IS NULL) \
+             RETURNING shot",
         )
         .bind(id.to_string())
         .bind(position)
@@ -224,9 +257,13 @@ impl ImportStore {
         .bind(progress.state)
         .bind(progress.sha1)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .fetch_optional(&mut *tx)
         .await?;
-        Ok(updated.rows_affected() > 0)
+        if progress.state == FileState::Staged && shot.is_some() {
+            release_shots(&mut tx, id, shot).await?;
+        }
+        tx.commit().await?;
+        Ok(shot.is_some())
     }
 
     pub async fn restart(
@@ -267,12 +304,16 @@ impl ImportStore {
         }
         sqlx::query(
             "UPDATE import_files SET state = 'skipped', received = 0, updated_at = ?2 \
-             WHERE import_id = ?1 AND state = 'receiving'",
+             WHERE import_id = ?1 AND (state = 'receiving' OR (state = 'staged' AND path LIKE '%.xmp' \
+               AND NOT EXISTS (SELECT 1 FROM import_files p WHERE p.import_id = ?1 \
+                 AND p.shot = import_files.shot AND p.path NOT LIKE '%.xmp' \
+                 AND p.state IN ('staged', 'sent'))))",
         )
         .bind(id.to_string())
         .bind(&now)
         .execute(&mut *tx)
         .await?;
+        release_shots(&mut tx, id, None).await?;
         let skipped = sqlx::query_scalar::<_, i64>(
             "SELECT position FROM import_files WHERE import_id = ?1 AND state = 'skipped'",
         )
@@ -283,13 +324,32 @@ impl ImportStore {
         Ok(Some(skipped))
     }
 
-    pub async fn delete(&self, owner: Uuid, id: Uuid) -> Result<bool, ImportStoreError> {
-        let deleted = sqlx::query("DELETE FROM imports WHERE id = ?1 AND user_id = ?2")
+    pub async fn delete_unsent(&self, owner: Uuid, id: Uuid) -> Result<bool, ImportStoreError> {
+        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
+        let found = sqlx::query(
+            "UPDATE imports SET finished_at = COALESCE(finished_at, ?3) WHERE id = ?1 AND user_id = ?2",
+        )
+        .bind(id.to_string())
+        .bind(owner.to_string())
+        .bind(Utc::now().to_rfc3339())
+        .execute(&mut *tx)
+        .await?;
+        if found.rows_affected() == 0 {
+            return Ok(false);
+        }
+        sqlx::query("DELETE FROM import_files WHERE import_id = ?1 AND state != 'sent'")
             .bind(id.to_string())
-            .bind(owner.to_string())
-            .execute(&self.pool)
+            .execute(&mut *tx)
             .await?;
-        Ok(deleted.rows_affected() > 0)
+        sqlx::query(
+            "DELETE FROM imports WHERE id = ?1 \
+             AND NOT EXISTS (SELECT 1 FROM import_files WHERE import_id = ?1)",
+        )
+        .bind(id.to_string())
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(true)
     }
 
     pub async fn reserved(&self) -> Result<Reserved, ImportStoreError> {

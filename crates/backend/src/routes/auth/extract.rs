@@ -11,6 +11,7 @@ use crate::immich::client::{ClientTimeout, ImmichClient};
 use crate::immich::url::resolve_immich_base;
 use crate::services::auth_store::{AuthContext, AuthKind};
 use crate::services::crypto::SecretBytes;
+use crate::services::job_store::JobSignIn;
 use crate::services::login_session::{AUTH_COOKIE, ClientMeta};
 use crate::state::AppState;
 
@@ -23,6 +24,18 @@ pub struct AuthCtx {
     pub immich: ImmichClient,
     pub cred: Arc<SecretBytes>,
     pub auth_kind: AuthKind,
+}
+
+impl AuthCtx {
+    pub fn job_sign_in(&self) -> JobSignIn<'_> {
+        JobSignIn {
+            owner: self.owner,
+            server_epoch: self.server_epoch,
+            session_id: self.session_id,
+            cred: self.cred.as_slice(),
+            auth_kind: self.auth_kind,
+        }
+    }
 }
 
 impl From<&AuthCtx> for crate::services::render::RenderIdentity {
