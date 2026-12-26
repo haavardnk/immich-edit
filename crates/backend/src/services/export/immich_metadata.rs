@@ -7,11 +7,11 @@ use super::MetadataOpt;
 use crate::immich::ImmichClient;
 use crate::immich::dto::ExifInfo;
 
-const EXTRACTION_WAIT: Duration = Duration::from_secs(30);
+pub const EXTRACTION_WAIT: Duration = Duration::from_secs(30);
 const MAX_POLL: Duration = Duration::from_secs(2);
 
-pub async fn await_extraction(immich: &ImmichClient, id: Uuid) -> bool {
-    let deadline = tokio::time::Instant::now() + EXTRACTION_WAIT;
+pub async fn await_extraction(immich: &ImmichClient, id: Uuid, wait: Duration) -> bool {
+    let deadline = tokio::time::Instant::now() + wait;
     let mut delay = Duration::from_millis(100);
     while tokio::time::Instant::now() < deadline {
         match immich.asset(id).await {
@@ -21,7 +21,6 @@ pub async fn await_extraction(immich: &ImmichClient, id: Uuid) -> bool {
         tokio::time::sleep(delay).await;
         delay = (delay * 2).min(MAX_POLL);
     }
-    tracing::warn!(asset = %id, "Immich has not read the upload yet; copying metadata anyway");
     false
 }
 

@@ -558,6 +558,7 @@ async fn upload_asset_sends_only_supported_multipart_fields() {
 
     test_client(&server)
         .upload_asset(UploadRequest {
+            sidecar: None,
             filename: "DSC0001_edit.jpg",
             content_type: "image/jpeg",
             content: [0xFF, 0xD8].as_slice(),

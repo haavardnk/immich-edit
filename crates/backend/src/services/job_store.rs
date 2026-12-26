@@ -1,6 +1,6 @@
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
-use sqlx::{Row, SqlitePool};
+use sqlx::{Row, SqliteConnection, SqlitePool};
 use std::sync::Arc;
 use tokio::sync::broadcast;
 use uuid::Uuid;
@@ -11,7 +11,12 @@ mod credentials;
 mod edit_pins;
 mod eta;
 mod finalize;
+mod import_items;
 mod retry;
+mod sign_in;
+
+pub(in crate::services) use import_items::{abandon_jobs, release_shots};
+pub use sign_in::JobSignIn;
 
 use crate::services::auth_store::AuthKind;
 use crate::services::crypto::{InstanceCrypto, SecretBytes};
@@ -65,6 +70,8 @@ pub struct JobRecord {
     pub user_id: Uuid,
     #[serde(skip)]
     pub server_epoch: i64,
+    #[serde(skip)]
+    pub auth_session_id: Option<String>,
     pub kind: String,
     pub status: JobStatus,
     #[sqlx(rename = "target_json", json)]
@@ -156,6 +163,23 @@ impl JobStore {
     }
 
     pub async fn create_job(&self, job: NewJob<'_>) -> Result<JobRecord, JobStoreError> {
+        let mut tx = self.pool.begin().await?;
+        let id = self.insert_job(&mut tx, job).await?;
+        tx.commit().await?;
+        self.created(id).await
+    }
+
+    async fn created(&self, id: Uuid) -> Result<JobRecord, JobStoreError> {
+        let job = self.get_job(id).await?.ok_or(sqlx::Error::RowNotFound)?;
+        self.publish(&job);
+        Ok(job)
+    }
+
+    async fn insert_job(
+        &self,
+        tx: &mut SqliteConnection,
+        job: NewJob<'_>,
+    ) -> Result<Uuid, JobStoreError> {
         let NewJob {
             owner,
             server_epoch,
@@ -180,7 +204,6 @@ impl JobStore {
             JobItemStatus::Pending
         };
 
-        let mut tx = self.pool.begin().await?;
         sqlx::query(
             "INSERT INTO jobs (id, kind, status, target_json, params_json, total, completed, failed, created_at, updated_at, user_id, server_epoch, auth_session_id) \
              VALUES (?, ?, 'pending', ?, ?, ?, 0, 0, ?, ?, ?, ?, ?)",
@@ -198,7 +221,7 @@ impl JobStore {
         .execute(&mut *tx)
         .await?;
 
-        self.insert_credential(&mut tx, id, cred, auth_kind).await?;
+        self.insert_credential(tx, id, cred, auth_kind).await?;
 
         for item in items {
             sqlx::query(
@@ -218,18 +241,14 @@ impl JobStore {
             .await?;
         }
         if pin_edits {
-            edit_pins::pin_edits(&mut tx, id, owner).await?;
+            edit_pins::pin_edits(tx, id, owner).await?;
         }
-        tx.commit().await?;
-
-        let job = self.get_job(id).await?.ok_or(sqlx::Error::RowNotFound)?;
-        self.publish(&job);
-        Ok(job)
+        Ok(id)
     }
 
     pub async fn get_job(&self, id: Uuid) -> Result<Option<JobRecord>, JobStoreError> {
         let job = sqlx::query_as::<_, JobRecord>(
-            "SELECT id, kind, status, target_json, params_json, total, completed, failed, cancelled_at, created_at, updated_at, started_at, started_done, user_id, server_epoch \
+            "SELECT id, kind, status, target_json, params_json, total, completed, failed, cancelled_at, created_at, updated_at, started_at, started_done, user_id, server_epoch, auth_session_id \
              FROM jobs WHERE id = ?1",
         )
         .bind(id.to_string())
@@ -244,7 +263,7 @@ impl JobStore {
         limit: i64,
     ) -> Result<Vec<JobRecord>, JobStoreError> {
         let jobs = sqlx::query_as::<_, JobRecord>(
-            "SELECT id, kind, status, target_json, params_json, total, completed, failed, cancelled_at, created_at, updated_at, started_at, started_done, user_id, server_epoch \
+            "SELECT id, kind, status, target_json, params_json, total, completed, failed, cancelled_at, created_at, updated_at, started_at, started_done, user_id, server_epoch, auth_session_id \
              FROM jobs WHERE user_id = ?2 ORDER BY created_at DESC LIMIT ?1",
         )
         .bind(limit)
@@ -265,20 +284,6 @@ impl JobStore {
         .await?)
     }
 
-    pub async fn release_item(&self, job_id: Uuid, asset_id: &str) -> Result<bool, JobStoreError> {
-        let released = sqlx::query(
-            "UPDATE job_items SET status = 'pending', updated_at = ? \
-             WHERE job_id = ? AND asset_id = ? AND status = 'waiting' \
-               AND EXISTS (SELECT 1 FROM jobs WHERE id = job_id AND status IN ('pending', 'running'))",
-        )
-        .bind(Utc::now().to_rfc3339())
-        .bind(job_id.to_string())
-        .bind(asset_id)
-        .execute(&self.pool)
-        .await?;
-        Ok(released.rows_affected() > 0)
-    }
-
     pub async fn claim_next_item(
         &self,
         lane: JobLane,
@@ -293,6 +298,7 @@ impl JobStore {
                  WHERE ji.status = 'pending' \
                    AND j.status IN ('pending', 'running') \
                    AND j.cancelled_at IS NULL \
+                   AND EXISTS (SELECT 1 FROM job_credentials c WHERE c.job_id = j.id) \
                    AND (j.kind = ?) = ? \
                  ORDER BY ji.created_at ASC, ji.position ASC, ji.variant ASC LIMIT 1 \
              ) \
@@ -451,6 +457,14 @@ pub(super) mod tests {
         }
     }
 
+    async fn release(store: &JobStore, asset_id: &str) {
+        sqlx::query("UPDATE job_items SET status = 'pending' WHERE asset_id = ?1")
+            .bind(asset_id)
+            .execute(&store.pool)
+            .await
+            .unwrap();
+    }
+
     #[tokio::test]
     async fn a_job_stays_open_until_its_waiting_items_are_done() {
         let store = store().await;
@@ -460,8 +474,7 @@ pub(super) mod tests {
 
         for (id, status) in [("b", JobStatus::Running), ("a", JobStatus::Completed)] {
             assert!(store.job_credential(job.id).await.unwrap().is_some());
-            assert!(store.release_item(job.id, id).await.unwrap());
-            assert!(!store.release_item(job.id, id).await.unwrap());
+            release(&store, id).await;
             store.requeue_running().await.unwrap();
             let claimed = claim(&store).await.unwrap();
             assert_eq!(claimed.asset_id, id);
@@ -469,15 +482,6 @@ pub(super) mod tests {
             store.complete_item(claimed.id, &json!({})).await.unwrap();
             assert_eq!(store.get_job(job.id).await.unwrap().unwrap().status, status);
         }
-        assert!(store.job_credential(job.id).await.unwrap().is_none());
-    }
-
-    #[tokio::test]
-    async fn a_cancelled_job_releases_no_waiting_item() {
-        let store = store().await;
-        let job = seed(&store, "test", &numbered(&["a"]), true).await;
-        store.cancel_job(job.id).await.unwrap();
-        assert!(!store.release_item(job.id, "a").await.unwrap());
         assert!(store.job_credential(job.id).await.unwrap().is_none());
     }
 
