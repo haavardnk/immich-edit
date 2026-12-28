@@ -14,7 +14,7 @@ description: How server GPU/CPU rendering and browser WebGPU previews split work
 | Split-view original, exports, batch jobs, thumbnails, AI models | Server |
 
 With browser previews active, the server sends one decoded linear source per photo; dragging tone,
-color, mask, and effect sliders runs locally with zero server round-trips.
+color, mask, and effect sliders runs in the browser without asking the server.
 
 ## Server rendering
 
@@ -26,7 +26,7 @@ software rasterizer runs as a Vulkan device and is marked as `software rasterize
 
 Server renders share one GPU budget (90% of reported VRAM; integrated/unified-memory GPUs are also
 capped by host RAM). Override with `GPU_MEMORY_BUDGET_MB`. Frames exceeding GPU limits render in
-tiles seamlessly, or fall back to CPU for that render when no tile size fits.
+tiles, or fall back to CPU for that render when no tile size fits.
 
 ### CPU memory
 

@@ -1,10 +1,9 @@
 ---
 title: Features
-description: Verified capability matrix for immich-edit.
+description: What immich-edit can and cannot do.
 ---
 
-Availability is strictly `✓ Yes` or `✗ No`. `✗ No` reflects absence in this version and is not a
-roadmap promise.
+`✗ No` means this version does not have it.
 
 ## Library, map, and culling
 
@@ -13,7 +12,7 @@ roadmap promise.
 | Browse timeline, albums, people, tags, folders, favorites, edited, archive, hidden | ✓ Yes | Connected Immich library |
 | Album create, rename, describe, cover, pin, remove, delete, leave | ✓ Yes | Photos stay in Immich; owner/editor roles enforced; pin needs Immich 4.0+ |
 | Hierarchical tag tree (create, rename, recolor, sub-tags, delete) | ✓ Yes | Rename requires Immich 3.3+; managed `immich-edit/` tags hidden |
-| Smart CLIP search, filename, description, path, and OCR search | ✓ Yes | Smart/OCR require Immich support |
+| Smart search, filename, description, path, and OCR search | ✓ Yes | Smart/OCR require Immich support |
 | Multi-faceted filters (rating, label, reject, camera, lens, place, date, size, etc.) | ✓ Yes | Persisted in URL; ranges/multi-pick expand on Immich 3.2+, and in smart search on 4.0+ |
 | Saved views and per-view sort order | ✓ Yes | Stored per account |
 | Configurable grid thumbnail overlays (Hover only, Icons, Full) | ✓ Yes | Choose icons and up to 4 detail lines; stored per account |
@@ -48,7 +47,7 @@ roadmap promise.
 | --- | :---: | --- |
 | Auto adjust, Auto Tone, Auto WB, WB point/box eyedropper | ✓ Yes | Kelvin + tint for RAW; face-weighted Auto |
 | Exposure, tone, presence (texture, clarity, dehaze), vibrance, saturation | ✓ Yes | — |
-| Per-photo HDR with an HDR limit, previewed on HDR screens | ✓ Yes | Gain-map, PQ and HLG photos open as HDR; preview in Chrome, Edge and iPhone or iPad Safari, also in the loupe, Compare, Survey and viewer window, with HDR files and edited photos in the grid at a gentler level (Limited, Full or Off per browser) and an optional HDR tile mark; an HDR range overlay on any screen, and light above white in the histogram, waveform, RGB parade and vectorscope; JPEG exports carry a gain map; AVIF, HEIC and JPEG XL export Rec.2020 PQ; PNG, WebP and TIFF stay SDR |
+| Per-photo HDR with an HDR limit, previewed on HDR screens | ✓ Yes | Chrome, Edge, and Safari on iPhone and iPad; exports as JPEG, AVIF, HEIC, and JPEG XL. [Develop](../editing/develop.md#camera-profile-and-tone) |
 | RAW clipped-highlight reconstruction and hot/dead pixel repair | ✓ Yes | Automatic before demosaic |
 | RCD demosaic for Bayer sensors, Markesteijn-style demosaic for X-Trans | ✓ Yes | Automatic; same result in preview and export |
 | RGB and Luma curves (with pop-out editor), HSL, Color Grading, B&W mixer | ✓ Yes | [Develop](../editing/develop.md) |

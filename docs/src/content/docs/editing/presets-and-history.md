@@ -3,8 +3,7 @@ title: Presets, history, and versions
 description: Save presets, copy and paste selective edits, compare snapshots, and manage versions.
 ---
 
-Every edit step is recorded automatically so you can experiment freely, compare directions, and
-reuse looks across shoots.
+Save edits as presets, copy them between photos, and go back to any earlier step.
 
 ## Presets
 
@@ -18,7 +17,7 @@ on the current photo before applying.
 - Applying a preset changes only the tools it carries. A camera profile picked for one camera
   applies only to photos from that camera; other photos keep their own, and the preset says so.
   Lens corrections are fitted to each photo's lens.
-- **Amount**: scale an applied preset from 0% to 200% to dial a look back or push it further.
+- **Amount**: scale an applied preset from 0% to 200%.
 - **Import / Export**: back up or share presets as JSON files.
 - **Batch apply**: apply any preset to a multi-photo selection from the grid.
 
