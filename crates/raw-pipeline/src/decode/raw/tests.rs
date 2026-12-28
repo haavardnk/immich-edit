@@ -61,3 +61,12 @@ fn narrow_staggered_sensors_are_charged_for_the_rotated_grid() {
     let rotated = ((width + height) / 2).pow(2) as u64;
     assert!(frame_bytes(&raw, Develop::Fast) > rotated * 12);
 }
+
+#[test]
+fn the_baseline_exposure_reads_as_bounded_stops() {
+    let read = |n: i32, d: i32| baseline_ev(Some(SRational::new(n, d)));
+    assert_eq!(read(-3, 4), -0.75);
+    assert_eq!(read(1, 0), 0.0);
+    assert_eq!(read(400, 1), MAX_BASELINE_EV);
+    assert_eq!(baseline_ev(None), 0.0);
+}

@@ -11,6 +11,7 @@ pub fn rgb_frame(w: usize, h: usize, data: Vec<f32>) -> RawFrame {
             orientation: (false, false, false),
             is_raw: false,
             capture_sigma: None,
+            baseline_ev: 0.0,
             model: String::new(),
             source_hdr: None,
         },

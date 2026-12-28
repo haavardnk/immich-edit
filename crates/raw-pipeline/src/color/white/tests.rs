@@ -84,6 +84,7 @@ fn meta(wb_coeffs: [f32; 4]) -> FrameMeta {
         orientation: (false, false, false),
         is_raw: true,
         capture_sigma: None,
+        baseline_ev: 0.0,
         model: String::new(),
         source_hdr: None,
     }

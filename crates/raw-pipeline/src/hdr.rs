@@ -104,13 +104,15 @@ pub(crate) fn headroom_stops(edits: &Edits, source: Option<&SourceHdr>) -> f32 {
         .headroom_stops as f32
 }
 
-fn clip_stops(edits: &Edits, source: Option<&SourceHdr>) -> f32 {
-    let scene = source
+fn clip_stops(edits: &Edits, meta: &FrameMeta) -> f32 {
+    let scene = meta
+        .source_hdr
+        .as_ref()
         .filter(|s| s.is_scene_linear())
         .map_or(CLIP_REFERENCE_STOPS, |s| {
             s.headroom_stops.max(CLIP_REFERENCE_STOPS)
         });
-    scene + (edits.basic.exposure_ev as f32).max(0.0)
+    scene + (meta.baseline_ev.max(0.0) + edits.basic.exposure_ev as f32).max(0.0)
 }
 
 pub(crate) struct HdrGain<'a> {
@@ -125,18 +127,15 @@ impl<'a> HdrGain<'a> {
         edits: &Edits,
         opts: &RenderOptions,
         dcp: Option<&'a ResolvedDcp>,
-        source: Option<&SourceHdr>,
+        meta: &FrameMeta,
     ) -> Option<Self> {
+        let source = meta.source_hdr.as_ref();
         if !wants_gain(edits, opts, source) {
             return None;
         }
         let tone = dcp.and_then(|d| d.tone_curve.as_deref());
         Some(Self {
-            curve: GainCurve::new(
-                headroom_stops(edits, source),
-                clip_stops(edits, source),
-                tone,
-            ),
+            curve: GainCurve::new(headroom_stops(edits, source), clip_stops(edits, meta), tone),
             look: dcp.and_then(|d| d.look_table.as_deref()),
             tone,
             to_pp: dcp.map_or_else(srgb_lin_to_prophoto_matrix, |d| d.to_pp),

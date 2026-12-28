@@ -14,6 +14,7 @@ pub mod dcp_profile;
 pub mod dehaze;
 pub(crate) mod denoise;
 pub mod exposure;
+pub mod file_exposure;
 pub mod grain;
 pub mod hdr;
 pub mod hsl;
@@ -94,6 +95,7 @@ pub enum GpuRoute {
 pub struct RenderContext {
     pub wb_coeffs: [f32; 4],
     pub cam_to_srgb: [[f32; 3]; 3],
+    pub file_gain: f32,
     pub is_raw: bool,
     pub capture_sigma: Option<capture_sharpen::CaptureSigma>,
     pub preview_mode: crate::frame::PreviewMode,
@@ -131,6 +133,13 @@ impl ResolvedDcp {
             to_pp: crate::color::srgb_lin_to_prophoto_matrix(),
             from_pp: crate::color::prophoto_to_srgb_lin_matrix(),
             baseline_gain: 1.0,
+        }
+    }
+
+    pub fn with_gain(self, gain: f32) -> Self {
+        Self {
+            baseline_gain: self.baseline_gain * gain,
+            ..self
         }
     }
 }
@@ -250,6 +259,9 @@ pub trait Op: Send + Sync {
         0
     }
     fn is_active(&self, edits: &Edits) -> bool;
+    fn applies(&self, _ctx: &RenderContext) -> bool {
+        true
+    }
     fn to_doc(&self, _edits: &Edits) -> Option<serde_json::Value> {
         None
     }
@@ -325,6 +337,7 @@ pub fn default_registry() -> OpRegistry {
         Box::new(bw::BwOp),
         Box::new(color_grade::ColorGradeOp),
         Box::new(dcp_profile::DcpProfileOp),
+        Box::new(file_exposure::FileExposureOp),
         Box::new(lut::Lut3dOp),
         Box::new(transform::TransformOp),
         Box::new(sharpen::SharpenOp),

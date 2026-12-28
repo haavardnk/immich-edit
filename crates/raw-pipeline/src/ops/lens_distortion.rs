@@ -236,6 +236,7 @@ mod tests {
             render: RenderContext {
                 wb_coeffs: [1.0; 4],
                 cam_to_srgb: crate::color::identity_3x3(),
+                file_gain: 1.0,
                 is_raw: false,
                 capture_sigma: None,
                 preview_mode: PreviewMode::None,

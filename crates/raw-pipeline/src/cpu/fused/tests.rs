@@ -133,6 +133,7 @@ fn fused_skips_color_matrix_when_not_raw() {
         render: RenderContext {
             wb_coeffs: [1.0, 1.0, 1.0, 1.0],
             cam_to_srgb: identity_3x3(),
+            file_gain: 1.0,
             is_raw: false,
             capture_sigma: None,
             preview_mode: crate::frame::PreviewMode::None,

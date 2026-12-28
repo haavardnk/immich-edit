@@ -32,6 +32,7 @@ pub fn synthetic_source(edge: u32) -> SourceImage {
                 orientation: (false, false, false),
                 is_raw: false,
                 capture_sigma: None,
+                baseline_ev: 0.0,
                 model: String::new(),
                 source_hdr: None,
             },

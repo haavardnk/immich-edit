@@ -14,6 +14,8 @@ impl FrameId {
     }
 }
 
+pub(crate) const MAX_BASELINE_EV: f32 = 5.0;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct FrameMeta {
     pub width: usize,
@@ -24,6 +26,7 @@ pub struct FrameMeta {
     pub orientation: OrientFlips,
     pub is_raw: bool,
     pub capture_sigma: Option<f32>,
+    pub baseline_ev: f32,
     pub model: String,
     pub source_hdr: Option<crate::hdr::SourceHdr>,
 }
