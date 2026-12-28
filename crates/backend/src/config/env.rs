@@ -6,6 +6,7 @@ use url::Url;
 
 use super::ConfigError;
 use super::cidr::{self, Cidr};
+use crate::services::libraries::PathMap;
 
 pub const REMOVED_KEYS: [(&str, &str); 5] = [
     ("CACHE_DIR", "DATA_DIR"),
@@ -98,6 +99,16 @@ pub fn load_trusted_proxies(file_value: Option<Vec<String>>) -> Result<Vec<Cidr>
         .filter(|s| !s.is_empty())
         .map(str::parse)
         .collect()
+}
+
+pub fn load_path_map(file_value: Option<String>) -> Result<PathMap, ConfigError> {
+    pick("LIBRARY_PATH_MAP", file_value)
+        .unwrap_or_default()
+        .parse()
+        .map_err(|value| ConfigError::InvalidValue {
+            key: "LIBRARY_PATH_MAP".into(),
+            value,
+        })
 }
 
 pub fn validate_allowed_origin(raw: &str) -> Result<String, ConfigError> {

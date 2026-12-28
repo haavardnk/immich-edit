@@ -1,9 +1,9 @@
 <script lang="ts">
   import { frameHdr } from '#lib/browse/frameHdr.svelte.ts';
-  import { copyPath } from '#lib/browse/info/copyPath.ts';
   import { hdrRowText } from '#lib/browse/info/hdrRow.ts';
   import InfoSection from '#lib/components/browse/info/InfoSection.svelte';
   import { appear } from '#lib/motion/reveal.ts';
+  import { copyText } from '#lib/utils/copyText.ts';
   import type { AssetSummary } from '#lib/types/album.ts';
   import { Button } from '@immich/ui';
   import { mdiContentCopy } from '@mdi/js';
@@ -23,7 +23,7 @@
       color="primary"
       leadingIcon={mdiContentCopy}
       class="-ms-2 h-7 w-fit px-2 text-xs touch:h-11 touch:text-sm"
-      onclick={() => asset.originalPath && void copyPath(asset.originalPath)}
+      onclick={() => asset.originalPath && void copyText(asset.originalPath, 'file path')}
     >
       Copy path
     </Button>

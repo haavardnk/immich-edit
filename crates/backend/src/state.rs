@@ -20,6 +20,7 @@ use crate::services::imports::{ImportStaging, ImportStore};
 use crate::services::instance_store::InstanceStore;
 use crate::services::job_store::JobStore;
 use crate::services::keyed_lock::KeyedLocks;
+use crate::services::libraries::{Libraries, LibraryStore};
 use crate::services::login_limiter::LoginLimiter;
 use crate::services::lut_store::LutStore;
 use crate::services::map::MapService;
@@ -55,6 +56,7 @@ pub struct AppState {
     pub edits: EditsStore,
     pub jobs: JobStore,
     pub imports: ImportStaging,
+    pub libraries: Libraries,
     pub render: RenderService,
     pub queue: RenderQueue,
     pub preview_meta: PreviewMetaStore,
@@ -112,6 +114,11 @@ impl AppState {
             ImportStore::new(edits.pool()),
         )
         .map_err(|e| anyhow::anyhow!("import staging: {e}"))?;
+        let libraries = Libraries::new(
+            LibraryStore::new(edits.pool()),
+            config.library_path_map.clone(),
+            config.data_dir.clone(),
+        );
         let migrated = crate::services::raster_store::migrate_legacy_layout(&config.data_dir)
             .map_err(|e| anyhow::anyhow!("raster migration: {e}"))?;
         if migrated > 0 {
@@ -213,6 +220,7 @@ impl AppState {
             edits,
             jobs,
             imports,
+            libraries,
             render,
             queue,
             preview_meta: PreviewMetaStore::new(),

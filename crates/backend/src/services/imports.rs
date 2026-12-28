@@ -1,4 +1,3 @@
-mod disk;
 mod folders;
 mod hashes;
 mod known;
