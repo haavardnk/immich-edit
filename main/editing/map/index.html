@@ -78,7 +78,7 @@ places; on phones and portrait tablets, tap the floating pill at the bottom to o
 <div class="sl-heading-wrapper level-h2"><h2 id="set-move-or-remove-locations">Set, move, or remove locations</h2><a class="sl-anchor-link" href="#set-move-or-remove-locations"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Set, move, or remove locations”</span></a></div>
 <p>Locations can be set, updated, or removed on photos and videos you own:</p>
 <ul>
-<li><strong>Single photo</strong>: open <strong>Photo info</strong> (<code dir="auto">I</code>) to see the mini map, then choose <strong>Set location</strong> or
+<li><strong>Single photo</strong>: open <strong>Info</strong> (<code dir="auto">I</code>) to see the mini map, then choose <strong>Set location</strong> or
 <strong>Edit location</strong>. Search by place name or address (results include street addresses) or drag the
 pin, then select <strong>Save</strong>.</li>
 <li><strong>Coordinates and map links</strong>: paste coordinates (<code dir="auto">60.3913, 5.3221</code> or <code dir="auto">60°23'29"N 5°19'20"E</code>)
@@ -88,10 +88,10 @@ or a Google Maps, Apple Maps, OpenStreetMap, or <code dir="auto">geo:</code> lin
 selection bar, then <strong>Choose on map…</strong>.</li>
 <li><strong>Drag onto the map</strong>: drag tiles from <strong>In view</strong> or <strong>No location</strong> onto the map, or drag an
 existing marker to refine it (press and hold first on touch).</li>
-<li><strong>Copy and paste</strong>: copy a photo’s location from <strong>Photo info</strong>, the <strong>Location</strong> menu, or
+<li><strong>Copy and paste</strong>: copy a photo’s location from <strong>Info</strong>, the <strong>Location</strong> menu, or
 <code dir="auto">Alt+Shift+C</code>, then paste it onto any selection with <strong>Paste location</strong> or <code dir="auto">Alt+Shift+V</code> (also
 copies coordinates to the system clipboard).</li>
-<li><strong>Remove</strong>: select <strong>Remove location</strong> (trash) in <strong>Photo info</strong> or in the location picker
+<li><strong>Remove</strong>: select <strong>Remove location</strong> (trash) in <strong>Info</strong> or in the location picker
 header (single or bulk; <strong>Undo</strong> in the toast restores it). The marker leaves the map
 immediately, and exports omit the original file’s GPS; <strong>No location</strong> updates once Immich
 re-reads the sidecar (requires write access for external libraries).</li>
@@ -100,50 +100,35 @@ re-reads the sidecar (requires write access for external libraries).</li>
 of its new place.</p>
 <div class="sl-heading-wrapper level-h2"><h2 id="saved-and-recent-places">Saved and recent places</h2><a class="sl-anchor-link" href="#saved-and-recent-places"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Saved and recent places”</span></a></div>
 <ul>
-<li><strong>Save a place</strong>: in the location picker, select the star beside the place name, name it, and
-choose <strong>Save place</strong> — or select <strong>New place</strong> in the <strong>Places</strong> tab, search with <strong>Search
-places</strong> on the map, or right-click (press and hold on touch) anywhere on the map and choose
-<strong>Save place here</strong>.</li>
-<li><strong>Reuse</strong>: open <strong>Saved</strong> beside the search field, type part of a name, or pick a saved or recent
-place directly from <strong>Metadata</strong> > <strong>Location…</strong> in the selection bar.</li>
-<li><strong>On the map</strong>: toggle saved place stars from the map view bar. Photos dropped near a star snap to
-it; selecting a star copies its location, moves or renames it, or places the current selection
-there.</li>
-<li><strong>Radius</strong>: every saved place covers a circle (100 m by default). Select a star on the map and
-drag <strong>Radius</strong> (on touch, tap the star, then <strong>Radius</strong>) from 10 m to 10 km to resize it and see
-how many photos fall inside.</li>
-<li><strong>Named photos</strong>: photos inside a saved place’s circle show that place and their distance from
-its center (for example <strong>Cabin · 40 m</strong>) in <strong>Photo info</strong>, the <strong>Place</strong> thumbnail overlay, and
-the selection’s location status; day headers list saved places with a star. Where circles
-overlap, the smallest circle wins. Labels are computed locally without writing to Immich, so
-moving, resizing, renaming, or removing a place updates them immediately.</li>
-<li><strong>Manage</strong>: rename, move, or remove saved places and clear recent places from the <strong>Places</strong> tab
-on <strong>Map</strong>. Saved and recent places sync across your devices.</li>
+<li><strong>Save a place</strong>: right-click the map (press and hold on touch) and choose <strong>Save place here</strong>, or
+select the star beside a place name in the location picker.</li>
+<li><strong>Use a place</strong>: pick it in <strong>Metadata</strong> > <strong>Location…</strong>, open <strong>Saved</strong> beside the search field,
+or drop photos near its star on the map.</li>
+<li><strong>Radius</strong>: a place covers a circle of 100 m, adjustable from 10 m to 10 km. Select its star and
+drag <strong>Radius</strong> (on touch, tap <strong>Radius</strong> first). Photos inside show the place name and distance,
+such as <strong>Cabin · 40 m</strong>, only in immich-edit. Where circles overlap, the smallest wins.</li>
+<li><strong>Manage</strong>: rename, move, or remove places in the <strong>Places</strong> tab on <strong>Map</strong>. Places sync across
+your devices.</li>
 </ul>
 <!-- SCREENSHOT: capture.cjs location-desktop + compose.cjs location-desktop -->
 <p><img alt="Set location dialog with Photon place search and draggable map pin" loading="lazy" decoding="async" width="2880" height="1800" src="/main/_astro/location-desktop.V1tcuMQP_2oX4ET.webp"></p>
 <div class="sl-heading-wrapper level-h2"><h2 id="geotag-photos-from-a-track">Geotag photos from a track</h2><a class="sl-anchor-link" href="#geotag-photos-from-a-track"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “Geotag photos from a track”</span></a></div>
-<p>Geotag photos and videos with a GPX, KML, or TCX track from a watch, phone app, or GPS logger. A
-video matches by its capture time, like a photo. Some action cameras record local time but label
-it UTC; open <strong>Camera time</strong> and set that camera’s time zone to where you filmed:</p>
+<p>Match photos and videos to a GPX, KML, or TCX track by capture time. The track is read in your
+browser; only the resulting coordinates are sent to Immich.</p>
 <ol>
 <li>Select photos and choose <strong>Metadata</strong> > <strong>Location…</strong> > <strong>Geotag from track</strong>, or select
 <strong>Geotag from track</strong> in the map header to match every photo taken during the track.</li>
-<li>Drop or choose one or more track files (parsed locally in your browser; only saved coordinates
-are sent to Immich).</li>
-<li>Align each camera under <strong>Camera time</strong>: set a camera’s <strong>Time zone</strong> when it was not left in
-<strong>As shot</strong>, and enter its <strong>Shift by</strong> (<code dir="auto">-1:02:14</code>) when its clock drifted. With several
-cameras, expand each camera to adjust it independently.</li>
-<li>If the logger’s own clock or time zone was wrong, expand the <strong>Track</strong> row to set the file’s
-<strong>Time zone</strong> (GPX defaults to UTC), <strong>Shift by</strong>, <strong>Match within</strong> gap, or add/remove track
-files. Track adjustments move every photo without changing their capture times.</li>
-<li>Already-located photos appear as green reference pins (with a dashed line to the track when more
-than 50 m away) so you can verify alignment. Hover any pin or list row on desktop (tap once on
-touch) to preview the photo; click (tap again on touch) to open it in the loupe.</li>
-<li>Select <strong>Place</strong> to save. Tick <strong>Move … photos that already have a location</strong> to overwrite
-existing GPS coordinates, or <strong>Save corrected capture time in Immich</strong> to write each camera’s
-time zone and shift back to the second (see <a href="/main/editing/metadata/#capture-time">Metadata</a>; unzoned photos
-inherit the track’s zone). <strong>Undo</strong> restores both.</li>
+<li>Drop or choose one or more track files.</li>
+<li>Under <strong>Camera time</strong>, set each camera’s <strong>Time zone</strong> if it was not left in <strong>As shot</strong>, and
+<strong>Shift by</strong> (<code dir="auto">-1:02:14</code>) if its clock was off. Some action cameras label local time as UTC; set
+those to the zone you filmed in.</li>
+<li>If the logger’s clock was wrong, expand <strong>Track</strong> and set its <strong>Time zone</strong> or <strong>Shift by</strong>.
+<strong>Match within</strong> sets the longest gap to match across. This does not change capture times.</li>
+<li>Check the result against the green pins, which are photos that already have a location. Hover a
+pin (tap on touch) to preview its photo.</li>
+<li>Select <strong>Place</strong>. <strong>Move … photos that already have a location</strong> overwrites existing locations,
+and <strong>Save corrected capture time in Immich</strong> also saves each camera’s time zone and shift.
+<strong>Undo</strong> restores both.</li>
 </ol>
 <!-- SCREENSHOT: capture.cjs track-desktop + compose.cjs track-desktop -->
 <p><img alt="Geotag from track around Lake Magadi with hovered lion preview, reference pins, and matched photo list" loading="lazy" decoding="async" width="2880" height="1800" src="/main/_astro/track-desktop.CHfbGLql_jWC9i.webp"></p>

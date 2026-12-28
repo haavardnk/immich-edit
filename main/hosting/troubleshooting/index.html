@@ -89,7 +89,7 @@
 </tr>
 <tr>
 <td><code dir="auto">rate_limited</code> on login</td>
-<td>Reverse proxy IP is missing from <code dir="auto">TRUSTED_PROXIES</code>, collapsing all clients to one IP.</td>
+<td>Too many failed sign-ins; wait 15 minutes, or up to an hour after repeated failures. If it hits all users at once, add your reverse proxy to <code dir="auto">TRUSTED_PROXIES</code>; without it everyone counts as one address.</td>
 </tr>
 <tr>
 <td>OAuth redirect URI mismatch</td>
@@ -101,7 +101,7 @@
 </tr>
 <tr>
 <td><code dir="auto">The sign-in link expired</code></td>
-<td>Complete OAuth sign-in within a few minutes and ensure <code dir="auto">TRUSTED_PROXIES</code> sets <code dir="auto">Secure</code> cookies properly.</td>
+<td>Start again and finish signing in within 10 minutes, in the same browser.</td>
 </tr>
 <tr>
 <td>App does not install (PWA)</td>
@@ -147,7 +147,7 @@
 <tbody>
 <tr>
 <td><code dir="auto">unsupported_format</code></td>
-<td>Camera CFA or file type is unsupported; check <a href="/main/reference/formats/">Supported formats</a>.</td>
+<td>The camera’s sensor type or the file type is unsupported; check <a href="/main/reference/formats/">Supported formats</a>.</td>
 </tr>
 <tr>
 <td>HEIC / AVIF missing</td>
