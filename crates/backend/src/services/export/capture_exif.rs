@@ -69,6 +69,7 @@ pub fn corrections(asset: &AssetDetail) -> Corrections {
         taken: taken(asset),
         location: location(asset),
         description: description(asset),
+        ..Corrections::default()
     }
 }
 

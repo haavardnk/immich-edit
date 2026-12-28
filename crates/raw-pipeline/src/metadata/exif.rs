@@ -103,6 +103,14 @@ fn within_budget(
     ))
 }
 
+fn is_filled(field: &Field) -> bool {
+    let Value::Ascii(parts) = &field.value else {
+        return true;
+    };
+    let blank = |byte: &u8| *byte == 0 || byte.is_ascii_whitespace();
+    !parts.iter().flatten().all(blank)
+}
+
 fn is_gps(field: &Field) -> bool {
     field.tag.context() == Context::Gps
 }
@@ -164,6 +172,16 @@ pub fn block(
             coordinates(source.iter().copied()),
             coordinates(overrides.iter()),
         );
+    let credit: Vec<Field> = corrections
+        .credit
+        .tags()
+        .into_iter()
+        .filter(|field| {
+            !source
+                .iter()
+                .any(|own| own.tag == field.tag && is_filled(own))
+        })
+        .collect();
     let fields: Vec<Field> = source
         .into_iter()
         .filter(|field| is_copyable(field) && !cleared.contains(&field.tag.number()))
@@ -182,6 +200,7 @@ pub fn block(
     ]
     .into_iter()
     .chain(corrected)
+    .chain(credit)
     .collect();
     within_budget(&fields, &rewritten, budget)
 }

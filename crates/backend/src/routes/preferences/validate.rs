@@ -33,7 +33,7 @@ pub fn patch(patch: &PreferencesPatch) -> Result<(), String> {
         tile_overlay::tile_overlay(overlay)?;
     }
     if let Some(Some(options)) = &patch.import_options {
-        imports::options(options)?;
+        options.check()?;
     }
     if let Some(Some(presets)) = &patch.import_presets {
         imports::presets(presets)?;

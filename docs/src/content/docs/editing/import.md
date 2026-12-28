@@ -36,6 +36,8 @@ photo grid. For a memory card, choose the card itself or its `DCIM` folder.
   or **JPEG only**. A photo that has just one of the two is always imported.
 - **Filename** renames files as they arrive, for example `{date}_{seq}`. Leave it empty to keep the
   camera's names.
+- **Creator** and **Copyright** are written into the files you export from these photos, unless the
+  camera already set them. The photos themselves are not changed.
 
 The menu at the top saves these choices as an **Import preset**. Your last choices are kept either
 way, except the albums.

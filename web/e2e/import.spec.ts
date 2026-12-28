@@ -59,6 +59,7 @@ test('imports the new photos of a card into an album', async ({ page }, info) =>
 
   await page.getByRole('combobox', { name: 'Add album…' }).fill('Lofoten');
   await page.getByRole('option', { name: 'Lofoten 2026' }).click();
+  await page.getByLabel('Creator').fill('Hanne Kristiansen');
   await tile(page, 'IMG_0002.JPG').getByRole('button', { name: 'Leave out' }).click();
   await page.getByRole('button', { name: 'Import 3', exact: true }).click();
 
@@ -74,7 +75,12 @@ test('imports the new photos of a card into an album', async ({ page }, info) =>
   expect(mock.reads - settled).toBeLessThanOrEqual(1);
   const [body] = mock.bodies;
   expect(body?.name).toBe('EOS_DIGITAL');
-  expect(body?.options).toMatchObject({ album_ids: ['album-1'], pairs: 'stack' });
+  expect(body?.options).toMatchObject({
+    album_ids: ['album-1'],
+    pairs: 'stack',
+    creator: 'Hanne Kristiansen',
+    copyright: null
+  });
   expect(body?.files).toHaveLength(3);
   expect(body?.files[0]).toMatchObject({
     path: 'DCIM/100CANON/IMG_0001.JPG',

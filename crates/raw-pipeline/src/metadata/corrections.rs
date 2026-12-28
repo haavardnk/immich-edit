@@ -3,7 +3,7 @@ use kamadak_exif::{Field, Tag};
 use super::tags;
 
 const ARC_MILLIS: u64 = 1000;
-const MAX_DESCRIPTION_BYTES: usize = 2000;
+const MAX_TEXT_BYTES: usize = 2000;
 const TIME_TAGS: [u16; 6] = [0x9003, 0x9004, 0x9011, 0x9012, 0x9291, 0x9292];
 const DESCRIPTION_TAG: u16 = 0x010e;
 
@@ -12,6 +12,13 @@ pub struct Corrections {
     pub taken: Option<Taken>,
     pub location: Location,
     pub description: Description,
+    pub credit: Credit,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Credit {
+    pub creator: Option<String>,
+    pub copyright: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,7 +59,7 @@ pub enum Description {
 
 impl Corrections {
     pub(crate) fn rewrites(&self) -> bool {
-        !self.overrides().is_empty()
+        !self.overrides().is_empty() || !self.credit.tags().is_empty()
     }
 
     pub(crate) fn removes_location(&self) -> bool {
@@ -79,6 +86,18 @@ impl Corrections {
         let taken = self.taken.iter().flat_map(|_| TIME_TAGS);
         let description = (self.description == Description::Clear).then_some(DESCRIPTION_TAG);
         taken.chain(description).collect()
+    }
+}
+
+impl Credit {
+    pub(crate) fn tags(&self) -> Vec<Field> {
+        [
+            (Tag::Artist, &self.creator),
+            (Tag::Copyright, &self.copyright),
+        ]
+        .into_iter()
+        .filter_map(|(tag, text)| Some(tags::ascii(tag, capped(text.as_deref()?))))
+        .collect()
     }
 }
 
@@ -142,10 +161,10 @@ fn dms(value: f64) -> [(u32, u32); 3] {
 }
 
 fn capped(text: &str) -> &str {
-    if text.len() <= MAX_DESCRIPTION_BYTES {
+    if text.len() <= MAX_TEXT_BYTES {
         return text;
     }
-    let end = (0..=MAX_DESCRIPTION_BYTES)
+    let end = (0..=MAX_TEXT_BYTES)
         .rev()
         .find(|&i| text.is_char_boundary(i))
         .unwrap_or(0);
