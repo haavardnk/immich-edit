@@ -3984,6 +3984,71 @@
 
     <lens>
         <maker>Canon</maker>
+        <model>Canon EF 70-200mm f/4L IS USM + 1.4x extender</model>
+        <model lang="en">Canon EF 70-200mm f/4L IS USM + 1.4× ext.</model>
+        <mount>Canon EF</mount>
+        <cropfactor>1.613</cropfactor>
+        <calibration>
+             <!-- Taken with Canon EOS 80D -->
+            <distortion model="ptlens" focal="98" a="0.0069984" b="-0.030677" c="0.0350875"/>
+            <distortion model="ptlens" focal="141" a="0.0113795" b="-0.0458821" c="0.0555274"/>
+            <distortion model="ptlens" focal="185" a="0.0094155" b="-0.0393688" c="0.051389"/>
+            <distortion model="ptlens" focal="229" a="0.0007799" b="-0.0025532" c="-0.0010287"/>
+            <distortion model="ptlens" focal="280" a="0.0204395" b="-0.0745236" c="0.0849266"/>
+            <tca model="poly3" focal="98" vr="0.9999445" vb="1.0001544"/>
+            <tca model="poly3" focal="98" vr="0.9999528" vb="1.0001585"/>
+            <tca model="poly3" focal="135" vr="0.9998048" vb="1.0001994"/>
+            <tca model="poly3" focal="141" vr="0.9997908" vb="1.0002153"/>
+            <tca model="poly3" focal="185" vr="0.9996338" vb="1.0001593"/>
+            <tca model="poly3" focal="185" vr="0.9996475" vb="1.0001821"/>
+            <tca model="poly3" focal="229" vr="0.9996125" vb="1.0001059"/>
+            <tca model="poly3" focal="280" vr="0.9995633" vb="1.0000646"/>
+            <tca model="poly3" focal="280" vr="0.9996159" vb="1.0000537"/>
+            <vignetting model="pa" focal="98" aperture="5.6" distance="10" k1="-0.1382" k2="0.0697" k3="-0.0076"/>
+            <vignetting model="pa" focal="98" aperture="5.6" distance="1000" k1="-0.1382" k2="0.0697" k3="-0.0076"/>
+            <vignetting model="pa" focal="98" aperture="8" distance="10" k1="-0.0058" k2="-0.0168" k3="0.0205"/>
+            <vignetting model="pa" focal="98" aperture="8" distance="1000" k1="-0.0058" k2="-0.0168" k3="0.0205"/>
+            <vignetting model="pa" focal="98" aperture="11" distance="10" k1="-0.0117" k2="-0.0067" k3="0.0145"/>
+            <vignetting model="pa" focal="98" aperture="11" distance="1000" k1="-0.0117" k2="-0.0067" k3="0.0145"/>
+            <vignetting model="pa" focal="98" aperture="45" distance="10" k1="-0.0510" k2="0.0703" k3="-0.0316"/>
+            <vignetting model="pa" focal="98" aperture="45" distance="1000" k1="-0.0510" k2="0.0703" k3="-0.0316"/>
+            <vignetting model="pa" focal="141" aperture="5.6" distance="10" k1="-0.0833" k2="0.0178" k3="0.0149"/>
+            <vignetting model="pa" focal="141" aperture="5.6" distance="1000" k1="-0.0833" k2="0.0178" k3="0.0149"/>
+            <vignetting model="pa" focal="141" aperture="8" distance="10" k1="-0.0014" k2="-0.0215" k3="0.0225"/>
+            <vignetting model="pa" focal="141" aperture="8" distance="1000" k1="-0.0014" k2="-0.0215" k3="0.0225"/>
+            <vignetting model="pa" focal="141" aperture="11" distance="10" k1="-0.0089" k2="-0.0092" k3="0.0157"/>
+            <vignetting model="pa" focal="141" aperture="11" distance="1000" k1="-0.0089" k2="-0.0092" k3="0.0157"/>
+            <vignetting model="pa" focal="141" aperture="45" distance="10" k1="-0.0469" k2="0.0607" k3="-0.0219"/>
+            <vignetting model="pa" focal="141" aperture="45" distance="1000" k1="-0.0469" k2="0.0607" k3="-0.0219"/>
+            <vignetting model="pa" focal="185" aperture="5.6" distance="10" k1="-0.0688" k2="-0.0021" k3="0.0255"/>
+            <vignetting model="pa" focal="185" aperture="5.6" distance="1000" k1="-0.0688" k2="-0.0021" k3="0.0255"/>
+            <vignetting model="pa" focal="185" aperture="8" distance="10" k1="0.0049" k2="-0.0319" k3="0.0284"/>
+            <vignetting model="pa" focal="185" aperture="8" distance="1000" k1="0.0049" k2="-0.0319" k3="0.0284"/>
+            <vignetting model="pa" focal="185" aperture="11" distance="10" k1="-0.0006" k2="-0.0205" k3="0.0212"/>
+            <vignetting model="pa" focal="185" aperture="11" distance="1000" k1="-0.0006" k2="-0.0205" k3="0.0212"/>
+            <vignetting model="pa" focal="185" aperture="45" distance="10" k1="-0.0428" k2="0.0701" k3="-0.0330"/>
+            <vignetting model="pa" focal="185" aperture="45" distance="1000" k1="-0.0428" k2="0.0701" k3="-0.0330"/>
+            <vignetting model="pa" focal="229" aperture="5.6" distance="10" k1="-0.0667" k2="-0.0598" k3="0.0284"/>
+            <vignetting model="pa" focal="229" aperture="5.6" distance="1000" k1="-0.0667" k2="-0.0598" k3="0.0284"/>
+            <vignetting model="pa" focal="229" aperture="8" distance="10" k1="0.0082" k2="-0.0379" k3="0.0313"/>
+            <vignetting model="pa" focal="229" aperture="8" distance="1000" k1="0.0082" k2="-0.0379" k3="0.0313"/>
+            <vignetting model="pa" focal="229" aperture="11" distance="10" k1="0.0038" k2="-0.0300" k3="0.0270"/>
+            <vignetting model="pa" focal="229" aperture="11" distance="1000" k1="0.0038" k2="-0.0300" k3="0.0270"/>
+            <vignetting model="pa" focal="229" aperture="45" distance="10" k1="-0.0442" k2="0.0594" k3="-0.0229"/>
+            <vignetting model="pa" focal="229" aperture="45" distance="1000" k1="-0.0442" k2="0.0594" k3="-0.0229"/>
+            <vignetting model="pa" focal="280" aperture="5.6" distance="10" k1="-0.3812" k2="0.3097" k3="-0.1167"/>
+            <vignetting model="pa" focal="280" aperture="5.6" distance="1000" k1="-0.3812" k2="0.3097" k3="-0.1167"/>
+            <vignetting model="pa" focal="280" aperture="8" distance="10" k1="0.0043" k2="-0.0304" k3="0.0240"/>
+            <vignetting model="pa" focal="280" aperture="8" distance="1000" k1="0.0043" k2="-0.0304" k3="0.0240"/>
+            <vignetting model="pa" focal="280" aperture="11" distance="10" k1="0.0043" k2="-0.0307" k3="0.0273"/>
+            <vignetting model="pa" focal="280" aperture="11" distance="1000" k1="0.0043" k2="-0.0307" k3="0.0273"/>
+            <vignetting model="pa" focal="280" aperture="45" distance="10" k1="-0.0435" k2="0.0556" k3="-0.0215"/>
+            <vignetting model="pa" focal="280" aperture="45" distance="1000" k1="-0.0435" k2="0.0556" k3="-0.0215"/>
+        </calibration>
+    </lens>
+
+    <lens>
+        <maker>Canon</maker>
         <model>Canon EF 70-300mm f/4.5-5.6 DO IS USM</model>
         <mount>Canon EF</mount>
         <cropfactor>1</cropfactor>
