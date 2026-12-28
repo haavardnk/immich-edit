@@ -24,7 +24,9 @@ fn import_options(template: &str) -> Value {
         "tag_ids": [],
         "preset": { "id": Uuid::nil(), "amount": 80.0 },
         "filename_template": template,
-        "pairs": "jpeg"
+        "pairs": "jpeg",
+        "creator": "Hanne",
+        "copyright": null
     })
 }
 

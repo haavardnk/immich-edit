@@ -112,13 +112,25 @@ fn a_description_is_written_cut_on_a_character_boundary_or_cleared() {
         ..Corrections::default()
     };
     let kept = text(&long.overrides(), 0x010e).unwrap();
-    assert!(kept.len() <= MAX_DESCRIPTION_BYTES && kept.chars().all(|c| c == 'ø'));
+    assert!(kept.len() <= MAX_TEXT_BYTES && kept.chars().all(|c| c == 'ø'));
     let cleared = Corrections {
         description: Description::Clear,
         ..Corrections::default()
     };
     assert!(cleared.overrides().is_empty());
     assert_eq!(cleared.cleared(), [DESCRIPTION_TAG]);
+}
+
+#[test]
+fn a_credit_alone_is_written() {
+    let credited = Corrections {
+        credit: Credit {
+            creator: Some("Hanne".into()),
+            copyright: None,
+        },
+        ..Corrections::default()
+    };
+    assert!(credited.rewrites());
 }
 
 #[test]

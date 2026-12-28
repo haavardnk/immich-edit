@@ -1,4 +1,4 @@
-use kamadak_exif::{Context, In, Tag, Value};
+use kamadak_exif::{Context, Field, In, Tag, Value};
 
 use super::*;
 use crate::encode::jpeg::EXIF_BUDGET;
@@ -224,4 +224,56 @@ fn block_keeps_a_signed_gps_position_that_did_not_move() {
     };
     let exif = block(&src, true, &corrections, None, true, (16, 16)).unwrap();
     assert!(exif.tags.get(Tag::GPSAltitude).is_some());
+}
+
+#[test]
+fn a_credit_fills_what_the_camera_left_out() {
+    let corrections = Corrections {
+        credit: crate::metadata::Credit {
+            creator: Some("Hanne Kristiansen".into()),
+            copyright: Some("© 2026 Hanne Kristiansen".into()),
+        },
+        ..Corrections::default()
+    };
+    for (own, artist) in [
+        (None, "Hanne Kristiansen"),
+        (Some("   "), "Hanne Kristiansen"),
+        (Some("Set In Camera"), "Set In Camera"),
+    ] {
+        let source: Tags = own
+            .map(|text| tags::ascii(Tag::Artist, text))
+            .into_iter()
+            .collect();
+        let exif = block(&source, true, &corrections, None, true, (16, 16)).unwrap();
+        let text = |tag| exif.tags.get(tag).and_then(tags::text);
+        assert_eq!(text(Tag::Artist).as_deref(), Some(artist));
+        assert_eq!(
+            text(Tag::Copyright).as_deref(),
+            Some("© 2026 Hanne Kristiansen")
+        );
+    }
+}
+
+#[test]
+fn a_copyright_with_only_an_editor_is_kept() {
+    let own = Value::Ascii(vec![b" ".to_vec(), b"An Editor".to_vec()]);
+    let source: Tags = [Field {
+        tag: Tag::Copyright,
+        ifd_num: In::PRIMARY,
+        value: own,
+    }]
+    .into_iter()
+    .collect();
+    let corrections = Corrections {
+        credit: crate::metadata::Credit {
+            copyright: Some("From the import".into()),
+            ..Default::default()
+        },
+        ..Corrections::default()
+    };
+    let exif = block(&source, true, &corrections, None, true, (16, 16)).unwrap();
+    let Some(Value::Ascii(parts)) = exif.tags.get(Tag::Copyright).map(|field| &field.value) else {
+        panic!("no copyright");
+    };
+    assert_eq!(parts.last().map(Vec::as_slice), Some(&b"An Editor"[..]));
 }

@@ -1,3 +1,4 @@
+use raw_pipeline::metadata::Credit;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -11,6 +12,9 @@ pub const IMPORT_NAMES: NameRules = NameRules {
         ("seq", Token::Seq),
     ],
 };
+
+const MAX_IDS: usize = 100;
+const MAX_CREDIT_CHARS: usize = 200;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct ImportLook {
@@ -36,6 +40,41 @@ pub struct ImportOptions {
     pub preset: Option<ImportLook>,
     pub filename_template: Option<String>,
     pub pairs: Pairs,
+    pub creator: Option<String>,
+    pub copyright: Option<String>,
+}
+
+impl ImportOptions {
+    pub fn check(&self) -> Result<(), String> {
+        if self.album_ids.len() > MAX_IDS || self.tag_ids.len() > MAX_IDS {
+            return Err(format!("import options: at most {MAX_IDS} albums or tags"));
+        }
+        let credits = [&self.creator, &self.copyright];
+        if credits
+            .into_iter()
+            .flatten()
+            .any(|text| text.chars().count() > MAX_CREDIT_CHARS || text.contains(char::is_control))
+        {
+            return Err(format!(
+                "import options: creator and copyright take one line of at most {MAX_CREDIT_CHARS} characters"
+            ));
+        }
+        IMPORT_NAMES
+            .parse(self.filename_template.as_deref())
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    }
+
+    pub fn credit(&self) -> Credit {
+        let filled = |text: &Option<String>| {
+            let text = text.as_deref()?.trim();
+            (!text.is_empty()).then(|| text.to_string())
+        };
+        Credit {
+            creator: filled(&self.creator),
+            copyright: filled(&self.copyright),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

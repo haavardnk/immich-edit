@@ -686,6 +686,7 @@ fn corrected_tags_replace_the_files_own() {
             longitude: BERGEN.1,
         },
         description: Description::Keep,
+        ..Corrections::default()
     };
     let format = OutputFormat::Jpeg {
         quality: 90,

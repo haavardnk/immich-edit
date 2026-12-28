@@ -12,7 +12,9 @@ const DEFAULTS: ImportOptions = {
   tag_ids: [],
   preset: null,
   filename_template: null,
-  pairs: 'stack'
+  pairs: 'stack',
+  creator: null,
+  copyright: null
 };
 
 class ImportOptionsStore implements PresetList<ImportPreset> {

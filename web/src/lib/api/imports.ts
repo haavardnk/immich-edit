@@ -10,6 +10,8 @@ export interface ImportOptions {
   preset: { id: string; amount: number } | null;
   filename_template: string | null;
   pairs: Pairs;
+  creator: string | null;
+  copyright: string | null;
 }
 
 export interface ImportPreset {
