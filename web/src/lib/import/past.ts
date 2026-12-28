@@ -30,9 +30,10 @@ export function unfinishedImports(
     const running = jobs.some((job) => job.id === summary.job_id && isJobActive(job.status));
     if (summary.staged === 0) return [];
     const files = countOf(summary.staged, 'file');
+    const place = summary.library_root ?? 'Immich';
     return running && !summary.paused
-      ? [{ summary, kind: 'sending', text: `${files} on the way to Immich` }]
-      : [{ summary, kind: 'send', text: `${files} not in Immich yet` }];
+      ? [{ summary, kind: 'sending', text: `${files} on the way to ${place}` }]
+      : [{ summary, kind: 'send', text: `${files} not in ${place} yet` }];
   });
 }
 
@@ -40,6 +41,7 @@ export function recentImports(past: readonly ImportSummary[]): ImportSummary[] {
   return past.filter(({ finished_at, sent, staged }) => finished_at && sent > 0 && staged === 0);
 }
 
-export function recentText({ sent, created_at }: ImportSummary): string {
-  return `${countOf(sent, 'file')} imported to Immich · ${dayText(created_at)}`;
+export function recentText({ sent, created_at, library_root, waiting }: ImportSummary): string {
+  const text = `${countOf(sent, 'file')} imported to ${library_root ?? 'Immich'} · ${dayText(created_at)}`;
+  return waiting > 0 ? `${text} · Immich has yet to find ${waiting}` : text;
 }

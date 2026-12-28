@@ -40,6 +40,7 @@ Start with **Settings** > **Diagnostics** (**Copy support bundle** for bug repor
 | `… is over the upload limit of a proxy in front of Immich` | The proxy between immich-edit and Immich refused the file. Set the Immich URL to its internal address, or raise the proxy's body size limit. |
 | `This photo is too large for the server's memory` | Exceeds host RAM budget on CPU fallback; raise container memory limit or lower `RAW_FRAME_CACHE_MB`. |
 | Import says **Waiting for Immich to catch up.** | The server is out of import space or Immich is not taking files. Check that Immich is running, free disk space, or raise `IMPORT_STAGING_GB`. |
+| Import says **Waiting for Immich to find …** | The files are in the external library, but Immich has not scanned it yet. Start a scan in Immich under **Administration** > **External Libraries**, or wait for the scheduled one. |
 | Chrome on Linux refuses a memory card under `/run/media` | Chrome blocks folders under `/run`. Drop the card's `DCIM` folder on **Import**, or mount the card elsewhere. |
 | AI mask missing or model download fails | Install models under **Administration** > **Models**; check `ML_RUNTIME` is not `off`. |
 | `This video can't play in this browser` | Immich served a codec the browser cannot decode. A fresh upload plays once Immich finishes transcoding it; otherwise set Immich **Video transcoding** to always transcode, then select **Retry**. See [Video playback](../reference/formats.md#video-playback). |

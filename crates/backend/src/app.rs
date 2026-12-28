@@ -283,6 +283,7 @@ pub fn router_with_web_dir(state: AppState, web_dir: &Path) -> Router {
         )
         .route("/imports/server", get(routes::imports::server))
         .route("/imports/known", post(routes::imports::known))
+        .route("/imports/layout", post(routes::imports::layout))
         .route("/imports/{id}/resume", post(routes::imports::resume))
         .route("/imports/{id}/finish", post(routes::imports::finish))
         .route(

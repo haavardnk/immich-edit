@@ -4,6 +4,16 @@ const SILENT = { silent: true };
 
 export type Pairs = 'stack' | 'separate' | 'raw' | 'jpeg';
 
+export type Organize = 'date' | 'card' | 'flat';
+
+export interface Destination {
+  library: string;
+  root: string;
+  folder: string;
+  organize: Organize;
+  date_folders: string;
+}
+
 export interface ImportOptions {
   album_ids: string[];
   tag_ids: string[];
@@ -12,6 +22,7 @@ export interface ImportOptions {
   pairs: Pairs;
   creator: string | null;
   copyright: string | null;
+  destination: Destination | null;
 }
 
 export interface ImportPreset {
@@ -55,6 +66,8 @@ export interface ImportSummary {
   sent: number;
   size: number;
   received: number;
+  library_root: string | null;
+  waiting: number;
 }
 
 export interface ImportRecord extends ImportSummary {
@@ -94,6 +107,31 @@ export function createImport(
 
 export function knownPhotos(files: readonly ImportEntry[]): Promise<(KnownPhoto | null)[]> {
   return sendJson('POST', '/api/imports/known', { files }, undefined, SILENT);
+}
+
+export interface LayoutGroup {
+  folder: string;
+  date: string;
+  count: number;
+  extensions: string[];
+}
+
+export interface LayoutFolder {
+  path: string;
+  count: number;
+  new: boolean;
+}
+
+export interface Layout {
+  folders: LayoutFolder[];
+  excluded_by: string | null;
+}
+
+export function importLayout(
+  destination: Destination,
+  groups: readonly LayoutGroup[]
+): Promise<Layout> {
+  return sendJson('POST', '/api/imports/layout', { destination, groups }, undefined, SILENT);
 }
 
 export function finishImport(id: string): Promise<ImportRecord> {

@@ -1,8 +1,11 @@
-use chrono::{DateTime, NaiveDateTime, Utc};
+use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+pub mod arrivals;
+mod credits;
 mod follow_up;
+mod library;
 mod send;
 
 use crate::error::AppError;
@@ -14,8 +17,10 @@ use crate::services::job_runner::{ItemOutcome, JobItemError};
 use crate::services::job_store::{
     IMPORT_JOB_KIND, JobItemRecord, JobRecord, JobSignIn, JobStatus, NewJob, NewJobItem,
 };
+use crate::services::libraries::watching::Reason;
 use crate::services::render::RenderIdentity;
 use crate::state::AppState;
+use library::Written;
 
 #[derive(Debug, Serialize, Deserialize)]
 struct ImportJobParams {
@@ -119,6 +124,24 @@ pub async fn run_import_item(
         .await
         .map_err(AppError::from)?
         .ok_or_else(|| JobItemError::msg("the files were discarded"))?;
+    if let Some(destination) = &shot.options.destination {
+        let written = sending.write_shot(&shot, destination, item.position).await;
+        let store = state.imports.store();
+        if store
+            .is_last(sending.import)
+            .await
+            .map_err(AppError::from)?
+        {
+            arrivals::watch(state, immich.clone(), sending.identity, Reason::News);
+        }
+        let Written { added, warnings } =
+            written.map_err(|error| JobItemError::msg(error.to_string()))?;
+        let report = Report {
+            warnings,
+            ..Report::default()
+        };
+        return Ok(item_result(&shot, added, &report));
+    }
     let report = sending.run(&shot, item.position).await;
     let trouble = !(report.failures.is_empty() && report.warnings.is_empty());
     if trouble && sending.signed_out().await {
@@ -131,12 +154,16 @@ pub async fn run_import_item(
         return Err(JobItemError::Later);
     }
     let added = report.sent.iter().any(|file| file.added);
-    Ok(serde_json::json!({
+    Ok(item_result(&shot, added, &report))
+}
+
+fn item_result(shot: &Shot, added: bool, report: &Report) -> serde_json::Value {
+    serde_json::json!({
         "filename": shot.files.first().map(file_name),
         "status": if added { "created" } else { "duplicate" },
         "files": report.sent,
         "warnings": report.warnings,
-    }))
+    })
 }
 
 #[derive(Default)]
@@ -209,6 +236,15 @@ fn modified(file: &ImportFile) -> Option<NaiveDateTime> {
     Some(time.naive_utc())
 }
 
+fn taken_on(shot: &Shot) -> Option<NaiveDate> {
+    let files = &shot.files;
+    files
+        .iter()
+        .find_map(captured)
+        .or_else(|| files.iter().find_map(modified))
+        .map(|time| time.date())
+}
+
 fn new_name(shot: &Shot, file: &ImportFile, number: i64) -> Result<String, AppError> {
     let original = file_name(file);
     if shot.options.filename_template.is_none() {
@@ -217,12 +253,7 @@ fn new_name(shot: &Shot, file: &ImportFile, number: i64) -> Result<String, AppEr
     let template = IMPORT_NAMES.parse(shot.options.filename_template.as_deref())?;
     let stem = template.render(&NameContext {
         original,
-        date: shot
-            .files
-            .iter()
-            .find_map(captured)
-            .or_else(|| shot.files.iter().find_map(modified))
-            .map(|time| time.date()),
+        date: taken_on(shot),
         seq: Seq {
             position: number as u32,
             total: shot.total as u32,

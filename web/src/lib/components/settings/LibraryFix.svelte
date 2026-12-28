@@ -4,17 +4,22 @@
   import { missingGroup, mountFolders, type LibraryFolder } from '#lib/settings/libraryStatus.ts';
   import { countOf } from '#lib/utils/plural.ts';
   import { Button, Link } from '@immich/ui';
+  import type { Snippet } from 'svelte';
 
   let {
     folders,
     busy,
     onCheck,
-    onConfirm
+    onConfirm,
+    header,
+    actions
   }: {
     folders: [LibraryFolder, ...LibraryFolder[]];
     busy: boolean;
     onCheck: () => void;
     onConfirm: (library: string) => void;
+    header?: Snippet;
+    actions?: Snippet;
   } = $props();
 
   const { library, entry } = $derived(folders[0]);
@@ -31,6 +36,7 @@
 {/snippet}
 
 <div class="flex flex-col gap-2 rounded-xl bg-light-200 p-3 text-xs leading-relaxed text-dark/80">
+  {@render header?.()}
   {#if entry.status === 'not_mounted'}
     <h3 class="text-label font-semibold text-light-950">
       Give immich-edit {several ? 'these folders' : 'this folder'}
@@ -143,5 +149,6 @@
     >
       Check again
     </Button>
+    {@render actions?.()}
   </div>
 </div>

@@ -16,7 +16,7 @@ to Immich without touching originals.
 Full documentation lives at **[immich-edit.iridiumlab.dev](https://immich-edit.iridiumlab.dev/)**:
 
 - [Install](https://immich-edit.iridiumlab.dev/start/install/) — Docker Compose setup and first sign-in
-- [Editing guide](https://immich-edit.iridiumlab.dev/editing/workspace/) — workspace, culling, map, Develop, masks, presets, and export
+- [Editing guide](https://immich-edit.iridiumlab.dev/editing/workspace/) — workspace, import, culling, map, Develop, masks, presets, and export
 - [Self-hosting](https://immich-edit.iridiumlab.dev/hosting/deployment/) — reverse proxy, GPU passthrough, OAuth, configuration, and backups
 - [Troubleshooting](https://immich-edit.iridiumlab.dev/hosting/troubleshooting/) — fixes for setup, GPU, and connection issues
 - [Features & formats](https://immich-edit.iridiumlab.dev/reference/features/) — supported capabilities, RAW cameras, and shortcuts

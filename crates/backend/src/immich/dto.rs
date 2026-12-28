@@ -94,6 +94,8 @@ pub struct AssetDetail {
     pub owner_id: Option<Uuid>,
     #[serde(rename = "libraryId", default, skip_serializing_if = "Option::is_none")]
     pub library_id: Option<Uuid>,
+    #[serde(rename = "livePhotoVideoId", default, skip_serializing)]
+    pub live_photo_video_id: Option<Uuid>,
     #[serde(rename = "originalMimeType", default)]
     pub original_mime_type: Option<String>,
     #[serde(

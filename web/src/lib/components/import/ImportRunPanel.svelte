@@ -5,6 +5,7 @@
   import ImportStep from '#lib/components/import/ImportStep.svelte';
   import Notice from '#lib/components/Notice.svelte';
   import { etaText } from '#lib/components/jobs/jobFormat.ts';
+  import { folderName } from '#lib/browse/folders.ts';
   import { importModule } from '#lib/import/module.svelte.ts';
   import { albumName } from '#lib/import/optionsText.ts';
   import type { ImportRun } from '#lib/import/run.svelte.ts';
@@ -16,6 +17,7 @@
   let { run }: { run: ImportRun } = $props();
 
   const album = $derived(run.options?.album_ids[0]);
+  const root = $derived(run.record.library_root);
   const ahead = $derived(importModule.ahead);
   const speed = $derived(fmtSize(run.bytesPerSecond));
   const copyText = $derived(
@@ -65,7 +67,7 @@
       <div transition:reveal>
         <CopiedNotice
           left={run.left}
-          message="You can close this tab and disconnect the drive. Immich gets the rest from the server."
+          message="You can close this tab and disconnect the drive. The server does the rest."
         />
       </div>
     {/if}
@@ -78,10 +80,12 @@
     />
     <ImportStep
       icon={mdiCloudUploadOutline}
-      title="Adding to Immich"
+      title={root ? `Writing to ${folderName(root)}` : 'Adding to Immich'}
       done={run.added}
       total={run.total}
-      text="Runs on the server. Album, tags and preset are applied as photos arrive."
+      text={root
+        ? 'Runs on the server. Album, tags and preset follow when Immich finds the files.'
+        : 'Runs on the server. Album, tags and preset are applied as photos arrive.'}
     />
   {/if}
 </div>
@@ -92,8 +96,10 @@
         <Button size="small" fullWidth href="/albums/{album}">
           Open {albumName(album) ?? 'album'}
         </Button>
-      {:else}
-        <Button size="small" fullWidth href="/imports/{run.record.id}">Show photos</Button>
+      {:else if run.record.files.some(({ asset_id }) => asset_id)}
+        <div transition:reveal>
+          <Button size="small" fullWidth href="/imports/{run.record.id}">Show photos</Button>
+        </div>
       {/if}
       <Button
         size="small"

@@ -20,9 +20,11 @@ use crate::services::export::{
     DOWNLOAD_ZIP_KIND, EXPORT_JOB_KIND, ExportVariants, build_zip_archive, cleanup_zip_job,
     confirm_zip_archive, discard_zip_archive, expand_items, pins_edits,
 };
+use crate::services::import_job::arrivals;
 use crate::services::job_store::{
     JobItemRecord, JobItemStatus, JobRecord, JobStatus, JobStore, NewJob,
 };
+use crate::services::libraries::watching::Reason;
 use crate::services::paste_edits::PASTE_EDITS_KIND;
 use crate::services::reset_edits::RESET_EDITS_KIND;
 use crate::state::AppState;
@@ -56,6 +58,7 @@ pub async fn list(
     State(state): State<AppState>,
     ctx: AuthCtx,
 ) -> Result<Json<Vec<JobRecord>>, AppError> {
+    arrivals::watch(&state, ctx.immich.clone(), (&ctx).into(), Reason::Visit);
     let jobs = state.jobs.list_jobs(ctx.owner, LIST_LIMIT).await?;
     Ok(Json(jobs))
 }

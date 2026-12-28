@@ -1,13 +1,15 @@
 use std::collections::HashMap;
+use std::path::PathBuf;
 
 use chrono::{DateTime, Duration, NaiveDateTime, SecondsFormat};
 use serde::Serialize;
 use uuid::Uuid;
 
-use super::store::ImportStore;
+use super::store::{ImportStore, PastFile};
 use crate::error::AppError;
 use crate::immich::ImmichClient;
 use crate::immich::dto::AssetSummary;
+use crate::services::libraries::Libraries;
 
 const PAGE: u32 = 1000;
 const CHECK_BATCH: usize = 1000;
@@ -27,7 +29,17 @@ pub struct KnownPhoto {
     pub trashed: bool,
 }
 
+const DISK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
 type Key = (String, i64);
+
+impl PastFile {
+    fn written_as(&self, libraries: &Libraries) -> Option<(Uuid, PathBuf)> {
+        let asset = self.asset_id.as_deref()?.parse().ok()?;
+        let path = libraries.local(self.target.as_deref()?)?;
+        Some((asset, path))
+    }
+}
 
 pub fn camera_time(time: NaiveDateTime) -> String {
     time.format("%Y-%m-%dT%H:%M:%S%.f").to_string()
@@ -41,10 +53,11 @@ fn key(path: &str, size: i64) -> Key {
 pub async fn find_known(
     immich: &ImmichClient,
     store: &ImportStore,
+    libraries: &Libraries,
     owner: Uuid,
     files: &[CardFile],
 ) -> Result<Vec<Option<KnownPhoto>>, AppError> {
-    let mut known = from_past_imports(immich, store, owner, files).await?;
+    let mut known = from_past_imports(immich, store, libraries, owner, files).await?;
     let mut wanted: HashMap<Key, Vec<usize>> = HashMap::new();
     let mut times = Vec::new();
     for (index, file) in files.iter().enumerate() {
@@ -93,12 +106,23 @@ pub async fn find_known(
 async fn from_past_imports(
     immich: &ImmichClient,
     store: &ImportStore,
+    libraries: &Libraries,
     owner: Uuid,
     files: &[CardFile],
 ) -> Result<Vec<Option<KnownPhoto>>, AppError> {
     let sizes: Vec<i64> = files.iter().map(|file| file.size).collect();
     let mut past: HashMap<(Key, Option<String>), String> = HashMap::new();
+    let mut found = HashMap::new();
+    let mut answers = true;
     for file in store.past_files(owner, &sizes).await? {
+        if let Some((asset_id, path)) = file.written_as(libraries).filter(|_| answers) {
+            let looked = tokio::time::timeout(DISK_TIMEOUT, tokio::fs::metadata(path)).await;
+            answers = looked.is_ok();
+            if matches!(looked, Ok(Ok(there)) if there.len() == file.size as u64) {
+                let trashed = false;
+                found.insert(file.sha1.clone(), KnownPhoto { asset_id, trashed });
+            }
+        }
         past.insert((key(&file.path, file.size), file.captured_at), file.sha1);
     }
     let hashes: Vec<Option<String>> = files
@@ -108,8 +132,12 @@ async fn from_past_imports(
             past.get(&(key(&file.path, file.size), taken)).cloned()
         })
         .collect();
-    let mut found = HashMap::new();
-    let asked: Vec<String> = hashes.iter().flatten().cloned().collect();
+    let asked: Vec<String> = hashes
+        .iter()
+        .flatten()
+        .filter(|hash| !found.contains_key(*hash))
+        .cloned()
+        .collect();
     for batch in asked.chunks(CHECK_BATCH) {
         for check in immich.upload_check(batch).await? {
             if let Some(asset_id) = check.asset_id {
