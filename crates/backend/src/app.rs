@@ -281,6 +281,7 @@ pub fn router_with_web_dir(state: AppState, web_dir: &Path) -> Router {
             "/imports/{id}",
             get(routes::imports::get).delete(routes::imports::discard),
         )
+        .route("/imports/server", get(routes::imports::server))
         .route("/imports/known", post(routes::imports::known))
         .route("/imports/{id}/resume", post(routes::imports::resume))
         .route("/imports/{id}/finish", post(routes::imports::finish))

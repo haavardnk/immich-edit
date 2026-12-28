@@ -6,13 +6,14 @@
   import CloseSettingsButton from '#lib/components/shell/CloseSettingsButton.svelte';
   import AccountMenu from '#lib/components/shell/account/AccountMenu.svelte';
   import {
+    Button,
     ControlBar,
     ControlBarContent,
     ControlBarHeader,
     ControlBarOverflow,
     IconButton
   } from '@immich/ui';
-  import { mdiMenu } from '@mdi/js';
+  import { mdiMenu, mdiSd } from '@mdi/js';
   import { page } from '$app/state';
   import { SearchInput } from '#lib/browse/searchInput.svelte.ts';
 
@@ -61,6 +62,19 @@
   </ControlBarContent>
 
   <ControlBarOverflow class="gap-0.5">
+    {#if !onSettings}
+      <Button
+        size="small"
+        variant="ghost"
+        color="secondary"
+        leadingIcon={mdiSd}
+        title="Import photos and videos"
+        href="/import"
+      >
+        Import
+      </Button>
+    {/if}
+
     <JobsButton />
 
     <CloseSettingsButton />

@@ -1,5 +1,9 @@
 <script lang="ts">
-  import { reveal } from '#lib/motion/reveal.ts';
+  import { appear, reveal } from '#lib/motion/reveal.ts';
+  import { cardFromDrop } from '#lib/import/card.ts';
+  import { importCard } from '#lib/import/view.svelte.ts';
+  import { FileDrop } from '#lib/utils/fileDrop.svelte.ts';
+  import { onMapRoute } from '#lib/utils/route.ts';
   import { shift } from '#lib/motion/shift.ts';
   import { page } from '$app/state';
   import type { Snippet } from 'svelte';
@@ -16,6 +20,8 @@
   let { children }: { children: Snippet } = $props();
 
   const settingsRoute = $derived(page.url.pathname.startsWith('/settings'));
+  const drop = new FileDrop((data) => importCard(cardFromDrop(data)));
+  const takesFiles = $derived(!settingsRoute && !onMapRoute());
 
   $effect(() => {
     if (page.url.pathname && navSidebar.narrow) navSidebar.open = false;
@@ -50,8 +56,20 @@
     {/if}
   </AppShellSidebar>
   <div class="flex h-full min-w-0">
-    <main data-page class="flex h-full min-w-0 flex-1 flex-col bg-light">
+    <main
+      {@attach takesFiles ? drop.attach : null}
+      data-page
+      class="relative flex h-full min-w-0 flex-1 flex-col bg-light"
+    >
       {@render children()}
+      {#if drop.over}
+        <div
+          transition:appear
+          class="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-xl border-2 border-dashed border-primary bg-light/80 text-body font-semibold text-light-950"
+        >
+          Drop to import
+        </div>
+      {/if}
     </main>
     <BulkExportDock />
     <JobsDock />

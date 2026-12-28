@@ -12,12 +12,14 @@
 
   let {
     color = 'danger',
+    title,
     message,
     class: className,
     children
   }: {
     color?: Tone;
-    message: string | readonly string[];
+    title?: string;
+    message?: string | readonly string[];
     class?: string;
     children?: Snippet;
   } = $props();
@@ -36,7 +38,7 @@
     success: 'border-success-500/25 bg-success-500/10 text-success-800'
   };
 
-  const paragraphs = $derived(typeof message === 'string' ? [message] : message);
+  const paragraphs = $derived(typeof message === 'string' ? [message] : (message ?? []));
 </script>
 
 <div
@@ -47,9 +49,17 @@
 >
   <Icon icon={icons[color]} size="14px" class="mt-px flex-none" aria-hidden />
   <div class="flex-1 space-y-1.5 wrap-anywhere">
+    {#if title}
+      <p class="font-semibold">{title}</p>
+    {/if}
     {#each paragraphs as paragraph (paragraph)}
       <p>{paragraph}</p>
     {/each}
+    {#if title}
+      {@render children?.()}
+    {/if}
   </div>
-  {@render children?.()}
+  {#if !title}
+    {@render children?.()}
+  {/if}
 </div>

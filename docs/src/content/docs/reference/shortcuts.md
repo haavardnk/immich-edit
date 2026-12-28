@@ -41,7 +41,7 @@ typing in a text field.
 | `Shift+←` / `Shift+→` / `Shift+↑` / `Shift+↓` / `Shift+Home` / `Shift+End` / `Shift+PgUp` / `Shift+PgDn` | Extend the selection, also with Home, End, Page Up and Page Down | Grid         |
 | `Home` / `End`                                                                                           | Select the first or last photo                                   | Grid         |
 | `PgUp` / `PgDn`                                                                                          | Jump a page                                                      | Grid         |
-| `-` / `_` / `=` / `+`                                                                                    | Thumbnail size                                                   | Grid         |
+| `-` / `_` / `=` / `+`                                                                                    | Thumbnail size                                                   | Grid, Import |
 | `Ctrl scroll · pinch`                                                                                    | Change the thumbnail size around the pointer                     | Grid         |
 | `I`                                                                                                      | Cycle thumbnail info: hover only, icons, full                    | Grid         |
 | `Shift+F`                                                                                                | Show or hide the filter panel                                    | Grid         |
@@ -67,6 +67,20 @@ typing in a text field.
 | `Shift+S` | Hide or show the filmstrip         | Loupe, Compare, Survey, Editor                     |
 | `S`       | Show or hide the scope overlay     | Editor                                             |
 | `Shift+J` | Show or hide the HDR range overlay | Editor                                             |
+
+## Import
+
+| Keys                                                     | Action                        | Available in   |
+| -------------------------------------------------------- | ----------------------------- | -------------- |
+| `←` / `→` / `↑` / `↓` / `Home` / `End` / `PgUp` / `PgDn` | Go to another photo           | Import         |
+| `Space`                                                  | Preview the photo             | Import         |
+| `Ctrl+A`                                                 | Select every new photo        | Import         |
+| `Ctrl+D`                                                 | Leave out every photo         | Import         |
+| `Esc`                                                    | Close Import                  | Import         |
+| `←` / `→`                                                | Previous or next photo        | Import preview |
+| `Space`                                                  | Select or leave out the photo | Import preview |
+| `Z`                                                      | Zoom in, or back to fit       | Import preview |
+| `Esc`                                                    | Back to the grid              | Import preview |
 
 ## Loupe
 

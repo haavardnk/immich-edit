@@ -28,6 +28,11 @@ export const EXPORT_NAMES: NameRules = {
   }
 };
 
+export const IMPORT_NAMES: NameRules = {
+  fallback: ORIGINAL_FILENAME_TEMPLATE,
+  tokens: { name: 'Original name', date: 'Capture date', seq: 'Number in import' }
+};
+
 export interface TemplateEdit {
   value: string;
   caret: number;

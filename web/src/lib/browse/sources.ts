@@ -1,3 +1,5 @@
+import { getImport } from '#lib/api/imports.ts';
+import { assetSummaries } from '#lib/api/map.ts';
 import { listEditedAssets } from '#lib/api/edits.ts';
 import { folderAssets } from '#lib/api/folders.ts';
 import { BROWSE_PAGE_SIZE, searchMetadata, searchSmart } from '#lib/api/search.ts';
@@ -7,6 +9,7 @@ import { toasts } from '#lib/stores/toasts.svelte.ts';
 import { immichLanguage } from '#lib/browse/searchLanguage.ts';
 import type { BrowseFeedOptions } from '#lib/stores/browseFeed.svelte.ts';
 import type { SearchMode } from './searchMode';
+import { runPool } from '#lib/utils/pool.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
 import type { BrowseFilter, SearchPage } from '#lib/types/search.ts';
 
@@ -80,6 +83,25 @@ export async function loadEditedAssets(): Promise<AssetSummary[]> {
           }
     )
   );
+}
+
+const SUMMARY_BATCH = 100;
+const SUMMARIES_AT_ONCE = 4;
+
+export async function loadImportedAssets(id: string): Promise<AssetSummary[]> {
+  const { files } = await getImport(id);
+  const ids = [...new Set(files.flatMap(({ asset_id }) => asset_id ?? []))];
+  const batches = Array.from({ length: Math.ceil(ids.length / SUMMARY_BATCH) }, (_, index) =>
+    ids.slice(index * SUMMARY_BATCH, (index + 1) * SUMMARY_BATCH)
+  );
+  const found: AssetSummary[][] = [];
+  await Promise.all([
+    runPool([...batches.entries()], SUMMARIES_AT_ONCE, async ([index, batch]) => {
+      found[index] = await assetSummaries(batch);
+    }),
+    loadCullTags().catch(() => undefined)
+  ]);
+  return stampCullTags(found.flat());
 }
 
 export async function loadFolderAssets(path: string): Promise<AssetSummary[]> {

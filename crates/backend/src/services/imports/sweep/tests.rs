@@ -20,7 +20,7 @@ async fn import(staging: &ImportStaging, sent: &'static [u8]) -> Uuid {
     };
     let id = staging
         .store()
-        .create(OWNER, &[file], &ImportOptions::default())
+        .create(OWNER, "CARD", &[file], &ImportOptions::default())
         .await
         .unwrap();
     let chunk = Chunk {

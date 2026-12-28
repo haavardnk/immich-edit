@@ -5,7 +5,8 @@ import {
   mdiContentPaste,
   mdiFolderZipOutline,
   mdiLayersTripleOutline,
-  mdiRestore
+  mdiRestore,
+  mdiSd
 } from '@mdi/js';
 
 const KIND_ICONS: Record<string, string> = {
@@ -13,7 +14,8 @@ const KIND_ICONS: Record<string, string> = {
   [JOB_KINDS.downloadZip]: mdiFolderZipOutline,
   [JOB_KINDS.applyPreset]: mdiLayersTripleOutline,
   [JOB_KINDS.pasteEdits]: mdiContentPaste,
-  [JOB_KINDS.resetEdits]: mdiRestore
+  [JOB_KINDS.resetEdits]: mdiRestore,
+  [JOB_KINDS.import]: mdiSd
 };
 
 export function jobKindIcon(kind: string): string {

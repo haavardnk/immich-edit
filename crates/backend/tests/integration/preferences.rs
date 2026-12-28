@@ -2,6 +2,7 @@ use crate::common::*;
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 use tower::ServiceExt;
+use uuid::Uuid;
 use wiremock::MockServer;
 
 fn defaults() -> Value {
@@ -12,7 +13,19 @@ fn defaults() -> Value {
         "desktop_sections": null,
         "touch_subviews": null,
         "crop_ratios": null,
-        "tile_overlay": null
+        "tile_overlay": null,
+        "import_options": null,
+        "import_presets": null
+    })
+}
+
+fn import_options(template: &str) -> Value {
+    json!({
+        "album_ids": [Uuid::nil()],
+        "tag_ids": [],
+        "preset": { "id": Uuid::nil(), "amount": 80.0 },
+        "filename_template": template,
+        "pairs": "jpeg"
     })
 }
 
@@ -69,7 +82,11 @@ async fn preferences_round_trip_every_field() {
         "tile_overlay": {
             "icons": ["favorite", "rating", "location", "albums"],
             "details": ["filename", "camera", "lens", "albums"]
-        }
+        },
+        "import_options": import_options("{name}"),
+        "import_presets": [{
+            "id": Uuid::nil(), "name": "Field trip", "options": import_options("{date}_{name}")
+        }]
     });
 
     assert_eq!(patch_ok(&app, all.clone()).await, all);

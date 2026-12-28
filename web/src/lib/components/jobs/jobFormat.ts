@@ -13,7 +13,8 @@ const KIND_LABELS: Record<string, string> = {
   [JOB_KINDS.downloadZip]: 'Download ZIP',
   [JOB_KINDS.applyPreset]: 'Apply Preset',
   [JOB_KINDS.pasteEdits]: 'Paste Edits',
-  [JOB_KINDS.resetEdits]: 'Reset Edits'
+  [JOB_KINDS.resetEdits]: 'Reset Edits',
+  [JOB_KINDS.import]: 'Import to Immich'
 };
 
 export function jobKindLabel(kind: string): string {
@@ -25,7 +26,8 @@ const KIND_VERBS: Record<string, string> = {
   [JOB_KINDS.downloadZip]: 'Zipping',
   [JOB_KINDS.applyPreset]: 'Applying preset',
   [JOB_KINDS.pasteEdits]: 'Pasting edits',
-  [JOB_KINDS.resetEdits]: 'Resetting edits'
+  [JOB_KINDS.resetEdits]: 'Resetting edits',
+  [JOB_KINDS.import]: 'Importing'
 };
 
 export function jobKindVerb(kind: string): string {
@@ -39,6 +41,11 @@ export function jobProgress(job: Job): number {
 
 export function jobItemPreset(job: Job, item: JobItem): string | null {
   return item.result?.preset ?? (jobVariants(job)[item.variant]?.preset || null);
+}
+
+export function jobItemName(job: Job, item: JobItem): string {
+  if (item.result?.filename) return item.result.filename;
+  return job.kind === JOB_KINDS.import ? `Photo ${item.asset_id}` : item.asset_id.slice(0, 8);
 }
 
 export type JobItemState = JobItem['status'] | 'skipped' | 'duplicate' | 'replaced';

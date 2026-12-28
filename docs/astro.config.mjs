@@ -76,6 +76,7 @@ export default defineConfig({
           label: "Editing",
           items: [
             { slug: "editing/workspace" },
+            { slug: "editing/import" },
             { slug: "editing/browse-and-cull" },
             { slug: "editing/map" },
             { slug: "editing/metadata" },

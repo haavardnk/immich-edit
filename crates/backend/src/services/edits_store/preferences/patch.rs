@@ -5,6 +5,7 @@ use serde::{Deserialize, Deserializer};
 
 use super::{CropRatio, Preferences, SectionEntry, TileOverlay};
 use crate::patch_field::present;
+use crate::services::imports::{ImportOptions, ImportPreset};
 
 fn non_null<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
     deserializer: D,
@@ -32,6 +33,10 @@ pub struct PreferencesPatch {
     pub crop_ratios: Option<Option<Vec<CropRatio>>>,
     #[serde(default, deserialize_with = "present")]
     pub tile_overlay: Option<Option<TileOverlay>>,
+    #[serde(default, deserialize_with = "present")]
+    pub import_options: Option<Option<ImportOptions>>,
+    #[serde(default, deserialize_with = "present")]
+    pub import_presets: Option<Option<Vec<ImportPreset>>>,
 }
 
 impl PreferencesPatch {
@@ -51,6 +56,8 @@ impl PreferencesPatch {
                 })
                 .unwrap_or(current.crop_ratios),
             tile_overlay: self.tile_overlay.unwrap_or(current.tile_overlay),
+            import_options: self.import_options.unwrap_or(current.import_options),
+            import_presets: self.import_presets.unwrap_or(current.import_presets),
         }
     }
 }

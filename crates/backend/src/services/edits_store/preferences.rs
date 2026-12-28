@@ -7,6 +7,7 @@ use sqlx::types::Json;
 use uuid::Uuid;
 
 use super::*;
+use crate::services::imports::{ImportOptions, ImportPreset};
 
 mod patch;
 
@@ -46,7 +47,7 @@ pub struct TileOverlay {
     pub details: Vec<String>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, sqlx::FromRow)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, sqlx::FromRow)]
 pub struct Preferences {
     #[sqlx(rename = "pinned_settings_json", json(nullable))]
     pub pinned_settings: Option<Vec<String>>,
@@ -61,6 +62,10 @@ pub struct Preferences {
     pub crop_ratios: Option<Vec<CropRatio>>,
     #[sqlx(rename = "tile_overlay_json", json(nullable))]
     pub tile_overlay: Option<TileOverlay>,
+    #[sqlx(rename = "import_options_json", json(nullable))]
+    pub import_options: Option<ImportOptions>,
+    #[sqlx(rename = "import_presets_json", json(nullable))]
+    pub import_presets: Option<Vec<ImportPreset>>,
 }
 
 async fn fetch_preferences<'e, E: SqliteExecutor<'e>>(
@@ -69,7 +74,8 @@ async fn fetch_preferences<'e, E: SqliteExecutor<'e>>(
 ) -> Result<Option<Preferences>, EditsStoreError> {
     Ok(sqlx::query_as::<_, Preferences>(
         "SELECT mask_overlay_color, pinned_settings_json, shortcuts_json, \
-         desktop_sections_json, touch_subviews_json, crop_ratios_json, tile_overlay_json \
+         desktop_sections_json, touch_subviews_json, crop_ratios_json, tile_overlay_json, \
+         import_options_json, import_presets_json \
          FROM user_preferences WHERE user_id = ?1",
     )
     .bind(owner.to_string())
@@ -86,8 +92,8 @@ async fn upsert_preferences<'e, E: SqliteExecutor<'e>>(
         "INSERT INTO user_preferences \
          (user_id, mask_overlay_color, pinned_settings_json, shortcuts_json, \
           desktop_sections_json, touch_subviews_json, crop_ratios_json, tile_overlay_json, \
-          updated_at) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) \
+          updated_at, import_options_json, import_presets_json) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11) \
          ON CONFLICT(user_id) DO UPDATE SET \
            mask_overlay_color = excluded.mask_overlay_color, \
            pinned_settings_json = excluded.pinned_settings_json, \
@@ -96,6 +102,8 @@ async fn upsert_preferences<'e, E: SqliteExecutor<'e>>(
            touch_subviews_json = excluded.touch_subviews_json, \
            crop_ratios_json = excluded.crop_ratios_json, \
            tile_overlay_json = excluded.tile_overlay_json, \
+           import_options_json = excluded.import_options_json, \
+           import_presets_json = excluded.import_presets_json, \
            updated_at = excluded.updated_at",
     )
     .bind(owner.to_string())
@@ -107,6 +115,8 @@ async fn upsert_preferences<'e, E: SqliteExecutor<'e>>(
     .bind(preferences.crop_ratios.as_ref().map(Json))
     .bind(preferences.tile_overlay.as_ref().map(Json))
     .bind(Utc::now().to_rfc3339())
+    .bind(preferences.import_options.as_ref().map(Json))
+    .bind(preferences.import_presets.as_ref().map(Json))
     .execute(exec)
     .await?;
     Ok(())
@@ -142,6 +152,7 @@ mod tests {
 
     use super::super::tests::{O, store};
     use super::*;
+    use crate::services::imports::Pairs;
 
     fn section(id: &str, hidden: bool) -> SectionEntry {
         SectionEntry {
@@ -201,6 +212,7 @@ mod tests {
             json!({ "tile_overlay": { "icons": ["location"], "details": ["camera"] } }),
             json!({ "pinned_settings": ["exposure"], "crop_ratios": [{ "num": 5, "den": 4 }] }),
             json!({ "shortcuts": { "help": ["F1"] }, "mask_overlay_color": "#123456" }),
+            json!({ "import_options": { "pairs": "raw" } }),
         ];
 
         let writers = bodies.map(|body| {
@@ -229,6 +241,11 @@ mod tests {
                     icons: vec!["location".into()],
                     details: vec!["camera".into()],
                 }),
+                import_options: Some(ImportOptions {
+                    pairs: Pairs::Raw,
+                    ..ImportOptions::default()
+                }),
+                import_presets: None,
             })
         );
     }
