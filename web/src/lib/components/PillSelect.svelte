@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends { id: string }">
+  import ElementTooltip from '#lib/components/ElementTooltip.svelte';
   import SearchableSelect from '#lib/components/SearchableSelect.svelte';
   import { IconButton } from '@immich/ui';
   import { mdiClose } from '@mdi/js';
@@ -35,18 +36,23 @@
     {#if picked.length > 0}
       <div class="mt-1 flex flex-wrap gap-1">
         {#each picked as item (item.id)}
-          <div class="group flex">
-            <span
-              class="inline-flex h-6 items-center rounded-s-full bg-primary ps-2.5 pe-1 text-caption whitespace-nowrap text-light dark:text-gray-800"
-            >
-              {getLabel(item)}
-            </span>
+          <div class="group flex max-w-full min-w-0">
+            <ElementTooltip text={getLabel(item)}>
+              {#snippet child({ props })}
+                <span
+                  {...props}
+                  class="block h-6 min-w-0 truncate rounded-s-full bg-primary ps-2.5 pe-1 text-caption leading-6 text-light dark:text-gray-800"
+                >
+                  {getLabel(item)}
+                </span>
+              {/snippet}
+            </ElementTooltip>
             <IconButton
               size="tiny"
               variant="filled"
               color="primary"
               shape="rectangle"
-              class="size-6 rounded-s-none rounded-e-full"
+              class="size-6 shrink-0 rounded-s-none rounded-e-full"
               icon={mdiClose}
               title="Remove {getLabel(item)}"
               aria-label="Remove {getLabel(item)}"
