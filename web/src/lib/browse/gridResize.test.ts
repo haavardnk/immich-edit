@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gridAnchor } from './gridAnchor';
 import { browseView } from '#lib/stores/browseView.svelte.ts';
 import { gridSizeHud } from './gridSizeHud.svelte';
-import { clickOrigin, resizeGrid, stepGrid } from './gridResize';
+import { resizeGrid, stepGrid } from './gridResize';
 
 vi.mock('#lib/device/layout.svelte.ts', async () => ({
   layout: (await import('#lib/testing/layoutMock.ts')).fakeLayout
@@ -39,28 +39,23 @@ describe('grid resize', () => {
     expect(gridSizeHud.at).toEqual({ x: 7, y: 8 });
   });
 
-  it('shows the HUD without moving the grid when the size does not change', () => {
+  it('shows the HUD without moving the grid at the last step', () => {
+    browseView.setGridSize('xl');
     const holdAnchor = attachHost();
 
-    resizeGrid('md');
     stepGrid(0);
+    expect(gridSizeHud.visible).toBe(false);
+    stepGrid(1);
 
     expect(holdAnchor).not.toHaveBeenCalled();
     expect(gridSizeHud.visible).toBe(true);
     expect(gridSizeHud.at).toBeNull();
   });
 
-  it('resizes without a grid on screen', () => {
+  it('resizes without the HUD when a size is chosen', () => {
     resizeGrid('sm');
 
     expect(browseView.gridSize).toBe('sm');
-    expect(gridSizeHud.visible).toBe(true);
-  });
-
-  it('places the HUD at a pointer click and centres it for a keyboard click', () => {
-    expect(clickOrigin({ detail: 1, clientX: 3, clientY: 4 })).toEqual({
-      hud: { x: 3, y: 4 }
-    });
-    expect(clickOrigin({ detail: 0, clientX: 3, clientY: 4 })).toEqual({});
+    expect(gridSizeHud.visible).toBe(false);
   });
 });

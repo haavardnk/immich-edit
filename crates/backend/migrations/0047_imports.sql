@@ -1,6 +1,7 @@
 CREATE TABLE imports (
     id TEXT PRIMARY KEY NOT NULL,
     user_id TEXT NOT NULL,
+    name TEXT NOT NULL,
     job_id TEXT,
     options_json TEXT NOT NULL,
     finished_at TEXT,
@@ -31,3 +32,5 @@ CREATE TABLE import_files (
 CREATE INDEX import_files_by_shot ON import_files (import_id, shot);
 
 CREATE INDEX import_files_by_state ON import_files (state, updated_at);
+
+ALTER TABLE user_preferences ADD COLUMN import_presets_json TEXT;

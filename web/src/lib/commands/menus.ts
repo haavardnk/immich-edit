@@ -21,6 +21,7 @@ import {
   holdOriginal,
   viewerWindow
 } from '#lib/commands/editor/view.ts';
+import { openImport } from '#lib/commands/import.ts';
 import { loupeSetAlbumCover } from '#lib/commands/loupe/album.ts';
 import { loupeTrash } from '#lib/commands/loupe/culling.ts';
 import { loupeCompare, loupeSingle, loupeSurvey } from '#lib/commands/loupe/navigation.ts';
@@ -115,6 +116,7 @@ export const EDITOR_PALETTE_MENU: Menu = [
     editorFullscreen,
     greyCanvas,
     viewerWindow,
+    openImport,
     help
   ]
 ];

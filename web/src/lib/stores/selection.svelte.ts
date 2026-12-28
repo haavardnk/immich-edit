@@ -12,6 +12,11 @@ export class SelectionStore {
   mode = $state(false);
   anchorId: string | null = null;
   rangeBase = new Set<string>();
+  #followAnchor: boolean;
+
+  constructor({ followAnchor = false }: { followAnchor?: boolean } = {}) {
+    this.#followAnchor = followAnchor;
+  }
 
   get count(): number {
     return this.selected.size;
@@ -52,7 +57,8 @@ export class SelectionStore {
   rangeTarget = (orderedIds: string[], toId: string): Set<string> => {
     const between = this.#between(orderedIds, toId);
     if (!between) return marked(this.selected, [toId], !this.has(toId));
-    return marked(this.rangeBase, between, true);
+    const on = !this.#followAnchor || this.rangeBase.has(this.anchorId ?? '');
+    return marked(this.rangeBase, between, on);
   };
 
   range = (orderedIds: string[], toId: string): void => {
@@ -62,6 +68,11 @@ export class SelectionStore {
 
   setMany = (ids: readonly string[], on: boolean): void => {
     this.replace(marked(this.selected, ids, on), ids.at(-1) ?? this.anchorId);
+  };
+
+  mark = (ids: readonly string[], on: boolean): void => {
+    this.selected = marked(this.selected, ids, on);
+    this.rangeBase = marked(this.rangeBase, ids, on);
   };
 
   forget = (ids: ReadonlySet<string>): void => {

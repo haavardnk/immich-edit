@@ -14,6 +14,7 @@
     mixed?: boolean;
     disabled?: boolean;
     starClass?: string;
+    label?: string;
   }
 
   let {
@@ -22,16 +23,18 @@
     size = 15,
     mixed = false,
     disabled = false,
-    starClass = 'p-0.5'
+    starClass = 'p-0.5',
+    label
   }: Props = $props();
 
   let hover = $state<number>(0);
 
   const tooltip = $derived(
-    hint(
-      hover === 0 ? 'Rating' : hover === rating ? 'Clear rating' : countOf(hover, 'star'),
-      'rate'
-    )
+    label ??
+      hint(
+        hover === 0 ? 'Rating' : hover === rating ? 'Clear rating' : countOf(hover, 'star'),
+        'rate'
+      )
   );
 
   function onStarClick(n: number, e: MouseEvent): void {
@@ -68,7 +71,7 @@
     <div
       {...mergeProps(props, {
         role: 'radiogroup',
-        'aria-label': mixed ? 'Rating, mixed' : 'Rating',
+        'aria-label': label ?? (mixed ? 'Rating, mixed' : 'Rating'),
         tabindex: disabled ? -1 : 0,
         class:
           'flex items-center px-1 rounded outline-none focus-visible:ring-1 focus-visible:ring-light-950/20',

@@ -10,7 +10,7 @@ mod store;
 mod sweep;
 
 pub use known::{CardFile, KnownPhoto, camera_time, find_known};
-pub use options::{IMPORT_NAMES, ImportOptions, ImportPreset};
+pub use options::{IMPORT_NAMES, ImportLook, ImportOptions, ImportPreset, Pairs};
 pub use room::Shortage;
 pub use shots::{FileKind, assign_shots, sidecar_target};
 pub use staging::{Chunk, ImportStaging, StagingError};

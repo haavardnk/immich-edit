@@ -4,7 +4,8 @@ use immich_edit_backend::services::imports::{ImportStaging, ImportStore};
 use immich_edit_backend::services::purge::purge_instance;
 use serde_json::{Value, json};
 use sha1::{Digest, Sha1};
-use wiremock::MockServer;
+use wiremock::matchers::{method, path};
+use wiremock::{Mock, MockServer, ResponseTemplate};
 
 async fn create(app: &axum::Router, files: Value) -> String {
     create_import(app, json!({ "files": files })).await
@@ -219,4 +220,68 @@ async fn a_chunk_over_16_mib_is_too_large() {
     let id = create(&app, json!([{ "path": "1.MOV", "size": size }])).await;
     let (status, _) = append_chunk(&app, &format!("{id}/files/0"), 0, &vec![0; size]).await;
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
+}
+
+#[tokio::test]
+async fn the_browser_learns_what_immich_takes_and_how_much_room_is_left() {
+    let server = MockServer::start().await;
+    let app = seed_and_wrap(&server, test_state(&server).await).await;
+    Mock::given(method("GET"))
+        .and(path("/api/server/media-types"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .insert_header("server", "cloudflare")
+                .set_body_json(json!({
+                    "image": [".cr3", ".JPG"], "video": [".mp4"], "sidecar": [".xmp"]
+                })),
+        )
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/users/me"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "quotaSizeInBytes": 100, "quotaUsageInBytes": 88
+        })))
+        .mount(&server)
+        .await;
+
+    let (status, body) = send_json(&app, "GET", "/api/imports/server", None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let expected = json!({
+        "extensions": ["cr3", "jpg", "mp4", "xmp"], "room": 12, "cloudflare": true
+    });
+    assert_eq!(body, expected);
+}
+
+#[tokio::test]
+async fn a_card_opens_when_immich_does_not_tell_the_quota() {
+    let server = MockServer::start().await;
+    let app = seed_and_wrap(&server, test_state(&server).await).await;
+    Mock::given(method("GET"))
+        .and(path("/api/server/media-types"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "image": [".jpg"], "video": [], "sidecar": [".xmp"]
+        })))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/users/me"))
+        .respond_with(ResponseTemplate::new(500))
+        .with_priority(1)
+        .mount(&server)
+        .await;
+
+    let (status, body) = send_json(&app, "GET", "/api/imports/server", None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["room"], Value::Null);
+}
+
+#[tokio::test]
+async fn an_import_is_listed_under_the_name_of_its_card() {
+    let server = MockServer::start().await;
+    let app = seed_and_wrap(&server, test_state(&server).await).await;
+    let files = json!([{ "path": "1.CR3", "size": 3 }]);
+    create_import(&app, json!({ "name": "EOS_DIGITAL", "files": files })).await;
+    let (_, body) = send_json(&app, "GET", "/api/imports", None).await;
+    assert_eq!(body[0]["name"], "EOS_DIGITAL");
 }

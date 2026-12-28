@@ -130,7 +130,13 @@ pub async fn run_import_item(
     if report.unread {
         return Err(JobItemError::Later);
     }
-    Ok(serde_json::json!({ "files": report.sent, "warnings": report.warnings }))
+    let added = report.sent.iter().any(|file| file.added);
+    Ok(serde_json::json!({
+        "filename": shot.files.first().map(file_name),
+        "status": if added { "created" } else { "duplicate" },
+        "files": report.sent,
+        "warnings": report.warnings,
+    }))
 }
 
 #[derive(Default)]

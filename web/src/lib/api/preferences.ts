@@ -1,4 +1,5 @@
 import { getJson, sendJson } from './client';
+import type { ImportPreset } from '#lib/api/imports.ts';
 import type { SectionEntry } from '#lib/editor/sectionOrder.ts';
 import type { ShortcutMap } from '#lib/shortcuts/custom.ts';
 import { tileOverlayFrom, type TileOverlay } from '#lib/browse/tileOverlay.ts';
@@ -16,6 +17,7 @@ export interface Preferences {
   cropRatios: readonly CropRatio[] | null;
   maskOverlayColor: string | null;
   tileOverlay: TileOverlay | null;
+  importPresets: readonly ImportPreset[] | null;
 }
 
 interface PreferencesBody {
@@ -26,6 +28,7 @@ interface PreferencesBody {
   crop_ratios: unknown;
   mask_overlay_color: unknown;
   tile_overlay: unknown;
+  import_presets?: ImportPreset[] | null;
 }
 
 function strings(value: unknown): string[] | null {
@@ -77,7 +80,8 @@ function fromBody(body: PreferencesBody): Preferences {
     touchSubviews: sectionsFrom(body.touch_subviews),
     cropRatios: cropRatiosFrom(body.crop_ratios),
     maskOverlayColor: colorFrom(body.mask_overlay_color),
-    tileOverlay: tileOverlayFrom(body.tile_overlay)
+    tileOverlay: tileOverlayFrom(body.tile_overlay),
+    importPresets: body.import_presets ?? null
   };
 }
 
@@ -94,5 +98,6 @@ export async function patchPreferences(patch: Partial<Preferences>): Promise<Pre
   if (patch.cropRatios !== undefined) body.crop_ratios = patch.cropRatios;
   if (patch.maskOverlayColor !== undefined) body.mask_overlay_color = patch.maskOverlayColor;
   if (patch.tileOverlay !== undefined) body.tile_overlay = patch.tileOverlay;
+  if (patch.importPresets !== undefined) body.import_presets = patch.importPresets;
   return fromBody(await sendJson<PreferencesBody>('PATCH', '/api/preferences', body));
 }

@@ -106,26 +106,14 @@ test.describe('grid sizing on desktop', () => {
     expect(await page.evaluate(() => window.devicePixelRatio)).toBe(zoom);
   });
 
-  test('the header buttons and the keyboard show the size HUD for about a second', async ({
+  test('the keyboard shows the size HUD for about a second, the header buttons do not', async ({
     page
   }) => {
     await page.clock.install();
     await installMocks(page, { assets: ASSETS });
     await page.goto('/photos');
 
-    const xl = page.getByRole('button', { name: 'Thumbnail size XL' });
-    const button = await xl.boundingBox();
-    const x = (button?.x ?? 0) + (button?.width ?? 0) / 2;
-    const y = (button?.y ?? 0) + (button?.height ?? 0) / 2;
-    await page.mouse.click(x, y);
-
-    await expect(hud(page)).toBeVisible();
-    await expect(hud(page)).toContainText('320 px');
-    await expect(hud(page)).toContainText('Ctrl scroll · pinch');
-    const box = await hud(page).boundingBox();
-    expect(box?.x ?? Number.NaN).toBeLessThan(x);
-    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeGreaterThan(x);
-    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(y + 60);
+    await page.getByRole('button', { name: 'Thumbnail size XL' }).click();
     await expect
       .poll(() =>
         page
@@ -134,8 +122,6 @@ test.describe('grid sizing on desktop', () => {
           .evaluate((node) => node.getBoundingClientRect().height)
       )
       .toBeGreaterThan(250);
-
-    await page.clock.runFor(1000);
     await expect(hud(page)).toBeHidden();
 
     await page.evaluate(() => {
@@ -143,6 +129,7 @@ test.describe('grid sizing on desktop', () => {
     });
     await page.keyboard.press('-');
     await expect(hud(page)).toContainText('220 px');
+    await expect(hud(page)).toContainText('Ctrl scroll · pinch');
     await expect(page.getByRole('button', { name: 'Thumbnail size L' })).toHaveAttribute(
       'aria-pressed',
       'true'
