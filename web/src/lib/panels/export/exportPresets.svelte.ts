@@ -7,11 +7,12 @@ import {
   type ExportPreset,
   type ExportPresetInput
 } from '#lib/api/exportPresets.ts';
+import { sortPresets } from '#lib/namedPresets/presetNames.ts';
 import { toasts } from '#lib/stores/toasts.svelte.ts';
 import { sameValue } from '#lib/utils/sameValue.ts';
 import { exportSettings } from '#lib/panels/export/exportSettings.svelte.ts';
 import type { ReplaceTarget } from '#lib/panels/export/presetExporter.ts';
-import { appliedForm, presetEdited, sortPresets } from '#lib/panels/export/presetState.ts';
+import { appliedForm, presetEdited } from '#lib/panels/export/presetState.ts';
 import { defaultExportForm } from '#lib/panels/export/settings.ts';
 
 class ExportPresetsStore {

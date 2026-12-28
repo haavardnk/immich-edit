@@ -88,6 +88,7 @@ beforeEach(() => {
       height: 600
     }) as DOMRect;
   marquee = new GridMarquee({
+    selection,
     items: () => items,
     layout: () => gridOf(items.length),
     pad: 0,

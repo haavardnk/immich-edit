@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { observeSize } from '#lib/actions/observeSize.ts';
   import {
     paneNatural,
     paneSources,
@@ -10,19 +9,14 @@
   import { frameHdr } from '#lib/browse/frameHdr.svelte.ts';
   import { ui } from '#lib/stores/ui.svelte.ts';
   import {
-    clampView,
     FIT_VIEW,
-    isZoomed,
-    viewportMetrics,
-    viewportTransform,
     zoomRatio,
     type View,
     type ViewportMetrics
   } from '#lib/utils/imageViewport.ts';
   import { untrack } from 'svelte';
-  import { devicePixelRatio } from 'svelte/reactivity/window';
   import { held } from '#lib/input/modifiers.svelte.ts';
-  import { viewportGestures } from '#lib/gestures/viewportGestures.ts';
+  import { PaneViewport } from '#lib/browse/paneViewport.svelte.ts';
   import PreviewStatusChip from '#lib/components/browse/PreviewStatusChip.svelte';
   import { loupeGestures } from '#lib/browse/loupeGestures.ts';
   import type { LoupeStage } from '#lib/browse/loupeStage.ts';
@@ -69,37 +63,32 @@
     stage?: LoupeStage | null;
   } = $props();
 
-  let container = $state<HTMLDivElement | null>(null);
   let image = $state<HTMLImageElement | null>(null);
   let preview = $state<HTMLImageElement | null>(null);
-  let box = $state({ w: 0, h: 0 });
   let rendered = $state<LoadedRender | null>(null);
   let previewed = $state<LoadedSize | null>(null);
   let failedSrc = $state<string | null>(null);
-  let dragging = $state(false);
   let wasFocused = false;
 
-  const dpr = $derived(Math.min(2, devicePixelRatio.current || 1));
   const natural = $derived(paneNatural(assetId, rendered, previewed));
-  const metrics = $derived(viewportMetrics(box, natural, sourceLong ?? 0, dpr));
-  const zoomed = $derived(isZoomed(metrics, view));
-  const shown = $derived(clampView(metrics, view));
-  const maxEdge = $derived(quantize(box.w * dpr * Math.max(1, zoomRatio(metrics, view.zoom))));
+  const pane = new PaneViewport({
+    natural: () => natural,
+    sourceLong: () => sourceLong ?? 0,
+    view: () => view
+  });
+  const maxEdge = $derived(
+    quantize(pane.box.w * pane.dpr * Math.max(1, zoomRatio(pane.metrics, view.zoom)))
+  );
   const sources = $derived(
     paneSources({ id: assetId, thumbhash, checksum }, rendered, failedSrc, maxEdge, ui.clipWarn)
   );
   const loading = $derived(rendered?.id !== assetId);
   const shownSrc = $derived(loading ? null : (rendered?.src ?? null));
   const rendering = $derived(loading && sources.render !== null);
-  const transform = $derived(viewportTransform(metrics, shown));
   const dim = $derived(rejected ? 'opacity-40 grayscale' : '');
 
   function quantize(value: number): number {
     return SIZES.find((size) => size >= value) ?? MAX_SIZE;
-  }
-
-  function measure(): void {
-    if (container) box = { w: container.clientWidth, h: container.clientHeight };
   }
 
   function sizeOf(id: string, element: HTMLImageElement): LoadedSize {
@@ -123,29 +112,23 @@
     if (preview) previewed = sizeOf(id, preview);
   }
 
-  const gestures = viewportGestures({
-    element: () => container,
-    metrics: () => metrics,
-    view: () => shown,
+  const gestures = pane.gestures({
     apply: (next, e) => onView(next, e !== undefined && held('solo', e)),
     press(e) {
       e.preventDefault();
       wasFocused = focused || !showFocus;
       onFocus?.();
     },
-    dragging: (active) => (dragging = active),
     tap(e) {
       if (!wasFocused) return;
-      if (zoomed) onView(FIT_VIEW, held('solo', e));
+      if (pane.zoomed) onView(FIT_VIEW, held('solo', e));
       else gestures.zoomAt(e, ui.zoomLevel, e);
     },
     pointerTypes: ['mouse', 'pen']
   });
 
   const touchGestures = loupeGestures({
-    element: () => container,
-    metrics: () => metrics,
-    view: () => shown,
+    ...pane.target,
     apply: (next) => onView(next),
     focus: () => onFocus?.(),
     zoomLevel: () => ui.zoomLevel,
@@ -157,23 +140,18 @@
   });
 
   $effect(() => {
-    const current = metrics;
+    const current = pane.metrics;
     untrack(() => onMetrics?.(current));
   });
 </script>
 
 <div
-  bind:this={container}
-  use:observeSize={measure}
+  {@attach pane.attach}
   role="button"
   tabindex="0"
-  aria-label={zoomed ? 'Zoom out' : 'Zoom in'}
+  aria-label={pane.label}
   aria-busy={loading}
-  class="no-callout relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden rounded-sm bg-image-canvas outline-none transition-shadow {zoomed
-    ? dragging
-      ? 'cursor-grabbing'
-      : 'cursor-grab'
-    : 'cursor-zoom-in'} {showFocus
+  class="no-callout relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden rounded-sm bg-image-canvas outline-none transition-shadow {pane.cursor} {showFocus
     ? focused
       ? 'border-2 border-primary'
       : 'border-2 border-white/20 hover:border-white/35 focus-visible:border-primary'
@@ -188,7 +166,7 @@
     {focused}
     hdr={badge !== undefined && frameHdr.showsHdr(assetId)}
   />
-  {#if box.w > 0}
+  {#if pane.box.w > 0}
     {#key assetId}
       {#if sources.underlay}
         <img
@@ -198,7 +176,7 @@
           draggable="false"
           data-testid="loupe-immich-preview"
           class="pointer-events-none absolute inset-0 h-full w-full object-contain select-none {dim}"
-          style={transform}
+          style={pane.transform}
           onload={() => onPreview(assetId)}
         />
       {/if}
@@ -210,7 +188,7 @@
           {alt}
           draggable="false"
           class="relative max-w-full max-h-full object-contain select-none {dim}"
-          style={transform}
+          style={pane.transform}
           onload={() => onRender(assetId, src)}
           onerror={() => (failedSrc = src)}
         />

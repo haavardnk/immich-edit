@@ -223,6 +223,39 @@ async fn list_edits_stays_lean_unless_assets_are_requested() {
 }
 
 #[tokio::test]
+async fn edited_assets_leave_out_trashed_photos() {
+    let server = MockServer::start().await;
+    let kept = Uuid::from_u128(0xb1);
+    let trashed = Uuid::from_u128(0xb2);
+    for id in [kept, trashed] {
+        Mock::given(method("GET"))
+            .and(path(format!("/api/assets/{id}")))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "id": id, "originalFileName": "A.ARW", "type": "IMAGE", "isTrashed": id == trashed
+            })))
+            .mount(&server)
+            .await;
+    }
+    let app = test_app(&server).await;
+    put_edits(&app, kept, exposure_manifest(1.0)).await;
+    put_edits(&app, trashed, exposure_manifest(1.0)).await;
+
+    let list = body_json(
+        app.oneshot(get("/api/edits?with_assets=true"))
+            .await
+            .unwrap(),
+    )
+    .await;
+    let ids: Vec<&Value> = list["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .map(|item| &item["id"])
+        .collect();
+    assert_eq!(ids, [&json!(kept)]);
+}
+
+#[tokio::test]
 async fn auto_edits_rejects_malformed_body() {
     let server = MockServer::start().await;
     let app = test_app(&server).await;

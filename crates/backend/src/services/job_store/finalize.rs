@@ -65,7 +65,7 @@ impl JobStore {
 
         let row = sqlx::query(
             "SELECT \
-                 (SELECT COUNT(*) FROM job_items WHERE job_id = ?1 AND status IN ('pending', 'running')) AS pending, \
+                 (SELECT COUNT(*) FROM job_items WHERE job_id = ?1 AND status IN ('waiting', 'pending', 'running')) AS pending, \
                  (SELECT COUNT(*) FROM job_items WHERE job_id = ?1 AND status = 'completed') AS completed, \
                  (SELECT status FROM jobs WHERE id = ?1) AS status",
         )

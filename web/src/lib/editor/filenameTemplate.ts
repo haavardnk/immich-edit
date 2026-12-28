@@ -3,12 +3,6 @@ import type { ExifInfo } from '#lib/types/asset.ts';
 export const DEFAULT_FILENAME_TEMPLATE = '{name}_edit';
 export const PRESET_FILENAME_TEMPLATE = '{name}_{preset}';
 export const ORIGINAL_FILENAME_TEMPLATE = '{name}';
-export const FILENAME_TOKENS = [
-  { token: '{name}', label: 'Original name' },
-  { token: '{date}', label: 'Capture date' },
-  { token: '{seq}', label: 'Number in batch' },
-  { token: '{preset}', label: 'Preset name' }
-] as const;
 
 const MAX_TEMPLATE_CHARS = 64;
 const FALLBACK_STEM = 'export';
@@ -18,6 +12,21 @@ const RFC3339 = /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2
 
 type Token = 'name' | 'date' | 'seq' | 'preset';
 type Part = { text: string } | { token: Token };
+
+export interface NameRules {
+  fallback: string;
+  tokens: Partial<Record<Token, string>>;
+}
+
+export const EXPORT_NAMES: NameRules = {
+  fallback: DEFAULT_FILENAME_TEMPLATE,
+  tokens: {
+    name: 'Original name',
+    date: 'Capture date',
+    seq: 'Number in batch',
+    preset: 'Preset name'
+  }
+};
 
 export interface TemplateEdit {
   value: string;
@@ -32,8 +41,8 @@ export interface NameContext {
   preset?: string | null;
 }
 
-function isToken(value: string): value is Token {
-  return value === 'name' || value === 'date' || value === 'seq' || value === 'preset';
+function isToken(value: string, { tokens }: NameRules): value is Token {
+  return Object.hasOwn(tokens, value);
 }
 
 function forbidden(char: string): boolean {
@@ -41,8 +50,8 @@ function forbidden(char: string): boolean {
   return code <= 0x1f || (code >= 0x7f && code <= 0x9f) || RESERVED.includes(char);
 }
 
-function parse(raw: string): Part[] {
-  const source = raw.trim() || DEFAULT_FILENAME_TEMPLATE;
+function parse(raw: string, rules: NameRules): Part[] {
+  const source = raw.trim() || rules.fallback;
   if ([...source].length > MAX_TEMPLATE_CHARS) throw new Error('Filename template is too long');
   if ([...source].some(forbidden)) {
     throw new Error('Filename template contains a character that is not allowed in file names');
@@ -56,7 +65,7 @@ function parse(raw: string): Part[] {
     const close = rest.indexOf('}', at);
     if (close < 0) throw new Error('Filename template has an unmatched {');
     const name = rest.slice(at + 1, close);
-    if (!isToken(name)) throw new Error(`Unknown filename token {${name}}`);
+    if (!isToken(name, rules)) throw new Error(`Unknown filename token {${name}}`);
     parts.push({ token: name });
     rest = rest.slice(close + 1);
     at = rest.search(/[{}]/);
@@ -65,9 +74,9 @@ function parse(raw: string): Part[] {
   return parts;
 }
 
-export function templateError(raw: string): string | null {
+export function templateError(raw: string, rules = EXPORT_NAMES): string | null {
   try {
-    parse(raw);
+    parse(raw, rules);
     return null;
   } catch (e) {
     return e instanceof Error ? e.message : String(e);
@@ -91,8 +100,8 @@ function renderPart(part: Part, ctx: NameContext): string {
   return String(ctx.position).padStart(String(Math.max(1, ctx.total)).length, '0');
 }
 
-export function renderTemplate(raw: string, ctx: NameContext): string {
-  const rendered = parse(raw)
+export function renderTemplate(raw: string, ctx: NameContext, rules = EXPORT_NAMES): string {
+  const rendered = parse(raw, rules)
     .map((part) => renderPart(part, ctx))
     .join('')
     .replace(/^[\s.]+|[\s.]+$/g, '');

@@ -16,7 +16,7 @@ interface NamingCase {
 }
 
 const CASES_PATH = fileURLToPath(
-  new URL('../../../../crates/backend/src/services/export/naming_cases.json', import.meta.url)
+  new URL('../../../../crates/backend/src/services/file_names_cases.json', import.meta.url)
 );
 const CASES: NamingCase[] = JSON.parse(readFileSync(CASES_PATH, 'utf8'));
 
@@ -61,6 +61,13 @@ describe('filename templates', () => {
       preset: c.preset ?? null
     });
     expect(name).toBe(c.expect);
+  });
+
+  it('keeps to the tokens and the fallback of the rules it is given', () => {
+    const rules = { fallback: '{date}', tokens: { name: 'Original name', date: 'Capture date' } };
+    const photo = { original: 'IMG_1.ARW', date: '2026-01-02', position: 1, total: 1 };
+    expect(templateError('{seq}', rules)).toBe('Unknown filename token {seq}');
+    expect(renderTemplate('', photo, rules)).toBe('2026-01-02');
   });
 
   it('dates a photo by local capture time, then EXIF, then the file', () => {

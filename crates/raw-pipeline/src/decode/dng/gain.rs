@@ -1,6 +1,6 @@
-use super::opcodes::OpcodeList;
 use crate::decode::mosaic::Mosaic;
 use crate::geom::dng_warp::{DngWarp, WarpFrame};
+use rawler::dng::opcodes::OpcodeStage;
 use rayon::prelude::*;
 
 const MAX_GAIN: f32 = 1024.0;
@@ -40,7 +40,7 @@ pub(super) enum Gain {
 
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct StagedGain {
-    pub list: OpcodeList,
+    pub stage: OpcodeStage,
     pub after_warp: bool,
     pub gain: Gain,
 }
@@ -62,7 +62,7 @@ enum Prepared<'a> {
 }
 
 struct PreparedGain<'a> {
-    list: OpcodeList,
+    stage: OpcodeStage,
     after_warp: bool,
     op: Prepared<'a>,
 }
@@ -97,8 +97,17 @@ impl Point {
     }
 }
 
+impl Gain {
+    pub(super) fn is_identity(&self) -> bool {
+        match self {
+            Self::Map(map) => map.is_identity(),
+            Self::Radial(radial) => radial.is_identity(),
+        }
+    }
+}
+
 impl GainMap {
-    pub fn is_identity(&self) -> bool {
+    fn is_identity(&self) -> bool {
         self.gains.iter().all(|g| *g == 1.0)
     }
 
@@ -150,7 +159,7 @@ fn axis(rel: f64, origin: f64, spacing: f64, points: usize) -> (usize, usize, f6
 }
 
 impl VignetteRadial {
-    pub fn is_identity(&self) -> bool {
+    fn is_identity(&self) -> bool {
         self.k.iter().all(|k| *k == 0.0)
     }
 
@@ -208,8 +217,8 @@ impl Field<'_> {
                     true => warped.as_ref()?,
                     false => &direct,
                 };
-                let plane = match (mosaic, op.list) {
-                    (true, OpcodeList::Two) => 0,
+                let plane = match (mosaic, op.stage) {
+                    (true, OpcodeStage::List2) => 0,
                     _ => color,
                 };
                 op.gain(point, self.size, plane)
@@ -219,8 +228,8 @@ impl Field<'_> {
 }
 
 impl Gains {
-    pub(super) fn push(&mut self, gain: StagedGain) {
-        self.ops.push(gain);
+    pub(super) fn extend(&mut self, gains: impl IntoIterator<Item = StagedGain>) {
+        self.ops.extend(gains);
     }
 
     pub(super) fn is_empty(&self) -> bool {
@@ -233,7 +242,7 @@ impl Gains {
             .ops
             .iter()
             .map(|staged| PreparedGain {
-                list: staged.list,
+                stage: staged.stage,
                 after_warp: staged.after_warp,
                 op: match &staged.gain {
                     Gain::Map(map) => Prepared::Map(map),

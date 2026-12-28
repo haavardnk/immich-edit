@@ -131,6 +131,7 @@ pub(super) fn prepare(
         render: RenderContext {
             wb_coeffs: frame.meta.wb_coeffs,
             cam_to_srgb: setup.cam_to_srgb,
+            file_gain: setup.file_gain,
             is_raw: frame.meta.is_raw,
             capture_sigma: frame
                 .meta
@@ -356,22 +357,17 @@ fn finish_render(
 
     let want_16bit = options.display_bit_depth() == BitDepth::Sixteen;
     cancel::check(cancel)?;
-    let hdr_gain = HdrGain::for_render(
-        edits,
-        options,
-        ctx.render.dcp.as_deref(),
-        frame.meta.source_hdr.as_ref(),
-    )
-    .map(|gain| {
-        clock.time(timing::HDR_GAIN, || {
-            GainPlane::followed(
-                gain.log2_plane(&rgb),
-                (w as u32, h as u32),
-                &frame.meta,
-                edits,
-            )
-        })
-    });
+    let hdr_gain =
+        HdrGain::for_render(edits, options, ctx.render.dcp.as_deref(), &frame.meta).map(|gain| {
+            clock.time(timing::HDR_GAIN, || {
+                GainPlane::followed(
+                    gain.log2_plane(&rgb),
+                    (w as u32, h as u32),
+                    &frame.meta,
+                    edits,
+                )
+            })
+        });
     let lut_resolved = resolve_lut(edits, options)?;
     let lut_ref = lut_resolved.as_ref().map(|(l, a)| (l.as_ref(), *a));
     let curves =

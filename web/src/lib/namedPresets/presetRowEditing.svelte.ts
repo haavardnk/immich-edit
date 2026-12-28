@@ -1,15 +1,16 @@
-import type { ExportPreset } from '#lib/api/exportPresets.ts';
+import type { NamedPreset, PresetList } from '#lib/namedPresets/presetNames.ts';
 import { focusFirst, focusTargetsAround } from '#lib/utils/focusAround.ts';
 import { tick } from 'svelte';
-import { exportPresets } from '#lib/panels/export/exportPresets.svelte.ts';
 
-export class PresetRowEditing {
+export class PresetRowEditing<P extends NamedPreset> {
   renaming = $state(false);
 
-  private readonly preset: () => ExportPreset;
+  private readonly store: () => PresetList<P>;
+  private readonly preset: () => P;
   private readonly row: () => HTMLElement | null;
 
-  constructor(preset: () => ExportPreset, row: () => HTMLElement | null) {
+  constructor(store: () => PresetList<P>, preset: () => P, row: () => HTMLElement | null) {
+    this.store = store;
     this.preset = preset;
     this.row = row;
   }
@@ -25,13 +26,13 @@ export class PresetRowEditing {
   };
 
   rename = async (name: string): Promise<void> => {
-    if (await exportPresets.rename(this.preset(), name)) await this.end();
+    if (await this.store().rename(this.preset(), name)) await this.end();
   };
 
   remove = async (): Promise<void> => {
     const row = this.row();
     const around = row ? focusTargetsAround(row) : [];
-    if (!(await exportPresets.remove(this.preset()))) {
+    if (!(await this.store().remove(this.preset()))) {
       row?.querySelector<HTMLElement>('[data-preset-actions]')?.focus();
       return;
     }

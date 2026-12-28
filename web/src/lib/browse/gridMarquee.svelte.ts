@@ -6,12 +6,12 @@ import { pointerDrag } from '#lib/gestures/drag.ts';
 import type { Point } from '#lib/gestures/point.ts';
 import { DEFAULT_THRESHOLDS } from '#lib/gestures/thresholds.ts';
 import { held } from '#lib/input/modifiers.svelte.ts';
-import { selection } from '#lib/stores/selection.svelte.ts';
-import type { AssetSummary } from '#lib/types/album.ts';
+import type { SelectionStore } from '#lib/stores/selection.svelte.ts';
 import type { Attachment } from 'svelte/attachments';
 
 export type MarqueeSource = {
-  items: () => readonly AssetSummary[];
+  selection: SelectionStore;
+  items: () => readonly { id: string }[];
   layout: () => AssetGridLayout;
   pad: number;
   enabled: () => boolean;
@@ -121,7 +121,7 @@ export class GridMarquee {
 
   cancel = (): void => {
     const drag = this.#drag;
-    if (drag?.live) selection.replace(drag.before, drag.anchorId);
+    if (drag?.live) this.#src.selection.replace(drag.before, drag.anchorId);
     this.#finish();
   };
 
@@ -156,8 +156,9 @@ export class GridMarquee {
       const travel = Math.hypot(e.clientX - drag.start.x, e.clientY - drag.start.y);
       if (travel <= DEFAULT_THRESHOLDS.clickTravel) return;
       drag.live = true;
-      drag.before = new Set(selection.selected);
-      drag.anchorId = selection.anchorId;
+      const { selected, anchorId } = this.#src.selection;
+      drag.before = new Set(selected);
+      drag.anchorId = anchorId;
       drag.base = drag.add ? drag.before : new Set();
       this.covered = 0;
       this.adding = drag.add;
@@ -234,7 +235,7 @@ export class GridMarquee {
     if (key === drag.hits) return;
     drag.hits = key;
     this.covered = ids.length;
-    selection.replace([...drag.base, ...ids], ids.at(-1) ?? drag.anchorId);
+    this.#src.selection.replace([...drag.base, ...ids], ids.at(-1) ?? drag.anchorId);
   }
 
   #toGrid(client: Point): Point | null {

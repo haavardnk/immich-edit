@@ -8,6 +8,7 @@ fn ctx(is_raw: bool, capture_sigma: Option<CaptureSigma>) -> OpContext {
         render: RenderContext {
             wb_coeffs: [1.0; 4],
             cam_to_srgb: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+            file_gain: 1.0,
             is_raw,
             capture_sigma,
             preview_mode: PreviewMode::None,

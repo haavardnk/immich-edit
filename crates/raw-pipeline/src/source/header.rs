@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use super::wire::{HDR_SINCE, wire_pixels};
+use super::wire::{BASELINE_SINCE, HDR_SINCE, wire_pixels};
 use super::{ContextGrid, ContextPart, LinearKind, SourceContext, SourceHeader, SourceWindow};
-use crate::frame::FrameMeta;
+use crate::frame::{FrameMeta, MAX_BASELINE_EV};
 use crate::hdr::{SourceGain, SourceHdr, SourceHdrKind};
 use crate::{PipelineError, PipelineResult};
 
@@ -33,6 +33,7 @@ pub(super) fn write(
     let (transpose, flip_h, flip_v) = meta.orientation;
     out.extend([transpose, flip_h, flip_v, meta.is_raw].map(u8::from));
     put_optional(out, meta.capture_sigma.map(|s| [s]).as_ref());
+    put_f32s(out, &[meta.baseline_ev]);
     out.push(model_len);
     out.extend_from_slice(meta.model.as_bytes());
     out.push(
@@ -101,6 +102,13 @@ pub(super) fn read(bytes: &[u8], version: u32) -> PipelineResult<SourceHeader> {
     let orientation = (r.flag()?, r.flag()?, r.flag()?);
     let is_raw = r.flag()?;
     let capture_sigma = r.optional::<1>()?.map(|[s]| s);
+    let baseline_ev = match version >= BASELINE_SINCE {
+        true => r.f32s::<1>()?[0],
+        false => 0.0,
+    };
+    if !(-MAX_BASELINE_EV..=MAX_BASELINE_EV).contains(&baseline_ev) {
+        return Err(invalid("baseline exposure out of range"));
+    }
     let model_len = r.u8()? as usize;
     let model = String::from_utf8(r.take(model_len)?.to_vec())
         .map_err(|_| invalid("model is not utf-8"))?;
@@ -172,6 +180,7 @@ pub(super) fn read(bytes: &[u8], version: u32) -> PipelineResult<SourceHeader> {
             orientation,
             is_raw,
             capture_sigma,
+            baseline_ev,
             source_hdr,
             model,
         },

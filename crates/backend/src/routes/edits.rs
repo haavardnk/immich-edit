@@ -168,6 +168,7 @@ pub async fn list(
     let items = entries
         .into_iter()
         .zip(fetched)
+        .filter(|(_, asset)| !asset.as_ref().is_some_and(|a| a.is_trashed))
         .map(|(entry, asset)| {
             let asset = asset.map(|mut a| {
                 if entry.id.is_copy() {

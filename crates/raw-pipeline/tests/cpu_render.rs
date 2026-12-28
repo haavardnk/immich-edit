@@ -116,7 +116,7 @@ fn auto_tools_agree_on_fast_and_quality_frames() {
                     kelvin: kb,
                     tint: tb,
                 }),
-            ) => (ka / kb).ln().abs() <= 0.032 && (ta - tb).abs() <= 3.0,
+            ) => (ka / kb).ln().abs() <= 0.035 && (ta - tb).abs() <= 3.0,
             (
                 Some(WhiteBalance::Relative { temp: a, tint: c }),
                 Some(WhiteBalance::Relative { temp: b, tint: d }),

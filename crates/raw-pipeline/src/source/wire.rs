@@ -17,9 +17,10 @@ use crate::{PipelineError, PipelineResult};
 
 const MAGIC: &[u8; 4] = b"IESR";
 const PLAIN_MAGIC: &[u8; 4] = b"IESP";
-const VERSION: u32 = 4;
+const VERSION: u32 = 5;
 const OLDEST_VERSION: u32 = 3;
 pub(super) const HDR_SINCE: u32 = 4;
+pub(super) const BASELINE_SINCE: u32 = 5;
 const PREFIX_BYTES: usize = 12;
 const MAX_HEADER_BYTES: usize = 4096;
 pub(crate) const MAX_PIXELS: u64 = 128 * 1024 * 1024;
@@ -286,6 +287,7 @@ mod tests {
                     orientation: (true, false, true),
                     is_raw: true,
                     capture_sigma: Some(0.7),
+                    baseline_ev: -0.75,
                     model: "Camera Ø".into(),
                     source_hdr: None,
                 },
@@ -323,28 +325,49 @@ mod tests {
         {
             panic!("source changed across the wire");
         }
+        assert_eq!(decoded.header.meta.baseline_ev, -0.75);
         if !decoded.header.meta.xyz_to_cam[3][0].is_nan() {
             panic!("a NaN matrix entry did not survive the wire");
         }
     }
 
     #[test]
-    fn a_version_three_source_without_an_hdr_field_still_decodes() {
+    fn sources_from_before_a_header_field_still_decode() {
         let original = image(37, 11);
-        let mut bytes = encode(&original, SourceCoding::Framed).unwrap();
+        let current = encode(&original, SourceCoding::Framed).unwrap();
         let model = "Camera Ø".as_bytes();
-        let at = bytes.windows(model.len()).position(|w| w == model).unwrap() + model.len();
-        assert_eq!(bytes.remove(at), 0);
-        bytes[4..8].copy_from_slice(&3u32.to_le_bytes());
-        let head_len = u32::from_le_bytes(bytes[8..12].try_into().unwrap()) - 1;
-        bytes[8..12].copy_from_slice(&head_len.to_le_bytes());
-        let decoded = decode(&bytes).unwrap();
-        if decoded.rgb_f16 != original.rgb_f16 || decoded.header.meta.source_hdr.is_some() {
-            panic!("a version 3 source changed across the wire");
+        let model_at = current
+            .windows(model.len())
+            .position(|w| w == model)
+            .unwrap();
+        let older = |version: u32, has_hdr: bool| {
+            let mut bytes = current.clone();
+            let hdr_at = model_at + model.len();
+            if !has_hdr {
+                assert_eq!(bytes.remove(hdr_at), 0);
+            }
+            bytes.drain(model_at - 1 - size_of::<f32>()..model_at - 1);
+            let removed = (current.len() - bytes.len()) as u32;
+            let head_len = u32::from_le_bytes(current[8..12].try_into().unwrap()) - removed;
+            bytes[4..8].copy_from_slice(&version.to_le_bytes());
+            bytes[8..12].copy_from_slice(&head_len.to_le_bytes());
+            decode(&bytes)
+        };
+        for (version, has_hdr) in [(4, true), (3, false)] {
+            let decoded = older(version, has_hdr).unwrap();
+            assert_eq!(decoded.rgb_f16, original.rgb_f16);
+            assert_eq!(decoded.header.meta.baseline_ev, 0.0);
+            assert!(decoded.header.meta.source_hdr.is_none());
         }
-        bytes[4..8].copy_from_slice(&2u32.to_le_bytes());
-        if decode(&bytes).is_ok() {
-            panic!("a version 2 source decoded");
+        assert!(older(2, false).is_err());
+    }
+
+    #[test]
+    fn a_source_with_an_absurd_baseline_exposure_is_refused() {
+        for baseline_ev in [-150.0, 6.0, f32::NAN] {
+            let mut image = image(8, 8);
+            image.header.meta.baseline_ev = baseline_ev;
+            assert!(decode(&encode(&image, SourceCoding::Framed).unwrap()).is_err());
         }
     }
 

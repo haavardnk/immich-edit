@@ -1,3 +1,4 @@
+import type { Outcome } from '#lib/utils/workerHost.ts';
 import { runBenchmark } from './benchmark';
 import { pixelBitmap, withBitmap, type MakeBitmap } from './framePixels';
 import type { Call, GpuLimits, Started } from './protocol';
@@ -24,11 +25,6 @@ export interface Wasm {
 }
 
 export type Load = () => Promise<Wasm>;
-
-export interface Outcome {
-  value: unknown;
-  transfer: Transferable[];
-}
 
 export function createDispatcher(
   load: Load,

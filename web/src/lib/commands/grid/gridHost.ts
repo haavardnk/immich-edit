@@ -1,5 +1,4 @@
 import { createHost } from '#lib/commands/host.ts';
-import type { Point } from '#lib/gestures/point.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
 
 export interface GridHost {
@@ -12,7 +11,6 @@ export interface GridHost {
   scrollTo: (id: string) => void;
   dragging: () => boolean;
   cancelDrag: () => void;
-  holdAnchor: (at: Point | null) => () => void;
 }
 
 export const gridHost = createHost<GridHost>();

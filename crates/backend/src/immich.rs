@@ -3,10 +3,12 @@ pub mod dto;
 mod original;
 mod playback;
 mod transport;
+mod upload;
 pub mod url;
 
 pub use client::{ClientTimeout, ImmichClient};
 pub use playback::Playback;
+pub use upload::UploadRequest;
 
 #[derive(Debug, Clone, thiserror::Error)]
 pub enum ImmichError {

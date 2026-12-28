@@ -3,7 +3,7 @@
   import DestinationToggle from '#lib/panels/export/DestinationToggle.svelte';
   import ExportPresetMenu from '#lib/panels/export/ExportPresetMenu.svelte';
   import ExportSection from '#lib/panels/export/ExportSection.svelte';
-  import FilenameTemplateField from '#lib/panels/export/FilenameTemplateField.svelte';
+  import FilenameTemplateField from '#lib/components/FilenameTemplateField.svelte';
   import FormatOptions from '#lib/panels/export/FormatOptions.svelte';
   import ResizeOptions from '#lib/panels/export/ResizeOptions.svelte';
   import SharpenOptions from '#lib/panels/export/SharpenOptions.svelte';

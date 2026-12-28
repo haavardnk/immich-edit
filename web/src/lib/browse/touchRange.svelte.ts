@@ -7,17 +7,17 @@ import { clickGuard } from '#lib/gestures/clickGuard.ts';
 import { longPressRecognizer } from '#lib/gestures/longPress.ts';
 import type { Point } from '#lib/gestures/point.ts';
 import type { Recognizer } from '#lib/gestures/recognizer.ts';
-import { browseView } from '#lib/stores/browseView.svelte.ts';
-import { selection } from '#lib/stores/selection.svelte.ts';
-import type { AssetSummary } from '#lib/types/album.ts';
+import type { SelectionStore } from '#lib/stores/selection.svelte.ts';
 import { hapticTick } from '#lib/utils/haptics.ts';
 
 export type TouchRangeSource = {
-  items: () => readonly AssetSummary[];
+  selection: SelectionStore;
+  items: () => readonly { id: string }[];
   layout: () => AssetGridLayout;
   pad: number;
   root: () => HTMLElement | null;
   scroller: () => HTMLElement | null;
+  onpick: (id: string) => void;
   place?: TouchPlace | null;
 };
 
@@ -26,9 +26,11 @@ export class TouchRange {
   readonly preview = $derived.by(() => {
     const target = this.target;
     if (!target) return null;
-    return selection.rangeTarget(this.#ids(), target);
+    return this.#src.selection.rangeTarget(this.#ids(), target);
   });
-  readonly added = $derived(this.preview ? this.preview.size - selection.count : 0);
+  readonly added = $derived.by(() =>
+    this.preview ? this.preview.size - this.#src.selection.count : 0
+  );
   #src: TouchRangeSource;
   #client: Point | null = null;
   #origin: string | null = null;
@@ -78,10 +80,11 @@ export class TouchRange {
     if (!id) return;
     this.#guard.arm();
     hapticTick();
+    const { selection, onpick } = this.#src;
     selection.enterMode();
     if (selection.has(id)) selection.anchorAt(id);
     else selection.toggle(id);
-    browseView.setActive(id);
+    onpick(id);
     this.#origin = id;
     this.#client = point;
   }
@@ -98,7 +101,7 @@ export class TouchRange {
       this.#placing = true;
       this.target = null;
       this.#edge.stop();
-      place.begin([...selection.selected], point);
+      place.begin([...this.#src.selection.selected], point);
       return;
     }
     this.#edge.track(point.y);
@@ -114,7 +117,7 @@ export class TouchRange {
       return;
     }
     const target = this.target;
-    if (target && target !== this.#origin) selection.range(this.#ids(), target);
+    if (target && target !== this.#origin) this.#src.selection.range(this.#ids(), target);
     this.cancel();
   }
 

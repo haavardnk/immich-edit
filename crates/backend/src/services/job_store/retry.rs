@@ -52,11 +52,11 @@ impl JobStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::services::job_store::tests::{create, create_items, item, store};
+    use crate::services::job_store::tests::{claim, create, create_items, item, store};
     use serde_json::json;
 
     async fn settle_next(store: &JobStore, succeed: bool) -> JobItemRecord {
-        let item = store.claim_next_item().await.unwrap().unwrap();
+        let item = claim(store).await.unwrap();
         if succeed {
             store
                 .complete_item(item.id, &json!({"ok": true}))
@@ -179,7 +179,7 @@ mod tests {
 
         retry(&store, job.id).await.unwrap();
 
-        let reclaimed = store.claim_next_item().await.unwrap().unwrap();
+        let reclaimed = claim(&store).await.unwrap();
         assert_eq!(reclaimed.id, failed.id);
         assert_eq!((reclaimed.position, reclaimed.variant), (1, 1));
     }
@@ -226,7 +226,7 @@ mod tests {
         let store = store().await;
         let job = create(&store, &["a", "b"]).await;
         settle_next(&store, false).await;
-        store.claim_next_item().await.unwrap().unwrap();
+        claim(&store).await.unwrap();
         store.requeue_running().await.unwrap();
 
         assert_not_retried(&store, job.id, JobStatus::Pending).await;

@@ -37,6 +37,7 @@ Start with **Settings** > **Diagnostics** (**Copy support bundle** for bug repor
 | `unsupported_format` | Camera CFA or file type is unsupported; check [Supported formats](../reference/formats.md). |
 | HEIC / AVIF missing | Native builds need `libheif` plugins; official Docker image includes all four codecs. |
 | Export `408 Request Timeout` | Large RAW or slow link; raise `ORIGINAL_TIMEOUT_SECS` / `EXPORT_TIMEOUT_SECS` and proxy `proxy_read_timeout`. |
+| `… is over the upload limit of a proxy in front of Immich` | The proxy between immich-edit and Immich refused the file. Set the Immich URL to its internal address, or raise the proxy's body size limit. |
 | `This photo is too large for the server's memory` | Exceeds host RAM budget on CPU fallback; raise container memory limit or lower `RAW_FRAME_CACHE_MB`. |
 | AI mask missing or model download fails | Install models under **Administration** > **Models**; check `ML_RUNTIME` is not `off`. |
 | `This video can't play in this browser` | Immich served a codec the browser cannot decode. A fresh upload plays once Immich finishes transcoding it; otherwise set Immich **Video transcoding** to always transcode, then select **Retry**. See [Video playback](../reference/formats.md#video-playback). |

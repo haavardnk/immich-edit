@@ -4,37 +4,35 @@
   import { loadFolderAssets } from '#lib/browse/sources.ts';
   import { readFilterParams } from '#lib/browse/filterParams.ts';
   import { allFolders, folderName, subfolders } from '#lib/browse/folders.ts';
-  import { browsing } from '#lib/stores/browsing.svelte.ts';
   import { browseControls } from '#lib/stores/browseControls.svelte.ts';
   import { library } from '#lib/stores/library.svelte.ts';
   import { fieldKey } from '#lib/browse/sortAssets.ts';
-  import { arrangeLoaded } from '#lib/browse/loadedFilter.ts';
+  import { LoadedList } from '#lib/browse/loadedList.svelte.ts';
   import { mediaCount } from '#lib/browse/mediaNoun.ts';
   import BrowsePage from '#lib/components/browse/BrowsePage.svelte';
   import FolderCrumbs from '#lib/components/library/FolderCrumbs.svelte';
   import FolderRows from '#lib/components/library/FolderRows.svelte';
   import ListFilter from '#lib/components/library/ListFilter.svelte';
-  import type { AssetSummary } from '#lib/types/album.ts';
 
-  let loaded = $state<AssetSummary[]>([]);
   let loading = $state(false);
   let folderPath = $state('');
 
   const queryPath = $derived(page.url.searchParams.get('path') ?? '');
-  const assets = $derived(arrangeLoaded(loaded, fieldKey(browseControls.sortField)));
+  const list = new LoadedList(() => fieldKey(browseControls.sortField));
+  const assets = $derived(list.shown);
   const childFolders = $derived(subfolders(library.folderTree, folderPath));
 
   async function loadFolder(path: string): Promise<void> {
     folderPath = path;
     if (!path) {
-      loaded = [];
+      list.set([]);
       loading = false;
       return;
     }
     loading = true;
     const next = await loadFolderAssets(path);
     if (folderPath !== path) return;
-    loaded = next;
+    list.set(next);
     loading = false;
   }
 
@@ -50,9 +48,7 @@
     });
   });
 
-  $effect(() => {
-    browsing.set(assets);
-  });
+  $effect.pre(list.arrange);
 </script>
 
 {#snippet crumbs()}

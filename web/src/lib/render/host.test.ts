@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { RenderHost, type Port, type PortEvents } from './host';
-import type { Reply, Request } from './protocol';
+import type { Port, PortEvents, Reply, Request } from '#lib/utils/workerHost.ts';
+import { RenderHost } from './host';
+import type { Call } from './protocol';
 
-class FakePort implements Port {
-  sent: { message: Request; transfer: Transferable[] }[] = [];
+class FakePort implements Port<Call> {
+  sent: { message: Request<Call>; transfer: Transferable[] }[] = [];
   terminated = false;
   private listeners = new Map<string, (event: unknown) => void>();
 
-  postMessage(message: Request, transfer: Transferable[]): void {
+  postMessage(message: Request<Call>, transfer: Transferable[]): void {
     this.sent.push({ message, transfer });
   }
 
@@ -86,6 +87,7 @@ describe('render host', () => {
     const frame = host.render({} as never, { max_edge: 256 });
     port.crash('wasm trap');
     await expect(frame).rejects.toThrow('wasm trap');
+    await expect(host.dropTile()).rejects.toThrow('wasm trap');
   });
 
   it('rejects outstanding calls on dispose', async () => {
@@ -94,6 +96,7 @@ describe('render host', () => {
     const frame = host.render({} as never, { max_edge: 256 });
     host.dispose();
     await expect(frame).rejects.toThrow('disposed');
+    await expect(host.dropTile()).rejects.toThrow('disposed');
     expect(port.terminated).toBe(true);
   });
 });

@@ -1,8 +1,9 @@
 use uuid::Uuid;
 
 use crate::immich::ImmichClient;
-use crate::immich::dto::{AssetDetail, BulkIdResponse};
+use crate::immich::dto::AssetDetail;
 use crate::services::edits_store::ExportOutputKey;
+use crate::services::library_attach::attach_to_library;
 use crate::services::render::RenderIdentity;
 use crate::state::AppState;
 
@@ -112,31 +113,17 @@ async fn run_post_upload(
         }
     }
 
-    for album_id in &body.album_ids {
-        match immich.add_assets_to_album(*album_id, &[new_id]).await {
-            Ok(items) => {
-                for error in refusals(items) {
-                    warnings.push(format!("Album {album_id} failed: {error}"));
-                }
-            }
-            Err(e) => warnings.push(format!("Album {album_id} failed: {}", e.short())),
-        }
-    }
-
-    for tag_id in &body.tag_ids {
-        match immich.set_assets_tag(*tag_id, &[new_id], true).await {
-            Ok(items) => {
-                state
-                    .tag_counts
-                    .invalidate(identity.owner, identity.server_epoch, *tag_id)
-                    .await;
-                for error in refusals(items) {
-                    warnings.push(format!("Tag {tag_id} failed: {error}"));
-                }
-            }
-            Err(e) => warnings.push(format!("Tag {tag_id} failed: {}", e.short())),
-        }
-    }
+    warnings.extend(
+        attach_to_library(
+            state,
+            identity,
+            immich,
+            &[new_id],
+            &body.album_ids,
+            &body.tag_ids,
+        )
+        .await,
+    );
 
     if body.stack_with_original {
         if original.owned_by_other(identity.owner) {
@@ -147,12 +134,4 @@ async fn run_post_upload(
     }
 
     warnings
-}
-
-fn refusals(items: Vec<BulkIdResponse>) -> impl Iterator<Item = String> {
-    items
-        .into_iter()
-        .filter(|item| !item.success)
-        .map(|item| item.error.unwrap_or_else(|| "unknown".into()))
-        .filter(|error| error != "duplicate")
 }

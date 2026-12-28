@@ -138,7 +138,7 @@ async fn a_retried_preset_resumes_its_own_uploaded_export() {
 
     let resp = app.oneshot(retry_request(job_id)).await.unwrap();
     assert_eq!(resp.status(), StatusCode::OK);
-    let item = state.jobs.claim_next_item().await.unwrap().unwrap();
+    let item = claim_next(&state).await;
     assert_eq!((item.id, item.variant), (failed.id, 1));
     let result = run_item(&state, item).await;
 

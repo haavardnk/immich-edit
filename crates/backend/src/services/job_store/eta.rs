@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 
-use super::{JobRecord, JobStatus};
+use super::{IMPORT_JOB_KIND, JobRecord, JobStatus};
 
 impl JobRecord {
     pub(super) fn with_eta(mut self, now: DateTime<Utc>) -> Self {
@@ -23,7 +23,7 @@ struct Progress {
 }
 
 fn progress(job: &JobRecord) -> Option<Progress> {
-    if job.status != JobStatus::Running {
+    if job.status != JobStatus::Running || job.kind == IMPORT_JOB_KIND {
         return None;
     }
     let started = parse(job.started_at.as_deref()?)?;
@@ -63,7 +63,7 @@ fn eta_secs(job: &JobRecord, now: DateTime<Utc>) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::services::job_store::tests::{create, store};
+    use crate::services::job_store::tests::{claim, create, store};
     use chrono::TimeDelta;
     use serde_json::json;
     use uuid::Uuid;
@@ -124,9 +124,12 @@ mod tests {
             (item_ms(&done), eta_secs(&done, at("2026-01-01T00:00:08Z"))),
             (Some(2000), None)
         );
-        let mut queued = job;
+        let mut queued = job.clone();
         queued.status = JobStatus::Pending;
         assert_eq!(item_ms(&queued), None);
+        let mut import = job;
+        import.kind = IMPORT_JOB_KIND.into();
+        assert_eq!(item_ms(&import), None);
     }
 
     #[test]
@@ -147,7 +150,7 @@ mod tests {
         let store = store().await;
         let job = create(&store, &["a", "b", "c"]).await;
         assert_eq!(job.eta_secs, None);
-        let first = store.claim_next_item().await.unwrap().unwrap();
+        let first = claim(&store).await.unwrap();
         let claimed = store.get_job(job.id).await.unwrap().unwrap();
         assert_eq!(
             (claimed.started_done, claimed.eta_secs, claimed.item_ms),

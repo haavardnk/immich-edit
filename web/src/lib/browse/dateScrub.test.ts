@@ -55,8 +55,7 @@ beforeEach(() => {
     reveal: () => {},
     scrollTo,
     dragging: () => false,
-    cancelDrag: () => {},
-    holdAnchor: () => () => {}
+    cancelDrag: () => {}
   });
 });
 

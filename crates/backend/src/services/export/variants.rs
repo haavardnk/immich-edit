@@ -218,7 +218,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::services::export::{NameContext, NameTemplate};
+    use crate::services::export::{EXPORT_NAMES, NameContext};
     use crate::services::job_store::{JobItemStatus, JobStatus};
 
     fn variant(preset: &str, params: Value) -> Value {
@@ -425,7 +425,8 @@ mod tests {
             }
         );
         assert_eq!(export.preset.as_deref(), Some("Print"));
-        let name = NameTemplate::parse(Some("{seq}_{preset}"))
+        let name = EXPORT_NAMES
+            .parse(Some("{seq}_{preset}"))
             .unwrap()
             .render(&NameContext {
                 original: "DSC0001.ARW",
@@ -452,7 +453,8 @@ mod tests {
         );
         assert_eq!(export.preset, None);
         assert_eq!(export.params.params.filename_template, None);
-        let name = NameTemplate::parse(Some("{seq}_{name}{preset}"))
+        let name = EXPORT_NAMES
+            .parse(Some("{seq}_{name}{preset}"))
             .unwrap()
             .render(&NameContext {
                 original: "DSC0001.ARW",

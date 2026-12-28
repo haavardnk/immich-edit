@@ -23,6 +23,7 @@ fn make_frame_with<F: Fn(usize, usize) -> [f32; 3]>(w: usize, h: usize, f: F) ->
             orientation: (false, false, false),
             is_raw: false,
             capture_sigma: None,
+            baseline_ev: 0.0,
             model: String::new(),
             source_hdr: None,
         },

@@ -1,34 +1,36 @@
 <script lang="ts">
   import TextInput from '#lib/components/TextInput.svelte';
   import {
-    DEFAULT_FILENAME_TEMPLATE,
-    FILENAME_TOKENS,
+    EXPORT_NAMES,
     insertToken,
     renderTemplate,
     templateError,
-    type NameContext
+    type NameContext,
+    type NameRules
   } from '#lib/editor/filenameTemplate.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
   import { Button, Tooltip } from '@immich/ui';
   import { mergeProps } from 'bits-ui';
   import { tick } from 'svelte';
-  import FilenamePreview from './FilenamePreview.svelte';
+  import FilenamePreview from '#lib/components/FilenamePreview.svelte';
 
   let {
     value = $bindable(),
+    rules = EXPORT_NAMES,
     example = null,
     extension
   }: {
     value: string;
+    rules?: NameRules;
     example?: NameContext | null;
     extension: string;
   } = $props();
 
   const id = $props.id();
   const touch = $derived(layout.mode === 'touch');
-  const error = $derived(templateError(value));
+  const error = $derived(templateError(value, rules));
   const preview = $derived(
-    !error && example ? `${renderTemplate(value, example)}.${extension}` : null
+    !error && example ? `${renderTemplate(value, example, rules)}.${extension}` : null
   );
 
   let input = $state<HTMLInputElement | null>(null);
@@ -65,7 +67,7 @@
     bind:ref={input}
     bind:value
     onblur={remember}
-    placeholder={DEFAULT_FILENAME_TEMPLATE}
+    placeholder={rules.fallback}
     aria-invalid={error ? 'true' : undefined}
     aria-describedby={error || preview ? `${id}-result` : undefined}
   />
@@ -75,7 +77,8 @@
       aria-label="Filename tokens"
       class="flex flex-wrap gap-1 scrollbar-hidden touch:-mx-3 touch:flex-nowrap touch:gap-1.5 touch:overflow-x-auto touch:px-3"
     >
-      {#each FILENAME_TOKENS as { token, label } (token)}
+      {#each Object.entries(rules.tokens) as [name, label] (name)}
+        {@const token = `{${name}}`}
         {#if touch}
           <Button
             size="tiny"

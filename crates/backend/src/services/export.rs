@@ -39,6 +39,7 @@ mod stack;
 mod variants;
 mod watermark;
 
+pub use crate::services::file_names::{NameContext, Seq, resolve_filename};
 pub use archive::*;
 pub use batch::*;
 pub use conflict::ConflictPolicy;

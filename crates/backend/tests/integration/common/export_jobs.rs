@@ -3,7 +3,7 @@ use axum::http::{Request, StatusCode};
 use axum::response::Response;
 use immich_edit_backend::services::export::BatchExecutor;
 use immich_edit_backend::services::job_runner::JobExecutor;
-use immich_edit_backend::services::job_store::JobItemRecord;
+use immich_edit_backend::services::job_store::{JobItemRecord, JobLane};
 use immich_edit_backend::state::AppState;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -72,7 +72,7 @@ pub async fn run_item(state: &AppState, item: JobItemRecord) -> Value {
 
 pub async fn run_all(state: &AppState) -> Vec<Value> {
     let mut results = Vec::new();
-    while let Some(item) = state.jobs.claim_next_item().await.unwrap() {
+    while let Some(item) = state.jobs.claim_next_item(JobLane::Render).await.unwrap() {
         results.push(run_item(state, item).await);
     }
     results

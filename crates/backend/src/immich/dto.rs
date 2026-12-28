@@ -63,6 +63,8 @@ pub struct AssetSummary {
     pub thumbhash: Option<String>,
     #[serde(rename = "isFavorite", default)]
     pub is_favorite: bool,
+    #[serde(rename = "isTrashed", default, skip_serializing)]
+    pub is_trashed: bool,
     #[serde(rename = "exifInfo", default, deserialize_with = "exif::located")]
     pub exif_info: Option<ExifInfo>,
     #[serde(default)]

@@ -18,6 +18,7 @@ fn ctx() -> OpContext {
         render: RenderContext {
             wb_coeffs: [1.0, 1.0, 1.0, 1.0],
             cam_to_srgb: crate::color::identity_3x3(),
+            file_gain: 1.0,
             is_raw: false,
             capture_sigma: None,
             preview_mode: crate::frame::PreviewMode::None,

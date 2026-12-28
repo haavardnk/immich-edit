@@ -109,6 +109,7 @@ pub(super) fn run_pipeline_ops_inner(
             render: RenderContext {
                 wb_coeffs: ctx.render.wb_coeffs,
                 cam_to_srgb: ctx.render.cam_to_srgb,
+                file_gain: ctx.render.file_gain,
                 is_raw: ctx.render.is_raw,
                 capture_sigma: ctx.render.capture_sigma,
                 preview_mode: crate::frame::PreviewMode::None,
@@ -205,7 +206,7 @@ pub(super) fn run_pipeline_ops_inner(
         if !range.contains(op.as_ref()) {
             continue;
         }
-        if !op_active(op.as_ref()) {
+        if !op_active(op.as_ref()) || !op.applies(&ctx.render) {
             continue;
         }
         if op.stage() == crate::ops::Stage::Output {

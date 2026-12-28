@@ -9,8 +9,8 @@ use crate::error::AppError;
 use crate::routes::auth::AuthCtx;
 use crate::routes::headers;
 use crate::services::export::{
-    self, ExportBody, ExportImmichRequest, ExportKey, ExportToImmichResult, NameContext,
-    NameTemplate, RenderedExport, Seq, capture_date,
+    self, EXPORT_NAMES, ExportBody, ExportImmichRequest, ExportKey, ExportToImmichResult,
+    NameContext, RenderedExport, Seq, capture_date,
 };
 use crate::services::render::RenderIdentity;
 use crate::services::render_queue::RenderPriority;
@@ -47,7 +47,7 @@ async fn download(
     edits: raw_pipeline::edits::Edits,
     params: &ExportParams,
 ) -> Result<Response, AppError> {
-    let template = NameTemplate::parse(params.filename_template.as_deref())?;
+    let template = EXPORT_NAMES.parse(params.filename_template.as_deref())?;
     let rendered = export::render_export(
         state,
         RenderIdentity::from(ctx),

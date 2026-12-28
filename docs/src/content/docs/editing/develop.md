@@ -13,7 +13,8 @@ without that section. Click a panel's modified dot to reset the whole panel.
    Color** and **Flat** give neutral starting points. Administrators can import custom `.dcp`
    profiles here. When an upgrade replaces or drops a bundled profile, Auto moves to the newer
    one. A photo that picked the old profile by name keeps it, labeled **Retired**, with **Use
-   newer** one click away.
+   newer** one click away. A RAW file that carries its own baseline exposure, as many phone and
+   drone DNGs do, opens at that brightness with white highlights kept white.
 2. **White Balance**: RAW files adjust in absolute Kelvin and Tint; non-RAW files use relative
    offsets. Use **Auto WB** or the eyedropper — click a neutral spot or drag a box to average an
    area with a live temperature/tint readout.

@@ -213,4 +213,17 @@
         </calibration>
     </lens>
 
+    <lens>
+        <maker>Leica Camera AG</maker>
+        <maker lang="en">Leica</maker>
+        <model>Summilux-M 1:1.4/35 Asph.</model>
+        <model lang="en">Summilux-M 1:1.4/35 Asph.(11726/11727)</model>
+        <mount>Leica M</mount>
+        <cropfactor>1.0</cropfactor>
+        <calibration>
+            <!-- Taken with Leica M EV1 -->
+            <distortion model="ptlens" focal="35" a="0.0100523" b="-0.0255807" c="0.0013841"/>
+        </calibration>
+    </lens>
+
 </lensdatabase>

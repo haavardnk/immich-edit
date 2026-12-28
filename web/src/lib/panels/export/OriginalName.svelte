@@ -4,7 +4,7 @@
     renderTemplate,
     type NameContext
   } from '#lib/editor/filenameTemplate.ts';
-  import FilenamePreview from './FilenamePreview.svelte';
+  import FilenamePreview from '#lib/components/FilenamePreview.svelte';
 
   let { example = null, extension }: { example?: NameContext | null; extension: string } = $props();
 

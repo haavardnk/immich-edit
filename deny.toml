@@ -32,7 +32,8 @@ allow = [
     "Zlib",
 ]
 exceptions = [
-    { crate = "rawler", allow = ["LGPL-2.1"] },
+    { crate = "option-ext", allow = ["MPL-2.0"] },
+    { crate = "rawler", allow = ["LGPL-2.1-only"] },
     { crate = "jpeg-encoder", allow = ["IJG"] },
     { crate = "jpegxl-rs", allow = ["GPL-3.0-or-later"] },
     { crate = "jpegxl-sys", allow = ["GPL-3.0-or-later"] },
@@ -46,3 +47,4 @@ allow-wildcard-paths = true
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
+allow-git = ["https://github.com/dnglab/dnglab"]

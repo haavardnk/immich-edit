@@ -1,13 +1,11 @@
 use super::Develop;
 use super::bitmap::{Bitmap, InputFormat, is_video_container, sniff_format};
-use super::raw::scaled_mosaic;
 use crate::PipelineError;
 use crate::encode::{ImageRgb8, encode_png8};
 use crate::frame::{OutputColorSpace, PngCompression};
 use crate::math::srgb_to_linear;
 use raw_pipeline_testkit::fixtures::fixture_path;
 use rawler::cfa::CFA;
-use rawler::imgop::develop::{Intermediate, ProcessingStep, RawDevelop};
 
 const XTRANS: &str = "GGRGGBGGBGGRBRGRBGGGBGGRGGRGGBRBGBRG";
 
@@ -66,53 +64,6 @@ fn video_containers_are_rejected_as_unsupported() {
     assert!(!is_video_container(b"\0\0\0\x20ftypheic"));
     assert!(!is_video_container(b"\0\0\0\x20ftypcrx "));
     assert!(!is_video_container(b"RIFF\0\0\0\0WEBP"));
-}
-
-#[test]
-fn scaled_mosaic_matches_rawler_rescale_and_crop() {
-    let params = rawler::decoders::RawDecodeParams::default();
-    let mut checked = 0;
-    for file in raw_pipeline_testkit::fixtures::fixtures() {
-        let Ok(bytes) = std::fs::read(&file) else {
-            continue;
-        };
-        let source = rawler::rawsource::RawSource::new_from_slice(&bytes);
-        let Ok(raw) = rawler::decode(&source, &params) else {
-            continue;
-        };
-        if raw.cpp != 1 {
-            continue;
-        }
-        let develop = RawDevelop {
-            steps: vec![ProcessingStep::Rescale],
-        };
-        let Ok(Intermediate::Monochrome(pixels)) = develop.develop_intermediate(&raw) else {
-            panic!("{} did not develop to a mosaic", file.display());
-        };
-        let expected = match raw.active_area {
-            Some(area) => pixels.crop(area),
-            None => pixels,
-        };
-        let (data, width, height) = scaled_mosaic(&raw);
-        if (width, height) != (expected.width, expected.height) {
-            panic!("{} dims differ", file.display());
-        }
-        let (x0, y0) = raw.active_area.map_or((0, 0), |area| (area.p.x, area.p.y));
-        let rawler_scaled =
-            |i: usize| x0 + i % width < raw.width & !1 && y0 + i / width < raw.height & !1;
-        let mismatch = data
-            .iter()
-            .zip(expected.into_inner())
-            .enumerate()
-            .any(|(i, (ours, theirs))| rawler_scaled(i) && *ours != theirs);
-        if mismatch {
-            panic!("{} pixels differ from rawler", file.display());
-        }
-        checked += 1;
-    }
-    if checked < 5 {
-        panic!("only {checked} CFA fixtures checked");
-    }
 }
 
 #[test]
@@ -270,4 +221,52 @@ fn a_bitmap_header_over_the_memory_budget_is_refused_before_decoding() {
         Err(e) => panic!("refused with the wrong error: {e}"),
         Ok(_) => panic!("a header-only PNG decoded"),
     }
+}
+
+#[test]
+fn staggered_sensors_decode_upright_within_the_camera_crop() {
+    let bytes = std::fs::read(fixture_path("Fujifilm_FinePix_S5000_4-3.raf")).unwrap();
+    for develop in [Develop::Fast, Develop::Quality] {
+        let frame = super::decode_within(&bytes, develop, None).unwrap();
+        let (w, h) = (frame.meta.width, frame.meta.height);
+        assert_eq!(frame.data.len(), w * h * 3);
+        assert!((w as f32 / h as f32 - 4.0 / 3.0).abs() < 0.02, "{w}x{h}");
+        let corner = [0, w - 1, (h - 1) * w, h * w - 1];
+        for i in corner {
+            let pixel = &frame.data[i * 3..i * 3 + 3];
+            assert!(
+                pixel.iter().all(|v| (0.001..0.9).contains(v)),
+                "{i}: {pixel:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn quality_frames_demosaic_like_the_preview() {
+    let bytes = std::fs::read(fixture_path("Panasonic_DMC-LX7_1-1.rw2")).unwrap();
+    let fast = super::decode(&bytes).unwrap();
+    let quality = super::decode_quality(&bytes).unwrap();
+    let preview = crate::cpu::demosaic::mosaic_to_rgb(
+        &fast.data,
+        fast.meta.width,
+        fast.meta.height,
+        &fast.cfa_pattern,
+        crate::sensor_sample::camera_wb_coeffs(fast.meta.wb_coeffs),
+    );
+    assert_eq!((quality.cpp, &quality.data), (3, &preview));
+}
+
+#[test]
+fn a_raw_header_over_the_memory_budget_is_refused_before_decoding() {
+    let mut bytes =
+        std::fs::read(fixture_path("Pentax_K10D_12bit_12bit_compressed_3-2.pef")).unwrap();
+    let width_entry = [0x01, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00, 0x01];
+    let at = bytes[..4096]
+        .windows(width_entry.len())
+        .position(|window| window == width_entry)
+        .expect("ImageWidth entry");
+    bytes[at + 8..at + 12].copy_from_slice(&0x8400_0000u32.to_be_bytes());
+    let refused = super::decode_within(&bytes, Develop::Fast, Some(1 << 30));
+    assert!(matches!(refused, Err(PipelineError::OverBudget(_))));
 }

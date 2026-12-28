@@ -259,7 +259,10 @@ fn gpu_xtrans_fixture_matches_cpu() {
 fn gpu_previews_match_cpu_at_odd_output_sizes() {
     let renderer = renderer();
     let mut ledger = ParityLedger::new("odd_preview_sizes");
-    for name in ["Fujifilm_FinePix_S5000_4-3.raf", "DJI_FC7303_16-9.dng"] {
+    for name in [
+        "Nikon_D2H_12bit_12bit_compressed_Lossy_type_1_3-2.nef",
+        "DJI_FC7303_16-9.dng",
+    ] {
         let bytes = std::fs::read(fixture_path(name)).expect("committed fixture");
         let mut frame = decode::decode(&bytes).unwrap();
         for (turn, orientation) in [
