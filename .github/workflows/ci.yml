@@ -39,9 +39,12 @@ jobs:
             nasm cmake ninja-build pkg-config libclang-dev \
             libheif-dev libheif-plugins-all \
             libimage-exiftool-perl libio-compress-brotli-perl qemu-user \
-            libvulkan1 mesa-vulkan-drivers
-          # Trixie's Vulkan loader races object naming against device teardown: https://github.com/KhronosGroup/Vulkan-Loader/pull/1866
-          echo "WGPU_DEBUG=0" >> "$GITHUB_ENV"
+            mesa-vulkan-drivers
+          # Trixie's Vulkan loader crashes when devices come and go in parallel: https://github.com/KhronosGroup/Vulkan-Loader/pull/1866
+          echo "deb http://deb.debian.org/debian forky main" > /etc/apt/sources.list.d/forky.list
+          printf 'Package: *\nPin: release n=forky\nPin-Priority: 100\n' > /etc/apt/preferences.d/forky
+          apt-get update
+          apt-get install -y --no-install-recommends libvulkan1/forky
       - name: Fetch ONNX Runtime
         if: runner.os == 'Linux' && runner.arch == 'X64'
         run: |
