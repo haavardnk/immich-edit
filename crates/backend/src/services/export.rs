@@ -1,6 +1,7 @@
 use bytes::Bytes;
 use raw_pipeline::edits::Edits;
 use raw_pipeline::frame::OutputFormat;
+use raw_pipeline::metadata::{Corrections, ExportMetadata};
 use serde::Deserialize;
 
 use crate::asset_key::AssetKey;
@@ -116,7 +117,6 @@ pub async fn render_export(
         let frame = frame.map_err(AppError::from)?;
         let fetched = fetched?;
         let original = known.or(fetched.as_ref()).ok_or(AppError::Internal)?;
-        let corrections = capture_exif::corrections(original);
         let output = params.output_format();
         let crop = raw_pipeline::geom::display_crop_px(
             frame.meta.orientation,
@@ -124,16 +124,25 @@ pub async fn render_export(
             (frame.meta.width as u32, frame.meta.height as u32),
         );
         let edge = resize.map(|r| r.output_edge(crop));
-        let metadata = match params.metadata() {
+        let location = match params.metadata() {
             MetadataOpt::All => Some(true),
             MetadataOpt::NoLocation => Some(false),
             MetadataOpt::None => None,
-        }
-        .map(|location| raw_pipeline::metadata::ExportMetadata {
-            exif: frame.exif.clone(),
-            location,
-            corrections,
-        });
+        };
+        let metadata = match location {
+            Some(location) => {
+                let imports = state.imports.store();
+                Some(ExportMetadata {
+                    exif: frame.exif.clone(),
+                    location,
+                    corrections: Corrections {
+                        credit: imports.credit(identity.owner, id.source()).await?,
+                        ..capture_exif::corrections(original)
+                    },
+                })
+            }
+            None => None,
+        };
         let opts = raw_pipeline::frame::RenderOptions {
             max_edge: edge.map_or(EXPORT_MAX_EDGE, |e| e.max_edge),
             enlarge: edge.is_some_and(|e| e.enlarge),

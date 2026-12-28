@@ -20,8 +20,8 @@ description: What immich-edit can and cannot do.
 | Selection bar (Organise, Edits, Metadata, compare, export, trash) and culling bar | ✓ Yes | Every layout; shared photos show their owner and can be deselected |
 | Bulk capture time: shift, set by a photo, sync cameras, one time for all, from file names | ✓ Yes | [Metadata](../editing/metadata.md); owned photos and videos |
 | Bulk descriptions and copy/paste of description, location, tags, and rating | ✓ Yes | [Metadata](../editing/metadata.md) |
-| Title, creator, copyright, camera, lens, and exposure fields | ✗ No | Immich cannot store them |
-| Import from a folder, files or a drop, with preview, known-photo check, RAW or JPEG choice, albums, tags, preset and renaming | ✓ Yes | [Import](../editing/import.md); desktop layout |
+| Title, creator, copyright, camera, lens, and exposure fields | ✗ No | Immich cannot store them; a creator and copyright given at import go into exports |
+| Import from a folder, files or a drop, with preview, known-photo check, RAW or JPEG choice, albums, tags, preset, creator, copyright and renaming | ✓ Yes | [Import](../editing/import.md); desktop layout |
 | Continue an interrupted import | ✓ Yes | Choose the same folder again |
 | Map view of geotagged photos, map place search, fullscreen map, and photo info mini map | ✓ Yes | [Map and geotagging](../editing/map.md) |
 | Set, move, remove, drag-drop, bulk, and copy/paste photo and video locations | ✓ Yes | Owned items; Undo for every change |
@@ -92,7 +92,7 @@ description: What immich-edit can and cannot do.
 | Capability | Available | Notes |
 | --- | :---: | --- |
 | Full-resolution export up to 65,535 px (JPEG, PNG, TIFF, WebP, HEIC, AVIF, JXL) | ✓ Yes | 16-bit for PNG, TIFF, JXL |
-| sRGB, Display P3, Adobe RGB and ProPhoto RGB output with automatic gamut mapping and safe EXIF | ✓ Yes | ProPhoto at 16 bits only; writes corrected Immich time, GPS, and description; Rec.2020 only as HDR PQ; no linear output |
+| sRGB, Display P3, Adobe RGB and ProPhoto RGB output with automatic gamut mapping and safe EXIF | ✓ Yes | ProPhoto at 16 bits only; writes corrected Immich time, GPS, and description, and the creator and copyright from import; Rec.2020 only as HDR PQ; no linear output |
 | Resize, output sharpening, watermarks, filename templates, export presets, batch jobs | ✓ Yes | [Export](../editing/export.md) |
 | Immich upload, stacking, replace original, conflict policy | ✓ Yes | — |
 | DNG/PSD export or XMP sidecar round-trip | ✗ No | — |

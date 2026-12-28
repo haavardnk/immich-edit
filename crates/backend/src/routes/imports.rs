@@ -12,7 +12,7 @@ use crate::error::AppError;
 use crate::routes::auth::AuthCtx;
 use crate::services::import_job;
 use crate::services::imports::{
-    Chunk, IMPORT_NAMES, ImportOptions, ImportRecord, ImportSummary, KnownPhoto, find_known,
+    Chunk, ImportOptions, ImportRecord, ImportSummary, KnownPhoto, find_known,
 };
 use crate::state::AppState;
 use file_list::FileEntry;
@@ -80,7 +80,7 @@ async fn check_options(
     ctx: &AuthCtx,
     options: &ImportOptions,
 ) -> Result<(), AppError> {
-    IMPORT_NAMES.parse(options.filename_template.as_deref())?;
+    options.check().map_err(AppError::BadRequest)?;
     if let Some(preset) = options.preset {
         let found = state.edits.get_preset(ctx.owner, preset.id).await?;
         found.ok_or_else(|| AppError::BadRequest("preset not found".into()))?;

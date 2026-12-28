@@ -1,9 +1,10 @@
 use kamadak_exif::{Field, Tag};
 
+use super::credit::Credit;
 use super::tags;
 
 const ARC_MILLIS: u64 = 1000;
-const MAX_DESCRIPTION_BYTES: usize = 2000;
+const MAX_TEXT_BYTES: usize = 2000;
 const TIME_TAGS: [u16; 6] = [0x9003, 0x9004, 0x9011, 0x9012, 0x9291, 0x9292];
 const DESCRIPTION_TAG: u16 = 0x010e;
 
@@ -12,6 +13,7 @@ pub struct Corrections {
     pub taken: Option<Taken>,
     pub location: Location,
     pub description: Description,
+    pub credit: Credit,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,7 +54,7 @@ pub enum Description {
 
 impl Corrections {
     pub(crate) fn rewrites(&self) -> bool {
-        !self.overrides().is_empty()
+        !self.overrides().is_empty() || !self.credit.tags().is_empty()
     }
 
     pub(crate) fn removes_location(&self) -> bool {
@@ -141,11 +143,11 @@ fn dms(value: f64) -> [(u32, u32); 3] {
     ]
 }
 
-fn capped(text: &str) -> &str {
-    if text.len() <= MAX_DESCRIPTION_BYTES {
+pub(super) fn capped(text: &str) -> &str {
+    if text.len() <= MAX_TEXT_BYTES {
         return text;
     }
-    let end = (0..=MAX_DESCRIPTION_BYTES)
+    let end = (0..=MAX_TEXT_BYTES)
         .rev()
         .find(|&i| text.is_char_boundary(i))
         .unwrap_or(0);

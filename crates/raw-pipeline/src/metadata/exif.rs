@@ -164,6 +164,7 @@ pub fn block(
             coordinates(source.iter().copied()),
             coordinates(overrides.iter()),
         );
+    let credit = corrections.credit.missing_in(exif).tags();
     let fields: Vec<Field> = source
         .into_iter()
         .filter(|field| is_copyable(field) && !cleared.contains(&field.tag.number()))
@@ -182,6 +183,7 @@ pub fn block(
     ]
     .into_iter()
     .chain(corrected)
+    .chain(credit)
     .collect();
     within_budget(&fields, &rewritten, budget)
 }
