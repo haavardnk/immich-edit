@@ -17,6 +17,8 @@ function summary(fields: Partial<ImportSummary>): ImportSummary {
     sent: 10,
     size: 100,
     received: 100,
+    library_root: null,
+    waiting: 0,
     ...fields
   };
 }

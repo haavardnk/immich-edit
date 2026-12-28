@@ -14,6 +14,8 @@
   let { run }: { run: ImportRun } = $props();
 
   const LISTED = 20;
+  const ARRIVAL_MS = 5000;
+  const LONGEST_ARRIVAL_MS = 60_000;
 
   const jobId = $derived(run.record.job_id);
   const handled = $derived((run.job?.completed ?? 0) + (run.job?.failed ?? 0));
@@ -26,6 +28,24 @@
       .join(' ')
   );
   const unread = $derived(run.failed.length);
+
+  const missing = $derived(run.record.waiting);
+
+  $effect(() => {
+    if (missing === 0) return;
+    let wait = ARRIVAL_MS;
+    let timer = setTimeout(look, wait);
+    async function look(): Promise<void> {
+      await run.refresh().catch(() => undefined);
+      wait = Math.min(wait * 2, LONGEST_ARRIVAL_MS);
+      if (!ended) timer = setTimeout(look, wait);
+    }
+    let ended = false;
+    return () => {
+      ended = true;
+      clearTimeout(timer);
+    };
+  });
 
   $effect(() => {
     void handled;
@@ -83,6 +103,15 @@
           Try again
         </Button>
       </Notice>
+    </div>
+  {/if}
+  {#if missing > 0}
+    <div transition:reveal>
+      <Notice
+        color="info"
+        title="Waiting for Immich to find {countOf(missing, 'file')}."
+        message="Album, tags and preset are added then. You can leave this page."
+      />
     </div>
   {/if}
   <dl>

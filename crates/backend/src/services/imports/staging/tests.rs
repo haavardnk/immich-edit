@@ -40,7 +40,7 @@ async fn a_restarted_server_hashes_the_whole_file() {
         .append(OWNER, import, 0, chunk(0, b"abc"))
         .await
         .unwrap();
-    let path = staging.file_path(OWNER, import, 0).unwrap();
+    let path = staging.import_dir(OWNER, import).unwrap().join("0");
     let mut unacknowledged = OpenOptions::new().append(true).open(&path).unwrap();
     unacknowledged.write_all(b"torn write").unwrap();
 
@@ -62,7 +62,7 @@ async fn a_lost_partial_file_starts_over() {
         .append(OWNER, import, 0, chunk(0, b"abc"))
         .await
         .unwrap();
-    std::fs::remove_file(staging.file_path(OWNER, import, 0).unwrap()).unwrap();
+    std::fs::remove_file(staging.import_dir(OWNER, import).unwrap().join("0")).unwrap();
 
     let lost = staging.append(OWNER, import, 0, chunk(3, b"def")).await;
     assert!(matches!(lost, Err(StagingError::Offset(0))), "{lost:?}");

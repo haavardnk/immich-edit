@@ -37,6 +37,25 @@ export function subfolders(nodes: readonly FolderNode[], path: string): readonly
   return findFolder(nodes, path)?.children ?? [];
 }
 
+export function folderTree(paths: readonly string[]): FolderNode[] {
+  const root: FolderNode = { name: '', path: '', children: [] };
+  for (const p of paths) {
+    const parts = p.replace(/^\//, '').split('/');
+    let node = root;
+    let acc = '';
+    for (const part of parts) {
+      acc = acc ? `${acc}/${part}` : `/${part}`;
+      let child = node.children.find((c) => c.name === part);
+      if (!child) {
+        child = { name: part, path: acc, children: [] };
+        node.children.push(child);
+      }
+      node = child;
+    }
+  }
+  return root.children;
+}
+
 export function allFolders(nodes: readonly FolderNode[]): FolderNode[] {
   return nodes.flatMap((node) => [node, ...allFolders(node.children)]);
 }

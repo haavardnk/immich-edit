@@ -8,6 +8,8 @@ services:
       - "3000:3000"
     volumes:
       - edit-data:/data
+      # To import into an Immich external library, add its line from Immich's compose file:
+      # - /srv/photos:/mnt/photos
     restart: unless-stopped
 
     # --- AI inference (optional overrides) ---

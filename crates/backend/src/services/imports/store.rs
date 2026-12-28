@@ -11,7 +11,7 @@ macro_rules! files {
     ($tail:literal) => {
         concat!(
             "SELECT position, shot, path, size, modified_at, captured_at, received, state, ",
-            "asset_id, added, restore, attached, updated_at, sha1 ",
+            "asset_id, added, restore, attached, updated_at, sha1, target ",
             "FROM import_files ",
             $tail
         )
@@ -19,10 +19,12 @@ macro_rules! files {
 }
 
 mod credit;
+mod external;
 mod sending;
 mod stale;
 
-pub use sending::Shot;
+pub use external::WaitingFile;
+pub use sending::{PastFile, Shot};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ImportStoreError {
@@ -72,6 +74,8 @@ pub struct ImportFile {
     pub updated_at: String,
     #[serde(skip)]
     pub sha1: Option<String>,
+    #[serde(skip)]
+    pub target: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, sqlx::FromRow)]
@@ -88,6 +92,8 @@ pub struct ImportSummary {
     pub sent: i64,
     pub size: i64,
     pub received: i64,
+    pub library_root: Option<String>,
+    pub waiting: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -124,7 +130,10 @@ macro_rules! summary {
             "AND NOT EXISTS (SELECT 1 FROM job_credentials c WHERE c.job_id = j.id)) AS paused, ",
             "COALESCE(SUM(f.state = 'sent'), 0) AS sent, ",
             "COALESCE(SUM(f.state = 'staged'), 0) AS staged, COALESCE(SUM(f.size), 0) AS size, ",
-            "COALESCE(SUM(f.received), 0) AS received ",
+            "COALESCE(SUM(f.received), 0) AS received, ",
+            "json_extract(i.options_json, '$.destination.root') AS library_root, ",
+            "COALESCE(SUM(f.state = 'sent' AND f.target IS NOT NULL AND f.asset_id IS NULL ",
+            "AND f.path NOT LIKE '%.xmp'), 0) AS waiting ",
             "FROM imports i LEFT JOIN import_files f ON f.import_id = i.id ",
             $tail
         )
@@ -361,7 +370,8 @@ impl ImportStore {
     pub async fn reserved(&self) -> Result<Reserved, ImportStoreError> {
         let (size, missing) = sqlx::query_as::<_, (i64, i64)>(
             "SELECT COALESCE(SUM(size), 0), COALESCE(SUM(size - received), 0) FROM import_files \
-             WHERE state = 'staged' OR (state = 'receiving' AND received > 0)",
+             WHERE (state = 'staged' OR (state = 'receiving' AND received > 0)) \
+               AND import_id NOT IN (SELECT import_id FROM import_folders)",
         )
         .fetch_one(&self.pool)
         .await?;

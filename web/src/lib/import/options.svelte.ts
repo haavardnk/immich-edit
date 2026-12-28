@@ -1,4 +1,4 @@
-import type { ImportOptions, ImportPreset } from '#lib/api/imports.ts';
+import type { Destination, ImportOptions, ImportPreset } from '#lib/api/imports.ts';
 import { templateError, IMPORT_NAMES } from '#lib/editor/filenameTemplate.ts';
 import { sortPresets, type PresetList } from '#lib/namedPresets/presetNames.ts';
 import { library } from '#lib/stores/library.svelte.ts';
@@ -14,13 +14,16 @@ const DEFAULTS: ImportOptions = {
   filename_template: null,
   pairs: 'stack',
   creator: null,
-  copyright: null
+  copyright: null,
+  destination: null
 };
 
 class ImportOptionsStore implements PresetList<ImportPreset> {
   form = $state.raw<ImportOptions>(DEFAULTS);
   #presetId = $state<string | null>(null);
+  #wantsLibrary = $state(false);
 
+  readonly toLibrary = $derived(this.#wantsLibrary || Boolean(this.form.destination));
   readonly presets = $derived(sortPresets(preferences.importPresets ?? []));
   readonly current = $derived(this.presets.find(({ id }) => id === this.#presetId) ?? null);
   readonly edited = $derived(this.current !== null && !sameValue(this.current.options, this.form));
@@ -36,13 +39,20 @@ class ImportOptionsStore implements PresetList<ImportPreset> {
 
   apply = (preset: ImportPreset): void => {
     this.#presetId = preset.id;
-    this.form = preset.options;
+    this.form = { ...DEFAULTS, ...preset.options };
+    this.#wantsLibrary = false;
     this.dropMissing();
   };
 
   deselect = (): void => {
     this.#presetId = null;
     this.form = DEFAULTS;
+    this.#wantsLibrary = false;
+  };
+
+  useLibrary = (wanted: boolean, destination: Destination | null = null): void => {
+    this.#wantsLibrary = wanted;
+    this.set({ destination });
   };
 
   create = async (name: string): Promise<boolean> => {

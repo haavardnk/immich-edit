@@ -16,6 +16,8 @@ pub struct PastFile {
     pub size: i64,
     pub captured_at: Option<String>,
     pub sha1: String,
+    pub target: Option<String>,
+    pub asset_id: Option<String>,
 }
 
 impl ImportStore {
@@ -120,7 +122,7 @@ impl ImportStore {
         sizes: &[i64],
     ) -> Result<Vec<PastFile>, ImportStoreError> {
         Ok(sqlx::query_as::<_, PastFile>(
-            "SELECT f.path, f.size, f.captured_at, f.sha1 FROM import_files f \
+            "SELECT f.path, f.size, f.captured_at, f.sha1, f.target, f.asset_id FROM import_files f \
              JOIN imports i ON i.id = f.import_id \
              WHERE i.user_id = ?1 AND f.state = 'sent' AND f.sha1 IS NOT NULL \
                AND f.size IN (SELECT value FROM json_each(?2))",

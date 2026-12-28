@@ -70,6 +70,12 @@ If you put an auth proxy (such as Cloudflare Access) in front of immich-edit, al
 The folder picker of [Import](../editing/import.md) in Chrome and Edge needs HTTPS too. Over plain
 HTTP the browser's upload dialog opens instead, and importing still works.
 
+## External libraries
+
+To import into an Immich external library, mount its folder in immich-edit at the same path as in
+Immich, without `:ro`. See
+[External libraries](external-libraries.md) for the volume line and how to check it.
+
 ## Health checks
 
 | Endpoint | Auth | Purpose |

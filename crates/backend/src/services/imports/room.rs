@@ -1,13 +1,12 @@
+use std::collections::HashMap;
+use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
-
-use tokio::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 
 use super::StagingError;
 use super::store::{ImportStore, Reserved};
-use crate::services::disk_space::available_bytes;
-
-const DISK_RESERVE: u64 = 2 * 1024 * 1024 * 1024;
+use crate::services::disk_space::{DISK_RESERVE, available_bytes};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shortage {
@@ -33,20 +32,23 @@ fn fits_on_disk(bytes: u64, available: u64) -> Result<(), Shortage> {
 pub(super) struct Room {
     limit: u64,
     starting: AtomicU64,
-    writing: AtomicU64,
-    gate: Mutex<()>,
+    writing: Mutex<HashMap<u64, u64>>,
+    gate: tokio::sync::Mutex<()>,
 }
 
 pub(super) struct Admission<'a> {
     room: &'a Room,
     size: u64,
+    disk: u64,
     chunk: u64,
 }
 
 impl Drop for Admission<'_> {
     fn drop(&mut self) {
         self.room.starting.fetch_sub(self.size, Ordering::SeqCst);
-        self.room.writing.fetch_sub(self.chunk, Ordering::SeqCst);
+        if let Some(writing) = self.room.writing().get_mut(&self.disk) {
+            *writing -= self.chunk;
+        }
     }
 }
 
@@ -55,8 +57,8 @@ impl Room {
         Self {
             limit,
             starting: AtomicU64::new(0),
-            writing: AtomicU64::new(0),
-            gate: Mutex::new(()),
+            writing: Mutex::default(),
+            gate: tokio::sync::Mutex::new(()),
         }
     }
 
@@ -72,9 +74,9 @@ impl Room {
         let mut reserved = store.reserved().await?;
         reserved.size += starting;
         reserved.missing += starting;
-        may_start(self.limit, reserved, size, free_space(root).await?)
-            .map_err(StagingError::Full)?;
-        Ok(self.admission(size, chunk))
+        let disk = disk_of(root).await?;
+        may_start(self.limit, reserved, size, disk.available).map_err(StagingError::Full)?;
+        Ok(self.admission(size, disk.id, chunk))
     }
 
     pub(super) async fn continue_file(
@@ -83,25 +85,44 @@ impl Room {
         chunk: u64,
     ) -> Result<Admission<'_>, StagingError> {
         let _gate = self.gate.lock().await;
-        let writing = self.writing.load(Ordering::SeqCst);
-        fits_on_disk(writing + chunk, free_space(root).await?).map_err(StagingError::Full)?;
-        Ok(self.admission(0, chunk))
+        let disk = disk_of(root).await?;
+        let writing = self.writing().get(&disk.id).copied().unwrap_or(0);
+        fits_on_disk(writing + chunk, disk.available).map_err(StagingError::Full)?;
+        Ok(self.admission(0, disk.id, chunk))
     }
 
-    fn admission(&self, size: u64, chunk: u64) -> Admission<'_> {
+    fn writing(&self) -> MutexGuard<'_, HashMap<u64, u64>> {
+        self.writing
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn admission(&self, size: u64, disk: u64, chunk: u64) -> Admission<'_> {
         self.starting.fetch_add(size, Ordering::SeqCst);
-        self.writing.fetch_add(chunk, Ordering::SeqCst);
+        *self.writing().entry(disk).or_default() += chunk;
         Admission {
             room: self,
             size,
+            disk,
             chunk,
         }
     }
 }
 
-async fn free_space(root: &Path) -> Result<u64, StagingError> {
+struct Disk {
+    id: u64,
+    available: u64,
+}
+
+async fn disk_of(root: &Path) -> Result<Disk, StagingError> {
     let root = root.to_path_buf();
-    Ok(tokio::task::spawn_blocking(move || available_bytes(&root)).await??)
+    let look = move || {
+        Ok::<_, std::io::Error>(Disk {
+            id: std::fs::metadata(&root)?.dev(),
+            available: available_bytes(&root)?,
+        })
+    };
+    Ok(tokio::task::spawn_blocking(look).await??)
 }
 
 #[cfg(test)]
@@ -130,6 +151,17 @@ mod tests {
                 "{held:?}"
             );
         }
+    }
+
+    #[tokio::test]
+    async fn a_large_file_holds_room_only_on_its_own_disk() {
+        let folder = tempfile::tempdir().unwrap();
+        let room = Room::new(50 * GB);
+        let here = disk_of(folder.path()).await.unwrap();
+        let _elsewhere = room.admission(0, here.id + 1, here.available);
+        assert!(room.continue_file(folder.path(), 1).await.is_ok());
+        let _here = room.admission(0, here.id, here.available);
+        assert!(room.continue_file(folder.path(), 1).await.is_err());
     }
 
     #[test]

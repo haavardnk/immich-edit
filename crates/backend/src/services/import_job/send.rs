@@ -1,3 +1,4 @@
+use std::path::PathBuf;
 use std::time::Duration;
 
 use chrono::Utc;
@@ -8,7 +9,7 @@ use crate::error::AppError;
 use crate::immich::{ImmichError, UploadRequest};
 use crate::services::cleanup::warn_unless_missing;
 use crate::services::imports::{
-    FileKind, FileState, ImportFile, ImportStoreError, Shot, sidecar_target,
+    FileKind, FileState, ImportFile, ImportStoreError, Shot, StagingError, sidecar_target,
 };
 use crate::services::trash;
 
@@ -30,6 +31,16 @@ pub(super) enum SendError {
     Store(#[from] ImportStoreError),
     #[error("read the staged file: {0}")]
     Io(#[from] std::io::Error),
+    #[error(transparent)]
+    Staging(#[from] StagingError),
+    #[error("write to the library: {0}")]
+    Library(std::io::Error),
+    #[error("The library's disk is full. The file is kept.")]
+    LibraryFull,
+    #[error("Another sidecar is already beside the photo. Yours is kept.")]
+    SidecarTaken,
+    #[error("Another file took its name. Try again.")]
+    NameTaken,
 }
 
 pub(super) struct Settled {
@@ -104,10 +115,10 @@ impl Sending<'_> {
         sidecar: Option<&ImportFile>,
     ) -> Result<(Uuid, bool), SendError> {
         let sidecar = match sidecar {
-            Some(sidecar) => Some(tokio::fs::read(self.staged_path(sidecar)?).await?),
+            Some(sidecar) => Some(tokio::fs::read(self.staged_path(sidecar).await?).await?),
             None => None,
         };
-        let content = tokio::fs::File::open(self.staged_path(file)?).await?;
+        let content = tokio::fs::File::open(self.staged_path(file).await?).await?;
         let filename = new_name(shot, file, number)?;
         let created = captured(file)
             .or_else(|| modified(file))
@@ -149,15 +160,15 @@ impl Sending<'_> {
     }
 
     pub(super) async fn remove_staged(&self, file: &ImportFile) {
-        if let Ok(path) = self.staged_path(file) {
+        if let Ok(path) = self.staged_path(file).await {
             warn_unless_missing(tokio::fs::remove_file(&path).await, &path);
         }
     }
 
-    fn staged_path(&self, file: &ImportFile) -> std::io::Result<std::path::PathBuf> {
-        self.state
-            .imports
-            .file_path(self.identity.owner, self.import, file.position)
+    pub(super) async fn staged_path(&self, file: &ImportFile) -> Result<PathBuf, StagingError> {
+        let staging = &self.state.imports;
+        let dir = staging.dir(self.identity.owner, self.import).await?;
+        Ok(dir.file(file.position)?)
     }
 }
 

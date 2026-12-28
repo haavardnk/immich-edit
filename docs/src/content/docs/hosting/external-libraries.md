@@ -1,10 +1,10 @@
 ---
 title: External libraries
-description: Give immich-edit the folders of your Immich external libraries and check them.
+description: Let immich-edit write imported photos into the folders of your Immich external libraries.
 ---
 
 An external library is a folder on your server that Immich reads but does not manage. Give
-immich-edit the same folder, then check that it can read and write there.
+immich-edit the same folder, and [Import](../editing/import.md) can copy photos straight into it.
 
 ## Add the folder
 
@@ -28,6 +28,10 @@ If the paths can't be the same, set [`LIBRARY_PATH_MAP`](configuration.md#settin
 
 **External libraries** lists the libraries of all Immich users. Every folder that isn't ready says
 what to change; press **Check again** afterwards.
+
+<!-- SCREENSHOT: import-shots.sh + compose.cjs libraries-desktop -->
+
+![One library is ready, one has no permission and one is not mounted, with the steps to fix each](../../../assets/shots/libraries-desktop.png)
 
 | Status | Meaning |
 | --- | --- |
@@ -69,3 +73,15 @@ first; otherwise the container stops with `data dir not writable`.
 
 On Unraid, turn on **Advanced View** in the container's settings and put `--group-add=100` or
 `--user=99:100` in **Extra Parameters**.
+
+## What an import writes
+
+Owners can choose a ready library as the **Destination** in
+[Import](../editing/import.md#choose-where-they-go).
+
+- Files wait in a hidden `.immich-edit` folder at the top of the library while they are copied, and
+  the folder is removed when they are in place.
+- They need room on that disk, where immich-edit always leaves 2 GB free, and do not count towards
+  `IMPORT_STAGING_GB`.
+- New files and folders get the group of the folder they are in, and that group can write to them.
+- No file is ever replaced.

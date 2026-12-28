@@ -11,7 +11,7 @@ use uuid::Uuid;
 use super::Sample;
 use super::mounts::{mount_points, shares_data};
 use super::path_map::PathMap;
-use crate::services::disk_space::available_bytes;
+use crate::services::disk_space::spare_bytes;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
@@ -86,7 +86,7 @@ fn inspect(
     }
     try_writing(&folder)?;
     Ok(PathStatus::Ready {
-        free: available_bytes(&folder)?,
+        free: spare_bytes(&folder)?,
     })
 }
 

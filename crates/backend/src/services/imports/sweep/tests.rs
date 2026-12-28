@@ -40,7 +40,7 @@ async fn only_idle_partial_files_are_swept() {
     let staging = ImportStaging::new(dir.path(), 1 << 30, store.clone()).unwrap();
     let partial = import(&staging, b"abc").await;
     let complete = import(&staging, b"abcdef").await;
-    let paths = [partial, complete].map(|id| staging.file_path(OWNER, id, 0).unwrap());
+    let paths = [partial, complete].map(|id| staging.import_dir(OWNER, id).unwrap().join("0"));
 
     let early = staging
         .sweep(Utc::now() + Duration::days(13))
@@ -66,7 +66,7 @@ async fn files_the_database_does_not_know_are_kept() {
     let edits = EditsStore::migrated_memory().await.unwrap();
     let staging = ImportStaging::new(dir.path(), 1 << 30, ImportStore::new(edits.pool())).unwrap();
     let id = import(&staging, b"abcdef").await;
-    let path = staging.file_path(OWNER, id, 0).unwrap();
+    let path = staging.import_dir(OWNER, id).unwrap().join("0");
     let empty = path
         .parent()
         .unwrap()

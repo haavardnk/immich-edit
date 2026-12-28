@@ -8,9 +8,9 @@
 </script>
 
 <div
-  class="flex items-center gap-2 rounded-lg bg-light py-1 ps-3 pe-1 font-mono text-xs text-light-950"
+  class="@container flex items-center gap-2 rounded-lg bg-light py-1 ps-3 pe-1 font-mono text-xs text-light-950"
 >
-  <code class="min-w-0 flex-1 wrap-anywhere">{@render children()}</code>
+  <code class="min-w-0 flex-1 wrap-anywhere @max-[17rem]:text-micro">{@render children()}</code>
   <IconButton
     size="tiny"
     variant="ghost"

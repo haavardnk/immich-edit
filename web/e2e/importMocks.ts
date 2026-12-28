@@ -1,6 +1,8 @@
 import type { BrowserContext, Page, Route } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import type { ExternalLibrary } from '../src/lib/api/libraries';
+import type { Destination, LayoutFolder, LayoutGroup } from '../src/lib/api/imports';
 import { json } from './helpers';
 
 export interface CardPhoto {
@@ -43,6 +45,9 @@ export interface ImportMockOptions {
   room?: number | null;
   cloudflare?: boolean;
   past?: MockImport[];
+  libraries?: ExternalLibrary[];
+  folders?: string[];
+  excludes?: string;
 }
 
 const NOW = '2026-12-22T14:00:00Z';
@@ -118,6 +123,34 @@ export async function makeCard(page: Page, root: string, photos: CardPhoto[]): P
   );
 }
 
+function destinationOf(options: unknown): Destination | null {
+  return (options as { destination?: Destination | null } | null)?.destination ?? null;
+}
+
+function layout(
+  { folder, organize }: Destination,
+  groups: LayoutGroup[],
+  known: string[]
+): LayoutFolder[] {
+  const counts = new Map([[folder, 0]]);
+  for (const { folder: from, date, count } of groups) {
+    const below = { date: `${date.slice(0, 4)}/${date}`, card: from, flat: '' }[organize];
+    const parts = [folder, below].filter(Boolean).join('/').split('/');
+    parts.forEach((_, at) => {
+      const path = parts.slice(0, at + 1).join('/');
+      if (path.length >= folder.length) counts.set(path, counts.get(path) ?? 0);
+    });
+    counts.set(parts.join('/'), (counts.get(parts.join('/')) ?? 0) + count);
+  }
+  return [...counts]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([path, count]) => ({
+      path,
+      count,
+      new: path !== '' && !known.some((entry) => `${entry}/`.startsWith(`${path}/`))
+    }));
+}
+
 function shotKey(path: string): string {
   return path.replace(/\.[^./]+$/, '').toLowerCase();
 }
@@ -128,17 +161,27 @@ export class ImportMock {
   chunks = 0;
   reads = 0;
   stuck: 'running' | 'cancelled' | null = null;
+  found = true;
+  layoutFails = false;
+  libraries: ExternalLibrary[];
   answer: ((route: Route, position: number) => Promise<boolean>) | null = null;
   #opts: ImportMockOptions;
 
   constructor(opts: ImportMockOptions = {}) {
     this.#opts = opts;
     this.imports = [...(opts.past ?? [])];
+    this.libraries = opts.libraries ?? [];
   }
 
   async install(page: Page | BrowserContext): Promise<void> {
     await page.addInitScript(() => Reflect.deleteProperty(window, 'showDirectoryPicker'));
     await page.route('**/api/imports**', (route) => this.#handle(route));
+    await page.route('**/api/libraries/check', (route) =>
+      route.fulfill(json({ listed: true, libraries: this.libraries }))
+    );
+    await page.route('**/api/folders/paths', (route) =>
+      route.fulfill(json(this.#opts.folders ?? []))
+    );
     await page.route('**/api/jobs', (route) => route.fulfill(json(this.#jobs())));
     await page.route('**/api/jobs/*', (route) => {
       const id = new URL(route.request().url()).pathname.split('/').at(-1);
@@ -155,7 +198,9 @@ export class ImportMock {
       staged: count('staged'),
       sent: count('sent'),
       size: files.reduce((sum, file) => sum + file.size, 0),
-      received: files.reduce((sum, file) => sum + file.received, 0)
+      received: files.reduce((sum, file) => sum + file.received, 0),
+      library_root: destinationOf(rest.options)?.root ?? null,
+      waiting: destinationOf(rest.options) && !this.found ? count('sent') : 0
     };
   }
 
@@ -219,6 +264,24 @@ export class ImportMock {
       await route.fulfill(json({ extensions, room, cloudflare }));
       return;
     }
+    if (id === 'layout') {
+      if (this.layoutFails) {
+        await route.fulfill(
+          json({ code: 'upstream_timeout', message: 'Immich did not answer' }, 504)
+        );
+        return;
+      }
+      const { destination, groups } = request.postDataJSON() as {
+        destination: Destination;
+        groups: LayoutGroup[];
+      };
+      const known = (this.#opts.folders ?? []).map((path) =>
+        path.slice(destination.root.length + 1)
+      );
+      const folders = layout(destination, groups, known);
+      await route.fulfill(json({ folders, excluded_by: this.#opts.excludes ?? null }));
+      return;
+    }
     if (id === 'known') {
       const { files } = request.postDataJSON() as { files: { path: string }[] };
       const known = this.#opts.known ?? {};
@@ -252,7 +315,11 @@ export class ImportMock {
       entry.files.filter(({ state }) => state === 'staged').forEach((file) => this.#send(file));
     }
     if (action === 'finish') entry.finished_at = NOW;
-    await route.fulfill(json({ ...this.#summary(entry), files: entry.files }));
+    const files = entry.files.map((file) => ({
+      ...file,
+      asset_id: destinationOf(entry.options) && !this.found ? null : file.asset_id
+    }));
+    await route.fulfill(json({ ...this.#summary(entry), files }));
   }
 
   #send(file: MockFile): void {

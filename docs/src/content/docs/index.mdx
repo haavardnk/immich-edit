@@ -10,6 +10,7 @@ import banner from '../../assets/banner.png';
 import developShot from '../../assets/shots/develop-desktop.png';
 import masksShot from '../../assets/shots/masks-desktop.png';
 import cullShot from '../../assets/shots/cull-desktop.png';
+import importShot from '../../assets/shots/import-desktop.png';
 import trackShot from '../../assets/shots/track-desktop.png';
 
 <div class="hero-banner">
@@ -68,6 +69,21 @@ import trackShot from '../../assets/shots/track-desktop.png';
 
   <div class="ie-feature ie-feature-reverse">
     <div class="ie-feature-copy">
+      <h2>Import from card to library</h2>
+      <p>
+        See what is new on a memory card or in a folder, check focus in a large preview, and import
+        only the photos you want. Send them to Immich or into dated folders in an external library,
+        with albums, tags, and a develop preset already applied.
+      </p>
+      <a href="editing/import/">Import guide →</a>
+    </div>
+    <div class="ie-feature-media">
+      <Image src={importShot} alt="Import page with new photos grouped by day and import options" />
+    </div>
+  </div>
+
+  <div class="ie-feature">
+    <div class="ie-feature-copy">
       <h2>Map and GPX track geotagging</h2>
       <p>
         Explore your library on an interactive map, save favorite places, copy and paste locations
@@ -88,7 +104,7 @@ import trackShot from '../../assets/shots/track-desktop.png';
     [Install immich-edit](start/install.md).
   </Card>
   <Card title="Edit photos" icon="pencil">
-    Browse, cull, geotag, develop RAW files, mask locally, and export back to Immich. Originals
+    Import, cull, geotag, develop RAW files, mask locally, and export back to Immich. Originals
     stay untouched. [Explore the editing guide](editing/workspace.md).
   </Card>
   <Card title="Self-host" icon="setting">

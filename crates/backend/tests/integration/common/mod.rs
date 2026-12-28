@@ -48,6 +48,7 @@ mod http;
 mod immich;
 mod imports;
 mod jobs;
+mod libraries;
 mod logs;
 #[cfg(feature = "ml")]
 mod models;
@@ -62,6 +63,7 @@ pub use http::*;
 pub use immich::*;
 pub use imports::*;
 pub use jobs::*;
+pub use libraries::*;
 pub use logs::*;
 #[cfg(feature = "ml")]
 pub use models::*;
