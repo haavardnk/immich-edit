@@ -153,7 +153,7 @@ asserts that a display slider redraws the canvas with no `/preview` or `/source`
 that a browser without WebGPU, or one whose renderer fails to load, gets server previews. Other
 specs pin the server renderer through `installMocks`; pass `renderer: 'auto'` to opt in.
 
-CI fails when `web_render_bg.wasm` grows past 600 KiB gzipped.
+CI fails when `web_render_bg.wasm` grows past 640 KiB gzipped.
 
 Raw-pipeline integration tests share the `raw-pipeline-testkit` crate for fixture discovery,
 synthetic frames, JPEG decoding, and parity metrics. Add a helper to its modules instead of copying

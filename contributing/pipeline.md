@@ -241,7 +241,9 @@ RAW rendering has three profile outcomes:
 - **Flat** skips the profile stage and uses only the camera matrix.
 
 Non-RAW input is always Flat. Neutral RAW rendering carries no hidden content-dependent exposure.
-Matched DCP baseline exposure applies only through its explicit profile control.
+
+A DNG's own `BaselineExposure` always applies as a gain, in every profile outcome. A matched DCP's
+baseline exposure offset applies only through its explicit profile control.
 
 The DCP HueSatMap runs in the `Tone` stage right after user white balance and before exposure and
 every user tone and color operator, matching the DNG order. Sliders therefore act on the
@@ -255,20 +257,33 @@ Working textures use linear scene-referred sRGB primaries except while DCP table
 ProPhoto. The profile tone curve precedes output gamut conversion. Curves then act on the
 display-encoded values, so curve coordinates match what the screen shows. A luma lift that would
 push a channel past white desaturates toward its target luminance instead of clipping. The creative
-LUT runs last in display-referred sRGB. For Display P3 output, colors are first gamut-mapped into
-sRGB, graded, and then converted back to P3, so a LUT gives the same look in either output space.
-While a LUT is active, P3 colors outside sRGB clip to the sRGB boundary.
+LUT runs last in display-referred sRGB. For wider output spaces, colors are first gamut-mapped into
+sRGB, graded, and then converted back, so a LUT gives the same look in every output space. While a
+LUT is active, colors outside sRGB clip to the sRGB boundary.
 
 ## Output color and warnings
 
-`RenderOptions.output_color_space` selects sRGB or Display P3. The working space stays unchanged;
-the primary matrix, gamut mapping, transfer curve, and matching ICC profile apply at output.
+`RenderOptions.output_color_space` selects sRGB, Display P3, Adobe RGB or ProPhoto RGB
+(`color/output_space.rs`). Browser renders take only sRGB and Display P3. The working space stays
+unchanged; the primary matrix, gamut mapping, transfer curve, and matching ICC profile apply at output.
 Gamut mapping keeps Oklab hue and lightness and reduces chroma until the color fits the output
 space. Lightness above white maps to white.
 
 Clipping and gamut classes travel through the GPU display texture's alpha channel until readback.
 Any pass added after tone must preserve or recompute alpha. CPU and GPU classify the undithered,
 post-LUT display result. Warnings are preview-only and never enter edits or exports.
+
+## HDR
+
+With `RenderOptions.hdr` set and HDR on for the photo (`hdr::wants_gain`), a render also returns a
+plane of log2 gains over the SDR result, in `RenderedImage::hdr_gain`. The SDR pixels are the same
+with HDR on or off. `hdr/cpu.rs` and `hdr_gain.wgsl` compute the plane from the linear image before
+the finish and must stay in parity. A gain map in the source file is added afterwards on the host
+(`hdr::follow_source`).
+
+JPEG carries the plane as a gain map. AVIF, HEIC and JPEG XL apply it and encode Rec.2020 PQ
+(`encode/pq.rs`). `RenderOptions.hdr_range` paints the **Show HDR range** preview from the same plane
+(`hdr/range.rs`).
 
 ## Export final stage
 
@@ -290,8 +305,8 @@ stay identical from there on by construction.
 1. **Watermark.** `RenderOptions.watermark` composites a decoded PNG (`finish/watermark.rs`) last,
    so it is never resampled with the photo or sharpened. Its size and inset are fractions of the
    photo's short edge; it is placed at one of nine anchors and blended with its own alpha times the
-   chosen opacity. The PNG is treated as sRGB and converted through linear light for Display P3
-   exports.
+   chosen opacity. The PNG is treated as sRGB and converted through linear light for the
+   other output spaces.
 
 ## Masks
 
