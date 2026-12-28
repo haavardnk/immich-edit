@@ -36,8 +36,11 @@ export interface RemovedAsset {
   asset: AssetSummary;
 }
 
+type Restore = (assets: AssetSummary[]) => void;
+
 export interface Removal {
   list: number;
+  order: number;
   items: RemovedAsset[];
   successorSlots: number[];
 }
@@ -48,6 +51,8 @@ class BrowsingStore {
   readonly visible = $derived(this.assets.filter((asset) => this.shows(asset)));
   private pager = $state.raw<BrowsePager | null>(null);
   private list = 0;
+  private order = 0;
+  private restore: Restore | null = null;
 
   get count(): number {
     return Math.max(
@@ -72,6 +77,14 @@ class BrowsingStore {
     this.list += 1;
     this.assets = assets;
     this.pager = pager;
+    this.restore = null;
+  }
+
+  arrange(assets: AssetSummary[], restore: Restore): void {
+    if (this.restore !== restore) this.set(assets);
+    this.restore = restore;
+    this.order += 1;
+    this.assets = assets;
   }
 
   isFeed(assets: AssetSummary[], pager: BrowsePager): boolean {
@@ -83,6 +96,7 @@ class BrowsingStore {
     this.assets = [];
     this.total = undefined;
     this.pager = null;
+    this.restore = null;
   }
 
   requestMore(): Promise<boolean> {
@@ -162,11 +176,15 @@ class BrowsingStore {
       this.total = Math.max(0, this.total - items.length + successorSlots.length);
     }
     if (items.length > 0) feedCache.clear();
-    return { list: this.list, items, successorSlots };
+    return { list: this.list, order: this.order, items, successorSlots };
   }
 
   reinsert(removal: Removal, keep: (asset: AssetSummary) => boolean = () => true): void {
     if (removal.list !== this.list) return;
+    if (this.restore && removal.order !== this.order) {
+      this.restore(removal.items.map(({ asset }) => asset).filter(keep));
+      return;
+    }
     let added = 0;
     for (const { index, asset } of removal.items) {
       if (!keep(asset) || this.assets.some((a) => a.id === asset.id)) continue;
