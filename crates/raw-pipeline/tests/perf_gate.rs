@@ -45,6 +45,7 @@ fn ctx_with_sigma(capture_sigma: Option<f32>) -> OpContext {
                 [-0.20, 1.45, -0.25],
                 [0.02, -0.45, 1.43],
             ],
+            file_gain: 1.0,
             is_raw: true,
             capture_sigma: capture_sigma.map(CaptureSigma::uniform),
             preview_mode: raw_pipeline::frame::PreviewMode::None,

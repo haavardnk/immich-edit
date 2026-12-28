@@ -101,6 +101,7 @@ impl Bitmap {
                 orientation,
                 is_raw: false,
                 capture_sigma: None,
+                baseline_ev: 0.0,
                 model: String::new(),
                 source_hdr: self.hdr,
             },

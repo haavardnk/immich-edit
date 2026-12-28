@@ -1,6 +1,7 @@
 use crate::edits::HSL_BANDS;
 use crate::math::{linear_srgb_to_oklab, luma, oklab_to_linear_srgb, rgb_tone};
 use crate::ops::LinearImage;
+use crate::ops::file_exposure::HighlightRestore;
 use crate::ops::tone_regions::ShadowsGuide;
 use multiversion::multiversion;
 use rayon::prelude::*;
@@ -14,6 +15,7 @@ pub enum CpuFusedOp {
     ColorMatrix {
         m: [[f32; 3]; 3],
     },
+    HighlightRestore(HighlightRestore),
     Exposure {
         factor: f32,
     },
@@ -151,6 +153,11 @@ fn apply_op_row(op: &CpuFusedOp, base: usize, r: &mut [f32], g: &mut [f32], b: &
                 *r = nr;
                 *g = ng;
                 *b = nb;
+            }
+        }
+        CpuFusedOp::HighlightRestore(restore) => {
+            for ((r, g), b) in rgb(r, g, b) {
+                [*r, *g, *b] = restore.apply([*r, *g, *b]);
             }
         }
         CpuFusedOp::Exposure { factor } => {

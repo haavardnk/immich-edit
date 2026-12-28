@@ -26,6 +26,7 @@ fn make_mosaic_frame_with<F: Fn(usize, usize) -> f32>(
             orientation: (false, false, false),
             is_raw: false,
             capture_sigma: None,
+            baseline_ev: 0.0,
             model: String::new(),
             source_hdr: None,
         },
@@ -59,6 +60,7 @@ fn make_frame_with<F: Fn(usize, usize) -> f32>(w: usize, h: usize, f: F) -> RawF
             orientation: (false, false, false),
             is_raw: false,
             capture_sigma: None,
+            baseline_ev: 0.0,
             model: String::new(),
             source_hdr: None,
         },
@@ -116,6 +118,18 @@ fn exposure_follows_scene_brightness() {
     if exposures[2].abs() > 0.7 {
         panic!("mid-grey scene should need little exposure: {exposures:?}");
     }
+}
+
+#[test]
+fn exposure_makes_up_for_the_file_baseline() {
+    let exposure = |baseline_ev: f32| {
+        let mut frame = make_ramp(0.18, 96, 64);
+        frame.meta.is_raw = true;
+        frame.meta.baseline_ev = baseline_ev;
+        auto(&frame, &Edits::default()).basic.exposure_ev
+    };
+    let change = exposure(-0.5) - exposure(0.0);
+    assert!((0.2..0.8).contains(&change), "exposure moved by {change}");
 }
 
 #[test]

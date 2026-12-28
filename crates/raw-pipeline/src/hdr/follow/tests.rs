@@ -33,6 +33,7 @@ fn meta(orientation: OrientFlips, gain: Option<SourceGain>) -> FrameMeta {
         orientation,
         is_raw: false,
         capture_sigma: None,
+        baseline_ev: 0.0,
         model: String::new(),
         source_hdr: Some(SourceHdr {
             kind: SourceHdrKind::GainMap,

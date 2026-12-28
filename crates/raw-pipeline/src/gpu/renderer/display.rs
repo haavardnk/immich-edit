@@ -313,13 +313,9 @@ impl GpuRenderer {
             Some(guard) => &guard[0].post_lin,
             None => &p.linear_texture,
         };
-        let gain = HdrGain::for_render(
-            &edits,
-            opts,
-            plan.ctx_op.render.dcp.as_deref(),
-            meta.source_hdr.as_ref(),
-        )
-        .map(|gain| self.encode_hdr_gain(&mut encoder, &gain, linear_src, out_dims, &mut retained));
+        let gain = HdrGain::for_render(&edits, opts, plan.ctx_op.render.dcp.as_deref(), meta).map(
+            |gain| self.encode_hdr_gain(&mut encoder, &gain, linear_src, out_dims, &mut retained),
+        );
         #[cfg(feature = "web")]
         let follow = gain.is_some().then(|| (meta.clone(), edits.clone()));
         let lut = self.maybe_encode_lut(&mut encoder, &edits, opts, display);

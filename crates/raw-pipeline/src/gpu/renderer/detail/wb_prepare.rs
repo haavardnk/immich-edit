@@ -37,6 +37,7 @@ impl GpuRenderer {
             render: RenderContext {
                 wb_coeffs: meta.wb_coeffs,
                 cam_to_srgb: setup.cam_to_srgb,
+                file_gain: setup.file_gain,
                 is_raw: meta.is_raw,
                 capture_sigma: meta
                     .capture_sigma

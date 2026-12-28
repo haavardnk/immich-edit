@@ -65,6 +65,7 @@ fn probe_ctx() -> OpContext {
                 [-0.15, 1.28, -0.13],
                 [0.02, -0.31, 1.29],
             ],
+            file_gain: 0.7,
             is_raw: true,
             capture_sigma: None,
             preview_mode: crate::frame::PreviewMode::None,

@@ -37,6 +37,7 @@ fn raw_frame(width: usize, height: usize, data: Vec<f32>) -> RawFrame {
             orientation: (false, false, false),
             is_raw: true,
             capture_sigma: None,
+            baseline_ev: 0.0,
             model: String::new(),
             source_hdr: None,
         },

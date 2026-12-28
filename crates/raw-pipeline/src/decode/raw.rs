@@ -6,12 +6,13 @@ use super::highlights::{reconstruct_mosaic, reconstruct_rgb};
 use super::mosaic::{Mosaic, active_area};
 use crate::PipelineError;
 use crate::cpu::demosaic::{mosaic_to_rgb, parse_xtrans};
-use crate::frame::{FrameId, FrameMeta, RawFrame};
+use crate::frame::{FrameId, FrameMeta, MAX_BASELINE_EV, RawFrame};
 use crate::geom::dng_warp::EmbeddedLens;
 use crate::metadata::Tags;
 use crate::sensor_sample::camera_wb_coeffs;
 use rawler::RawImage;
 use rawler::cfa::{CFA, CFALayout};
+use rawler::formats::tiff::SRational;
 use rawler::imgop::Dim2;
 use rawler::imgop::render::{ProcessingStep, RenderOptions, render};
 use rawler::imgop::sensor::SensorType;
@@ -65,6 +66,13 @@ pub(super) fn frame_bytes(raw: &RawImage, develop: Develop) -> u64 {
     samples.saturating_mul(size_of::<f32>() as u64)
 }
 
+fn baseline_ev(exposure: Option<SRational>) -> f32 {
+    exposure
+        .filter(|ev| ev.d != 0)
+        .map_or(0.0, |ev| ev.n as f32 / ev.d as f32)
+        .clamp(-MAX_BASELINE_EV, MAX_BASELINE_EV)
+}
+
 pub(super) fn develop_raw(
     raw: RawImage,
     exif: Option<Tags>,
@@ -79,6 +87,7 @@ pub(super) fn develop_raw(
         .or_else(|| exif.as_ref().and_then(crate::metadata::exif::orientation))
         .unwrap_or_default();
     let model = raw.clean_model.clone();
+    let baseline_ev = baseline_ev(raw.baseline_exposure);
     let mosaic = mosaic_cfa(&raw).map(|(cfa, sensor)| (cfa.clone(), sensor));
     let pixels = match mosaic {
         Some((cfa, sensor)) => {
@@ -100,6 +109,7 @@ pub(super) fn develop_raw(
             orientation,
             is_raw: true,
             capture_sigma: pixels.capture_sigma,
+            baseline_ev,
             model,
             source_hdr: None,
         },

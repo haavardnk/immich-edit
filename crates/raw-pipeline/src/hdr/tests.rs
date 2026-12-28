@@ -126,6 +126,22 @@ fn profile_curves_start_where_they_compress_highlights() {
     }
 }
 
+fn meta(baseline_ev: f32) -> FrameMeta {
+    FrameMeta {
+        width: 1,
+        height: 1,
+        wb_coeffs: [1.0; 4],
+        xyz_to_cam: [[0.0; 3]; 4],
+        color_matrices: Vec::new(),
+        orientation: (false, false, false),
+        is_raw: true,
+        capture_sigma: None,
+        baseline_ev,
+        model: String::new(),
+        source_hdr: None,
+    }
+}
+
 #[test]
 fn only_a_requested_render_of_an_hdr_photo_gains() {
     let mut edits = Edits::default();
@@ -134,20 +150,20 @@ fn only_a_requested_render_of_an_hdr_photo_gains() {
         hdr: true,
         ..Default::default()
     };
-    if HdrGain::for_render(&edits, &asked, None, None).is_none() {
+    if HdrGain::for_render(&edits, &asked, None, &meta(0.0)).is_none() {
         panic!("an hdr photo rendered with hdr asked had no gain");
     }
-    if HdrGain::for_render(&edits, &RenderOptions::default(), None, None).is_some() {
+    if HdrGain::for_render(&edits, &RenderOptions::default(), None, &meta(0.0)).is_some() {
         panic!("a render that did not ask for hdr got a gain");
     }
-    if HdrGain::for_render(&Edits::default(), &asked, None, None).is_some() {
+    if HdrGain::for_render(&Edits::default(), &asked, None, &meta(0.0)).is_some() {
         panic!("a photo with hdr off got a gain");
     }
     let masked = RenderOptions {
         preview_mode: PreviewMode::SharpenMask,
         ..asked
     };
-    if HdrGain::for_render(&edits, &masked, None, None).is_some() {
+    if HdrGain::for_render(&edits, &masked, None, &meta(0.0)).is_some() {
         panic!("a preview mode got a gain");
     }
 }
@@ -162,7 +178,7 @@ fn raised_exposure_moves_the_clip_reference_with_it() {
         let mut edits = Edits::default();
         edits.hdr.enabled = Some(true);
         edits.basic.exposure_ev = ev;
-        HdrGain::for_render(&edits, &opts, None, None)
+        HdrGain::for_render(&edits, &opts, None, &meta(0.0))
             .unwrap()
             .curve
     };
@@ -176,6 +192,22 @@ fn raised_exposure_moves_the_clip_reference_with_it() {
     if at(&raised, 1.0) >= at(&base, 1.0) - 0.25 {
         panic!("+1.5 EV still crowds one stop over white under the limit");
     }
+}
+
+#[test]
+fn a_brighter_file_baseline_moves_the_clip_reference_with_it() {
+    let clip = |baseline: f32, ev: f64| {
+        let mut edits = Edits::default();
+        edits.basic.exposure_ev = ev;
+        clip_stops(&edits, &meta(baseline)) - CLIP_REFERENCE_STOPS
+    };
+    let landed = [
+        clip(1.0, 0.0),
+        clip(1.0, 0.5),
+        clip(1.0, -0.5),
+        clip(-0.75, 0.0),
+    ];
+    assert_eq!(landed, [1.0, 1.5, 0.5, 0.0]);
 }
 
 #[test]

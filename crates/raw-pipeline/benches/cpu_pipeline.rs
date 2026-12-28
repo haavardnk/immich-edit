@@ -35,6 +35,7 @@ fn ctx() -> OpContext {
                 [-0.20, 1.45, -0.25],
                 [0.02, -0.45, 1.43],
             ],
+            file_gain: 1.0,
             is_raw: true,
             capture_sigma: Some(CaptureSigma::uniform(0.7)),
             preview_mode: raw_pipeline::frame::PreviewMode::None,

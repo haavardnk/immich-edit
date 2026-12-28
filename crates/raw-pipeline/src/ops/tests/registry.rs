@@ -51,7 +51,8 @@ fn registry_skips_inactive_ops() {
             "camera_wb",
             "color_matrix",
             "capture_sharpen",
-            "dcp_hue_sat"
+            "dcp_hue_sat",
+            "file_exposure"
         ]
     );
 }
