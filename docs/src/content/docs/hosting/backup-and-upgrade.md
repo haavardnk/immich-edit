@@ -14,7 +14,7 @@ up separately with Immich.
 | `instance.key` | Encryption key for stored Immich credentials |
 | `dcp/`, `luts/`, `watermarks/` | Imported camera profiles, `.cube` LUTs, export watermarks |
 | `rasters/` | Brush and generated mask pixels referenced by saved edits |
-| `imports/` | Imported files that have not reached Immich yet; may be the only copy once the card is formatted |
+| `imports/` | Imported files that have not reached Immich yet; may be the only copy once the card is formatted. Those for an external library wait in `.immich-edit` inside it |
 | `models/` | Downloaded AI models (reinstallable) |
 
 Everything under `cache/` is regenerable.

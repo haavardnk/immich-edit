@@ -16,7 +16,7 @@ Open **Settings** from the avatar menu. Press `/` inside Settings to search any 
 
 <!-- SCREENSHOT: capture.cjs admin-desktop + compose.cjs admin-desktop -->
 
-![Settings Administration page showing Immich instance, Map settings, Users, and AI models](../../../assets/shots/admin-desktop.png)
+![Settings Administration page showing Immich instance, Map settings, External libraries, Users, and AI models](../../../assets/shots/admin-desktop.png)
 
 ## Users and security
 
@@ -61,8 +61,8 @@ Under **Administration** > **Map** (no API keys required):
 
 ## External libraries
 
-**Administration** > **External libraries** shows which external libraries immich-edit can write
-to, and what to change for the rest. See [External libraries](external-libraries.md).
+**Administration** > **External libraries** shows which external libraries immich-edit can import
+into, and what to change for the rest. See [External libraries](external-libraries.md).
 
 ## AI models
 

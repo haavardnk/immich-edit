@@ -26,7 +26,14 @@ fn import_options(template: &str) -> Value {
         "filename_template": template,
         "pairs": "jpeg",
         "creator": "Hanne",
-        "copyright": null
+        "copyright": null,
+        "destination": {
+            "library": Uuid::nil(),
+            "root": "/mnt/photos",
+            "folder": "Norway",
+            "organize": "date",
+            "date_folders": "{yyyy}/{mm}"
+        }
     })
 }
 

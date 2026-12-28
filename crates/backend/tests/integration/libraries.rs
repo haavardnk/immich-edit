@@ -1,85 +1,8 @@
-use std::path::PathBuf;
-
 use crate::common::*;
 use axum::http::StatusCode;
-use immich_edit_backend::services::libraries::{Libraries, LibraryStore};
 use immich_edit_backend::services::purge::purge_instance;
-use immich_edit_backend::state::AppState;
 use serde_json::{Value, json};
-use uuid::Uuid;
-use wiremock::matchers::{body_partial_json, header, method, path};
-use wiremock::{Mock, MockServer, ResponseTemplate};
-
-const ARCHIVE: Uuid = Uuid::from_u128(0xa1);
-const FAMILY: Uuid = Uuid::from_u128(0xb2);
-
-fn library(id: Uuid, owner: Uuid, name: &str, paths: &[&str]) -> Value {
-    json!({
-        "id": id,
-        "ownerId": owner,
-        "name": name,
-        "assetCount": 0,
-        "importPaths": paths,
-        "exclusionPatterns": [],
-    })
-}
-
-async fn mock_libraries(server: &MockServer, libraries: Value) {
-    Mock::given(method("GET"))
-        .and(path("/api/libraries"))
-        .and(header("x-api-key", TEST_API_KEY))
-        .respond_with(ResponseTemplate::new(200).set_body_json(libraries))
-        .mount(server)
-        .await;
-    for (id, name) in [(test_user_id(), "Admin"), (member_user_id(), "Member")] {
-        Mock::given(method("GET"))
-            .and(path(format!("/api/users/{id}")))
-            .respond_with(
-                ResponseTemplate::new(200).set_body_json(json!({ "id": id, "name": name })),
-            )
-            .mount(server)
-            .await;
-    }
-}
-
-async fn mock_photos(server: &MockServer, key: &str, id: Uuid, photos: &[(&str, u64)]) {
-    let items: Vec<Value> = photos
-        .iter()
-        .map(|(path, size)| {
-            json!({
-                "id": Uuid::new_v4(),
-                "originalFileName": "a.jpg",
-                "originalPath": path,
-                "exifInfo": { "fileSizeInByte": size },
-            })
-        })
-        .collect();
-    Mock::given(method("POST"))
-        .and(path("/api/search/metadata"))
-        .and(header("x-api-key", key))
-        .and(body_partial_json(json!({ "libraryId": id })))
-        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
-            "assets": { "items": items, "total": items.len(), "count": items.len(), "nextPage": null }
-        })))
-        .mount(server)
-        .await;
-}
-
-async fn state_with_folders(server: &MockServer) -> (AppState, PathBuf) {
-    let mut state = test_state(server).await;
-    let root = tempfile::tempdir().unwrap().keep();
-    for folder in ["archive", "family"] {
-        std::fs::create_dir(root.join(folder)).unwrap();
-    }
-    std::fs::write(root.join("archive/a.jpg"), b"12345").unwrap();
-    std::fs::write(root.join("family/b.jpg"), b"1234567").unwrap();
-    state.libraries = Libraries::new(
-        LibraryStore::new(state.edits.pool()),
-        format!("/mnt={}", root.display()).parse().unwrap(),
-        state.config.data_dir.clone(),
-    );
-    (state, root)
-}
+use wiremock::MockServer;
 
 async fn check(app: &axum::Router) -> Value {
     let (status, body) = send_json(app, "POST", "/api/libraries/check", None).await;

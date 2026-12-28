@@ -4,6 +4,12 @@ use std::mem::MaybeUninit;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
+pub const DISK_RESERVE: u64 = 2 * 1024 * 1024 * 1024;
+
+pub fn spare_bytes(path: &Path) -> io::Result<u64> {
+    Ok(available_bytes(path)?.saturating_sub(DISK_RESERVE))
+}
+
 #[allow(clippy::unnecessary_cast)]
 pub fn available_bytes(path: &Path) -> io::Result<u64> {
     let path = CString::new(path.as_os_str().as_bytes())

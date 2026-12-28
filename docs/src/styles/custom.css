@@ -172,6 +172,10 @@ body:has(.hero-banner) .content-panel:has(.hero-banner) {
   gap: clamp(1.5rem, 3.5vw, 3rem);
 }
 
+.ie-feature-reverse {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+}
+
 .ie-feature-reverse .ie-feature-copy {
   order: 2;
 }
@@ -205,7 +209,8 @@ body:has(.hero-banner) .content-panel:has(.hero-banner) {
 }
 
 @media (max-width: 56rem) {
-  .ie-feature {
+  .ie-feature,
+  .ie-feature-reverse {
     grid-template-columns: 1fr;
   }
 

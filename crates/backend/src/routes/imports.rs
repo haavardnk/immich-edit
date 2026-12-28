@@ -6,16 +6,19 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 mod file_list;
+mod library;
 mod server;
 
 use crate::error::AppError;
 use crate::routes::auth::AuthCtx;
-use crate::services::import_job;
+use crate::services::import_job::{self, arrivals};
 use crate::services::imports::{
-    Chunk, ImportOptions, ImportRecord, ImportSummary, KnownPhoto, find_known,
+    Chunk, ImportOptions, ImportRecord, ImportSummary, KnownPhoto, NewImportFile, find_known,
 };
+use crate::services::libraries::watching::Reason;
 use crate::state::AppState;
 use file_list::FileEntry;
+pub use library::layout;
 pub use server::server;
 
 pub const MAX_CHUNK_BYTES: usize = 16 * 1024 * 1024;
@@ -60,19 +63,38 @@ pub async fn create(
 ) -> Result<(StatusCode, Json<ImportRecord>), AppError> {
     let files = file_list::validate(body.files)?;
     check_options(&state, &ctx, &body.options).await?;
-    let bytes: i64 = files.iter().map(|file| file.size).sum();
-    match ctx.immich.quota().await {
-        Ok(quota) if !quota.has_room_for(bytes.max(0) as u64) => return Err(AppError::QuotaFull),
-        Ok(_) => {}
-        Err(error) => tracing::warn!(%error, "import without a quota check"),
-    }
+    let library = match &body.options.destination {
+        Some(destination) => Some(library::open(&state, &ctx, destination, &files).await?),
+        None => {
+            check_quota(&ctx, &files).await?;
+            None
+        }
+    };
     let name: String = body.name.chars().take(MAX_NAME_CHARS).collect();
     let store = state.imports.store();
     let id = store
         .create(ctx.owner, &name, &files, &body.options)
         .await?;
+    if let Some(root) = library
+        && let Err(error) = state.imports.stage_in_library(id, &root).await
+    {
+        state.imports.discard(ctx.owner, id).await?;
+        return Err(error.into());
+    }
     import_job::start(&state, ctx.job_sign_in(), id).await?;
     Ok((StatusCode::CREATED, Json(record(&state, &ctx, id).await?)))
+}
+
+async fn check_quota(ctx: &AuthCtx, files: &[NewImportFile]) -> Result<(), AppError> {
+    let bytes: i64 = files.iter().map(|file| file.size).sum();
+    match ctx.immich.quota().await {
+        Ok(quota) if !quota.has_room_for(bytes.max(0) as u64) => Err(AppError::QuotaFull),
+        Ok(_) => Ok(()),
+        Err(error) => {
+            tracing::warn!(%error, "import without a quota check");
+            Ok(())
+        }
+    }
 }
 
 async fn check_options(
@@ -101,7 +123,7 @@ pub async fn known(
     let files = file_list::card_files(body.files)?;
     let store = state.imports.store();
     Ok(Json(
-        find_known(&ctx.immich, store, ctx.owner, &files).await?,
+        find_known(&ctx.immich, store, &state.libraries, ctx.owner, &files).await?,
     ))
 }
 
@@ -121,7 +143,11 @@ pub async fn get(
     ctx: AuthCtx,
     Path(id): Path<Uuid>,
 ) -> Result<Json<ImportRecord>, AppError> {
-    Ok(Json(record(&state, &ctx, id).await?))
+    let record = record(&state, &ctx, id).await?;
+    if record.summary.waiting > 0 {
+        arrivals::watch(&state, ctx.immich.clone(), (&ctx).into(), Reason::Visit);
+    }
+    Ok(Json(record))
 }
 
 pub async fn append(
@@ -147,6 +173,7 @@ pub async fn finish(
     Path(id): Path<Uuid>,
 ) -> Result<Json<ImportRecord>, AppError> {
     let record = state.imports.finish(ctx.owner, id).await?;
+    arrivals::watch(&state, ctx.immich.clone(), (&ctx).into(), Reason::News);
     record.map(Json).ok_or(AppError::NotFound)
 }
 
@@ -163,6 +190,9 @@ pub async fn discard(
         state.jobs.cancel_job(job).await?;
     }
     state.imports.discard(ctx.owner, id).await?;
+    if summary.library_root.is_some() {
+        arrivals::watch(&state, ctx.immich.clone(), (&ctx).into(), Reason::News);
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 

@@ -145,6 +145,12 @@ impl ImmichClient {
         self.get_json("api/libraries").await
     }
 
+    pub async fn scan_library(&self, id: Uuid) -> ImmichResult<()> {
+        let url = self.url(&format!("api/libraries/{id}/scan"))?;
+        send(self.authed(self.http.post(url))).await?;
+        Ok(())
+    }
+
     pub async fn server_features(&self) -> ImmichResult<ServerFeatures> {
         let url = self.url("api/server/features")?;
         let bytes = send(self.http.get(url)).await?;

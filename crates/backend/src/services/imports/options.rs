@@ -2,6 +2,7 @@ use raw_pipeline::metadata::Credit;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use super::Destination;
 use crate::services::file_names::{NameRules, Token};
 
 pub const IMPORT_NAMES: NameRules = NameRules {
@@ -42,12 +43,16 @@ pub struct ImportOptions {
     pub pairs: Pairs,
     pub creator: Option<String>,
     pub copyright: Option<String>,
+    pub destination: Option<Destination>,
 }
 
 impl ImportOptions {
     pub fn check(&self) -> Result<(), String> {
         if self.album_ids.len() > MAX_IDS || self.tag_ids.len() > MAX_IDS {
             return Err(format!("import options: at most {MAX_IDS} albums or tags"));
+        }
+        if let Some(destination) = &self.destination {
+            destination.check()?;
         }
         let credits = [&self.creator, &self.copyright];
         if credits

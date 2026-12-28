@@ -140,7 +140,8 @@ an encrypted copy of the submitting user's Immich credential while active. The c
 deleted when the job reaches a terminal state.
 
 The browser uploads import files in chunks to `DATA_DIR/imports`, and an import job sends them to
-Immich. A daily sweep drops partly received files after 14 idle days but keeps complete ones.
+Immich. Files for an external library wait in `.immich-edit` inside it and are moved into place
+instead. A daily sweep drops partly received files after 14 idle days but keeps complete ones.
 
 ## Models
 

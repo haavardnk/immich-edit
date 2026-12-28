@@ -55,6 +55,18 @@ struct Inner {
     shots: KeyedLocks<(Uuid, i64)>,
 }
 
+pub struct ImportDir {
+    pub path: PathBuf,
+    pub in_library: bool,
+}
+
+impl ImportDir {
+    pub fn file(&self, position: i64) -> io::Result<PathBuf> {
+        let extension = if self.in_library { ".part" } else { "" };
+        safe_path::join(&self.path, &[&format!("{position}{extension}")])
+    }
+}
+
 #[derive(Clone)]
 pub struct ImportStaging {
     inner: Arc<Inner>,
@@ -105,15 +117,14 @@ impl ImportStaging {
         self.inner.shots.lock((import, shot)).await
     }
 
-    pub fn file_path(&self, owner: Uuid, import: Uuid, position: i64) -> io::Result<PathBuf> {
-        safe_path::join(
-            &self.inner.root,
-            &[
-                &owner.to_string(),
-                &import.to_string(),
-                &position.to_string(),
-            ],
-        )
+    pub async fn dir(&self, owner: Uuid, import: Uuid) -> Result<ImportDir, StagingError> {
+        let library = self.inner.store.folder(import).await?;
+        let in_library = library.is_some();
+        let path = match library {
+            Some(path) => path,
+            None => self.import_dir(owner, import)?,
+        };
+        Ok(ImportDir { path, in_library })
     }
 
     pub(super) fn import_dir(&self, owner: Uuid, import: Uuid) -> io::Result<PathBuf> {
@@ -165,17 +176,25 @@ impl ImportStaging {
         }
         let room = &self.inner.room;
         let root = self.root();
-        let _admission = if received == 0 {
+        let dir = self.dir(owner, import).await?;
+        let _admission = if dir.in_library {
+            room.continue_file(&dir.path, size - received).await?
+        } else if received == 0 {
             room.start_file(store, root, size, len).await?
         } else {
             room.continue_file(root, len).await?
         };
-        let path = self.file_path(owner, import, position)?;
+        let path = dir.file(position)?;
+        let make_folder = !dir.in_library;
         let running = self.inner.hashes.take(import, position, received);
         let target = path.clone();
-        let written =
-            tokio::task::spawn_blocking(move || write_at(&target, received, &chunk.bytes, running))
-                .await?;
+        let written = tokio::task::spawn_blocking(move || {
+            if make_folder && let Some(folder) = target.parent() {
+                std::fs::create_dir_all(folder)?;
+            }
+            write_at(&target, received, &chunk.bytes, running)
+        })
+        .await?;
         let hasher = match written {
             Ok(hasher) => hasher,
             Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => {
@@ -226,10 +245,9 @@ impl ImportStaging {
             return Ok(None);
         };
         self.inner.hashes.forget_import(import);
-        let dir = self.import_dir(owner, import)?;
+        let dir = self.dir(owner, import).await?;
         tokio::task::spawn_blocking(move || {
-            for position in skipped {
-                let path = dir.join(position.to_string());
+            for path in skipped.into_iter().flat_map(|position| dir.file(position)) {
                 warn_unless_missing(std::fs::remove_file(&path), &path);
             }
         })
@@ -244,6 +262,7 @@ impl ImportStaging {
             if found {
                 let dir = staging.import_dir(owner, import)?;
                 staging.remove_folder(import, dir).await?;
+                staging.clear_libraries().await?;
             }
             Ok(found)
         })
@@ -254,7 +273,7 @@ impl ImportStaging {
         for folder in self.folders_without_import(owner).await? {
             self.remove_folder(folder.id, folder.path).await?;
         }
-        Ok(())
+        self.clear_libraries().await
     }
 
     pub(super) async fn remove_folder(
@@ -272,9 +291,6 @@ impl ImportStaging {
 }
 
 fn write_at(path: &Path, offset: u64, bytes: &[u8], running: Option<Sha1>) -> io::Result<Sha1> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
     let mut file = OpenOptions::new()
         .read(true)
         .write(true)

@@ -1,5 +1,6 @@
 <script lang="ts">
   import FilenameTemplateField from '#lib/components/FilenameTemplateField.svelte';
+  import ImportDestination from '#lib/components/import/ImportDestination.svelte';
   import ImportPresetMenu from '#lib/components/import/ImportPresetMenu.svelte';
   import PillSelect from '#lib/components/PillSelect.svelte';
   import ApplyOptions from '#lib/components/preset/ApplyOptions.svelte';
@@ -67,6 +68,7 @@
   <h2 id="import-preset" class="section-label text-dark/65">Import preset</h2>
   <ImportPresetMenu />
 </section>
+<ImportDestination />
 <section class="flex flex-col gap-1" aria-labelledby="import-add">
   <h2 id="import-add" class="section-label mb-0.5 text-dark/65">Add to photos</h2>
   <PillSelect

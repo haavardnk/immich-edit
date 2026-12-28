@@ -1,7 +1,10 @@
 mod check;
+mod exclusions;
 mod mounts;
 mod path_map;
+pub mod place;
 mod store;
+pub mod watching;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -13,11 +16,16 @@ use serde_json::json;
 use uuid::Uuid;
 
 pub use check::PathStatus;
+pub use exclusions::Exclusions;
 pub use path_map::PathMap;
 pub use store::{LibraryStore, LibraryStoreError};
+use watching::Watched;
 
 use crate::error::AppError;
 use crate::immich::{ImmichClient, ImmichResult};
+use crate::services::imports::Destination;
+use crate::services::keyed_lock::{KeyedGuard, KeyedLocks};
+use crate::services::render::RenderIdentity;
 use check::{Known, check_path};
 
 const SAMPLES: usize = 5;
@@ -43,11 +51,13 @@ pub struct ExternalLibrary {
     pub confirmed: bool,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct Libraries {
     store: LibraryStore,
     map: PathMap,
     data_dir: PathBuf,
+    writing: KeyedLocks<PathBuf>,
+    watched: Watched<(ImmichClient, RenderIdentity)>,
 }
 
 impl Libraries {
@@ -56,11 +66,41 @@ impl Libraries {
             store,
             map,
             data_dir,
+            writing: KeyedLocks::default(),
+            watched: Watched::default(),
         }
     }
 
     pub fn store(&self) -> &LibraryStore {
         &self.store
+    }
+
+    pub fn local(&self, path: &str) -> Option<PathBuf> {
+        self.map.local(Path::new(path))
+    }
+
+    pub async fn lock_folder(&self, folder: PathBuf) -> KeyedGuard<PathBuf> {
+        self.writing.lock(folder).await
+    }
+
+    pub fn watched(&self) -> &Watched<(ImmichClient, RenderIdentity)> {
+        &self.watched
+    }
+
+    pub async fn owned(
+        &self,
+        owner: Uuid,
+        destination: &Destination,
+    ) -> Result<ExternalLibrary, AppError> {
+        let libraries = self.store.list().await?;
+        libraries
+            .into_iter()
+            .find(|library| {
+                library.id == destination.library
+                    && library.owner_id == owner
+                    && library.paths.contains(&destination.root)
+            })
+            .ok_or_else(|| AppError::BadRequest("the external library was not found".into()))
     }
 
     pub async fn refresh(&self, immich: &ImmichClient) -> Result<(), AppError> {

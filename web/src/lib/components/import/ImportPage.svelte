@@ -10,6 +10,7 @@
   import PanelResize from '#lib/components/shell/PanelResize.svelte';
   import { groupDays } from '#lib/browse/dayGroups.ts';
   import { cardFromDrop } from '#lib/import/card.ts';
+  import { importDestination } from '#lib/import/destination.svelte.ts';
   import { importModule } from '#lib/import/module.svelte.ts';
   import { importOptions } from '#lib/import/options.svelte.ts';
   import { optionsPanel, sourcePanel } from '#lib/import/panels.svelte.ts';
@@ -35,8 +36,11 @@
     untrack(() => current?.usePairs(pairs));
   });
 
+  $effect(() => importDestination.plan(importOptions.form.destination, scan?.chosen ?? []));
+
   onMount(() => {
     importModule.show();
+    void importDestination.check();
     return () => {
       importModule.hide();
       importView.reset();

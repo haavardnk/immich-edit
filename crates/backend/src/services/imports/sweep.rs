@@ -48,7 +48,10 @@ impl ImportStaging {
                 continue;
             }
             self.hashes().forget(file.import, file.position);
-            let path = self.file_path(file.owner, file.import, file.position)?;
+            let path = self
+                .dir(file.owner, file.import)
+                .await?
+                .file(file.position)?;
             warn_unless_missing(std::fs::remove_file(&path), &path);
             report.partials += 1;
         }
@@ -57,6 +60,7 @@ impl ImportStaging {
                 .await?;
             report.imports += 1;
         }
+        self.clear_libraries().await?;
         for folder in self.folders_without_import(None).await? {
             if std::fs::remove_dir(&folder.path).is_err() {
                 tracing::warn!(path = %folder.path.display(), "kept imported files the database does not know");
