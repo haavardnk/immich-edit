@@ -26,6 +26,20 @@ exports are isolated per user; ratings, favorites, tags, and rejects sync throug
 - Session cookies are `HttpOnly` and `SameSite=Strict`; stored Immich credentials are encrypted
   with `DATA_DIR/instance.key`.
 
+### API key permissions
+
+An Immich API key with all permissions always works. A restricted key needs these:
+
+| For | Permissions |
+| --- | --- |
+| Browsing and editing | `user.read`, `asset.read`, `asset.view`, `asset.download`, `asset.statistics`, `album.read`, `person.read`, `face.read`, `tag.read`, `stack.read`, `folder.read`, `map.read`, `map.search` |
+| Ratings, favorites, descriptions, capture times, locations | `asset.update` |
+| Tags, color labels, rejects | `tag.create`, `tag.update`, `tag.delete`, `tag.asset` |
+| Albums | `album.create`, `album.update`, `album.delete`, `albumAsset.create`, `albumAsset.delete`, `albumUser.delete` |
+| Upload to Immich | `asset.upload`, `asset.update`, `asset.copy`, `stack.create`, `stack.update`; `albumAsset.create` and `tag.asset` to add albums and tags |
+| Trash, restore, **Replace original**, replacing an earlier export | `asset.delete` |
+| Removing edits of [deleted photos](backup-and-upgrade.md#photos-deleted-in-immich) | `asset.upload` |
+
 ## Editing defaults and shared assets
 
 - **Automatic lens corrections** (**Administration** > **Server**): instance-wide default (on by
@@ -62,6 +76,6 @@ with `ML_RUNTIME=cpu` shows **Needs a GPU** in place of **Download**.
 new Immich URL (works even while the old Immich server is unreachable).
 
 :::caution
-Rebinding deletes all local users, edits, and jobs and rotates the server epoch. Back up `DATA_DIR`
+Rebinding deletes all local users, edits, and jobs. Back up `DATA_DIR`
 first. Rebinding requires an email/password or API key (not OAuth).
 :::

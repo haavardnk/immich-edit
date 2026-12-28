@@ -31,13 +31,13 @@ one photo selected, only **Shift** and **From file name** are offered.
 time zone** sets the zone the camera was left on (for example `13:05 on the camera → 19:05 in
 Bangkok`). Unzoned photos inherit your device's zone when their time changes.
 
-For a single photo, open **Photo info** (`I`) and select its **Taken** value.
+For a single photo, open **Info** (`I`) and select its **Taken** value.
 
 ## Description
 
 **Description** sets one description across the selection. When values differ the field shows
 **Mixed**; pick an existing value to apply it to all, or select **Clear all**. Single-photo
-descriptions stay in **Photo info**.
+descriptions stay in **Info**.
 
 ## Copy and paste metadata
 

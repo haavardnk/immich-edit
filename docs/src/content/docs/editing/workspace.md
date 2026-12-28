@@ -42,7 +42,7 @@ Override the automatic layout per browser under **Settings** > **Preferences** >
 ## Viewing and proofing tools
 
 - **Viewer window**: choose **Open viewer window** from **More editor actions** or the command
-  palette (desktop) to open a live, chrome-free preview window on a second monitor. Press `F`
+  palette (desktop) to open a live preview window without toolbars on a second monitor. Press `F`
   inside it for fullscreen.
 - **Scope overlay** (`S`): floats a compact histogram, waveform, RGB parade, or vectorscope over
   the photo. Drag it to any corner; click it to toggle modes.
@@ -53,7 +53,7 @@ Override the automatic layout per browser under **Settings** > **Preferences** >
   ([Export](export.md)), and changes with it. **Show gamut warning** marks colors that space cannot
   hold in magenta, and turns **Soft proof** on. A space your screen cannot fully show can still be
   proofed: the screen shows what it can, and a note under the checkboxes says so.
-- **Fullscreen** (`F`) hides chrome in the loupe, compare, survey, and editor views.
+- **Fullscreen** (`F`) hides the toolbars and panels in the loupe, compare, survey, and editor views.
 
 ## Appearance, shortcuts, and installed app
 

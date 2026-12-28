@@ -11,8 +11,8 @@ and reject marks back to Immich after a one-time confirmation in each browser.
 Browse **Photos**, **Albums**, **People**, **Tags**, **Folders**, **Map**, **Favorites**,
 **Edited**, **Archive**, and **Hidden**.
 
-- **Search**: smart CLIP search (when enabled in Immich) plus filename, description, folder/path,
-  and OCR text search.
+- **Search**: by what is in the photo (when smart search is enabled in Immich), or by filename,
+  description, folder/path, and OCR text.
 - **Filters**: combine media (photos, videos, or both), rating, favorite, color label, reject
   state, albums, people, tags, date taken/added, camera/lens, place, file name (contains or
   excludes), excluded path or folder, file size, and visibility.
@@ -48,16 +48,14 @@ Click or tap a photo to open the loupe, then cull with keyboard or touch control
 - `6`–`9` sets Red, Yellow, Green, or Blue color labels (Purple is in the label menu).
 - Turn on **Auto-advance** in the loupe to move to the next photo after each rating.
 - Press `Alt+1`–`8` in the loupe to apply recent tags quickly.
-- Press `I` for **Photo info** (EXIF, description editing, mini map, and tags).
+- Press `I` for **Info** (EXIF, description editing, mini map, and tags).
 
 ### Play videos
 
-A video plays in the loupe as soon as it opens, looping, and falls back to muted when the browser
-blocks sound. Press `Space` or `K` to play or pause, `M` to mute, `Shift+←` or `Shift+→` to seek
-5 seconds, and `F` for fullscreen. Click the video to play or pause it; on touch, tap it to show
-or hide the controls, and swipe beside them to step to the next item. Turning a phone to landscape
-plays the video edge to edge, with the toolbar and culling bar over it until playback hides them.
-Compare and Survey show a video as its poster; select the play button to open it in Single view.
+Videos play in the loupe as soon as they open, looping, and muted when the browser blocks sound.
+Click a video to play or pause it; on touch, tap to show the controls and swipe beside them for the
+next item. Compare and Survey show a still; select its play button to open the video. See the
+[shortcuts](../reference/shortcuts.md#loupe).
 
 <!-- SCREENSHOT: capture.cjs browse-phone + loupe-phone + compose.cjs browse-touch -->
 ![Phone grid and loupe views for touch browsing, rating, and culling](../../../assets/shots/browse-touch.png)
@@ -97,17 +95,13 @@ bar with the **selection bar** and show the **culling bar**:
 
 ### HDR photos
 
-On an HDR screen in Chrome, Edge, or Safari on iPhone and iPad, the loupe, **Compare**, **Survey**,
-and the editor's viewer window show HDR photos, and photos with **Enable HDR** on, in HDR. Each
-pane shows an **HDR** badge while its photo is HDR; the loupe shows Immich's preview in SDR until its
-own render arrives. The **File** section of **Info** names the photo's HDR, such as
-**Gain map · +2.6 stops**, or **On · +2.0 stops** for a photo whose HDR you turned on.
+On an HDR screen in Chrome, Edge, or Safari on iPhone and iPad, the loupe, **Compare**, **Survey**
+and the viewer window show HDR photos in HDR, with an **HDR** badge. **Info** › **File** names the
+photo's HDR, such as **Gain map · +2.6 stops**.
 
-Thumbnails show HDR too: HDR files as soon as the server has read their headers in the background,
-and edited photos with HDR on. **Settings** › **Preferences** › **HDR in the grid** picks **Limited**
-(a gentler level, the default), **Full** or **Off** for this browser. Browsers that cannot limit HDR
-show thumbnails in SDR under **Limited**. Choose **HDR** under **Thumbnail info** › **Icons** to mark
-every photo that shows HDR.
+The grid shows HDR at a gentler level by default, or in SDR if the browser cannot limit HDR. Change
+it for this browser under **Settings** › **Preferences** › **HDR in the grid** (**Limited**,
+**Full** or **Off**), or mark HDR photos with **Thumbnail info** › **Icons** › **HDR**.
 
 <!-- SCREENSHOT: capture.cjs cull-desktop + compose.cjs cull-desktop -->
 ![Loupe Compare mode showing Select and Candidate panes, rating controls, linked zoom, and filmstrip](../../../assets/shots/cull-desktop.png)

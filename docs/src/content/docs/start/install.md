@@ -7,10 +7,8 @@ description: Deploy immich-edit with Docker Compose and connect it to Immich.
 
 - Running Immich server (3.0 to 4.0) reachable from the container
 - Docker Engine with `docker compose`
-- An `amd64` CPU with SSE4.2 (`x86-64-v2`): Intel Core from 2008 (Nehalem) on, Intel Celeron and
-  Pentium from 2013 (Silvermont) on, including the J4125 and N5105 common in NAS boxes, or AMD from
-  the FX series (2011) on. `grep -m1 -o sse4_2 /proc/cpuinfo` prints `sse4_2` on a supported host.
-  On `arm64`, any 64-bit ARM CPU works.
+- An `amd64` CPU with SSE4.2, or any 64-bit ARM CPU. On `amd64`, `grep -m1 -o sse4_2 /proc/cpuinfo`
+  prints `sse4_2` if the CPU is supported.
 - 8 GB RAM recommended for RAW rendering and optional AI models
 - Browser on desktop, tablet, or phone (WebGPU enables local previews over HTTPS or `localhost`)
 
@@ -48,7 +46,7 @@ claims the instance.
 1. Enter your Immich server URL (a Docker network address such as `http://immich-server:2283` works)
    and select **Continue**.
 2. Sign in with an Immich administrator account via OAuth, email and password, or an Immich API
-   key, then select **Connect and claim instance**.
+   key ([permissions](../hosting/administration.md#api-key-permissions)), then select **Connect and claim instance**.
 
 OAuth appears automatically when enabled in Immich, once immich-edit's URLs are registered with
 your identity provider. See [OAuth sign-in](../hosting/oauth.md).

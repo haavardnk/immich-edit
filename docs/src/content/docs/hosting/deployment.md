@@ -8,8 +8,8 @@ servers. On macOS, run natively to use Metal.
 
 ## Image tags
 
-- `X.Y.Z` — pinned release (recommended for production)
-- `X.Y`, `X`, `latest` — newest stable release
+- `X.Y.Z` — one release; upgrade by changing the tag (recommended for production)
+- `latest` — newest stable release; `X.Y` and `X` follow the newest release in that series
 - `edge` — latest `main` build that passed CI (not for production)
 
 ## Reverse proxy
@@ -77,8 +77,8 @@ Third-party license notices for the Docker image are served under `/licenses/`.
 
 ## Native execution
 
-Requires Rust, Node 26, and native image libraries (see `contributing/development.md` in the
-repository):
+Requires Rust, Node 26, and native image libraries (see
+[Development](https://github.com/haavardnk/immich-edit/blob/main/contributing/development.md#requirements)):
 
 ```shell
 cd web && npm ci && npm run wasm && npm run build && cd ..
