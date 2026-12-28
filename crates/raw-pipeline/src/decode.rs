@@ -1,5 +1,6 @@
 mod bad_pixels;
 mod bitmap;
+mod calibration;
 mod dng;
 mod highlights;
 mod mosaic;
@@ -15,17 +16,16 @@ use crate::metadata::Tags;
 pub use bitmap::{HdrProbe, probe_hdr};
 use bitmap::{decode_image, is_video_container, sniff_format};
 use dng::DngCorrections;
-use raw::{decode_raw_fast, decode_raw_quality, frame_bytes};
+use raw::{develop_raw, frame_bytes};
+use rawler::decoders::{Decoder, RawDecodeParams, WellKnownIFD};
 use rawler::rawsource::RawSource;
+use rawler::tags::TiffCommonTag;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 #[cfg(fuzzing)]
 pub use bitmap::fuzz_hdr_metadata;
 #[cfg(fuzzing)]
 pub use dng::fuzz_opcodes;
-
-type DevelopFn =
-    fn(rawler::RawImage, Option<Tags>, &DngCorrections) -> crate::PipelineResult<RawFrame>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Develop {
@@ -53,7 +53,9 @@ pub fn decode_within(
     }
     let exif = crate::metadata::read(data);
     let source = RawSource::new_from_slice(data);
-    let decoder = match rawler::get_decoder(&source) {
+    let supported = rawler::get_decoder(&source)
+        .and_then(|decoder| decoder.check_supported().map(|()| decoder));
+    let decoder = match supported {
         Ok(decoder) => decoder,
         Err(err) => {
             return decode_image(data, exif, budget).map_err(|image_err| match image_err {
@@ -65,12 +67,9 @@ pub fn decode_within(
             });
         }
     };
-    let develop_fn: DevelopFn = match develop {
-        Develop::Fast => decode_raw_fast,
-        Develop::Quality => decode_raw_quality,
-    };
-    let params = rawler::decoders::RawDecodeParams::default();
+    let params = RawDecodeParams::default();
     catch_unwind(AssertUnwindSafe(|| {
+        admit_frame(declared_bytes(decoder.as_ref(), &source, &params), budget)?;
         let raw_image = decoder
             .raw_image(&source, &params, false)
             .map_err(|e| PipelineError::Decode(format!("rawler: {e}")))?;
@@ -82,8 +81,8 @@ pub fn decode_within(
                 crate::metadata::exif::from_raw_metadata(&meta, &raw_image.make, &raw_image.model)
             });
         let exif = Tags::merge(exif, fallback);
-        let corrections = DngCorrections::read(data);
-        develop_fn(raw_image, exif, &corrections)
+        let corrections = DngCorrections::of(&raw_image);
+        develop_raw(raw_image, exif, &corrections, develop)
     }))
     .unwrap_or_else(|_| {
         Err(PipelineError::Unsupported(format!(
@@ -91,6 +90,16 @@ pub fn decode_within(
             format_hint(data)
         )))
     })
+}
+
+fn declared_bytes(decoder: &dyn Decoder, source: &RawSource, params: &RawDecodeParams) -> u64 {
+    let Ok(Some(ifd)) = decoder.ifd(source, params, WellKnownIFD::Raw) else {
+        return 0;
+    };
+    let side = |tag: TiffCommonTag| ifd.get_entry(tag).map_or(0, |entry| entry.force_u64(0));
+    side(TiffCommonTag::ImageWidth)
+        .saturating_mul(side(TiffCommonTag::ImageLength))
+        .saturating_mul(size_of::<u16>() as u64)
 }
 
 fn admit_frame(bytes: u64, budget: Option<u64>) -> crate::PipelineResult<()> {

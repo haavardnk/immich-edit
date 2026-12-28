@@ -8,7 +8,6 @@ use raw_pipeline_testkit::demosaic::{
 use rawler::cfa::{CFA, PlaneColor};
 use rawler::imgop::sensor::Demosaic;
 use rawler::imgop::sensor::xtrans::markesteijn::XTransMarkesteijnDemosaic;
-use rawler::imgop::{Dim2, Point, Rect};
 use rawler::pixarray::PixF32;
 
 const MARKESTEIJN: [(&str, Method); 2] = [
@@ -71,11 +70,10 @@ fn markesteijn(
 ) -> Vec<f32> {
     balance_around(data, w, cfa, gains, |balanced| {
         let pixels = PixF32::new_with(balanced.to_vec(), w, h);
-        let roi = Rect::new(Point::new(0, 0), Dim2::new(w, h));
         XTransMarkesteijnDemosaic::new(passes)
-            .demosaic(&pixels, &CFA::new(cfa), &PlaneColor::default(), roi)
-            .data
-            .into_flattened()
+            .demosaic(pixels.view().into(), &CFA::new(cfa), &PlaneColor::default())
+            .expect("X-Trans demosaic")
+            .into_flatten()
     })
 }
 

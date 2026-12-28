@@ -32,7 +32,7 @@ fn repaired(
     pattern: &str,
     flagged: &[[usize; 2]],
 ) -> Vec<f32> {
-    repair(&mut Mosaic::whole(&mut data, w, h, pattern), flagged);
+    repair(&mut Mosaic::new(&mut data, w, h, pattern), flagged);
     data
 }
 
@@ -128,6 +128,6 @@ fn flagged_sites_are_replaced_from_unflagged_neighbours() {
 #[test]
 fn isolated_sites_without_enough_neighbours_are_kept() {
     let mut data = vec![0.1f32, 0.1, 0.9, 0.1];
-    repair(&mut Mosaic::whole(&mut data, 4, 1, "RGGB"), &[]);
+    repair(&mut Mosaic::new(&mut data, 4, 1, "RGGB"), &[]);
     assert_eq!(data[2], 0.9);
 }

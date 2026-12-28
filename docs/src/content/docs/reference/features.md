@@ -36,7 +36,7 @@ roadmap promise.
 
 | Capability | Available | Notes |
 | --- | :---: | --- |
-| RAW formats decoded by rawler (Bayer 2×2 and X-Trans 6×6) | ✓ Yes | [Supported formats](formats.md) |
+| RAW formats decoded by rawler (Bayer, X-Trans, Super CCD) | ✓ Yes | [Supported formats](formats.md) |
 | Linear and Bayer DNG with embedded phone/drone corrections | ✓ Yes | ProRAW profile gain table map skipped |
 | JPEG, PNG, TIFF, WebP, HEIC, AVIF, JPEG XL, GIF, BMP input | ✓ Yes | Single still frame for animated/multipage files |
 | Sigma `.x3f`, PSD/PSB, OpenEXR, HDR/PFM, CMYK/float TIFF | ✗ No | — |

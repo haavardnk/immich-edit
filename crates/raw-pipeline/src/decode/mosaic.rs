@@ -1,30 +1,11 @@
 use crate::sensor_sample::cfa_block;
 use rawler::RawImage;
+use rawler::imgop::{Point, Rect};
 use rayon::prelude::*;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct ActiveArea {
-    pub origin: [usize; 2],
-    pub size: [usize; 2],
-}
-
-impl ActiveArea {
-    pub(crate) fn of(raw: &RawImage) -> Self {
-        match raw.active_area {
-            Some(area) => Self {
-                origin: [area.p.x, area.p.y],
-                size: [area.d.w, area.d.h],
-            },
-            None => Self {
-                origin: [0, 0],
-                size: [raw.width, raw.height],
-            },
-        }
-    }
-
-    pub(crate) fn fits(&self, width: usize, height: usize) -> bool {
-        self.origin[0] + self.size[0] <= width && self.origin[1] + self.size[1] <= height
-    }
+pub(crate) fn active_area(raw: &RawImage) -> Rect {
+    raw.active_area
+        .unwrap_or_else(|| Rect::new(Point::zero(), raw.dim()))
 }
 
 pub(crate) struct Cfa {
@@ -49,49 +30,27 @@ impl Cfa {
 
 pub(crate) struct Mosaic<'a> {
     data: &'a mut [f32],
-    stride: usize,
-    origin: [usize; 2],
     pub width: usize,
     pub height: usize,
     pub cfa: Cfa,
 }
 
 impl<'a> Mosaic<'a> {
-    pub(crate) fn whole(data: &'a mut [f32], width: usize, height: usize, pattern: &str) -> Self {
-        let area = ActiveArea {
-            origin: [0, 0],
-            size: [width, height],
-        };
-        Self::window(data, width, area, pattern)
-    }
-
-    pub(crate) fn window(
-        data: &'a mut [f32],
-        stride: usize,
-        area: ActiveArea,
-        pattern: &str,
-    ) -> Self {
+    pub(crate) fn new(data: &'a mut [f32], width: usize, height: usize, pattern: &str) -> Self {
         Self {
             data,
-            stride,
-            origin: area.origin,
-            width: area.size[0],
-            height: area.size[1],
+            width,
+            height,
             cfa: Cfa::new(pattern),
         }
     }
 
-    fn index(&self, x: usize, y: usize) -> usize {
-        (self.origin[1] + y) * self.stride + self.origin[0] + x
-    }
-
     pub(crate) fn get(&self, x: usize, y: usize) -> f32 {
-        self.data[self.index(x, y)]
+        self.data[y * self.width + x]
     }
 
     pub(crate) fn set(&mut self, x: usize, y: usize, value: f32) {
-        let i = self.index(x, y);
-        self.data[i] = value;
+        self.data[y * self.width + x] = value;
     }
 
     pub(crate) fn par_rows_mut(
@@ -100,15 +59,7 @@ impl<'a> Mosaic<'a> {
         impl IndexedParallelIterator<Item = (usize, &mut [f32])> + '_,
         &Cfa,
     ) {
-        let [x0, y0] = self.origin;
-        let width = self.width;
-        let rows = self
-            .data
-            .par_chunks_mut(self.stride.max(1))
-            .skip(y0)
-            .take(self.height)
-            .map(move |row| &mut row[x0..x0 + width])
-            .enumerate();
+        let rows = self.data.par_chunks_mut(self.width.max(1)).enumerate();
         (rows, &self.cfa)
     }
 }
