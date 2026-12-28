@@ -64,9 +64,11 @@ jobs:
       - name: Install macOS deps
         if: runner.os == 'macOS'
         run: brew install nasm ninja jpeg-turbo libheif exiftool
-      - run: cargo fmt --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo clippy -p immich-edit-backend --no-default-features --all-targets -- -D warnings
+      - name: Lint on macOS
+        if: runner.os == 'macOS' && github.event_name != 'pull_request'
+        run: |
+          cargo clippy --workspace --all-targets -- -D warnings
+          cargo clippy -p immich-edit-backend --no-default-features --all-targets -- -D warnings
       - run: 'cargo test --workspace -- --skip sensor_tiles:: --skip display_tiles:: --skip renderer::working_set::tests'
       - name: Test on a CPU without AVX
         if: runner.os == 'Linux' && runner.arch == 'X64'
@@ -75,6 +77,29 @@ jobs:
         run: |
           cargo test -p ml --lib
           cargo test --workspace --lib -- bit_for_bit
+
+  clippy:
+    runs-on: ubuntu-latest
+    container: rust:1.100-trixie
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install Linux deps
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            nasm cmake ninja-build pkg-config libclang-dev libheif-dev
+      - name: Fetch ONNX Runtime
+        run: |
+          crates/ml/onnxruntime/fetch.sh "$RUNNER_TEMP/onnxruntime"
+          echo "ORT_LIB_PATH=$RUNNER_TEMP/onnxruntime" >> "$GITHUB_ENV"
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy -p immich-edit-backend --no-default-features --all-targets -- -D warnings
 
   deny:
     runs-on: ubuntu-latest
