@@ -80,6 +80,14 @@ export class Ifd {
     return (await this.numbers(tag, 1))[0] ?? 0;
   }
 
+  async rational(tag: number): Promise<number | null> {
+    const entry = this.entries.get(tag);
+    if (!entry || entry.type !== 5) return null;
+    const view = await this.raw(entry, 8);
+    const bottom = view.getUint32(4, this.tiff.little);
+    return bottom ? view.getUint32(0, this.tiff.little) / bottom : null;
+  }
+
   async text(tag: number): Promise<string> {
     const entry = this.entries.get(tag);
     return entry ? text(await this.raw(entry, entry.count)) : '';

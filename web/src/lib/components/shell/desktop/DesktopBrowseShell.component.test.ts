@@ -158,9 +158,13 @@ describe('DesktopBrowseShell', () => {
   });
 
   it('swaps the library sidebar for the settings pages on settings routes', () => {
-    render('/settings/preferences');
+    render('/photos');
+    expect(sidebar('Library')?.querySelector('a[href="/import"]')).not.toBeNull();
+
+    remount('/settings/preferences');
 
     expect(sidebar('Settings')).not.toBeNull();
     expect(sidebar('Library')).toBeNull();
+    expect(target.querySelector('a[href="/import"]')).toBeNull();
   });
 });

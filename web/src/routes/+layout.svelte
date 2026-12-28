@@ -8,6 +8,7 @@
   import { pingImmich } from '#lib/api/immich.ts';
   import { session } from '#lib/stores/session.svelte.ts';
   import { navHistory } from '#lib/stores/navHistory.ts';
+  import { importModule } from '#lib/import/module.svelte.ts';
   import { editor } from '#lib/stores/editor.svelte.ts';
   import { appearance } from '#lib/stores/appearance.svelte.ts';
   import { preferences } from '#lib/stores/preferences.svelte.ts';
@@ -75,7 +76,11 @@
     )
   );
   onMount(installPointerKind);
-  onMount(() => installServiceWorker(() => editor.saving || editor.saveError !== null));
+  onMount(() =>
+    installServiceWorker(
+      () => editor.saving || editor.saveError !== null || importModule.copying.length > 0
+    )
+  );
   afterNavigate(checkForUpdate);
   afterNavigate(navHistory.record);
 

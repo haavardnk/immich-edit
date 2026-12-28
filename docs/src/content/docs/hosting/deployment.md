@@ -50,7 +50,9 @@ server {
 }
 ```
 
-Keep `client_max_body_size` above `MAX_BODY_MB`.
+Keep `client_max_body_size` above `MAX_BODY_MB`. [Imports](../editing/import.md) reach immich-edit
+in small parts, but go on to Immich as whole files: point the Immich URL at its internal address,
+since Cloudflare refuses uploads over 100 MB on most plans.
 
 ## HTTPS for the installed app
 
@@ -64,6 +66,9 @@ certificate — plain `http://` LAN addresses and clicked-through self-signed ce
 If you put an auth proxy (such as Cloudflare Access) in front of immich-edit, allow
 `/manifest.webmanifest`, `/apple-touch-icon.png`, `/favicon.svg`, `/icon-192.png`,
 `/icon-512.png`, and `/icon-maskable-512.png` without login so iOS/iPadOS receives the app icon.
+
+The folder picker of [Import](../editing/import.md) in Chrome and Edge needs HTTPS too. Over plain
+HTTP the browser's upload dialog opens instead, and importing still works.
 
 ## Health checks
 

@@ -13,11 +13,11 @@ export async function readMakerNote(
     const note = new Tiff(src, start, little);
     const main = await note.ifd(name.startsWith('OM') ? 16 : 12);
     const settings = await note.ifd(await main.number(0x2020));
-    shot.previews.push(...(await settings.spans(0x101, 0x102)));
+    shot.spans.push(...(await settings.spans(0x101, 0x102)));
   } else if (name.startsWith('Nikon')) {
     const { tiff, first } = await Tiff.open(src, start + 10);
     const preview = await tiff.ifd(await (await tiff.ifd(first)).number(0x11));
-    shot.previews.push(...(await preview.spans(0x201, 0x202)));
+    shot.spans.push(...(await preview.spans(0x201, 0x202)));
   } else if (name.startsWith('FUJIFILM')) {
     const main = await new Tiff(src, start, true).ifd(12);
     shot.rating = (await main.number(0x1431)) || shot.rating;

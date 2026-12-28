@@ -52,7 +52,8 @@
   import { watchPlaceMenu } from '#lib/map/placeMenuTriggers.ts';
   import { PlaceStars } from '#lib/map/placeStars.ts';
   import { SheetLift } from '#lib/map/sheetLift.svelte.ts';
-  import { TrackFileDrop } from '#lib/map/trackFileDrop.svelte.ts';
+  import { FileDrop } from '#lib/utils/fileDrop.svelte.ts';
+  import { trackFormat } from '#lib/geotag/trackFile.ts';
   import { onUserMove } from '#lib/map/userMoves.ts';
   import { browseView } from '#lib/stores/browseView.svelte.ts';
   import { places } from '#lib/stores/places.svelte.ts';
@@ -92,7 +93,10 @@
   const full = $derived(
     mapFullscreen.on || (editor.resizing !== null && layout.phone && layout.landscape)
   );
-  const fileDrop = new TrackFileDrop((files) => void trackSession.addFiles(files));
+  const fileDrop = new FileDrop(({ files }) => {
+    const tracks = [...files].filter((file) => trackFormat(file.name) !== null);
+    if (tracks.length > 0) void trackSession.addFiles(tracks);
+  });
   const tracking = $derived(trackSession.active);
   const drops = new MapDrops({
     map: () => camera.map,

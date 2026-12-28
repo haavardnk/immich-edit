@@ -2,11 +2,14 @@
   import Dialog from '#lib/components/Dialog.svelte';
   import Notice from '#lib/components/Notice.svelte';
   import TextInput from '#lib/components/TextInput.svelte';
-  import { rebindInstance } from '#lib/api/admin.ts';
+  import { getInstance, rebindInstance } from '#lib/api/admin.ts';
   import { appearance } from '#lib/stores/appearance.svelte.ts';
   import { session } from '#lib/stores/session.svelte.ts';
+  import { reveal } from '#lib/motion/reveal.ts';
+  import { countOf } from '#lib/utils/plural.ts';
   import { errorMessage } from '#lib/utils/errors.ts';
   import { Button, Select } from '@immich/ui';
+  import { onMount } from 'svelte';
 
   let { onClose }: { onClose: () => void } = $props();
 
@@ -18,6 +21,15 @@
   let confirm = $state('');
   let busy = $state(false);
   let error = $state<string | null>(null);
+
+  let unfinished = $state(0);
+
+  onMount(() => {
+    getInstance().then(
+      (instance) => (unfinished = instance.unfinished_imports),
+      () => undefined
+    );
+  });
 
   const methodOptions = [
     { value: 'password', label: 'Password' },
@@ -74,6 +86,14 @@
       color="warning"
       message="Rebinding points immich-edit at a new Immich server and wipes all local users, edits and export jobs. Shared LUTs and camera profiles are kept. This cannot be undone."
     />
+    {#if unfinished > 0}
+      <div transition:reveal>
+        <Notice
+          color="warning"
+          message="{countOf(unfinished, 'imported file')} not in Immich yet will be deleted too."
+        />
+      </div>
+    {/if}
     <TextInput
       class="font-mono"
       bind:value={url}

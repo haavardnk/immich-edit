@@ -12,6 +12,7 @@
   import { assetPlaceholder, assetThumbUrl } from '#lib/api/assets.ts';
   import { isCopy } from '#lib/browse/assetKey.ts';
   import { isRejected } from '#lib/browse/reject.ts';
+  import { lateThumb } from '#lib/browse/lateThumb.ts';
   import { tileDrag } from '#lib/browse/tileDrag.ts';
   import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
@@ -145,6 +146,7 @@
   >
     <div class="h-full w-full overflow-hidden" class:rounded-sm={selected}>
       <img
+        {@attach lateThumb}
         {src}
         alt=""
         loading="lazy"

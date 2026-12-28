@@ -27,8 +27,8 @@ Override the automatic layout per browser under **Settings** > **Preferences** >
 
 ## Find tools fast
 
-- **Command palette** (`Ctrl+K` on desktop): jump to any slider, preview presets or LUTs on hover,
-  or run any editor action.
+- **Command palette** (`Ctrl+K` in the desktop editor): jump to any slider, preview presets
+  or LUTs on hover, run any editor action, or open [Import](import.md).
 - **Search settings**: inline filter at the top of **Develop** (and in the touch view row). Combine
   with **Modified only** to show just the sliders you have changed.
 - **Quick section**: right-click any slider (or long-press its label on touch) and choose **Pin to

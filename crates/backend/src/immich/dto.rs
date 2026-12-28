@@ -247,10 +247,27 @@ pub struct Quota {
 }
 
 impl Quota {
-    pub fn has_room_for(self, bytes: u64) -> bool {
+    pub fn room(self) -> Option<u64> {
         self.size
-            .is_none_or(|size| self.used.unwrap_or(0).saturating_add(bytes) <= size)
+            .map(|size| size.saturating_sub(self.used.unwrap_or(0)))
     }
+
+    pub fn has_room_for(self, bytes: u64) -> bool {
+        self.room().is_none_or(|room| bytes <= room)
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub(super) struct MediaTypes {
+    pub image: Vec<String>,
+    pub video: Vec<String>,
+    pub sidecar: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct AcceptedFiles {
+    pub extensions: Vec<String>,
+    pub cloudflare: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

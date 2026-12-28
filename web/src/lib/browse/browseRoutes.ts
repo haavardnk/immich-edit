@@ -1,5 +1,5 @@
 import type { ReadonlyURL } from '$app/state';
-import { loadEditedAssets, loadFolderAssets, searchFeed } from './sources';
+import { loadEditedAssets, loadFolderAssets, loadImportedAssets, searchFeed } from './sources';
 import { resolveSearchMode } from './searchMode';
 import { fieldKey, timeOf, type SortKey } from './sortAssets';
 import { LOADED_FILTERS } from './loadedFilter';
@@ -87,6 +87,15 @@ export function matchBrowseRoute(url: ReadonlyURL): BrowseRoute | null {
     return {
       family: 'collection',
       load: () => loadFolderAssets(folder),
+      sortKey: () => fieldKey(browseControls.sortField)
+    };
+  }
+
+  const importId = segment(pathname, '/imports/');
+  if (importId) {
+    return {
+      family: 'collection',
+      load: () => loadImportedAssets(importId),
       sortKey: () => fieldKey(browseControls.sortField)
     };
   }

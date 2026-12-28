@@ -3,6 +3,7 @@ use std::collections::HashSet;
 use crate::services::edits_store::{PreferencesPatch, SectionEntry};
 
 mod crop_ratios;
+mod imports;
 mod shortcuts;
 mod tile_overlay;
 
@@ -30,6 +31,9 @@ pub fn patch(patch: &PreferencesPatch) -> Result<(), String> {
     }
     if let Some(Some(overlay)) = &patch.tile_overlay {
         tile_overlay::tile_overlay(overlay)?;
+    }
+    if let Some(Some(presets)) = &patch.import_presets {
+        imports::presets(presets)?;
     }
     Ok(())
 }

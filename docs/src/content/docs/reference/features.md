@@ -21,6 +21,8 @@ description: What immich-edit can and cannot do.
 | Bulk capture time: shift, set by a photo, sync cameras, one time for all, from file names | ✓ Yes | [Metadata](../editing/metadata.md); owned photos and videos |
 | Bulk descriptions and copy/paste of description, location, tags, and rating | ✓ Yes | [Metadata](../editing/metadata.md) |
 | Title, creator, copyright, camera, lens, and exposure fields | ✗ No | Immich cannot store them |
+| Import from a folder, files or a drop, with preview, known-photo check, RAW or JPEG choice, albums, tags, preset and renaming | ✓ Yes | [Import](../editing/import.md); desktop layout |
+| Continue an interrupted import | ✓ Yes | Choose the same folder again |
 | Map view of geotagged photos, map place search, fullscreen map, and photo info mini map | ✓ Yes | [Map and geotagging](../editing/map.md) |
 | Set, move, remove, drag-drop, bulk, and copy/paste photo and video locations | ✓ Yes | Owned items; Undo for every change |
 | Saved and recent places (with radius-based photo labels), street addresses, coordinates, and map links in place search | ✓ Yes | [Map and geotagging](../editing/map.md#saved-and-recent-places) |

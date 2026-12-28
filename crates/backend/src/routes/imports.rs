@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 mod file_list;
+mod server;
 
 use crate::error::AppError;
 use crate::routes::auth::AuthCtx;
@@ -15,12 +16,16 @@ use crate::services::imports::{
 };
 use crate::state::AppState;
 use file_list::FileEntry;
+pub use server::server;
 
 pub const MAX_CHUNK_BYTES: usize = 16 * 1024 * 1024;
+const MAX_NAME_CHARS: usize = 200;
 const CHUNK_SHA1: &str = "x-chunk-sha1";
 
 #[derive(Debug, Deserialize)]
 pub struct CreateBody {
+    #[serde(default)]
+    name: String,
     files: Vec<FileEntry>,
     #[serde(default)]
     options: ImportOptions,
@@ -61,8 +66,11 @@ pub async fn create(
         Ok(_) => {}
         Err(error) => tracing::warn!(%error, "import without a quota check"),
     }
+    let name: String = body.name.chars().take(MAX_NAME_CHARS).collect();
     let store = state.imports.store();
-    let id = store.create(ctx.owner, &files, &body.options).await?;
+    let id = store
+        .create(ctx.owner, &name, &files, &body.options)
+        .await?;
     import_job::start(&state, ctx.job_sign_in(), id).await?;
     Ok((StatusCode::CREATED, Json(record(&state, &ctx, id).await?)))
 }
@@ -147,8 +155,11 @@ pub async fn discard(
     ctx: AuthCtx,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, AppError> {
-    let job = record(&state, &ctx, id).await?.summary.job_id;
-    if let Some(job) = job.and_then(|job| job.parse().ok()) {
+    let summary = record(&state, &ctx, id).await?.summary;
+    let copying = summary.finished_at.is_none() && summary.sent < summary.total;
+    if let Some(job) = summary.job_id.and_then(|job| job.parse().ok())
+        && (copying || summary.staged > 0)
+    {
         state.jobs.cancel_job(job).await?;
     }
     state.imports.discard(ctx.owner, id).await?;

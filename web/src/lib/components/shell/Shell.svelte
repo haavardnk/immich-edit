@@ -32,19 +32,21 @@
   import { zoomOut } from '#lib/browse/loupeZoom.ts';
   import { enteringEditor, handoffId, holdPhoto } from '#lib/browse/photoHandoff.ts';
   import { touchUi } from '#lib/stores/touchUi.svelte.ts';
-  import { onEditorRoute } from '#lib/utils/route.ts';
+  import { onEditorRoute, onImportRoute } from '#lib/utils/route.ts';
   import { editedThumbs } from '#lib/stores/editedThumbs.svelte.ts';
   import { hdrFiles } from '#lib/stores/hdrFiles.svelte.ts';
   import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
   import { preferences } from '#lib/stores/preferences.svelte.ts';
   import { jobs } from '#lib/stores/jobs.svelte.ts';
   import { places } from '#lib/stores/places.svelte.ts';
+  import { importModule } from '#lib/import/module.svelte.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
   import { animatePageChange } from '#lib/navigation/pageTransition.ts';
 
   let { children }: { children: Snippet } = $props();
 
   const onEditor = $derived(onEditorRoute());
+  const onImport = $derived(onImportRoute());
   const peeked = $derived(peek.id ? browsing.find(peek.id) : null);
 
   let loupeShown: string | null = null;
@@ -52,6 +54,10 @@
   $effect(() => {
     if (hdrDisplay.grid || preferences.overlay.icons.includes('hdr')) void hdrFiles.loadOnce();
   });
+
+  function holdImport(event: BeforeUnloadEvent): void {
+    if (importModule.copying.length > 0) event.preventDefault();
+  }
 
   onMount(() => {
     void editedThumbs.loadOnce();
@@ -98,8 +104,10 @@
   });
 </script>
 
+<svelte:window onbeforeunload={holdImport} />
+
 <div class="contents" inert={browseView.loupeId !== null && !browseView.loupeBehindEditor}>
-  {#if onEditor}
+  {#if onEditor || onImport}
     {@render children()}
   {:else if layout.compact}
     <TouchBrowseShell>

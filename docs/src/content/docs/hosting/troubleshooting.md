@@ -39,6 +39,8 @@ Start with **Settings** > **Diagnostics** (**Copy support bundle** for bug repor
 | Export `408 Request Timeout` | Large RAW or slow link; raise `ORIGINAL_TIMEOUT_SECS` / `EXPORT_TIMEOUT_SECS` and proxy `proxy_read_timeout`. |
 | `… is over the upload limit of a proxy in front of Immich` | The proxy between immich-edit and Immich refused the file. Set the Immich URL to its internal address, or raise the proxy's body size limit. |
 | `This photo is too large for the server's memory` | Exceeds host RAM budget on CPU fallback; raise container memory limit or lower `RAW_FRAME_CACHE_MB`. |
+| Import says **Waiting for Immich to catch up.** | The server is out of import space or Immich is not taking files. Check that Immich is running, free disk space, or raise `IMPORT_STAGING_GB`. |
+| Chrome on Linux refuses a memory card under `/run/media` | Chrome blocks folders under `/run`. Drop the card's `DCIM` folder on **Import**, or mount the card elsewhere. |
 | AI mask missing or model download fails | Install models under **Administration** > **Models**; check `ML_RUNTIME` is not `off`. |
 | `This video can't play in this browser` | Immich served a codec the browser cannot decode. A fresh upload plays once Immich finishes transcoding it; otherwise set Immich **Video transcoding** to always transcode, then select **Retry**. See [Video playback](../reference/formats.md#video-playback). |
 | `The video player didn't load` | The browser could not download the player code, usually after a dropped connection or a server update mid-session; select **Retry**, or reload the page. |

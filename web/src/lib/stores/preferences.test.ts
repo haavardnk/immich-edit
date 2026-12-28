@@ -26,6 +26,7 @@ function remote(fields: Partial<Preferences>): Preferences {
     cropRatios: null,
     maskOverlayColor: null,
     tileOverlay: null,
+    importPresets: null,
     ...fields
   };
 }

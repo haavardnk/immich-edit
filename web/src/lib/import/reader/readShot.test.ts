@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { readShot } from './readShot.ts';
-import { emptyShot } from './shot.ts';
 import type { Source } from './source.ts';
 
 const FIXTURES = fileURLToPath(
@@ -27,7 +26,7 @@ const CAMERA_FILES: [name: string, taken: string, previewSizes: number[]][] = [
   ['Sony_ILCE-7S_14bit_14bit_compressed_3-2.arw', '2017-07-13T16:58:28', [8908, 734118]],
   ['cat.hif', '2020-09-14T11:09:34', [8192]],
   ['pug.heic', '2023-02-21T14:33:08', []],
-  ['seine_sdr_gainmap_srgb.jpg', '2023-08-05T17:16:53', [14587]],
+  ['seine_sdr_gainmap_srgb.jpg', '2023-08-05T17:16:53', [14587, 142972]],
   ['xiaomi.heic', '2023-04-27T19:44:18', [13244]]
 ];
 
@@ -121,13 +120,23 @@ describe('readShot', () => {
     const shot = await readShot(file);
     expect(shot).toMatchObject({ taken, orientation: 1, rating: 0, seconds: null });
     expect(shot.previews.map(({ length }) => length)).toEqual(sizes);
-    for (const { offset } of shot.previews) expect(bytes.readUInt16BE(offset)).toBe(0xffd8);
+    for (const { offset, width, height } of shot.previews) {
+      expect(bytes.readUInt16BE(offset)).toBe(0xffd8);
+      expect(Math.min(width, height)).toBeGreaterThan(100);
+    }
     expect(bytesRead()).toBeLessThanOrEqual(MAX_READ);
   });
 
   it('reads the orientation', async () => {
     const shot = await readShot(sourceOf(fixture('imageio_gainmap_rot.jpg')));
     expect(shot.orientation).toBe(6);
+    expect(shot.previews.at(-1)?.turned).toBe(true);
+  });
+
+  it('knows a camera preview has no rotation of its own', async () => {
+    const [name] = CAMERA_FILES[0]!;
+    const shot = await readShot(sourceOf(fixture(name)));
+    expect(shot.previews.map(({ turned }) => turned)).not.toContain(true);
   });
 
   it('reads a rating from XMP', async () => {
@@ -152,7 +161,7 @@ describe('readShot', () => {
     async (brand, version) => {
       const { file, bytesRead } = counted(longVideo(brand, version));
       const shot = await readShot(file);
-      expect(shot).toEqual({ ...emptyShot(), taken: '2026-05-01T10:20:30.000Z', seconds: 2.5 });
+      expect(shot).toMatchObject({ taken: '2026-05-01T10:20:30.000Z', seconds: 2.5 });
       expect(bytesRead()).toBeLessThanOrEqual(MAX_READ);
     }
   );

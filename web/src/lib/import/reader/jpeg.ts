@@ -1,5 +1,5 @@
-import { readTiff } from './exif.ts';
-import { xmpRating, type Shot, type Span } from './shot.ts';
+import { readOrientation, readTiff } from './exif.ts';
+import { xmpRating, type Preview, type Shot, type Span } from './shot.ts';
 import { lenient, part, text, type Source } from './source.ts';
 
 interface Segment {
@@ -42,12 +42,20 @@ export async function readJpeg(src: Source, base: number, shot: Shot): Promise<v
   }
 }
 
-export async function isPreview(src: Source, { offset, length }: Span): Promise<boolean> {
-  if (offset + length > src.size) return false;
-  if ((await src.read(offset, 2)).getUint16(0) !== 0xffd8) return false;
-  for await (const { marker } of segments(src, offset)) {
+export async function measured(src: Source, span: Span): Promise<Preview | null> {
+  const { offset, length } = span;
+  if (offset + length > src.size) return null;
+  if ((await src.read(offset, 2)).getUint16(0) !== 0xffd8) return null;
+  let turned = false;
+  for await (const { marker, at, length: size } of segments(src, offset)) {
+    if (marker === APP1 && size > 6 && text(await src.read(at, 6)) === 'Exif') {
+      turned ||= ((await lenient(readOrientation(src, at + 6))) ?? 1) > 1;
+    }
     const frame = marker >= 0xffc0 && marker <= 0xffcf && !NOT_FRAMES.has(marker);
-    if (frame) return marker !== LOSSLESS;
+    if (!frame) continue;
+    if (marker === LOSSLESS) return null;
+    const edges = await src.read(at, 5);
+    return { ...span, width: edges.getUint16(3), height: edges.getUint16(1), turned };
   }
-  return false;
+  return null;
 }

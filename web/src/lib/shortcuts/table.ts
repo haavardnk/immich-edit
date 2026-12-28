@@ -11,7 +11,9 @@ export type KeybindContext =
   | 'masks'
   | 'retouch'
   | 'viewer'
-  | 'map';
+  | 'map'
+  | 'import'
+  | 'importPreview';
 
 export interface Keybind {
   readonly id: string;
@@ -157,7 +159,7 @@ export const KEYBINDS = [
     id: 'gridSize',
     fixed: true,
     keys: ['-', '_', '=', '+'],
-    contexts: ['grid'],
+    contexts: ['grid', 'import'],
     group: 'Grid',
     label: 'Thumbnail size',
     display: '− / +'
@@ -245,6 +247,73 @@ export const KEYBINDS = [
     group: 'Grid',
     label: 'Hold to peek at the photo',
     display: 'W (hold)'
+  },
+  {
+    id: 'importMove',
+    fixed: true,
+    keys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'],
+    contexts: ['import'],
+    group: 'Import',
+    label: 'Go to another photo'
+  },
+  {
+    id: 'importPreview',
+    keys: ['Space'],
+    contexts: ['import'],
+    group: 'Import',
+    label: 'Preview the photo'
+  },
+  {
+    id: 'importSelectAll',
+    keys: ['Mod+a'],
+    contexts: ['import'],
+    group: 'Import',
+    label: 'Select every new photo'
+  },
+  {
+    id: 'importSelectNone',
+    keys: ['Mod+d'],
+    contexts: ['import'],
+    group: 'Import',
+    label: 'Leave out every photo'
+  },
+  {
+    id: 'importClose',
+    fixed: true,
+    keys: ['Escape'],
+    contexts: ['import'],
+    group: 'Import',
+    label: 'Close Import'
+  },
+  {
+    id: 'importStep',
+    fixed: true,
+    keys: ['ArrowLeft', 'ArrowRight'],
+    contexts: ['importPreview'],
+    group: 'Import',
+    label: 'Previous or next photo'
+  },
+  {
+    id: 'importCheck',
+    keys: ['Space'],
+    contexts: ['importPreview'],
+    group: 'Import',
+    label: 'Select or leave out the photo'
+  },
+  {
+    id: 'importZoom',
+    keys: ['z'],
+    contexts: ['importPreview'],
+    group: 'Import',
+    label: 'Zoom in, or back to fit'
+  },
+  {
+    id: 'importGrid',
+    fixed: true,
+    keys: ['Escape'],
+    contexts: ['importPreview'],
+    group: 'Import',
+    label: 'Back to the grid'
   },
   {
     id: 'openEditor',

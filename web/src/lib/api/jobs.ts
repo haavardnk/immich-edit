@@ -21,7 +21,8 @@ export const JOB_KINDS = {
   downloadZip: 'download_zip',
   applyPreset: 'apply_preset',
   pasteEdits: 'paste_edits',
-  resetEdits: 'reset_edits'
+  resetEdits: 'reset_edits',
+  import: 'import'
 } as const;
 
 export const TRANSFER_JOB_KINDS: ReadonlySet<string> = new Set([

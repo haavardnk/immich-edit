@@ -44,8 +44,14 @@ export function isImmichDown(err: unknown): boolean {
   return err instanceof ApiError && IMMICH_DOWN_CODES.has(err.code);
 }
 
+let stay: () => boolean = () => false;
+
+export function stayWhile(busy: () => boolean): void {
+  stay = busy;
+}
+
 function redirectToLogin(): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || stay()) return;
   if (window.location.pathname === '/login') return;
   const next = encodeURIComponent(window.location.pathname + window.location.search);
   window.location.replace(`/login?next=${next}`);
@@ -114,13 +120,17 @@ function reportError(err: unknown): void {
   }
 }
 
-async function safeFetch(input: RequestInfo, init?: RequestInit): Promise<Response> {
+async function safeFetch(
+  input: RequestInfo,
+  init?: RequestInit,
+  silent = false
+): Promise<Response> {
   try {
     return await fetch(input, { credentials: 'same-origin', ...init });
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') throw err;
     const netErr = new NetworkError(err instanceof Error ? err.message : 'network error');
-    reportError(netErr);
+    if (!silent) reportError(netErr);
     throw netErr;
   }
 }
@@ -137,7 +147,7 @@ export async function request(
   init?: RequestInit,
   opts?: { silent?: boolean }
 ): Promise<Response> {
-  const resp = await safeFetch(path, init);
+  const resp = await safeFetch(path, init, opts?.silent);
   if (!resp.ok) {
     const err = await parseError(resp);
     if (!opts?.silent) reportError(err);
