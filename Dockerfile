@@ -50,7 +50,10 @@ RUN apt-get update && \
     cmake \
     libclang-dev \
     libheif-dev \
-    libheif-plugins-all \
+    libheif-plugin-aomenc \
+    libheif-plugin-dav1d \
+    libheif-plugin-libde265 \
+    libheif-plugin-x265 \
     nasm \
     pkg-config && \
     rm -rf /var/lib/apt/lists/*
@@ -109,7 +112,10 @@ RUN apt-get update && \
     ca-certificates \
     curl \
     libheif1 \
-    libheif-plugins-all \
+    libheif-plugin-aomenc \
+    libheif-plugin-dav1d \
+    libheif-plugin-libde265 \
+    libheif-plugin-x265 \
     libvulkan1 \
     mesa-vulkan-drivers && \
     rm -rf /var/lib/apt/lists/*
