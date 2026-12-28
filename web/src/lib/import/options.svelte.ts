@@ -4,6 +4,7 @@ import { sortPresets, type PresetList } from '#lib/namedPresets/presetNames.ts';
 import { library } from '#lib/stores/library.svelte.ts';
 import { preferences } from '#lib/stores/preferences.svelte.ts';
 import { presets } from '#lib/stores/presets.svelte.ts';
+import { toasts } from '#lib/stores/toasts.svelte.ts';
 import { sameValue } from '#lib/utils/sameValue.ts';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -64,6 +65,19 @@ class ImportOptionsStore implements PresetList<ImportPreset> {
 
   remember = (): void => {
     void preferences.setImportOptions({ ...this.form, album_ids: [] });
+  };
+
+  load = async (): Promise<void> => {
+    try {
+      await Promise.all([
+        library.ensure('albums'),
+        library.ensure('tags'),
+        presets.loaded || presets.load()
+      ]);
+      this.dropMissing();
+    } catch (e) {
+      toasts.fail('Could not load albums and tags', e);
+    }
   };
 
   dropMissing = (): void => {

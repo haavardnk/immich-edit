@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { loupeGestures } from '#lib/browse/loupeGestures.ts';
+  import type { LoupeStage } from '#lib/browse/loupeStage.ts';
   import { PaneViewport } from '#lib/browse/paneViewport.svelte.ts';
   import { importView } from '#lib/import/view.svelte.ts';
   import { appear } from '#lib/motion/reveal.ts';
@@ -6,7 +8,7 @@
   import type { Size } from '#lib/utils/geom.ts';
   import { FIT_VIEW, type View } from '#lib/utils/imageViewport.ts';
 
-  let { src, alt }: { src: string; alt: string } = $props();
+  let { src, alt, stage }: { src: string; alt: string; stage: LoupeStage } = $props();
 
   const CLOSER = 2;
 
@@ -22,8 +24,20 @@
   const gestures = pane.gestures({
     apply: (next) => (view = next),
     press: (event) => event.preventDefault(),
-    tap: (event) => toggle(event)
+    tap: (event) => toggle(event),
+    pointerTypes: ['mouse', 'pen']
   });
+
+  const touchGestures = loupeGestures({
+    ...pane.target,
+    apply: (next) => (view = next),
+    zoomLevel: closer,
+    stage: () => stage
+  });
+
+  function closer(): number {
+    return Math.max(ui.zoomLevel, pane.metrics.fitZoom * CLOSER);
+  }
 
   function measured(size: Size): void {
     const before = pane.metrics.fitZoom;
@@ -44,7 +58,7 @@
     if (!box) return;
     const middle = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
     if (pane.zoomed) view = FIT_VIEW;
-    else gestures.zoomAt(at ?? middle, Math.max(ui.zoomLevel, pane.metrics.fitZoom * CLOSER));
+    else gestures.zoomAt(at ?? middle, closer());
   }
 
   $effect(() => {
@@ -57,11 +71,12 @@
 
 <div
   {@attach pane.attach}
+  {@attach touchGestures}
   in:appear
   role="button"
   tabindex="0"
   aria-label={pane.label}
-  class="h-full w-full overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset {pane.cursor}"
+  class="no-callout h-full w-full overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset {pane.cursor}"
   {...gestures.handlers}
   {onkeydown}
   onmousedown={(event) => event.preventDefault()}

@@ -7,17 +7,22 @@ export interface TilePicture {
   readonly missing: boolean;
 }
 
-export function tilePicture(item: () => ImportItem): TilePicture {
-  const file = $derived(item().look.file);
+export function tilePicture(item: () => ImportItem | null): TilePicture {
+  const file = $derived(item()?.look.file);
   let made = $state.raw<{ file: File; src: string | null } | null>(null);
-  const src = $derived(made?.file === file ? made.src : pictures.held(item()));
+  const src = $derived.by(() => {
+    const now = item();
+    if (!now) return null;
+    return made && made.file === file ? made.src : pictures.held(now);
+  });
 
   $effect(() => {
-    if (importModule.scan?.removed) return;
+    const now = item();
     const wanted = file;
+    if (!now || !wanted || importModule.scan?.removed) return;
     let mounted = true;
     void pictures
-      .tile(item(), () => mounted)
+      .tile(now, () => mounted)
       .then((found) => {
         if (mounted) made = { file: wanted, src: found };
       });
@@ -31,7 +36,7 @@ export function tilePicture(item: () => ImportItem): TilePicture {
       return src;
     },
     get missing() {
-      return made?.file === file && made.src === null;
+      return made !== null && made.file === file && made.src === null;
     }
   };
 }

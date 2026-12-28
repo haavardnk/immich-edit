@@ -101,6 +101,10 @@ class ImportModule {
     }
   };
 
+  wake = (): void => {
+    for (const run of this.copying) run.wake();
+  };
+
   continue = async (summary: ImportSummary, picked: Promise<Card | null>): Promise<void> => {
     this.opening = true;
     try {

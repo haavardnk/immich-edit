@@ -6,19 +6,30 @@
   import { RangeHover } from '#lib/browse/rangeHover.svelte.ts';
   import { TileGrid } from '#lib/browse/tileGrid.svelte.ts';
   import { TileScroll } from '#lib/browse/tileScroll.svelte.ts';
+  import { GRID_PAD } from '#lib/browse/gridSpacing.ts';
+  import { gridPinch } from '#lib/browse/gridPinch.ts';
+  import { TouchRange } from '#lib/browse/touchRange.svelte.ts';
+  import { gestures } from '#lib/gestures/gestures.ts';
   import type { ImportRun } from '#lib/import/run.svelte.ts';
   import type { CardScan } from '#lib/import/scan.svelte.ts';
   import type { ImportItem } from '#lib/import/shots.ts';
+  import { layout } from '#lib/device/layout.svelte.ts';
   import { importView } from '#lib/import/view.svelte.ts';
   import { browseView } from '#lib/stores/browseView.svelte.ts';
   import { SelectionStore } from '#lib/stores/selection.svelte.ts';
-  import { onMount, untrack } from 'svelte';
+  import { onMount, untrack, type Snippet } from 'svelte';
 
   let {
     items,
     scan = null,
-    run = null
-  }: { items: readonly ImportItem[]; scan?: CardScan | null; run?: ImportRun | null } = $props();
+    run = null,
+    head
+  }: {
+    items: readonly ImportItem[];
+    scan?: CardScan | null;
+    run?: ImportRun | null;
+    head?: Snippet;
+  } = $props();
 
   const ALL_LOADED = {
     hasMore: false,
@@ -41,6 +52,21 @@
   );
   const { scroll, marquee } = grid;
   const hover = new RangeHover((id) => scan?.rangeTo(id) ?? selection.selected);
+  const range = new TouchRange({
+    selection,
+    items: () => items,
+    layout: () => grid.layout,
+    pad: GRID_PAD,
+    root: () => scroll.element,
+    scroller: () => scroll.parent,
+    onpick: (id) => (importView.activeId = id)
+  });
+  const preview = $derived(range.preview ?? hover.preview);
+  const touch = gestures({
+    touchAction: 'pan-y',
+    pointerTypes: ['touch'],
+    recognizers: [gridPinch(() => true), range.recognizer(() => scan !== null)]
+  });
 
   function move(key: string): void {
     const target = moveIndex(key, {
@@ -62,8 +88,9 @@
       move,
       scrollTo: (id: string) => scroll.scrollToAsset(id, 'smooth'),
       cancelDrag: () => {
-        const dragging = marquee.dragging;
+        const dragging = marquee.dragging || range.dragging;
         marquee.cancel();
+        range.cancel();
         return dragging;
       }
     };
@@ -72,18 +99,27 @@
       if (importView.activeId) scroll.ensureVisible(importView.activeId);
     });
     return () => {
+      range.cancel();
       if (importView.grid === host) importView.grid = null;
     };
   });
 </script>
 
 <div class="h-full overflow-y-auto overscroll-contain" data-testid="import-grid">
-  <TileGridFrame {grid} pager={ALL_LOADED} selectable={scan !== null}>
+  {@render head?.()}
+  <TileGridFrame
+    {grid}
+    pager={ALL_LOADED}
+    selectable={scan !== null}
+    checks={scan !== null && layout.mode === 'touch'}
+    {touch}
+    guard={range.guard}
+  >
     {#snippet tile(item)}
       <ImportTile
         {item}
         checked={selection.has(item.id)}
-        preview={hover.preview?.has(item.id) ?? null}
+        preview={preview?.has(item.id) ?? null}
         current={importView.activeId === item.id}
         progress={run?.progress.get(item.id) ?? null}
         onCheck={(extend) => scan?.check(item.id, extend)}

@@ -20,8 +20,12 @@ class ImportView {
   readonly index = $derived(this.items.findIndex(({ id }) => id === this.activeId));
   readonly current = $derived(this.items[Math.max(0, this.index)] ?? null);
 
+  readonly place = $derived(`${Math.max(0, this.index) + 1} of ${this.items.length}`);
+
+  near = (delta: number): ImportItem | null => this.items[Math.max(0, this.index) + delta] ?? null;
+
   step = (delta: number): void => {
-    const next = this.items[Math.max(0, this.index) + delta];
+    const next = this.near(delta);
     if (next) this.activeId = next.id;
   };
 

@@ -43,6 +43,11 @@ export class SelectionStore {
     this.rangeBase = new Set(this.selected);
   };
 
+  grab = (id: string): void => {
+    if (!this.#followAnchor && this.has(id)) this.anchorAt(id);
+    else this.toggle(id);
+  };
+
   replace = (ids: Iterable<string>, anchorId?: string | null): void => {
     const next = new Set(ids);
     this.selected = next;

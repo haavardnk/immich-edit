@@ -117,6 +117,38 @@ describe('ImportRun', () => {
     expect(received.get(0)).toBe(10);
   });
 
+  it('tries again at once when it is woken', async () => {
+    vi.useFakeTimers();
+    try {
+      api.sendChunk.mockClear();
+      api.sendChunk.mockRejectedValueOnce(new TypeError('network'));
+      const run = runOf([cardFile('A.JPG', 10)]);
+      const began = Date.now();
+      const done = run.copy();
+      await vi.waitFor(() => expect(run.hold).toBe('offline'), { interval: 1 });
+      expect(api.sendChunk).toHaveBeenCalledTimes(1);
+      run.wake();
+      await done;
+      expect(api.sendChunk).toHaveBeenCalledTimes(2);
+      expect(Date.now() - began).toBeLessThan(500);
+      expect(run.state).toBe('copied');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lets the screen sleep while it cannot copy', async () => {
+    api.sendChunk.mockRejectedValue(new ApiError(401, 'unauthorized', 'sign in'));
+    const run = runOf([cardFile('A.JPG', 10)]);
+    expect(run.moving).toBe(false);
+    const done = run.copy();
+    expect(run.moving).toBe(true);
+    await vi.waitFor(() => expect(run.hold).toBe('signedOut'));
+    expect(run.moving).toBe(false);
+    run.stop();
+    await done;
+  });
+
   it('asks for a new sign-in when a proxy redirects', async () => {
     api.sendChunk.mockRejectedValue(new ApiError(0, 'unknown', 'redirect'));
     const run = runOf([cardFile('A.JPG', 10)]);

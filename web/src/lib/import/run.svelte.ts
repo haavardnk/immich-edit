@@ -49,13 +49,6 @@ const PASSING = new Set([401, 408, 429]);
 
 class Stopped extends Error {}
 
-function sleep(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener('abort', () => (clearTimeout(timer), resolve()), { once: true });
-  });
-}
-
 function copyFile(file: ImportFile, from: File | undefined): CopyFile {
   const { position, shot, path, size, modified_at, received, state } = file;
   const copied = state === 'staged' || state === 'sent';
@@ -125,6 +118,7 @@ export class ImportRun {
   #resume: (() => void) | null = null;
   #open: Promise<void> = Promise.resolve();
   #sent: { at: number; bytes: number }[] = [];
+  #waits = new Set<() => void>();
 
   readonly files = $derived.by(() => {
     void this.#tick;
@@ -205,6 +199,11 @@ export class ImportRun {
     return this.state === 'copying' || this.state === 'queued';
   }
 
+  get moving(): boolean {
+    const waits = this.hold === 'signedOut' || this.hold === 'full';
+    return this.state === 'copying' && !this.paused && !waits;
+  }
+
   copy = async (): Promise<void> => {
     if (this.state !== 'queued') return;
     this.state = 'copying';
@@ -240,8 +239,13 @@ export class ImportRun {
     this.#resume = null;
   };
 
+  wake = (): void => {
+    for (const end of this.#waits) end();
+  };
+
   stop = (): void => {
     this.#abort.abort();
+    this.wake();
     if (this.state === 'queued') this.state = 'stopped';
     this.resume();
   };
@@ -295,6 +299,7 @@ export class ImportRun {
 
   async #copyFile(file: CopyFile): Promise<void> {
     file.state = 'copying';
+    this.#draw();
     let trouble = 0;
     let mismatches = 0;
     while (file.received < file.size) {
@@ -341,8 +346,8 @@ export class ImportRun {
             return;
           }
         } else this.#chunk.slow();
-        trouble += 1;
-        await this.#wait(this.#holdFor(e), Math.min(MAX_RETRY_MS, RETRY_MS * 2 ** (trouble - 1)));
+        const wait = Math.min(MAX_RETRY_MS, RETRY_MS * 2 ** trouble);
+        trouble = (await this.#wait(this.#holdFor(e), wait)) ? 0 : trouble + 1;
       }
       this.#draw();
     }
@@ -356,11 +361,21 @@ export class ImportRun {
     return e.status === 507 ? 'full' : 'offline';
   }
 
-  async #wait(hold: Hold, ms: number): Promise<void> {
+  async #wait(hold: Hold, ms: number): Promise<boolean> {
     this.hold = hold;
     this.#sent = [];
     this.#draw(true);
-    await sleep(ms, this.#abort.signal);
+    if (this.#abort.signal.aborted) return true;
+    return new Promise((resolve) => {
+      const end = (woken: boolean): void => {
+        clearTimeout(timer);
+        this.#waits.delete(wake);
+        resolve(woken);
+      };
+      const wake = (): void => end(true);
+      const timer = setTimeout(() => end(false), ms);
+      this.#waits.add(wake);
+    });
   }
 
   async #cardGone(file: CopyFile): Promise<boolean> {

@@ -11,7 +11,7 @@
     size="tiny"
     variant={browseView.gridSize === opt.value ? 'filled' : 'ghost'}
     color={browseView.gridSize === opt.value ? 'primary' : 'secondary'}
-    class="min-w-7 px-1.5 sm:min-w-8 sm:px-2"
+    class="min-w-7 px-1.5 sm:min-w-8 sm:px-2 touch:h-11 touch:min-w-11"
     title={hint(opt.title, 'gridSize')}
     aria-label={opt.title}
     aria-pressed={browseView.gridSize === opt.value}

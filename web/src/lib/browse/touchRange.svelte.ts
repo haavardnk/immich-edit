@@ -82,8 +82,7 @@ export class TouchRange {
     hapticTick();
     const { selection, onpick } = this.#src;
     selection.enterMode();
-    if (selection.has(id)) selection.anchorAt(id);
-    else selection.toggle(id);
+    selection.grab(id);
     onpick(id);
     this.#origin = id;
     this.#client = point;

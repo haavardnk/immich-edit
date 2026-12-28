@@ -218,7 +218,7 @@ export function shotLabel({ name, pair, files }: CardShot): string {
   return `${name} + ${(image ?? 'jpg').toUpperCase()}`;
 }
 
-export function cameraLine({ camera, localDateTime }: ImportItem): string {
+export function takenText({ localDateTime }: ImportItem): string {
   const taken = new Date(localDateTime).toLocaleString('en-GB', {
     timeZone: 'UTC',
     day: 'numeric',
@@ -227,8 +227,11 @@ export function cameraLine({ camera, localDateTime }: ImportItem): string {
     hour: '2-digit',
     minute: '2-digit'
   });
+  return taken.replace(' at ', ', ');
+}
+
+export function cameraText({ camera }: ImportItem): string {
   return [
-    taken.replace(' at ', ', '),
     camera?.model,
     camera && fmtFocal(camera.focal),
     camera?.exposure ? fmtShutter(String(camera.exposure)) : null,
@@ -237,6 +240,10 @@ export function cameraLine({ camera, localDateTime }: ImportItem): string {
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+export function cameraLine(item: ImportItem): string {
+  return [takenText(item), cameraText(item)].filter(Boolean).join(' · ');
 }
 
 export function mediaText(items: readonly Pick<CardShot, 'video'>[]): string {

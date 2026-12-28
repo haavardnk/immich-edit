@@ -39,6 +39,7 @@
   import { preferences } from '#lib/stores/preferences.svelte.ts';
   import { jobs } from '#lib/stores/jobs.svelte.ts';
   import { places } from '#lib/stores/places.svelte.ts';
+  import { keepCopying } from '#lib/import/awake.svelte.ts';
   import { importModule } from '#lib/import/module.svelte.ts';
   import { layout } from '#lib/device/layout.svelte.ts';
   import { animatePageChange } from '#lib/navigation/pageTransition.ts';
@@ -58,6 +59,8 @@
   function holdImport(event: BeforeUnloadEvent): void {
     if (importModule.copying.length > 0) event.preventDefault();
   }
+
+  keepCopying();
 
   onMount(() => {
     void editedThumbs.loadOnce();

@@ -1,14 +1,9 @@
 <script lang="ts">
+  import ChooseAgain from '#lib/components/import/ChooseAgain.svelte';
   import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
   import type { ImportSummary } from '#lib/api/imports.ts';
   import { importModule } from '#lib/import/module.svelte.ts';
-  import {
-    recentImports,
-    recentText,
-    unfinishedImports,
-    type UnfinishedImport
-  } from '#lib/import/past.ts';
-  import { chooseFolder } from '#lib/import/pick.ts';
+  import { recentImports, recentText, unfinishedImports } from '#lib/import/past.ts';
   import { reorder, reveal } from '#lib/motion/reveal.ts';
   import { jobs } from '#lib/stores/jobs.svelte.ts';
   import { countOf } from '#lib/utils/plural.ts';
@@ -17,6 +12,7 @@
   import { onMount, type Snippet } from 'svelte';
 
   const RECENT = 10;
+  const TOUCH = 'touch:h-11 touch:px-3 touch:text-label';
 
   let discarding = $state.raw<{ target: ImportSummary; done: boolean } | null>(null);
   let all = $state(false);
@@ -26,11 +22,6 @@
   const recent = $derived(recentImports(importModule.past));
 
   onMount(() => void importModule.refresh());
-
-  function resume({ kind, summary }: UnfinishedImport): void {
-    if (kind === 'send') void importModule.resend(summary);
-    else void importModule.continue(summary, chooseFolder());
-  }
 </script>
 
 {#snippet row(name: string, text: string, actions: Snippet)}
@@ -40,6 +31,19 @@
     <p class="truncate text-caption text-dark/65">{text}</p>
   </div>
   {@render actions()}
+{/snippet}
+
+{#snippet go(label: string, props: Record<string, unknown>)}
+  <Button
+    size="tiny"
+    variant="ghost"
+    color="secondary"
+    class="bg-light-200 {TOUCH}"
+    disabled={importModule.opening}
+    {...props}
+  >
+    {label}
+  </Button>
 {/snippet}
 
 {#if unfinished.length > 0}
@@ -58,20 +62,22 @@
                 size="tiny"
                 variant="ghost"
                 color="secondary"
+                class={TOUCH}
                 onclick={() => (discarding = { target: entry.summary, done: false })}
               >
                 Discard
               </Button>
-              <Button
-                size="tiny"
-                variant="ghost"
-                color="secondary"
-                class="bg-light-200"
-                disabled={importModule.opening}
-                onclick={() => resume(entry)}
-              >
-                {entry.kind === 'send' ? 'Try again' : 'Continue'}
-              </Button>
+              {#if entry.kind === 'send'}
+                {@render go('Try again', {
+                  onclick: () => void importModule.resend(entry.summary)
+                })}
+              {:else}
+                <ChooseAgain
+                  onChoose={(picked) => void importModule.continue(entry.summary, picked)}
+                >
+                  {#snippet trigger(props)}{@render go('Continue', props)}{/snippet}
+                </ChooseAgain>
+              {/if}
             {/if}
           {/snippet}
           {@render row(entry.summary.name, entry.text, actions)}
@@ -92,7 +98,13 @@
           class="flex items-center gap-3 border-b border-hairline py-2.5"
         >
           {#snippet actions()}
-            <Button size="tiny" variant="ghost" color="secondary" href="/imports/{summary.id}">
+            <Button
+              size="tiny"
+              variant="ghost"
+              color="secondary"
+              class={TOUCH}
+              href="/imports/{summary.id}"
+            >
               Show photos
             </Button>
             <IconButton
@@ -100,6 +112,7 @@
               variant="ghost"
               color="secondary"
               shape="round"
+              class="touch:size-11"
               icon={mdiClose}
               title="Remove from Recent"
               aria-label="Remove from Recent"
@@ -115,7 +128,7 @@
         size="tiny"
         variant="ghost"
         color="secondary"
-        class="mt-2"
+        class="mt-2 {TOUCH}"
         onclick={() => (all = !all)}
       >
         {all ? 'Show fewer' : `Show all ${recent.length}`}

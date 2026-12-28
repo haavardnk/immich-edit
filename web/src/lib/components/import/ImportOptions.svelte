@@ -13,9 +13,7 @@
   import { reveal } from '#lib/motion/reveal.ts';
   import { library } from '#lib/stores/library.svelte.ts';
   import { presets } from '#lib/stores/presets.svelte.ts';
-  import { toasts } from '#lib/stores/toasts.svelte.ts';
   import { Field, Select } from '@immich/ui';
-  import { onMount } from 'svelte';
   import type { Pairs } from '#lib/api/imports.ts';
 
   let { example }: { example: ImportItem | null } = $props();
@@ -41,16 +39,6 @@
         }
       : null
   );
-
-  onMount(() => {
-    Promise.all([
-      library.ensure('albums'),
-      library.ensure('tags'),
-      presets.loaded || presets.load()
-    ])
-      .then(importOptions.dropMissing)
-      .catch((e: unknown) => toasts.fail('Could not load albums and tags', e));
-  });
 
   async function newAlbum(name: string): Promise<void> {
     const album = await library.createAlbum(name);

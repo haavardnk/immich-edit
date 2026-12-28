@@ -143,7 +143,7 @@ const IMAGE_SURFACES: Record<string, string[]> = {
     'text-white/70'
   ],
   '/src/lib/components/editor/versions/VersionThumb.svelte': ['bg-black/60', 'text-white'],
-  '/src/lib/components/import/ImportPreview.svelte': ['bg-black/40', 'bg-black/70', 'text-white'],
+  '/src/lib/components/import/ImportPicture.svelte': ['bg-black/40', 'bg-black/70', 'text-white'],
   '/src/lib/components/import/ImportTile.svelte': [
     'bg-black/55',
     'bg-white/35',

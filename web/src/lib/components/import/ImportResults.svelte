@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NoticeButton from '#lib/components/import/NoticeButton.svelte';
   import CopiedNotice from '#lib/components/import/CopiedNotice.svelte';
   import Notice from '#lib/components/Notice.svelte';
   import { importModule } from '#lib/import/module.svelte.ts';
@@ -8,6 +9,7 @@
   import { appear, reveal } from '#lib/motion/reveal.ts';
   import { jobs } from '#lib/stores/jobs.svelte.ts';
   import { countOf } from '#lib/utils/plural.ts';
+  import { copiesFirst, FREE_COPIES } from '#lib/import/card.ts';
   import { Button } from '@immich/ui';
   import { untrack } from 'svelte';
 
@@ -21,7 +23,10 @@
   const results = $derived(importResults(run, items));
   const leftOut = $derived(leftOutText(run.items, run.options?.pairs));
   const copied = $derived(
-    ['You can disconnect the drive.', leftOut && `${leftOut} left out, as you chose.`]
+    [
+      copiesFirst() ? FREE_COPIES : 'You can disconnect the drive.',
+      leftOut && `${leftOut} left out, as you chose.`
+    ]
       .filter(Boolean)
       .join(' ')
   );
@@ -73,15 +78,7 @@
         title="{countOf(results.waiting, 'item')} not in Immich yet."
         message="The server keeps {results.waiting === 1 ? 'it' : 'them'} until you try again."
       >
-        <Button
-          size="tiny"
-          variant="ghost"
-          color="secondary"
-          class="-ml-2 px-2"
-          onclick={() => void importModule.again(run)}
-        >
-          Try again
-        </Button>
+        <NoticeButton onclick={() => void importModule.again(run)}>Try again</NoticeButton>
       </Notice>
     </div>
   {/if}

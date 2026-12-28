@@ -1,10 +1,10 @@
 <script lang="ts">
+  import NoticeButton from '#lib/components/import/NoticeButton.svelte';
   import Dialog from '#lib/components/Dialog.svelte';
   import Notice from '#lib/components/Notice.svelte';
   import type { CardFile } from '#lib/import/card.ts';
   import { extensionCounts } from '#lib/import/shots.ts';
   import { countOf } from '#lib/utils/plural.ts';
-  import { Button } from '@immich/ui';
 
   let {
     files,
@@ -22,15 +22,7 @@
 </script>
 
 <Notice {color} {title} {message}>
-  <Button
-    size="tiny"
-    variant="ghost"
-    color="secondary"
-    class="-ml-2 px-2"
-    onclick={() => (open = true)}
-  >
-    Show files
-  </Button>
+  <NoticeButton onclick={() => (open = true)}>Show files</NoticeButton>
 </Notice>
 
 {#if open}

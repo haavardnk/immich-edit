@@ -1,19 +1,19 @@
 <script lang="ts">
   import { ui } from '#lib/stores/ui.svelte.ts';
   import GlobalSearch from '#lib/components/GlobalSearch.svelte';
+  import ImportLink from '#lib/components/import/ImportLink.svelte';
   import JobsButton from '#lib/components/jobs/JobsButton.svelte';
   import Wordmark from '#lib/components/Wordmark.svelte';
   import CloseSettingsButton from '#lib/components/shell/CloseSettingsButton.svelte';
   import AccountMenu from '#lib/components/shell/account/AccountMenu.svelte';
   import {
-    Button,
     ControlBar,
     ControlBarContent,
     ControlBarHeader,
     ControlBarOverflow,
     IconButton
   } from '@immich/ui';
-  import { mdiMenu, mdiSd } from '@mdi/js';
+  import { mdiMenu } from '@mdi/js';
   import { page } from '$app/state';
   import { SearchInput } from '#lib/browse/searchInput.svelte.ts';
 
@@ -63,16 +63,7 @@
 
   <ControlBarOverflow class="gap-0.5">
     {#if !onSettings}
-      <Button
-        size="small"
-        variant="ghost"
-        color="secondary"
-        leadingIcon={mdiSd}
-        title="Import photos and videos"
-        href="/import"
-      >
-        Import
-      </Button>
+      <ImportLink />
     {/if}
 
     <JobsButton />

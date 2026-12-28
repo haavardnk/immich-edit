@@ -15,6 +15,7 @@
     pager,
     locked = false,
     selectable = true,
+    checks = false,
     touch,
     guard,
     tile,
@@ -24,6 +25,7 @@
     pager: DayPager;
     locked?: boolean;
     selectable?: boolean;
+    checks?: boolean;
     touch?: Attachment<HTMLElement>;
     guard?: Attachment<HTMLElement>;
     tile: Snippet<[Item, AssetGridBox]>;
@@ -53,6 +55,7 @@
       pad={GRID_PAD}
       {locked}
       {selectable}
+      {checks}
     />
   {/if}
   {#each grid.tiles as { item, box } (item.id)}

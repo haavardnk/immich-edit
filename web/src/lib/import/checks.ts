@@ -1,3 +1,4 @@
+import { importOptions } from '#lib/import/options.svelte.ts';
 import type { CardScan } from '#lib/import/scan.svelte.ts';
 import { fmtSize } from '#lib/utils/exif.ts';
 import { countOf } from '#lib/utils/plural.ts';
@@ -42,4 +43,14 @@ export function importChecks(scan: CardScan): ImportCheck[] {
     });
   }
   return checks;
+}
+
+export function importBlocked(scan: CardScan): boolean {
+  return (
+    scan.busy ||
+    scan.removed ||
+    scan.chosen.length === 0 ||
+    importOptions.error !== null ||
+    importChecks(scan).some(({ color }) => color === 'danger')
+  );
 }

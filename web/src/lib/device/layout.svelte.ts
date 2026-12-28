@@ -58,6 +58,10 @@ class LayoutStore {
     return this.#resolved.phone;
   }
 
+  get low(): boolean {
+    return this.phone && this.landscape;
+  }
+
   get hasKeyboard(): boolean {
     return this.#hasKeyboard;
   }

@@ -15,7 +15,8 @@
     endIndex,
     pad,
     locked,
-    selectable = true
+    selectable = true,
+    checks = false
   }: {
     selection: SelectionStore;
     pager: DayPager;
@@ -27,6 +28,7 @@
     pad: number;
     locked: boolean;
     selectable?: boolean;
+    checks?: boolean;
   } = $props();
 
   let picking = $state<string | null>(null);
@@ -100,7 +102,7 @@
       subtitle={entry.subtitle}
       starred={entry.starred}
       selected={entry.selected}
-      selectionActive={selection.selecting || locked}
+      selectionActive={checks || selection.selecting || locked}
       busy={entry.busy}
       onSelect={selectable ? (extend) => void selectDay(entry.first, extend) : undefined}
     />

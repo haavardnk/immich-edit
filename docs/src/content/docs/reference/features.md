@@ -22,7 +22,7 @@ roadmap promise.
 | Bulk capture time: shift, set by a photo, sync cameras, one time for all, from file names | ✓ Yes | [Metadata](../editing/metadata.md); owned photos and videos |
 | Bulk descriptions and copy/paste of description, location, tags, and rating | ✓ Yes | [Metadata](../editing/metadata.md) |
 | Title, creator, copyright, camera, lens, and exposure fields | ✗ No | Immich cannot store them; a creator and copyright given at import go into exports |
-| Import from a folder, files or a drop, with preview, known-photo check, RAW or JPEG choice, albums, tags, preset, creator, copyright and renaming | ✓ Yes | [Import](../editing/import.md); desktop layout |
+| Import from a folder, files or a drop, with preview, known-photo check, RAW or JPEG choice, albums, tags, preset, creator, copyright and renaming | ✓ Yes | [Import](../editing/import.md) |
 | Continue an interrupted import | ✓ Yes | Choose the same folder again |
 | Map view of geotagged photos, map place search, fullscreen map, and photo info mini map | ✓ Yes | [Map and geotagging](../editing/map.md) |
 | Set, move, remove, drag-drop, bulk, and copy/paste photo and video locations | ✓ Yes | Owned items; Undo for every change |

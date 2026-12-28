@@ -2,6 +2,7 @@
   import TruncationTooltip from '#lib/components/TruncationTooltip.svelte';
   import CloseSettingsButton from '#lib/components/shell/CloseSettingsButton.svelte';
   import AvatarButton from '#lib/components/shell/account/AvatarButton.svelte';
+  import ImportLink from '#lib/components/import/ImportLink.svelte';
   import SidebarJobs from '#lib/components/shell/wide/SidebarJobs.svelte';
   import { immichCapabilities } from '#lib/stores/immichCapabilities.svelte.ts';
   import { session } from '#lib/stores/session.svelte.ts';
@@ -11,6 +12,7 @@
 </script>
 
 <div class="flex shrink-0 flex-col gap-2 px-2.5 pt-2 pb-2">
+  <ImportLink class="h-11 w-full justify-start gap-2.5 px-2.5" />
   <SidebarJobs />
   <div class="flex h-14 items-center gap-2 border-t border-hairline">
     <AvatarButton />

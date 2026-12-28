@@ -29,7 +29,7 @@
       size="tiny"
       variant="ghost"
       color="secondary"
-      class="h-7 w-full min-w-0 justify-start gap-1.5 rounded-sm bg-ghost px-2.5 text-xs font-medium hover:bg-light-200 {importOptions.current
+      class="h-7 touch:h-11 touch:rounded-lg touch:text-sm w-full min-w-0 justify-start gap-1.5 rounded-sm bg-ghost px-2.5 text-xs font-medium hover:bg-light-200 {importOptions.current
         ? 'text-light-950'
         : 'text-dark/65'}"
       title=""

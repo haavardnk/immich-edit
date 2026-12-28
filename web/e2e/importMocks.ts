@@ -1,7 +1,14 @@
-import type { BrowserContext, Page, Route } from '@playwright/test';
+import {
+  expect,
+  type BrowserContext,
+  type Locator,
+  type Page,
+  type Route,
+  type TestInfo
+} from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { json } from './helpers';
+import { installMocks, json } from './helpers';
 
 export interface CardPhoto {
   path: string;
@@ -234,7 +241,7 @@ export class ImportMock {
       this.chunks += 1;
       if (await this.answer?.(route, Number(position))) return;
       const file = entry.files[Number(position)]!;
-      file.received += request.postDataBuffer()?.length ?? 0;
+      file.received += request.postDataBuffer()?.length ?? file.size - file.received;
       if (file.received >= file.size) {
         if (this.stuck) file.state = 'staged';
         else this.#send(file);
@@ -299,4 +306,45 @@ export async function chooseCard(page: Page, folder: string, button: string): Pr
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: button }).first().click();
   await (await chooser).setFiles(folder);
+}
+
+export const PHOTOS: CardPhoto[] = [
+  { path: 'DCIM/100CANON/IMG_0001.JPG', taken: '2026-12-22T10:00:00', hue: 210, rating: 4 },
+  { path: 'DCIM/100CANON/IMG_0002.JPG', taken: '2026-12-22T09:00:00', hue: 20 },
+  {
+    path: 'DCIM/100CANON/IMG_0003.JPG',
+    taken: '2026-12-22T08:00:00',
+    hue: 90,
+    width: 800,
+    height: 1200
+  },
+  { path: 'DCIM/101CANON/IMG_0004.JPG', taken: '2026-12-21T15:00:00', hue: 300 },
+  { path: 'DCIM/101CANON/IMG_0005.JPG', taken: '2026-12-21T14:00:00', hue: 160 },
+  { path: 'DCIM/101CANON/SOUND.WAV', taken: '2026-12-21T14:00:00' }
+];
+
+export const KNOWN = { 'IMG_0005.JPG': { asset_id: 'known', trashed: false } };
+
+export function tile(page: Page, name: string): Locator {
+  return page.getByTestId('import-grid').getByRole('group', { name });
+}
+
+export async function openCard(
+  page: Page,
+  info: TestInfo,
+  opts: ImportMockOptions = {},
+  photos = PHOTOS
+): Promise<{ mock: ImportMock; card: string }> {
+  const mock = new ImportMock(opts);
+  await installMocks(page, {
+    albums: [{ id: 'album-1', albumName: 'Lofoten 2026', assetIds: [] }]
+  });
+  await mock.install(page);
+  await page.goto(info.project.name === 'touch-phone' ? '/library' : '/photos');
+  const card = info.outputPath('EOS_DIGITAL');
+  await makeCard(page, card, photos);
+  await page.getByRole('link', { name: 'Import' }).click();
+  await chooseCard(page, card, 'Choose folder');
+  await expect(page.getByText(/[1-9] of \d selected/)).toBeVisible();
+  return { mock, card };
 }

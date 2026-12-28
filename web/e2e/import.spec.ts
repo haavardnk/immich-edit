@@ -1,54 +1,7 @@
 import { rename } from 'node:fs/promises';
-import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { ASSET_SUMMARY, installMocks, json, numberedAssets } from './helpers';
-import {
-  chooseCard,
-  ImportMock,
-  makeCard,
-  type CardPhoto,
-  type ImportMockOptions
-} from './importMocks';
-
-const PHOTOS: CardPhoto[] = [
-  { path: 'DCIM/100CANON/IMG_0001.JPG', taken: '2026-12-22T10:00:00', hue: 210, rating: 4 },
-  { path: 'DCIM/100CANON/IMG_0002.JPG', taken: '2026-12-22T09:00:00', hue: 20 },
-  {
-    path: 'DCIM/100CANON/IMG_0003.JPG',
-    taken: '2026-12-22T08:00:00',
-    hue: 90,
-    width: 800,
-    height: 1200
-  },
-  { path: 'DCIM/101CANON/IMG_0004.JPG', taken: '2026-12-21T15:00:00', hue: 300 },
-  { path: 'DCIM/101CANON/IMG_0005.JPG', taken: '2026-12-21T14:00:00', hue: 160 },
-  { path: 'DCIM/101CANON/SOUND.WAV', taken: '2026-12-21T14:00:00' }
-];
-
-const KNOWN = { 'IMG_0005.JPG': { asset_id: 'known', trashed: false } };
-
-function tile(page: Page, name: string): Locator {
-  return page.getByTestId('import-grid').getByRole('group', { name });
-}
-
-async function openCard(
-  page: Page,
-  info: TestInfo,
-  opts: ImportMockOptions = {},
-  photos = PHOTOS
-): Promise<{ mock: ImportMock; card: string }> {
-  const mock = new ImportMock(opts);
-  await installMocks(page, {
-    albums: [{ id: 'album-1', albumName: 'Lofoten 2026', assetIds: [] }]
-  });
-  await mock.install(page);
-  await page.goto('/photos');
-  const card = info.outputPath('EOS_DIGITAL');
-  await makeCard(page, card, photos);
-  await page.getByRole('link', { name: 'Import' }).click();
-  await chooseCard(page, card, 'Choose folder');
-  await expect(page.getByText(/[1-9] of \d selected/)).toBeVisible();
-  return { mock, card };
-}
+import { chooseCard, ImportMock, KNOWN, openCard, PHOTOS, tile } from './importMocks';
 
 test('imports the new photos of a card into an album', async ({ page }, info) => {
   const { mock } = await openCard(page, info, { known: KNOWN });

@@ -3,9 +3,11 @@ title: Import
 description: Bring photos and videos from a camera card or folder into Immich.
 ---
 
-On desktop, open **Import** in the top bar to choose photos on a memory card, a disk or your
-computer and send them to Immich, with an album, tags and a preset already applied. The originals
-are never changed or deleted.
+Open **Import** to choose photos on a memory card, a disk or your device and send them to Immich,
+with an album, tags and a preset already applied. The originals are never changed or deleted.
+
+**Import** is in the top bar on desktop, on the **Library** tab on a phone or an upright tablet, and
+at the foot of the sidebar on a tablet held sideways.
 
 ## Choose photos
 
@@ -25,10 +27,28 @@ photo grid. For a memory card, choose the card itself or its `DCIM` folder.
   yourself before you erase the originals.
 - Drag the inner edge of either side panel to resize it.
 
+On a phone or tablet:
+
+- Tap a photo to see it large. Swipe to move on, pinch or double-tap to zoom, and tap **Selected** to
+  leave it out. On a tablet held sideways, tap the check below the photo instead.
+- Hold a photo and drag to select or leave out a range. Pinch the grid to change the photo size.
+- **⋯** holds the camera rating, days, folders, **Select all** and **Select none**. On a tablet held
+  sideways, tap the name of the folder.
+- **Choose files** opens the device's own picker. **Choose folder** needs iOS 18.4 or later on iPhone
+  and iPad.
+- An iPhone or iPad copies everything you choose to itself before the browser sees it, so it needs
+  room for all of it. From a full memory card, choose some files at a time: choosing the whole card
+  or its `DCIM` folder can fill the device or close the browser. The device does not report how far
+  the copying has come, so **Import** shows only the time. Close the tab or the app after an import to
+  remove the copies.
+
 <!-- SCREENSHOT: import.cjs + compose.cjs import-desktop -->
+
 ![Import page with new photos, filters on the left and import options on the right](../../../assets/shots/import-desktop.png)
 
 ## Set what happens to them
+
+These are in the panel on the right, or under **Options** on a phone or an upright tablet.
 
 - **Albums** and **Tags** are added to every photo. Type a new name under **Albums** to create one.
 - **Preset** applies a develop preset, with the amount you choose.
@@ -48,12 +68,15 @@ way, except the albums.
    meanwhile, and line up the next folder with **Import more files**.
 2. **Adding to Immich** runs on the server, so you can close the tab once copying is done.
 
+The screen stays on while files are copied. On a phone or tablet, copying stops while the screen is
+locked or another app is in front, and goes on when you come back.
+
 Wait for **Your files are copied.** before you disconnect the drive. **Keep your files for now.**
 means some files could not be read; **Try again** copies only those.
 
 If the connection drops, your sign-in expires or the drive is disconnected, copying waits and goes on
 from the same place. An import you stopped, or one cut short by a closed tab, is listed under
-**Unfinished**: select **Continue** and choose the same folder, or **Discard**.
+**Unfinished**: select **Continue** and choose the same folder or files again, or **Discard**.
 
 **Recent** on the **Import** page lists earlier imports. **Show photos** opens what one added, and
 `✕` removes it from the list; the photos stay in Immich and still count as imported.

@@ -1,3 +1,4 @@
+import { installPlatform } from '#lib/pwa/installState.ts';
 import { countOf } from '#lib/utils/plural.ts';
 
 export interface CardFile {
@@ -26,6 +27,17 @@ function hidden(name: string): boolean {
 
 export function canPickFolder(): boolean {
   return typeof (window as PickerWindow).showDirectoryPicker === 'function';
+}
+
+export function canChooseFolder(): boolean {
+  return canPickFolder() || 'webkitdirectory' in HTMLInputElement.prototype;
+}
+
+export const FREE_COPIES =
+  'Close this tab or the app to free the space the copies take on this device.';
+
+export function copiesFirst(): boolean {
+  return installPlatform(navigator.userAgent, navigator.maxTouchPoints) === 'ios';
 }
 
 export async function pickFolder(): Promise<Card | null> {

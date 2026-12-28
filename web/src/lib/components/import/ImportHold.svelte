@@ -1,9 +1,11 @@
 <script lang="ts">
+  import ChooseAgain from '#lib/components/import/ChooseAgain.svelte';
+  import NoticeButton from '#lib/components/import/NoticeButton.svelte';
   import Notice from '#lib/components/Notice.svelte';
   import { importModule } from '#lib/import/module.svelte.ts';
-  import { chooseFolder } from '#lib/import/pick.ts';
+  import { canChooseFolder } from '#lib/import/card.ts';
+  import { layout } from '#lib/device/layout.svelte.ts';
   import type { Hold, ImportRun } from '#lib/import/run.svelte.ts';
-  import { Button } from '@immich/ui';
 
   let { run }: { run: ImportRun } = $props();
 
@@ -28,26 +30,15 @@
 {#if run.hold}
   <Notice color="warning" {...texts[run.hold]}>
     {#if run.hold === 'signedOut'}
-      <Button
-        size="tiny"
-        variant="ghost"
-        color="secondary"
-        class="-ml-2 px-2"
-        href="/login"
-        target="_blank"
-      >
-        Sign in
-      </Button>
+      <NoticeButton href="/login" target="_blank">Sign in</NoticeButton>
     {:else if run.hold === 'removed'}
-      <Button
-        size="tiny"
-        variant="ghost"
-        color="secondary"
-        class="-ml-2 px-2"
-        onclick={() => void importModule.relink(run, chooseFolder())}
-      >
-        Choose folder
-      </Button>
+      <ChooseAgain onChoose={(picked) => void importModule.relink(run, picked)}>
+        {#snippet trigger(props)}
+          <NoticeButton {...props}>
+            {canChooseFolder() && layout.mode !== 'touch' ? 'Choose folder' : 'Choose files'}
+          </NoticeButton>
+        {/snippet}
+      </ChooseAgain>
     {/if}
   </Notice>
 {/if}

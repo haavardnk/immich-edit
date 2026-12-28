@@ -6,6 +6,7 @@
   import TileCheck from '#lib/components/browse/tile/TileCheck.svelte';
   import TileVideoBadge from '#lib/components/browse/tile/TileVideoBadge.svelte';
   import { pickByCheck, pickByModifier } from '#lib/browse/tileClick.ts';
+  import { layout } from '#lib/device/layout.svelte.ts';
   import { appear } from '#lib/motion/reveal.ts';
   import { Icon } from '@immich/ui';
   import { mdiCheck, mdiClose, mdiImageOutline } from '@mdi/js';
@@ -48,7 +49,7 @@
 
   function onclick(event: MouseEvent): void {
     if (pickByModifier(event, pick)) return;
-    if (event.detail === 0) onOpen?.();
+    if (event.detail === 0 || layout.mode === 'touch') onOpen?.();
     else onActivate?.();
   }
 </script>
@@ -61,7 +62,7 @@
   data-range-preview={marked !== checked || undefined}
   onpointerenter={() => onHover?.(true)}
   onpointerleave={() => onHover?.(false)}
-  class="group relative h-full w-full overflow-hidden bg-light-100"
+  class="no-callout group relative h-full w-full overflow-hidden bg-light-100"
 >
   {#snippet face()}
     {#if picture.src}
@@ -138,6 +139,7 @@
       {marked}
       pressed={checked}
       label="{checked ? 'Leave out' : 'Select'} {label}"
+      class="touch:before:absolute touch:before:-inset-3"
       onclick={(event) => pickByCheck(event, pick)}
     />
   {/if}
