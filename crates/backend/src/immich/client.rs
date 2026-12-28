@@ -141,6 +141,10 @@ impl ImmichClient {
         self.get_json(&format!("api/users/{id}")).await
     }
 
+    pub async fn libraries(&self) -> ImmichResult<Vec<super::dto::Library>> {
+        self.get_json("api/libraries").await
+    }
+
     pub async fn server_features(&self) -> ImmichResult<ServerFeatures> {
         let url = self.url("api/server/features")?;
         let bytes = send(self.http.get(url)).await?;

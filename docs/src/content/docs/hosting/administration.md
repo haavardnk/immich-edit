@@ -9,11 +9,13 @@ Open **Settings** from the avatar menu. Press `/` inside Settings to search any 
   **HDR in the grid**, **Save exports automatically**, and **Install app**.
 - **Account**: active profile, **Signed-in devices** (revoke individual or all other sessions), and
   **Export presets**.
-- **Administration** (Immich admins only): **Server**, **Map**, **Users**, and **Models**.
+- **Administration** (Immich admins only): **Server**, **Map**, **External libraries**, **Users**, and
+  **Models**.
 - **Diagnostics**: live server, GPU, browser renderer, codec, latency, cache, and redacted config
   status, with **Copy support bundle** for bug reports.
 
 <!-- SCREENSHOT: capture.cjs admin-desktop + compose.cjs admin-desktop -->
+
 ![Settings Administration page showing Immich instance, Map settings, Users, and AI models](../../../assets/shots/admin-desktop.png)
 
 ## Users and security
@@ -56,6 +58,11 @@ Under **Administration** > **Map** (no API keys required):
   URLs. Browsers load tiles directly from the configured tile server.
 - **Place search**: Photon server URL (default `https://photon.komoot.io`), proxied by immich-edit
   so clients' IPs stay private. Clear the field to disable search.
+
+## External libraries
+
+**Administration** > **External libraries** shows which external libraries immich-edit can write
+to, and what to change for the rest. See [External libraries](external-libraries.md).
 
 ## AI models
 

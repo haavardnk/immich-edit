@@ -4,8 +4,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::sync::Mutex;
 
 use super::StagingError;
-use super::disk::available_bytes;
 use super::store::{ImportStore, Reserved};
+use crate::services::disk_space::available_bytes;
 
 const DISK_RESERVE: u64 = 2 * 1024 * 1024 * 1024;
 

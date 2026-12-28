@@ -53,6 +53,7 @@ mod jobs;
 mod jobs_lifecycle;
 mod jobs_retry;
 mod lens_profile;
+mod libraries;
 mod logging;
 mod login_rate_limit;
 mod map;

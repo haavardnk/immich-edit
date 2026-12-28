@@ -316,6 +316,10 @@ impl From<crate::services::edits_store::EditsStoreError> for AppError {
 
 internal_from!(crate::services::job_store::JobStoreError, "job store");
 internal_from!(crate::services::imports::ImportStoreError, "import store");
+internal_from!(
+    crate::services::libraries::LibraryStoreError,
+    "library store"
+);
 
 impl From<crate::services::imports::StagingError> for AppError {
     fn from(err: crate::services::imports::StagingError) -> Self {

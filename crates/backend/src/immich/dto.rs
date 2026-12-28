@@ -5,6 +5,7 @@ use crate::asset_key::AssetKey;
 
 mod album;
 mod exif;
+mod library;
 mod map;
 mod media;
 mod tag;
@@ -13,6 +14,7 @@ mod user;
 
 pub use album::{AlbumMember, AlbumPatch, AlbumRole, AlbumSummary};
 pub use exif::ExifInfo;
+pub use library::Library;
 pub use map::{MapMarker, NO_LOCATION, PlaceName};
 pub use tag::{NewTag, TagAssets, TagPatch, TagSummary};
 pub use text::or_empty;

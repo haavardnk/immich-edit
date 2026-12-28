@@ -40,4 +40,7 @@ pub async fn purge_instance(state: &AppState) {
     if let Err(error) = state.imports.remove_purged(None).await {
         tracing::warn!(%error, "purge import staging after rebind");
     }
+    if let Err(error) = state.libraries.store().clear().await {
+        tracing::warn!(%error, "forget external libraries after rebind");
+    }
 }
