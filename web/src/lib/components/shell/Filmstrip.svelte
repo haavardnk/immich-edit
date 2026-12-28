@@ -2,11 +2,10 @@
   import { reveal } from '#lib/motion/reveal.ts';
   import { page } from '$app/state';
   import { untrack } from 'svelte';
-  import { observeSize } from '#lib/actions/observeSize.ts';
   import { browsing } from '#lib/stores/browsing.svelte.ts';
   import { ui } from '#lib/stores/ui.svelte.ts';
   import { assetPlaceholder, assetThumbUrl } from '#lib/api/assets.ts';
-  import { createFilmstripLayout, visibleFilmstripRange } from '#lib/browse/filmstripLayout.ts';
+  import { StripView } from '#lib/browse/stripView.svelte.ts';
   import { allows } from '#lib/browse/capabilities.ts';
   import { isRejected } from '#lib/browse/reject.ts';
   import { LABEL_NAMES, LABEL_TEXT, labelOf, type LabelColor } from '#lib/stores/labels.ts';
@@ -20,7 +19,6 @@
   import { mergeProps } from 'bits-ui';
   import { mdiCircle, mdiCloseCircle, mdiHeart, mdiPlay } from '@mdi/js';
   import { held } from '#lib/input/modifiers.svelte.ts';
-  import { scrollSideways } from '#lib/input/sidewaysWheel.ts';
   import { isVideo } from '#lib/video/media.ts';
   import { hdrDisplay } from '#lib/device/hdrDisplay.svelte.ts';
 
@@ -44,65 +42,22 @@
     menu?: Snippet<[string]>;
   } = $props();
 
-  const GAP = 4;
-  const PAD = 8;
-  const OVERSCAN = 3;
   const currentId = $derived(onSelect ? currentIdProp : (page.params.id ?? null));
   const thumbnailHeight = $derived(resizable ? ui.filmstripHeight : size);
 
   const assets = $derived(
     onSelect ? browsing.visible : browsing.visible.filter((asset) => allows(asset, 'develop'))
   );
-  const currentIndex = $derived(assets.findIndex((a) => a.id === currentId));
-  const layout = $derived(createFilmstripLayout(assets, thumbnailHeight, GAP, PAD));
-
-  let scrollContainer: HTMLDivElement | undefined = $state();
-  let containerWidth = $state(0);
-  let scrollLeft = $state(0);
-
-  const view = $derived.by(() => {
-    const range = visibleFilmstripRange(
-      layout.boxes,
-      scrollLeft,
-      scrollLeft + containerWidth,
-      OVERSCAN
-    );
-    return {
-      startIdx: range.startIndex,
-      endIdx: range.endIndex,
-      offsetX: layout.boxes[range.startIndex]?.left ?? PAD
-    };
+  const strip = new StripView({
+    items: () => assets,
+    shape: (asset) => asset,
+    height: () => thumbnailHeight,
+    currentId: () => currentId
   });
 
-  const visibleAssets = $derived(assets.slice(view.startIdx, view.endIdx));
-
   $effect(() => {
-    const last = containerWidth > 0 ? assets[view.endIdx - 1] : undefined;
+    const last = strip.width > 0 ? strip.shown.at(-1)?.item : undefined;
     if (last) untrack(() => browsing.prefetchNear(last.id));
-  });
-
-  function measure(): void {
-    if (!scrollContainer) return;
-    containerWidth = scrollContainer.clientWidth;
-    scrollLeft = scrollContainer.scrollLeft;
-  }
-
-  let revealed: { id: string; container: HTMLDivElement } | null = null;
-
-  $effect(() => {
-    const container = scrollContainer;
-    const id = currentId;
-    if (!container || !id || currentIndex < 0) return;
-    const box = layout.boxes[currentIndex];
-    if (!box) return;
-    if (revealed?.id === id && revealed.container === container) return;
-    revealed = { id, container };
-    const viewLeft = container.scrollLeft;
-    const viewWidth = container.clientWidth;
-    if (box.left >= viewLeft && box.left + box.width <= viewLeft + viewWidth) return;
-    const target = box.left + box.width / 2 - viewWidth / 2;
-    const max = Math.max(0, layout.width - viewWidth);
-    container.scrollTo({ left: Math.min(Math.max(0, target), max), behavior: 'smooth' });
   });
 </script>
 
@@ -154,15 +109,15 @@
         <div
           class="no-callout overflow-x-auto py-1.5 scrollbar-hidden"
           data-testid="filmstrip-scroll"
-          bind:this={scrollContainer}
-          use:observeSize={measure}
-          onscroll={measure}
-          onwheel={scrollSideways}
+          {@attach strip.attach}
         >
-          <div class="relative" style:width="{layout.width}px" style:height="{thumbnailHeight}px">
-            <div class="absolute top-0 flex gap-1" style:left="{view.offsetX}px">
-              {#each visibleAssets as asset, visibleIndex (asset.id)}
-                {@const box = layout.boxes[view.startIdx + visibleIndex] ?? { width: 0 }}
+          <div
+            class="relative"
+            style:width="{strip.layout.width}px"
+            style:height="{thumbnailHeight}px"
+          >
+            <div class="absolute top-0 flex gap-1" style:left="{strip.offset}px">
+              {#each strip.shown as { item: asset, width } (asset.id)}
                 {@const isCurrent = asset.id === currentId}
                 {@const paneNumber = (highlightIds?.indexOf(asset.id) ?? -1) + 1}
                 {@const isMember = !isCurrent && paneNumber > 0}
@@ -185,7 +140,7 @@
                               : isMember
                                 ? 'border-primary/75 ring-1 ring-primary/40'
                                 : 'border-transparent hover:border-light-950/25'}"
-                            style:width="{box.width}px"
+                            style:width="{width}px"
                             style:height="{thumbnailHeight}px"
                             aria-label={asset.originalFileName}
                           >
@@ -235,7 +190,7 @@
                         class="group relative flex-none overflow-hidden rounded-sm border bg-light-100 outline-none transition-[opacity,border-color,box-shadow] focus-visible:ring-2 focus-visible:ring-primary {isCurrent
                           ? 'border-primary ring-1 ring-primary/40'
                           : 'border-hairline hover:border-light-950/25'}"
-                        style:width="{box.width}px"
+                        style:width="{width}px"
                         style:height="{thumbnailHeight}px"
                       >
                         <img

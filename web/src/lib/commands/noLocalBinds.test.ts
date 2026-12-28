@@ -18,7 +18,7 @@ const CHORD_CHECKS = [
 ];
 
 const WINDOW_KEY_LISTENERS = [
-  '/src/lib/components/browse/GridTiles.svelte',
+  '/src/lib/browse/rangeHover.svelte.ts',
   '/src/lib/components/editor/BrushCanvas.svelte',
   '/src/lib/components/editor/ClickCanvas.svelte',
   '/src/lib/components/editor/MaskOverlay.svelte',
@@ -46,7 +46,8 @@ function checksChords(source: string): boolean {
 function listensForKeys(source: string): boolean {
   return (
     /<svelte:(window|document|body)\b[^>]*\bonkey(down|up)/.test(source) ||
-    /\b(window|document)\.addEventListener\(\s*['"]key(down|up)['"]/.test(source)
+    /\b(window|document)\.addEventListener\(\s*['"]key(down|up)['"]/.test(source) ||
+    /\bon\(\s*(window|document),\s*['"]key(down|up)['"]/.test(source)
   );
 }
 

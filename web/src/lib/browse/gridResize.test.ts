@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { gridHost, type GridHost } from '#lib/commands/grid/gridHost.ts';
+import { gridAnchor } from './gridAnchor';
 import { browseView } from '#lib/stores/browseView.svelte.ts';
 import { gridSizeHud } from './gridSizeHud.svelte';
 import { clickOrigin, resizeGrid, stepGrid } from './gridResize';
@@ -11,23 +11,12 @@ vi.mock('#lib/device/layout.svelte.ts', async () => ({
 const calls: string[] = [];
 let detach = (): void => {};
 
-function attachHost(): GridHost['holdAnchor'] {
+function attachHost() {
   const holdAnchor = vi.fn((at: { x: number; y: number } | null) => {
     calls.push(`hold ${browseView.gridSize} ${at ? `${at.x},${at.y}` : 'none'}`);
     return () => calls.push(`settle ${browseView.gridSize}`);
   });
-  detach = gridHost.attach({
-    items: () => [],
-    selectingAll: () => false,
-    selectAll: async () => true,
-    cancelSelectAll: () => {},
-    move: () => {},
-    reveal: () => {},
-    scrollTo: () => {},
-    dragging: () => false,
-    cancelDrag: () => {},
-    holdAnchor
-  });
+  detach = gridAnchor.attach(holdAnchor);
   return holdAnchor;
 }
 
