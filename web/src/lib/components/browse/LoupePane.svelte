@@ -19,6 +19,8 @@
   import { PaneViewport } from '#lib/browse/paneViewport.svelte.ts';
   import PreviewStatusChip from '#lib/components/browse/PreviewStatusChip.svelte';
   import { loupeGestures } from '#lib/browse/loupeGestures.ts';
+  import { runCommand } from '#lib/commands/command.ts';
+  import { loupeFullscreen } from '#lib/commands/loupe/view.ts';
   import type { LoupeStage } from '#lib/browse/loupeStage.ts';
   import LoupePaneBadges from '#lib/components/browse/LoupePaneBadges.svelte';
 
@@ -132,7 +134,8 @@
     apply: (next) => onView(next),
     focus: () => onFocus?.(),
     zoomLevel: () => ui.zoomLevel,
-    stage: () => stage
+    stage: () => stage,
+    twoFingerTap: () => runCommand(loupeFullscreen)
   });
 
   $effect(() => {

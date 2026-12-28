@@ -1,6 +1,4 @@
 import type { LoupeStage } from '#lib/browse/loupeStage.ts';
-import { runCommand } from '#lib/commands/command.ts';
-import { loupeFullscreen } from '#lib/commands/loupe/view.ts';
 import { gestures } from '#lib/gestures/gestures.ts';
 import { panRecognizer } from '#lib/gestures/pan.ts';
 import { pinchRecognizer, type PinchUpdate } from '#lib/gestures/pinch.ts';
@@ -24,9 +22,10 @@ export type LoupeGestureSpec = {
   metrics: () => ViewportMetrics;
   view: () => View;
   apply: (view: View) => void;
-  focus: () => void;
+  focus?: () => void;
   zoomLevel: () => number;
   stage: () => LoupeStage | null;
+  twoFingerTap?: () => void;
 };
 
 export function loupeGestures(spec: LoupeGestureSpec): Attachment<HTMLElement> {
@@ -43,7 +42,7 @@ export function loupeGestures(spec: LoupeGestureSpec): Attachment<HTMLElement> {
   }
 
   function toggleZoom(point: Point): void {
-    spec.focus();
+    spec.focus?.();
     if (zoomed()) {
       spec.apply(FIT_VIEW);
       return;
@@ -62,7 +61,7 @@ export function loupeGestures(spec: LoupeGestureSpec): Attachment<HTMLElement> {
   return gestures({
     pointerTypes: ['touch'],
     recognizers: [
-      tapRecognizer({ tap: spec.focus, doubleTap: toggleZoom }),
+      tapRecognizer({ tap: () => spec.focus?.(), doubleTap: toggleZoom }),
       swipeRecognizer({
         enabled: () => swiping() !== null,
         start: (progress) => swiping()?.begin(progress),
@@ -73,7 +72,7 @@ export function loupeGestures(spec: LoupeGestureSpec): Attachment<HTMLElement> {
       panRecognizer({
         enabled: zoomed,
         start: (pan) => {
-          spec.focus();
+          spec.focus?.();
           start = spec.view();
           spec.apply(panByPixels(spec.metrics(), start, pan.dx, pan.dy));
         },
@@ -81,7 +80,7 @@ export function loupeGestures(spec: LoupeGestureSpec): Attachment<HTMLElement> {
       }),
       pinchRecognizer({
         start: (pinch) => {
-          spec.focus();
+          spec.focus?.();
           start = spec.view();
           anchor = centred({ x: pinch.x - pinch.dx, y: pinch.y - pinch.dy });
           pinched(pinch);
@@ -91,7 +90,7 @@ export function loupeGestures(spec: LoupeGestureSpec): Attachment<HTMLElement> {
           if (!zoomed()) spec.apply(FIT_VIEW);
         }
       }),
-      twoFingerTapRecognizer({ tap: () => runCommand(loupeFullscreen) })
+      twoFingerTapRecognizer({ tap: () => spec.twoFingerTap?.() })
     ]
   });
 }
