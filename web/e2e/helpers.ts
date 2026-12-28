@@ -1026,6 +1026,9 @@ export async function installMocks(
     if (p === '/api/map/reverse-geocode') {
       return route.fulfill(json(opts.placeName ?? null));
     }
+    if (p === '/api/libraries/check') {
+      return route.fulfill(json({ listed: true, libraries: [] }));
+    }
     if (p === '/api/admin/map-settings') {
       if (method === 'PUT') {
         mapSettings = req.postDataJSON() as MockMapSettings;

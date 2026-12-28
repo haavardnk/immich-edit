@@ -1,5 +1,6 @@
 <script lang="ts">
   import InstanceRow from '#lib/components/settings/InstanceRow.svelte';
+  import LibrariesGroup from '#lib/components/settings/LibrariesGroup.svelte';
   import LensDefaultRow from '#lib/components/settings/LensDefaultRow.svelte';
   import MapSettingsGroup from '#lib/components/settings/MapSettingsGroup.svelte';
   import ModelsGroup from '#lib/components/settings/ModelsGroup.svelte';
@@ -13,6 +14,7 @@
     <LensDefaultRow />
   </SettingsGroup>
   <MapSettingsGroup />
+  <LibrariesGroup />
   <UsersGroup />
   <ModelsGroup />
 </div>

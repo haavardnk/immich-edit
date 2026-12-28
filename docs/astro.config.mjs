@@ -95,6 +95,7 @@ export default defineConfig({
             { slug: "hosting/oauth" },
             { slug: "hosting/configuration" },
             { slug: "hosting/administration" },
+            { slug: "hosting/external-libraries" },
             { slug: "hosting/backup-and-upgrade" },
             { slug: "hosting/troubleshooting" },
           ],

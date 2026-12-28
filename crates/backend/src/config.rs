@@ -9,10 +9,12 @@ pub use cf_access::CfAccess;
 use cf_access::load_cf_access;
 pub use cidr::{Cidr, default_trusted_proxies};
 use env::{
-    ensure_dir_writable, load_allowed_origins, load_trusted_proxies, parse_opt, parse_or, pick,
-    pick_mode, reject_removed_keys,
+    ensure_dir_writable, load_allowed_origins, load_path_map, load_trusted_proxies, parse_opt,
+    parse_or, pick, pick_mode, reject_removed_keys,
 };
 use serde::{Deserialize, Serialize};
+
+use crate::services::libraries::PathMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -36,6 +38,7 @@ pub struct Config {
     pub embedding_cache_mb: u64,
     pub denoise_cache_mb: u64,
     pub import_staging_gb: u64,
+    pub library_path_map: PathMap,
     pub raw_frame_cache_mb: u64,
     pub quality_frame_cache_mb: u64,
     pub gpu_texture_cache_mb: Option<u64>,
@@ -78,6 +81,7 @@ struct FileConfig {
     embedding_cache_mb: Option<u64>,
     denoise_cache_mb: Option<u64>,
     import_staging_gb: Option<u64>,
+    library_path_map: Option<String>,
     raw_frame_cache_mb: Option<u64>,
     quality_frame_cache_mb: Option<u64>,
     gpu_texture_cache_mb: Option<u64>,
@@ -218,6 +222,7 @@ impl Config {
                 value: "0".into(),
             });
         }
+        let library_path_map = load_path_map(file.library_path_map)?;
         let raw_frame_cache_mb = parse_or(
             "RAW_FRAME_CACHE_MB",
             file.raw_frame_cache_mb,
@@ -329,6 +334,7 @@ impl Config {
             embedding_cache_mb,
             denoise_cache_mb,
             import_staging_gb,
+            library_path_map,
             raw_frame_cache_mb,
             quality_frame_cache_mb,
             gpu_texture_cache_mb,
@@ -378,6 +384,7 @@ impl Config {
             embedding_cache_mb: self.embedding_cache_mb,
             denoise_cache_mb: self.denoise_cache_mb,
             import_staging_gb: self.import_staging_gb,
+            library_path_map: self.library_path_map.entries(),
             raw_frame_cache_mb: self.raw_frame_cache_mb,
             quality_frame_cache_mb: self.quality_frame_cache_mb,
             gpu_texture_cache_mb: self.gpu_texture_cache_mb,
@@ -411,6 +418,7 @@ pub struct RedactedConfig {
     pub embedding_cache_mb: u64,
     pub denoise_cache_mb: u64,
     pub import_staging_gb: u64,
+    pub library_path_map: Vec<String>,
     pub raw_frame_cache_mb: u64,
     pub quality_frame_cache_mb: u64,
     pub gpu_texture_cache_mb: Option<u64>,
@@ -455,6 +463,7 @@ mod tests {
             "EMBEDDING_CACHE_MB",
             "DENOISE_CACHE_MB",
             "IMPORT_STAGING_GB",
+            "LIBRARY_PATH_MAP",
             "IMMICH_EDIT_RENDERER",
             "GPU_TIMESTAMPS",
             "IMMICH_EDIT_CONFIG",
@@ -631,6 +640,19 @@ mod tests {
                 if key == "IMMICH_EDIT_TEST_MODE" && value == "Vulkan" => {}
             other => panic!("expected invalid value: {other:?}"),
         }
+    }
+
+    #[test]
+    fn parses_the_library_path_map() {
+        let _g = lock();
+        clear_env();
+        unsafe { std::env::set_var("LIBRARY_PATH_MAP", "/mnt/photos=/media/photos") };
+        let entries = Config::load().unwrap().redacted().library_path_map;
+        unsafe { std::env::set_var("LIBRARY_PATH_MAP", "photos") };
+        let refused = Config::load().is_err();
+        clear_env();
+        assert_eq!(entries, ["/mnt/photos=/media/photos"]);
+        assert!(refused);
     }
 
     #[test]

@@ -290,6 +290,8 @@ pub fn router_with_web_dir(state: AppState, web_dir: &Path) -> Router {
             put(routes::imports::append)
                 .layer(DefaultBodyLimit::max(routes::imports::MAX_CHUNK_BYTES)),
         )
+        .route("/libraries/check", post(routes::libraries::check))
+        .route("/libraries/{id}/confirm", post(routes::libraries::confirm))
         .route("/jobs/{id}", get(routes::jobs::get))
         .route("/jobs/{id}/cancel", post(routes::jobs::cancel))
         .route("/jobs/{id}/retry", post(routes::jobs::retry))

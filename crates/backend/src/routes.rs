@@ -26,6 +26,7 @@ pub mod health;
 pub mod imports;
 pub mod jobs;
 pub mod lens_profile;
+pub mod libraries;
 pub mod luts;
 pub mod map;
 #[cfg(feature = "ml")]

@@ -136,6 +136,14 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
     anchor: 'map-settings'
   },
   {
+    id: 'libraries',
+    page: 'administration',
+    title: 'External libraries',
+    detail: 'Folders that Immich reads and immich-edit can import into',
+    keywords: ['import', 'library', 'external', 'folder', 'mount', 'volume', 'nas'],
+    anchor: 'external-libraries'
+  },
+  {
     id: 'instance',
     page: 'administration',
     title: 'Immich instance',

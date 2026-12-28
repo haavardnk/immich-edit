@@ -15,6 +15,7 @@ use immich_edit_backend::services::embedding_cache::EmbeddingCache;
 use immich_edit_backend::services::imports::{ImportStaging, ImportStore};
 use immich_edit_backend::services::instance_store::{InstanceStore, InstanceStoreError};
 use immich_edit_backend::services::job_store::JobStore;
+use immich_edit_backend::services::libraries::{Libraries, LibraryStore};
 use immich_edit_backend::services::login_limiter::LoginLimiter;
 use immich_edit_backend::services::lut_store::LutStore;
 #[cfg(feature = "ml")]
@@ -91,6 +92,7 @@ pub async fn test_state(server: &MockServer) -> AppState {
         embedding_cache_mb: 512,
         denoise_cache_mb: 512,
         import_staging_gb: 50,
+        library_path_map: Default::default(),
         raw_frame_cache_mb: 256,
         quality_frame_cache_mb: 256,
         gpu_texture_cache_mb: Some(256),
@@ -157,7 +159,7 @@ pub async fn test_state(server: &MockServer) -> AppState {
     let denoise = DenoiseService::new(&config, render.clone(), models.clone(), inference);
     let queue = RenderQueue::new(1, 1);
     AppState {
-        config: Arc::new(config),
+        config: Arc::new(config.clone()),
         crypto,
         instance,
         auth,
@@ -167,6 +169,11 @@ pub async fn test_state(server: &MockServer) -> AppState {
         capabilities: immich_edit_backend::services::immich_capabilities::CapabilityCache::new(),
         map: immich_edit_backend::services::map::MapService::new(
             immich_edit_backend::services::map::MapSettings::default(),
+        ),
+        libraries: Libraries::new(
+            LibraryStore::new(edits.pool()),
+            config.library_path_map.clone(),
+            cache_dir.clone(),
         ),
         imports: ImportStaging::new(&cache_dir, 50 << 30, ImportStore::new(edits.pool())).unwrap(),
         edits,

@@ -4,7 +4,7 @@ const h = vi.hoisted(() => ({ push: vi.fn(), fail: vi.fn() }));
 
 vi.mock('#lib/stores/toasts.svelte.ts', () => ({ toasts: { push: h.push, fail: h.fail } }));
 
-import { copyPath } from '#lib/browse/info/copyPath.ts';
+import { copyText } from '#lib/utils/copyText.ts';
 
 const writeText = vi.fn<(text: string) => Promise<void>>();
 
@@ -17,10 +17,10 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('copyPath', () => {
-  it('copies the path and confirms it', async () => {
+describe('copyText', () => {
+  it('copies the text and confirms it', async () => {
     writeText.mockResolvedValue();
-    await copyPath('/library/2026/IMG_4120.ARW');
+    await copyText('/library/2026/IMG_4120.ARW', 'file path');
     expect(writeText).toHaveBeenCalledWith('/library/2026/IMG_4120.ARW');
     expect(h.push).toHaveBeenCalledWith('success', 'Copied the file path');
   });
@@ -28,8 +28,8 @@ describe('copyPath', () => {
   it('reports a refused clipboard', async () => {
     const denied = new Error('denied');
     writeText.mockRejectedValue(denied);
-    await copyPath('/a');
-    expect(h.fail).toHaveBeenCalledWith('Could not copy the path', denied);
+    await copyText('/a', 'file path');
+    expect(h.fail).toHaveBeenCalledWith('Could not copy the file path', denied);
     expect(h.push).not.toHaveBeenCalled();
   });
 });

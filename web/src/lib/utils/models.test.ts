@@ -85,7 +85,8 @@ describe('models', () => {
     [1_500_000, '2 MB'],
     [999_000_000, '999 MB'],
     [1_039_142_186, '1.0 GB'],
-    [2_460_000_000, '2.5 GB']
+    [2_460_000_000, '2.5 GB'],
+    [1_812_000_000_000, '1.8 TB']
   ])('formats %i bytes as %s', (bytes, expected) => {
     expect(formatSize(bytes)).toBe(expected);
   });
