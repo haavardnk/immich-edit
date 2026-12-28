@@ -1,14 +1,12 @@
 <script lang="ts">
   import FilterToggle from '#lib/components/browse/FilterToggle.svelte';
+  import GridSizeButtons from '#lib/components/browse/GridSizeButtons.svelte';
   import SortMenu from '#lib/components/browse/SortMenu.svelte';
   import TileOverlayMenu from '#lib/components/browse/overlay/TileOverlayMenu.svelte';
   import { browseControls } from '#lib/stores/browseControls.svelte.ts';
   import { browseView } from '#lib/stores/browseView.svelte.ts';
-  import { hint } from '#lib/shortcuts/labels.ts';
-  import { clickOrigin, resizeGrid } from '#lib/browse/gridResize.ts';
   import { EDIT_SORT_ICONS, EDIT_SORT_LABELS } from '#lib/browse/sortOptions.ts';
-  import { GRID_SIZE_OPTIONS } from '#lib/browse/viewOptions.ts';
-  import { Button, IconButton } from '@immich/ui';
+  import { IconButton } from '@immich/ui';
   import { mdiClose } from '@mdi/js';
 
   let { sortBasis }: { sortBasis: 'capture' | 'edit' | null } = $props();
@@ -21,20 +19,7 @@
 </script>
 
 <div class="flex items-center gap-0.5">
-  {#each GRID_SIZE_OPTIONS as opt (opt.value)}
-    <Button
-      size="tiny"
-      variant={browseView.gridSize === opt.value ? 'filled' : 'ghost'}
-      color={browseView.gridSize === opt.value ? 'primary' : 'secondary'}
-      class="min-w-7 px-1.5 sm:min-w-8 sm:px-2"
-      title={hint(opt.title, 'gridSize')}
-      aria-label={opt.title}
-      aria-pressed={browseView.gridSize === opt.value}
-      onclick={(e: MouseEvent) => resizeGrid(opt.value, clickOrigin(e))}
-    >
-      {opt.label}
-    </Button>
-  {/each}
+  <GridSizeButtons />
   <TileOverlayMenu />
 </div>
 

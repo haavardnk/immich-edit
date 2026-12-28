@@ -3,6 +3,7 @@
   import TileOverlayControls from '#lib/components/browse/overlay/TileOverlayControls.svelte';
   import TileOverlayReset from '#lib/components/browse/overlay/TileOverlayReset.svelte';
   import { resizeGrid } from '#lib/browse/gridResize.ts';
+  import { gridSizeHud } from '#lib/browse/gridSizeHud.svelte.ts';
   import {
     EDIT_SORT_SHORT,
     SORT_DIRECTION_SHORT,
@@ -67,7 +68,10 @@
         options={GRID_SIZE_OPTIONS}
         value={browseView.gridSize}
         label="Thumbnail size"
-        onChange={(size) => resizeGrid(size)}
+        onChange={(size) => {
+          resizeGrid(size);
+          gridSizeHud.show();
+        }}
       />
     </div>
   </div>
