@@ -25,7 +25,8 @@ files on the server, either for one photo or a grid selection.
   paper at low, standard, or high strength.
 - **Metadata**: keep safe EXIF (all, all except GPS location, or none). Capture time, time zone,
   location, and description come from Immich, so corrections made there carry into the exported
-  file.
+  file. A creator and copyright given at [import](import.md) are added when the
+  camera set none.
 - **Watermark**: overlay an admin-imported PNG watermark with configurable size, opacity, inset,
   and 9-point placement.
 - **Filenames**: format output names with `{name}`, `{date}`, `{seq}`, and `{preset}` tokens.

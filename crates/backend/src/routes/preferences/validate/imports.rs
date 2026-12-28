@@ -1,10 +1,9 @@
 use std::collections::HashSet;
 
-use crate::services::imports::{IMPORT_NAMES, ImportOptions, ImportPreset};
+use crate::services::imports::ImportPreset;
 
 const MAX_PRESETS: usize = 50;
 const MAX_NAME_CHARS: usize = 80;
-const MAX_IDS: usize = 100;
 
 pub fn presets(presets: &[ImportPreset]) -> Result<(), String> {
     if presets.len() > MAX_PRESETS {
@@ -21,19 +20,9 @@ pub fn presets(presets: &[ImportPreset]) -> Result<(), String> {
         if !names.insert(name.to_ascii_lowercase()) {
             return Err(format!("import_presets: duplicate name {name:?}"));
         }
-        options(&preset.options)?;
+        preset.options.check()?;
     }
     Ok(())
-}
-
-pub fn options(options: &ImportOptions) -> Result<(), String> {
-    if options.album_ids.len() > MAX_IDS || options.tag_ids.len() > MAX_IDS {
-        return Err(format!("import options: at most {MAX_IDS} albums or tags"));
-    }
-    IMPORT_NAMES
-        .parse(options.filename_template.as_deref())
-        .map(|_| ())
-        .map_err(|error| error.to_string())
 }
 
 #[cfg(test)]
@@ -41,6 +30,7 @@ mod tests {
     use uuid::Uuid;
 
     use super::*;
+    use crate::services::imports::ImportOptions;
 
     fn preset(name: &str, template: &str) -> ImportPreset {
         ImportPreset {
@@ -53,6 +43,12 @@ mod tests {
         }
     }
 
+    fn credited(creator: &str) -> ImportPreset {
+        let mut credited = preset("Trip", "{name}");
+        credited.options.creator = Some(creator.into());
+        credited
+    }
+
     #[test]
     fn presets_need_their_own_name_and_a_valid_template() {
         assert!(presets(&[preset("Trip", "{date}_{name}"), preset("Studio", "{name}")]).is_ok());
@@ -60,6 +56,8 @@ mod tests {
             vec![preset(" ", "{name}")],
             vec![preset("Trip", "{name}"), preset("trip ", "{name}")],
             vec![preset("Trip", "{preset}")],
+            vec![credited(&"n".repeat(201))],
+            vec![credited("A\0B")],
         ] {
             assert!(presets(&bad).is_err(), "{bad:?}");
         }

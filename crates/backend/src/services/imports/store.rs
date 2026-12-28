@@ -18,6 +18,7 @@ macro_rules! files {
     };
 }
 
+mod credit;
 mod sending;
 mod stale;
 

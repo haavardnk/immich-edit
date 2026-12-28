@@ -1,13 +1,18 @@
 use crate::common::*;
 use axum::http::StatusCode;
+use immich_edit_backend::services::imports::{ImportOptions, NewImportFile};
+use immich_edit_backend::state::AppState;
 use raw_pipeline::frame::RawFrame;
 use raw_pipeline_testkit::exif;
 use serde_json::{Value, json};
 use tower::ServiceExt;
+use uuid::Uuid;
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 const MAKE: u16 = 0x010f;
+const ARTIST: u16 = 0x013b;
+const COPYRIGHT: u16 = 0x8298;
 
 async fn export(server: &MockServer, body: Value) -> axum::response::Response {
     test_app(server)
@@ -325,6 +330,69 @@ async fn export_download_carries_the_capture_time_corrected_in_immich() {
     assert_eq!(found(0x9291).as_deref(), Some("345"));
     assert_eq!(found(0x010e).as_deref(), Some("Fløyen"));
     assert_eq!(found(MAKE).as_deref(), Some("SONY"));
+}
+
+async fn imported_and_off_the_list(state: &AppState, owner: Uuid, creator: &str, added: bool) {
+    let file = NewImportFile {
+        shot: 0,
+        path: "1.JPG".into(),
+        size: 3,
+        modified_at: None,
+        captured_at: None,
+        restore: false,
+    };
+    let options = ImportOptions {
+        creator: Some(creator.into()),
+        copyright: Some("© 2026 Hanne".into()),
+        ..ImportOptions::default()
+    };
+    let store = state.imports.store();
+    let id = store.create(owner, "Card", &[file], &options).await;
+    let id = id.unwrap();
+    sqlx::query(
+        "UPDATE import_files SET state = 'sent', asset_id = ?, added = ? WHERE import_id = ?",
+    )
+    .bind(asset_id().to_string())
+    .bind(added)
+    .bind(id.to_string())
+    .execute(&state.edits.pool())
+    .await
+    .unwrap();
+    assert!(store.delete_unsent(owner, id).await.unwrap());
+}
+
+#[tokio::test]
+async fn export_carries_the_creator_given_when_the_photo_was_imported() {
+    let other = Uuid::from_u128(77);
+    for (label, owner, added, metadata, want) in [
+        ("imported", test_user_id(), true, "all", Some("Hanne")),
+        (
+            "no location",
+            test_user_id(),
+            true,
+            "no-location",
+            Some("Hanne"),
+        ),
+        ("no metadata", test_user_id(), true, "none", None),
+        ("already in Immich", test_user_id(), false, "all", None),
+        ("another user", other, true, "all", None),
+    ] {
+        let server = MockServer::start().await;
+        mock_original(&server, asset_id()).await;
+        mock_asset_detail(&server).await;
+        let state = test_state(&server).await;
+        imported_and_off_the_list(&state, owner, " Hanne ", added).await;
+        let app = seed_and_wrap(&server, state).await;
+        let at = format!("/api/assets/{}/export", asset_id());
+        let body = json!({ "edits": {}, "metadata": metadata });
+        let resp = app.oneshot(json_request("POST", &at, body)).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::OK, "{label}");
+        let tags = raw_pipeline::metadata::read(&body_bytes(resp).await);
+        let found = |id| tags.as_ref().and_then(|tags| exif::text(tags, id));
+        assert_eq!(found(ARTIST).as_deref(), want, "{label}");
+        let copyright = want.map(|_| "© 2026 Hanne");
+        assert_eq!(found(COPYRIGHT).as_deref(), copyright, "{label}");
+    }
 }
 
 #[tokio::test]

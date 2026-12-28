@@ -4,6 +4,7 @@
   import PillSelect from '#lib/components/PillSelect.svelte';
   import ApplyOptions from '#lib/components/preset/ApplyOptions.svelte';
   import SearchableSelect from '#lib/components/SearchableSelect.svelte';
+  import TextInput from '#lib/components/TextInput.svelte';
   import { isManagedTag, toTagRef } from '#lib/browse/managedTags.ts';
   import { IMPORT_NAMES } from '#lib/editor/filenameTemplate.ts';
   import { LOOK_AMOUNT_FULL } from '#lib/edits/lookAmount.ts';
@@ -19,6 +20,8 @@
 
   let { example }: { example: ImportItem | null } = $props();
 
+  const id = $props.id();
+  const CREDIT_CHARS = 200;
   const PAIRS: { value: Pairs; label: string }[] = [
     { value: 'stack', label: 'Stack' },
     { value: 'separate', label: 'Keep separate' },
@@ -127,4 +130,25 @@
       (value) => importOptions.set({ filename_template: value || null })
     }
   />
+  <TextInput
+    label="Creator"
+    compact
+    color="neutral"
+    maxlength={CREDIT_CHARS}
+    aria-describedby="{id}-credit"
+    bind:value={() => form.creator ?? '', (value) => importOptions.set({ creator: value || null })}
+  />
+  <TextInput
+    label="Copyright"
+    compact
+    color="neutral"
+    maxlength={CREDIT_CHARS}
+    aria-describedby="{id}-credit"
+    bind:value={
+      () => form.copyright ?? '', (value) => importOptions.set({ copyright: value || null })
+    }
+  />
+  <p id="{id}-credit" class="text-xs text-dark/65">
+    Written into exports. The photo itself is not changed. What the camera set is kept.
+  </p>
 </section>
