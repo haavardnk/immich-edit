@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import { session } from '#lib/stores/session.svelte.ts';
   import { listUsers, setUserAccess, purgeUserData, type AdminUser } from '#lib/api/admin.ts';
+  import { countOf } from '#lib/utils/plural.ts';
   import { errorMessage } from '#lib/utils/errors.ts';
   import Dialog from '#lib/components/Dialog.svelte';
   import Notice from '#lib/components/Notice.svelte';
@@ -121,6 +122,15 @@
         Delete all edits, presets and export jobs for
         <span class="font-mono">{target.email}</span>? This cannot be undone.
       </p>
+      {#if target.unfinished_imports > 0}
+        <Notice
+          color="warning"
+          message="{countOf(
+            target.unfinished_imports,
+            'imported file'
+          )} not in Immich yet will be deleted too."
+        />
+      {/if}
       <TextInput
         bind:value={purgeConfirm}
         class="font-mono"

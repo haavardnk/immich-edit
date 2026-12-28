@@ -1,7 +1,8 @@
 <script lang="ts">
   import { jobs } from '#lib/stores/jobs.svelte.ts';
-  import { jobRetryable, type Job, type JobItem } from '#lib/api/jobs.ts';
+  import { jobRetryable, type Job } from '#lib/api/jobs.ts';
   import {
+    jobItemName,
     jobItemPreset,
     jobItemState,
     type JobItemState
@@ -36,10 +37,6 @@
         return 'text-dark/65';
     }
   }
-
-  function itemName(item: JobItem): string {
-    return item.result?.filename ?? item.asset_id.slice(0, 8);
-  }
 </script>
 
 <div {id} class="px-4 pb-3 touch:pb-4">
@@ -52,7 +49,7 @@
         {@const state = jobItemState(item)}
         <li class="min-w-0">
           <div class="flex items-baseline gap-2 text-caption touch:text-xs">
-            <span class="font-mono truncate flex-1 min-w-0">{itemName(item)}</span>
+            <span class="font-mono truncate flex-1 min-w-0">{jobItemName(job, item)}</span>
             {#if preset}
               <TruncationTooltip text={preset}>
                 {#snippet child({ props })}

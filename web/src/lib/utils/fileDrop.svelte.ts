@@ -1,16 +1,15 @@
-import { trackFormat } from '#lib/geotag/trackFile.ts';
 import type { Attachment } from 'svelte/attachments';
 
 function carriesFiles(event: DragEvent): boolean {
   return event.dataTransfer?.types.includes('Files') ?? false;
 }
 
-export class TrackFileDrop {
+export class FileDrop {
   over = $state(false);
-  #onFiles: (files: File[]) => void;
+  #onDrop: (data: DataTransfer) => void;
 
-  constructor(onFiles: (files: File[]) => void) {
-    this.#onFiles = onFiles;
+  constructor(onDrop: (data: DataTransfer) => void) {
+    this.#onDrop = onDrop;
   }
 
   attach: Attachment<HTMLElement> = (element) => {
@@ -33,10 +32,7 @@ export class TrackFileDrop {
       if (!carriesFiles(event)) return;
       event.preventDefault();
       this.over = false;
-      const files = [...(event.dataTransfer?.files ?? [])].filter(
-        (file) => trackFormat(file.name) !== null
-      );
-      if (files.length > 0) this.#onFiles(files);
+      if (event.dataTransfer) this.#onDrop(event.dataTransfer);
     };
     element.addEventListener('dragover', over);
     element.addEventListener('dragleave', leave);

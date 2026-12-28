@@ -13,6 +13,10 @@ export function onMapRoute(): boolean {
   return page.url.pathname === '/map';
 }
 
+export function onImportRoute(): boolean {
+  return page.url.pathname === '/import';
+}
+
 export function isViewerPath(pathname: string): boolean {
   return pathname === VIEWER_PATH;
 }

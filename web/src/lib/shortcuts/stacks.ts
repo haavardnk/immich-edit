@@ -10,6 +10,8 @@ export const CONTEXT_STACKS = {
   loupe: ['loupe', 'global'],
   grid: ['grid', 'global'],
   map: ['map', 'grid', 'global'],
+  import: ['import', 'global'],
+  importPreview: ['importPreview', 'global'],
   viewer: ['viewer']
 } as const satisfies Record<string, readonly KeybindContext[]>;
 
@@ -24,7 +26,9 @@ export const CONTEXT_NAMES: Record<KeybindContext, string> = {
   masks: 'Masks',
   retouch: 'Retouch',
   viewer: 'Viewer window',
-  map: 'Map'
+  map: 'Map',
+  import: 'Import',
+  importPreview: 'Import preview'
 };
 
 const STACKS: readonly (readonly KeybindContext[])[] = Object.values(CONTEXT_STACKS);

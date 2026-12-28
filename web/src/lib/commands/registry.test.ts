@@ -221,6 +221,7 @@ describe('command registry', () => {
           'editor.fullscreen',
           'app.greyCanvas',
           'editor.viewerWindow',
+          'import.open',
           'app.help'
         ]
       ]

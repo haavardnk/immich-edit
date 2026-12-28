@@ -79,7 +79,7 @@ async fn a_shot_arrives_named_stacked_and_in_its_album() {
             "options": {
                 "album_ids": [album_id()],
                 "filename_template": "{date}_{seq}",
-                "stack_pairs": true,
+                "pairs": "stack",
             },
         }),
     )
@@ -89,6 +89,7 @@ async fn a_shot_arrives_named_stacked_and_in_its_album() {
     let import = import_when(&app, &id, "all sent", all_sent).await;
     let job = job_when(&app, &import, "completed").await;
     assert_eq!(job["items"][0]["result"]["warnings"], json!([]), "{job}");
+    assert_eq!(job["items"][0]["result"]["status"], "created");
     let (jpg, raw) = (
         immich.stored(b"jpg").unwrap(),
         immich.stored(b"raw").unwrap(),
@@ -306,6 +307,8 @@ async fn discarding_keeps_the_record_of_sent_files() {
     assert_eq!(status, StatusCode::NO_CONTENT);
     let (_, left) = send_json(&app, "GET", &format!("/api/imports/{id}"), None).await;
     assert_eq!((&left["total"], &left["sent"]), (&json!(1), &json!(1)));
+    let (_, listed) = send_json(&app, "GET", "/api/imports", None).await;
+    assert_eq!(listed, json!([]));
     assert_eq!(job_of(&app, &import).await["job"]["status"], "cancelled");
 }
 
@@ -375,7 +378,7 @@ async fn known_photos_come_from_immich_and_from_past_imports() {
 }
 
 #[tokio::test]
-async fn a_preset_develops_only_new_photos() {
+async fn a_preset_develops_only_new_photos_even_off_the_list() {
     let server = MockServer::start().await;
     let immich = FakeImmich::start(&server).await;
     let held = immich.hold(b"abc", false);
@@ -410,6 +413,8 @@ async fn a_preset_develops_only_new_photos() {
     .await;
     stage(&app, &id, &[b"abc", b"def"]).await;
     let import = import_when(&app, &id, "all sent", all_sent).await;
+    let (status, _) = send_json(&app, "DELETE", &format!("/api/imports/{id}"), None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
     let job = job_when(&app, &import, "completed").await;
     assert_eq!(job["items"][1]["result"]["warnings"], json!([]), "{job}");
     assert!(job["items"][1]["attempts"].as_i64().unwrap() > 1, "{job}");

@@ -46,6 +46,10 @@ export abstract class WorkerHost<C> {
     );
   }
 
+  get broken(): boolean {
+    return this.failure !== null;
+  }
+
   protected call<T>(call: C, transfer: Transferable[] = []): Promise<T> {
     if (this.failure) return Promise.reject(this.failure);
     const id = this.nextId++;

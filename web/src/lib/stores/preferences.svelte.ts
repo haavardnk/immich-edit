@@ -4,6 +4,7 @@ import {
   type CropRatio,
   type Preferences
 } from '#lib/api/preferences.ts';
+import type { ImportPreset } from '#lib/api/imports.ts';
 import type { SectionEntry } from '#lib/editor/sectionOrder.ts';
 import type { ShortcutMap } from '#lib/shortcuts/custom.ts';
 import {
@@ -42,6 +43,7 @@ class PreferencesStore implements Preferences {
   cropRatios = $state.raw<readonly CropRatio[] | null>(null);
   maskOverlayColor = $state<string | null>(null);
   tileOverlay = $state.raw<TileOverlay | null>(null);
+  importPresets = $state.raw<readonly ImportPreset[] | null>(null);
   pinsKnown = $state(false);
   #chosen = new Set<Field>();
   #saving: Promise<void> = Promise.resolve();
@@ -70,6 +72,7 @@ class PreferencesStore implements Preferences {
     if (!this.#chosen.has('cropRatios')) this.cropRatios = remote.cropRatios;
     if (!this.#chosen.has('maskOverlayColor')) this.maskOverlayColor = remote.maskOverlayColor;
     if (!this.#chosen.has('tileOverlay')) this.tileOverlay = remote.tileOverlay;
+    if (!this.#chosen.has('importPresets')) this.importPresets = remote.importPresets;
   }
 
   reset(): void {
@@ -81,6 +84,7 @@ class PreferencesStore implements Preferences {
     this.cropRatios = null;
     this.maskOverlayColor = null;
     this.tileOverlay = null;
+    this.importPresets = null;
     this.pinsKnown = false;
   }
 
@@ -97,6 +101,11 @@ class PreferencesStore implements Preferences {
 
   setTileOverlay = (next: TileOverlay): Promise<void> =>
     this.#write('tileOverlay', isDefaultOverlay(next) ? null : next);
+
+  setImportPresets = async (next: readonly ImportPreset[]): Promise<boolean> => {
+    await this.#write('importPresets', next);
+    return this.importPresets === next;
+  };
 
   isPinned = (id: string): boolean => this.pins.includes(id);
 

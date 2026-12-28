@@ -31,7 +31,8 @@ describe('preferences api', () => {
       touchSubviews: null,
       cropRatios: null,
       maskOverlayColor: null,
-      tileOverlay: null
+      tileOverlay: null,
+      importPresets: null
     });
   });
 

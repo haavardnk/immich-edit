@@ -143,6 +143,13 @@ const IMAGE_SURFACES: Record<string, string[]> = {
     'text-white/70'
   ],
   '/src/lib/components/editor/versions/VersionThumb.svelte': ['bg-black/60', 'text-white'],
+  '/src/lib/components/import/ImportPreview.svelte': ['bg-black/40', 'bg-black/70', 'text-white'],
+  '/src/lib/components/import/ImportTile.svelte': [
+    'bg-black/55',
+    'bg-white/35',
+    'text-black',
+    'text-white'
+  ],
   '/src/lib/components/preset/PresetTile.svelte': ['bg-black/55', 'from-black/80', 'text-white/90'],
   '/src/lib/components/shell/Filmstrip.svelte': ['bg-black/55', 'from-black/75', 'text-white'],
   '/src/lib/components/video/VideoControlBar.svelte': ['from-black/70', 'text-white'],

@@ -2,20 +2,21 @@ use std::time::Duration;
 
 use bytes::Bytes;
 use reqwest::Client;
-use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue, SERVER};
 use tokio::io::AsyncRead;
 use url::Url;
 use uuid::Uuid;
 
 use super::dto::{
-    AlbumPatch, AlbumSummary, AssetDetail, AssetFace, AssetSummary, BulkIdResponse, MapMarker,
-    NewTag, PeopleResponse, PersonSummary, PlaceName, SearchAssets, SearchResponse,
-    SearchStatistics, ServerVersion, StackDetail, TagAssets, TagPatch, TagSummary, TimeBucket,
-    TimeBucketAssets, UploadCheck, UploadCheckResponse, UploadResponse, UserName, or_empty,
+    AcceptedFiles, AlbumPatch, AlbumSummary, AssetDetail, AssetFace, AssetSummary, BulkIdResponse,
+    MapMarker, MediaTypes, NewTag, PeopleResponse, PersonSummary, PlaceName, SearchAssets,
+    SearchResponse, SearchStatistics, ServerVersion, StackDetail, TagAssets, TagPatch, TagSummary,
+    TimeBucket, TimeBucketAssets, UploadCheck, UploadCheckResponse, UploadResponse, UserName,
+    or_empty,
 };
 use super::original::{self, Split};
 use super::playback::{self, Playback};
-use super::transport::{body_err, parse_json, run, send, send_post_json};
+use super::transport::{body_err, parse_json, run, run_idempotent, send, send_post_json};
 use super::upload::{self, UploadRequest};
 use super::{ImmichError, ImmichResult};
 use crate::config::CfAccess;
@@ -150,6 +151,25 @@ impl ImmichClient {
         let url = self.url("api/server/config")?;
         let bytes = send(self.http.get(url)).await?;
         parse_json(&bytes)
+    }
+
+    pub async fn accepted_files(&self) -> ImmichResult<AcceptedFiles> {
+        let url = self.url("api/server/media-types")?;
+        let resp = run_idempotent(self.http.get(url)).await?;
+        let cloudflare = resp
+            .headers()
+            .get(SERVER)
+            .is_some_and(|server| server.as_bytes().eq_ignore_ascii_case(b"cloudflare"));
+        let types: MediaTypes = parse_json(&resp.bytes().await.map_err(body_err)?)?;
+        let extensions = [types.image, types.video, types.sidecar]
+            .into_iter()
+            .flatten()
+            .map(|extension| extension.trim_start_matches('.').to_ascii_lowercase())
+            .collect();
+        Ok(AcceptedFiles {
+            extensions,
+            cloudflare,
+        })
     }
 
     pub async fn oauth_authorize(

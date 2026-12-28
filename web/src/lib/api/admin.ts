@@ -6,12 +6,14 @@ export interface AdminUser {
   name: string;
   is_admin: boolean;
   access_enabled: boolean;
+  unfinished_imports: number;
 }
 
 export interface InstanceInfo {
   server_epoch: number;
   immich_url: string;
   configured_at: string | null;
+  unfinished_imports: number;
 }
 
 export interface RebindBody {

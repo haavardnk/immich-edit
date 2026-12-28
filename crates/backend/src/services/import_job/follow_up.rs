@@ -9,7 +9,7 @@ use crate::asset_key::AssetKey;
 use crate::immich::ImmichResult;
 use crate::services::apply_preset::apply_preset;
 use crate::services::export::await_extraction;
-use crate::services::imports::{FileKind, ImportOptions, ImportPreset, Shot};
+use crate::services::imports::{FileKind, ImportLook, ImportOptions, Pairs, Shot};
 use crate::services::library_attach::attach_to_library;
 
 const EXTRACTION_POLL: Duration = Duration::from_secs(2);
@@ -64,7 +64,7 @@ impl Sending<'_> {
             &options.tag_ids,
         )
         .await;
-        if options.stack_pairs
+        if options.pairs == Pairs::Stack
             && let Some(pair) = raw_pair(sent)
             && let Err(error) = self.stack(sent, pair).await
         {
@@ -89,7 +89,7 @@ impl Sending<'_> {
         Ok(())
     }
 
-    async fn develop(&self, preset: ImportPreset, file: &SentFile) -> Result<bool, String> {
+    async fn develop(&self, preset: ImportLook, file: &SentFile) -> Result<bool, String> {
         let edits = &self.state.edits;
         let owner = self.identity.owner;
         let key = AssetKey::from(file.asset_id);

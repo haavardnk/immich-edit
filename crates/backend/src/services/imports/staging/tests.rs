@@ -26,7 +26,7 @@ async fn setup(dir: &Path) -> (ImportStaging, ImportStore, Uuid) {
         captured_at: None,
     };
     let import = store
-        .create(OWNER, &[file], &ImportOptions::default())
+        .create(OWNER, "CARD", &[file], &ImportOptions::default())
         .await
         .unwrap();
     (staging, store, import)

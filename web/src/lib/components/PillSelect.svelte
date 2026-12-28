@@ -9,13 +9,15 @@
     placeholder,
     options,
     selected = $bindable(),
-    getLabel
+    getLabel,
+    onCreate
   }: {
     label: string;
     placeholder: string;
     options: T[];
     selected: string[];
     getLabel: (item: T) => string;
+    onCreate?: (name: string) => void | Promise<void>;
   } = $props();
 
   const picked = $derived(options.filter((item) => selected.includes(item.id)));
@@ -32,6 +34,7 @@
       getId={(item) => item.id}
       {getLabel}
       {placeholder}
+      {onCreate}
     />
     {#if picked.length > 0}
       <div class="mt-1 flex flex-wrap gap-1">

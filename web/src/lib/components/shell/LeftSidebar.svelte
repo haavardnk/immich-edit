@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, type Snippet } from 'svelte';
   import { page } from '$app/state';
   import { library } from '#lib/stores/library.svelte.ts';
   import { savedViews } from '#lib/stores/savedViews.svelte.ts';
@@ -14,6 +14,8 @@
   import SidebarHeading from '#lib/components/shell/SidebarHeading.svelte';
   import { COLLECTIONS } from '#lib/components/library/collections.ts';
   import { mdiImageMultipleOutline, mdiImageAlbum } from '@mdi/js';
+
+  let { footer }: { footer?: Snippet } = $props();
 
   const { favorites, map, people, tags, folders, edited } = COLLECTIONS;
 
@@ -119,4 +121,9 @@
       <SavedViewList variant="sidebar" />
     {/if}
   </div>
+  {#if footer}
+    <div class="shrink-0 border-t border-hairline py-2 pe-5">
+      {@render footer()}
+    </div>
+  {/if}
 </aside>

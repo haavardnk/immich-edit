@@ -77,6 +77,7 @@ pub struct ImportFile {
 pub struct ImportSummary {
     #[sqlx(try_from = "Hyphenated")]
     pub id: Uuid,
+    pub name: String,
     pub created_at: String,
     pub finished_at: Option<String>,
     pub job_id: Option<String>,
@@ -117,7 +118,7 @@ pub struct Progress<'a> {
 macro_rules! summary {
     ($tail:literal) => {
         concat!(
-            "SELECT i.id, i.created_at, i.finished_at, i.job_id, COUNT(f.position) AS total, ",
+            "SELECT i.id, i.name, i.created_at, i.finished_at, i.job_id, COUNT(f.position) AS total, ",
             "EXISTS (SELECT 1 FROM jobs j WHERE j.id = i.job_id AND j.status IN ('pending', 'running') ",
             "AND NOT EXISTS (SELECT 1 FROM job_credentials c WHERE c.job_id = j.id)) AS paused, ",
             "COALESCE(SUM(f.state = 'sent'), 0) AS sent, ",
@@ -142,6 +143,7 @@ impl ImportStore {
     pub async fn create(
         &self,
         owner: Uuid,
+        name: &str,
         files: &[NewImportFile],
         options: &ImportOptions,
     ) -> Result<Uuid, ImportStoreError> {
@@ -149,12 +151,14 @@ impl ImportStore {
         let now = Utc::now().to_rfc3339();
         let mut tx = self.pool.begin().await?;
         sqlx::query(
-            "INSERT INTO imports (id, user_id, created_at, options_json) VALUES (?1, ?2, ?3, ?4)",
+            "INSERT INTO imports (id, user_id, created_at, options_json, name) \
+             VALUES (?1, ?2, ?3, ?4, ?5)",
         )
         .bind(id.to_string())
         .bind(owner.to_string())
         .bind(&now)
         .bind(serde_json::to_string(options)?)
+        .bind(name)
         .execute(&mut *tx)
         .await?;
         for (position, file) in files.iter().enumerate() {
@@ -180,7 +184,7 @@ impl ImportStore {
 
     pub async fn list(&self, owner: Uuid) -> Result<Vec<ImportSummary>, ImportStoreError> {
         Ok(sqlx::query_as::<_, ImportSummary>(summary!(
-            "WHERE i.user_id = ?1 GROUP BY i.id ORDER BY i.created_at DESC"
+            "WHERE i.user_id = ?1 AND NOT i.hidden GROUP BY i.id ORDER BY i.created_at DESC"
         ))
         .bind(owner.to_string())
         .fetch_all(&self.pool)
@@ -327,7 +331,8 @@ impl ImportStore {
     pub async fn delete_unsent(&self, owner: Uuid, id: Uuid) -> Result<bool, ImportStoreError> {
         let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
         let found = sqlx::query(
-            "UPDATE imports SET finished_at = COALESCE(finished_at, ?3) WHERE id = ?1 AND user_id = ?2",
+            "UPDATE imports SET hidden = 1, finished_at = COALESCE(finished_at, ?3) \
+             WHERE id = ?1 AND user_id = ?2",
         )
         .bind(id.to_string())
         .bind(owner.to_string())

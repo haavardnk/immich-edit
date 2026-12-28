@@ -27,6 +27,7 @@ export function fmtDim(w: number | null, h: number | null): string | null {
 export function fmtSize(b: number | null): string | null {
   if (!b) return null;
   const mb = b / (1024 * 1024);
+  if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`;
   if (mb >= 1) return `${mb.toFixed(1)} MB`;
   const kb = b / 1024;
   return `${kb.toFixed(0)} KB`;

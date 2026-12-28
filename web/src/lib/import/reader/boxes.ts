@@ -59,7 +59,7 @@ export async function readBoxes(src: Source, shot: Shot): Promise<void> {
 }
 
 function pushImage({ at, end }: Box, shot: Shot): void {
-  shot.previews.push({ offset: at + 16, length: end - at - 16 });
+  shot.spans.push({ offset: at + 16, length: end - at - 16 });
 }
 
 async function readMovie(src: Source, parts: Box[], shot: Shot): Promise<void> {
@@ -97,7 +97,7 @@ async function readItems(src: Source, parts: Box[], shot: Shot): Promise<void> {
     if (kind === 'mime') {
       shot.rating = xmpRating(text(await src.read(offset, length))) || shot.rating;
     }
-    if (kind === 'jpeg') shot.previews.push({ offset, length });
+    if (kind === 'jpeg') shot.spans.push({ offset, length });
   }
 }
 

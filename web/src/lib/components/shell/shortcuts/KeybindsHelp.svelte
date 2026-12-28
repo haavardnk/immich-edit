@@ -27,7 +27,9 @@
     masks: 'the Masks panel',
     retouch: 'the Retouch panel',
     viewer: 'the viewer window',
-    map: 'the map'
+    map: 'the map',
+    import: 'Import',
+    importPreview: 'the Import preview'
   };
 
   const recorder = new ShortcutRecorder();

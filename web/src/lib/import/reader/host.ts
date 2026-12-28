@@ -1,5 +1,5 @@
 import { WorkerHost, type Port } from '#lib/utils/workerHost.ts';
-import type { Shot } from './shot.ts';
+import type { ReadShot } from './shot.ts';
 
 export interface ReaderCall {
   op: 'shot' | 'sha1';
@@ -15,7 +15,7 @@ export class ReaderHost extends WorkerHost<ReaderCall> {
     super(port, 'reader');
   }
 
-  shot(blob: Blob): Promise<Shot> {
+  shot(blob: Blob): Promise<ReadShot> {
     return this.call({ op: 'shot', blob });
   }
 
