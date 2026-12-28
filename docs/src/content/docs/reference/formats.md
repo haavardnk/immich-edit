@@ -12,7 +12,7 @@ RAW decoding uses `rawler`. Rows marked **Tested** have committed end-to-end fix
 | Sony | `.arw`, `.sr2`, `.srf` | `.arw` tested |
 | Canon | `.cr2`, `.cr3`, `.crw` | `.cr2`, `.cr3` tested |
 | Nikon | `.nef`, `.nrw` | `.nef` tested |
-| Fujifilm | `.raf` | Bayer and X-Trans tested |
+| Fujifilm | `.raf` | Bayer, X-Trans and Super CCD tested |
 | Panasonic | `.rw2` | Tested |
 | Olympus / OM System | `.orf` | Tested |
 | Pentax | `.pef`, `.dng` | Tested |
@@ -29,7 +29,8 @@ RAW decoding uses `rawler`. Rows marked **Tested** have committed end-to-end fix
 - Phone and drone DNG lens shading, vignette, and distortion opcodes are always applied; fisheye
   warps, map tables, and iPhone ProRAW profile gain table maps are skipped.
 - Pixel-shift and multi-frame RAWs decode only their first sub-frame.
-- Only 2×2 Bayer and 6×6 X-Trans CFAs are supported.
+- 2×2 Bayer and 6×6 X-Trans sensors use the built-in demosaic. Super CCD and four-color sensors go
+  through `rawler`'s own demosaic; other color filter patterns are not supported.
 
 ## Image input and export
 
