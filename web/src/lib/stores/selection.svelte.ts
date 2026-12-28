@@ -1,3 +1,12 @@
+function marked(from: ReadonlySet<string>, ids: Iterable<string>, on: boolean): Set<string> {
+  const next = new Set(from);
+  for (const id of ids) {
+    if (on) next.add(id);
+    else next.delete(id);
+  }
+  return next;
+}
+
 export class SelectionStore {
   selected = $state(new Set<string>());
   mode = $state(false);
@@ -38,63 +47,21 @@ export class SelectionStore {
 
   has = (id: string): boolean => this.selected.has(id);
 
-  toggle = (id: string): void => {
-    const next = new Set(this.selected);
-    if (next.has(id)) {
-      next.delete(id);
-    } else {
-      next.add(id);
-    }
-    this.selected = next;
-    this.anchorId = id;
-    this.rangeBase = new Set(next);
-  };
+  toggle = (id: string): void => this.setMany([id], !this.has(id));
 
   rangeTarget = (orderedIds: string[], toId: string): Set<string> => {
-    if (!this.anchorId) {
-      const next = new Set(this.selected);
-      if (next.has(toId)) next.delete(toId);
-      else next.add(toId);
-      return next;
-    }
-    const anchorIndex = orderedIds.indexOf(this.anchorId);
-    const targetIndex = orderedIds.indexOf(toId);
-    if (anchorIndex < 0 || targetIndex < 0) {
-      const next = new Set(this.selected);
-      if (next.has(toId)) next.delete(toId);
-      else next.add(toId);
-      return next;
-    }
-    const start = Math.min(anchorIndex, targetIndex);
-    const end = Math.max(anchorIndex, targetIndex);
-    const next = new Set(this.rangeBase);
-    for (const id of orderedIds.slice(start, end + 1)) next.add(id);
-    return next;
+    const between = this.#between(orderedIds, toId);
+    if (!between) return marked(this.selected, [toId], !this.has(toId));
+    return marked(this.rangeBase, between, true);
   };
 
   range = (orderedIds: string[], toId: string): void => {
-    if (!this.anchorId) {
-      this.toggle(toId);
-      return;
-    }
-    const a = orderedIds.indexOf(this.anchorId);
-    const b = orderedIds.indexOf(toId);
-    if (a < 0 || b < 0) {
-      this.toggle(toId);
-      return;
-    }
-    this.selected = this.rangeTarget(orderedIds, toId);
+    if (this.#between(orderedIds, toId)) this.selected = this.rangeTarget(orderedIds, toId);
+    else this.toggle(toId);
   };
 
   setMany = (ids: readonly string[], on: boolean): void => {
-    const next = new Set(this.selected);
-    for (const id of ids) {
-      if (on) next.add(id);
-      else next.delete(id);
-    }
-    this.selected = next;
-    this.anchorId = ids.at(-1) ?? this.anchorId;
-    this.rangeBase = new Set(next);
+    this.replace(marked(this.selected, ids, on), ids.at(-1) ?? this.anchorId);
   };
 
   forget = (ids: ReadonlySet<string>): void => {
@@ -110,6 +77,12 @@ export class SelectionStore {
     this.anchorId = null;
     this.rangeBase = new Set();
   };
+
+  #between(orderedIds: string[], toId: string): string[] | null {
+    const from = this.anchorId === null ? -1 : orderedIds.indexOf(this.anchorId);
+    const to = orderedIds.indexOf(toId);
+    return from < 0 || to < 0 ? null : orderedIds.slice(Math.min(from, to), Math.max(from, to) + 1);
+  }
 }
 
 export const selection = new SelectionStore();

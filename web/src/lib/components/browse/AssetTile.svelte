@@ -3,6 +3,7 @@
   import DeleteConfirmation from '#lib/components/DeleteConfirmation.svelte';
   import IconLink from '#lib/components/IconLink.svelte';
   import TileBand from '#lib/components/browse/tile/TileBand.svelte';
+  import TileCheck from '#lib/components/browse/tile/TileCheck.svelte';
   import TileMarks from '#lib/components/browse/tile/TileMarks.svelte';
   import { ownsAsset } from '#lib/browse/ownership.ts';
   import { allows } from '#lib/browse/capabilities.ts';
@@ -19,9 +20,8 @@
   import { clusterItems, tileDetails, topMarks, type TileFacts } from '#lib/browse/tileContent.ts';
   import { tileLayout } from '#lib/browse/tileLayout.ts';
   import type { TileInfo, TileOverlay } from '#lib/browse/tileOverlay.ts';
-  import { Icon } from '@immich/ui';
-  import { mdiCheck, mdiPencilOutline } from '@mdi/js';
-  import { held } from '#lib/input/modifiers.svelte.ts';
+  import { mdiPencilOutline } from '@mdi/js';
+  import { pickByCheck, pickByModifier } from '#lib/browse/tileClick.ts';
   import { isVideo } from '#lib/video/media.ts';
 
   let {
@@ -99,22 +99,12 @@
   const video = $derived(isVideo(asset) ? { duration: asset.duration ?? null } : null);
 
   function onClick(e: MouseEvent): void {
-    if (held('extend', e)) {
-      e.preventDefault();
-      onRange?.();
-      return;
-    }
-    if (held('toggle', e)) {
-      e.preventDefault();
-      onToggle?.();
-      return;
-    }
-    if (selectionActive) {
-      e.preventDefault();
-      onToggle?.();
-      return;
-    }
     e.preventDefault();
+    if (pickByModifier(e, { onRange, onToggle })) return;
+    if (selectionActive) {
+      onToggle?.();
+      return;
+    }
     onActivate?.();
     onLoupe?.();
   }
@@ -122,11 +112,7 @@
   function onCheckbox(e: MouseEvent): void {
     e.preventDefault();
     e.stopPropagation();
-    if (held('extend', e)) {
-      onRange?.();
-      return;
-    }
-    onToggle?.();
+    pickByCheck(e, { onRange, onToggle });
   }
 
   const drag = tileDrag();
@@ -171,22 +157,13 @@
       />
     </div>
   </a>
-  {#if rangePreview && !selected}
-    <div class="pointer-events-none absolute inset-0 bg-primary/25" aria-hidden="true"></div>
-  {/if}
-  <button
-    type="button"
+  <TileCheck
+    {marked}
+    pressed={selected}
+    label={selected ? 'Deselect' : 'Select'}
+    class={checkClass}
     onclick={onCheckbox}
-    aria-label={selected ? 'Deselect' : 'Select'}
-    aria-pressed={selected}
-    class="absolute top-2 left-2 flex size-6 items-center justify-center rounded-full border-2 border-white bg-black/35 text-white drop-shadow-md transition-[opacity,background-color,border-color,transform] duration-fast hover:scale-105 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary {checkClass}"
-    class:border-primary={marked}
-    class:bg-primary={marked}
-  >
-    {#if marked}
-      <Icon icon={mdiCheck} size="16px" aria-hidden="true" />
-    {/if}
-  </button>
+  />
   {#if marks.length > 0 || sharedBy || video}
     <TileMarks
       {marks}

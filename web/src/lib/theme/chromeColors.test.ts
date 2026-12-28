@@ -18,13 +18,7 @@ const LITERALS = [
 ];
 
 const IMAGE_SURFACES: Record<string, string[]> = {
-  '/src/lib/components/browse/AssetTile.svelte': [
-    'bg-black/35',
-    'bg-black/40',
-    'bg-black/70',
-    'border-white',
-    'text-white'
-  ],
+  '/src/lib/components/browse/AssetTile.svelte': ['bg-black/40', 'bg-black/70', 'text-white'],
   '/src/lib/components/browse/ImmersiveChrome.svelte': ['from-black/70'],
   '/src/lib/components/browse/Loupe.svelte': ['bg-neutral-950'],
   '/src/lib/components/browse/LoupePane.svelte': ['border-white/20', 'border-white/35'],
@@ -68,6 +62,7 @@ const IMAGE_SURFACES: Record<string, string[]> = {
     'text-white/70',
     'via-black/55'
   ],
+  '/src/lib/components/browse/tile/TileCheck.svelte': ['bg-black/35', 'border-white', 'text-white'],
   '/src/lib/components/browse/tile/TileCluster.svelte': ['ring-white/70', 'text-white/75'],
   '/src/lib/components/browse/tile/TileMarks.svelte': ['bg-black/55', 'text-white'],
   '/src/lib/components/browse/tile/TileOwner.svelte': ['bg-black/55'],

@@ -147,6 +147,23 @@ afterEach(() => {
 });
 
 describe('AssetGrid', () => {
+  it('stays attached while photos are picked, loaded and scrolled', () => {
+    const attached = vi.spyOn(scroller, 'addEventListener');
+    render();
+    const listeners = (): number =>
+      attached.mock.calls.filter(([name]) => name === 'scroll').length;
+    const before = listeners();
+    expect(before).toBeGreaterThan(0);
+    browseView.setActive('a');
+    flushSync();
+    scroller.scrollTop = 300;
+    scroller.dispatchEvent(new Event('scroll'));
+    flushSync();
+    browseView.setGridSize('lg');
+    flushSync();
+    expect(listeners()).toBe(before);
+  });
+
   it('renders a tile per asset', () => {
     render();
     expect(tiles().map((tile) => tile.getAttribute('data-name'))).toEqual([

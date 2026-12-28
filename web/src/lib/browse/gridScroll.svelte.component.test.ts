@@ -9,7 +9,8 @@ vi.mock('$app/navigation', () => ({
 }));
 
 import { createDayGridLayout } from '#lib/browse/dayLayout.ts';
-import { GridScroll, type GridScrollLayout } from '#lib/browse/gridScroll.svelte.ts';
+import { GridScroll } from '#lib/browse/gridScroll.svelte.ts';
+import type { TileLayout } from '#lib/browse/tileScroll.svelte.ts';
 import { browseView } from '#lib/stores/browseView.svelte.ts';
 import { asset } from '#lib/testing/assets.ts';
 import type { AssetSummary } from '#lib/types/album.ts';
@@ -72,7 +73,7 @@ function setupScroller(state: BoxState): { parent: HTMLElement; root: HTMLElemen
   return { parent, root };
 }
 
-function layoutFor(items: readonly AssetSummary[], width: number): GridScrollLayout {
+function layoutFor(items: readonly AssetSummary[], width: number): TileLayout {
   const geometry = createDayGridLayout(items, null, {
     width: Math.max(0, width - PAD * 2),
     rowHeight: 120,
@@ -133,8 +134,6 @@ describe('GridScroll', () => {
       scroll = new GridScroll({
         items: () => items,
         layout: () => layoutFor(items, scroll.width),
-        pad: PAD,
-        gap: GAP,
         loadMore: () => undefined,
         loadPrevious: () => undefined,
         loadingMore: () => false,
@@ -180,8 +179,6 @@ describe('GridScroll', () => {
       scroll = new GridScroll({
         items: () => items,
         layout: () => layoutFor(items, scroll.width),
-        pad: PAD,
-        gap: GAP,
         loadMore: () => undefined,
         loadPrevious: () => undefined,
         loadingMore: () => false,
@@ -215,8 +212,6 @@ describe('GridScroll', () => {
       scroll = new GridScroll({
         items: () => items,
         layout: () => layoutFor(items, scroll.width),
-        pad: PAD,
-        gap: GAP,
         loadMore: () => undefined,
         loadPrevious: () => undefined,
         loadingMore: () => false,
@@ -262,8 +257,6 @@ describe('GridScroll', () => {
       scroll = new GridScroll({
         items: () => items,
         layout: () => layoutFor(items, scroll.width),
-        pad: PAD,
-        gap: GAP,
         loadMore: () => undefined,
         loadPrevious: () => undefined,
         loadingMore: () => false,
