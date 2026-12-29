@@ -13,6 +13,7 @@ native = [
     "dep:jpegxl-rs",
     "dep:jpegxl-sys",
     "dep:libheif-rs",
+    "dep:heifer",
     "dep:libheif-sys",
     "dep:webp",
     "dep:png",
@@ -69,6 +70,7 @@ brotli-decompressor = { version = "6", optional = true }
 jpegxl-rs = { version = "0.17", features = ["vendored"], optional = true }
 jpegxl-sys = { version = "0.14", optional = true }
 image = { version = "0.25", default-features = false, features = ["gif", "bmp"], optional = true }
+heifer = { version = "=1.12.1", features = ["avif", "avif-encoder", "image"], optional = true }
 libheif-rs = { version = "3.0", default-features = false, features = ["v1_19"], optional = true }
 roxmltree = { version = "=0.21.3", optional = true }
 libheif-sys = { version = "5.3", default-features = false, features = ["v1_19"], optional = true }
