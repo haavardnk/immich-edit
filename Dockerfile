@@ -88,8 +88,13 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     libimage-exiftool-perl \
     libio-compress-brotli-perl \
-    libvulkan1 \
     mesa-vulkan-drivers && \
+    rm -rf /var/lib/apt/lists/*
+# Trixie's Vulkan loader crashes when devices come and go in parallel: https://github.com/KhronosGroup/Vulkan-Loader/pull/1866
+RUN echo "deb http://deb.debian.org/debian forky main" > /etc/apt/sources.list.d/forky.list && \
+    printf 'Package: *\nPin: release n=forky\nPin-Priority: 100\n' > /etc/apt/preferences.d/forky && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends libvulkan1/forky && \
     rm -rf /var/lib/apt/lists/*
 RUN --mount=type=cache,id=cargo-registry-test,target=/usr/local/cargo/registry,sharing=locked \
     cargo chef cook --profile release-test --tests --recipe-path recipe.json -j "$(nproc)"
