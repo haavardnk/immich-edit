@@ -1,76 +1,112 @@
+use std::panic::catch_unwind;
 use std::sync::Arc;
 
 use half::f16;
+use heifer::{APPLE_GAIN_MAP, HeifFile, Image, ItemId};
+use heifer_isobmff::boxes::{ColorInfo, Property};
 use kamadak_exif::{In, Reader, Tag, Value};
-use libheif_rs::{ColorSpace, HeifContext, ImageHandle, RgbChroma};
 
 use super::apple;
-use super::heif_items::Items;
-use super::orient::like_primary;
+use super::orient::{Transform, like_primary};
 use super::params::GainMapParams;
 use super::plane::{GainImage, SdrBase, source_gain};
 use super::transfer::HdrEncoding;
+use crate::decode::bitmap::heif::{coded_size, options};
 use crate::hdr::{SourceGain, SourceHdr, SourceHdrKind};
 use crate::math::srgb_to_linear;
 
-const APPLE_GAIN_MAP: &str = "urn:com:apple:photo:2020:aux:hdrgainmap";
 const TMAP_VERSION: u8 = 0;
-const EXIF_OFFSET: usize = 4;
+const MAX_TRANSFORMS: usize = 8;
+/// A coded picture can be up to a block larger than the image, on each side.
+const LARGEST_BLOCK: u64 = 64;
 
-pub(in crate::decode) fn hdr_encoding(handle: &ImageHandle) -> Option<HdrEncoding> {
-    if let Some(nclx) = handle.color_profile_nclx() {
-        return HdrEncoding::from_cicp(
-            nclx.color_primaries() as u8,
-            nclx.transfer_characteristics() as u8,
-        );
+fn properties<'a>(file: &'a HeifFile, id: ItemId) -> impl Iterator<Item = &'a Property> {
+    file.item_properties(id).into_iter().flatten()
+}
+
+pub(in crate::decode) fn hdr_encoding(file: &HeifFile) -> Option<HdrEncoding> {
+    let nclx = properties(file, file.primary_id).find_map(|p| match p {
+        Property::Color(ColorInfo::Nclx {
+            primaries,
+            transfer,
+            ..
+        }) => Some((*primaries, *transfer)),
+        _ => None,
+    });
+    if let Some((primaries, transfer)) = nclx {
+        return HdrEncoding::from_cicp(primaries.try_into().ok()?, transfer.try_into().ok()?);
     }
-    HdrEncoding::from_icc(&handle.color_profile_raw()?.data)
+    HdrEncoding::from_icc(file.icc_profile(file.primary_id).ok()??)
 }
 
-fn decode_rgb8(handle: &ImageHandle) -> Option<(usize, usize, Vec<u8>)> {
-    let image = crate::libheif::libheif()
-        .decode(handle, ColorSpace::Rgb(RgbChroma::Rgb), None)
-        .ok()?;
-    let (width, height) = (image.width() as usize, image.height() as usize);
-    let planes = image.planes();
-    let plane = planes.interleaved?;
-    let mut rgb = Vec::with_capacity(width * height * 3);
-    for y in 0..height {
-        let at = y * plane.stride;
-        rgb.extend_from_slice(plane.data.get(at..at + width * 3)?);
-    }
-    Some((width, height, rgb))
+pub(in crate::decode) fn unit_rgb(image: &Image) -> Vec<f32> {
+    let max = f32::from(image.max_value());
+    let pixels = image.data.as_chunks::<4>().0.iter();
+    pixels
+        .flat_map(|&[r, g, b, _]| [r, g, b])
+        .map(|v| f32::from(v) / max)
+        .collect()
 }
 
-fn decode_gain(handle: &ImageHandle) -> Option<GainImage> {
-    let (width, height, rgb) = decode_rgb8(handle)?;
-    GainImage::from_u8(width, height, 3, &rgb)
-}
-
-fn within(handle: &ImageHandle, base: &SdrBase) -> bool {
-    handle.width() as usize <= base.width && handle.height() as usize <= base.height
-}
-
-fn iso(data: &[u8], ctx: &HeifContext, base: &SdrBase) -> Option<SourceHdr> {
-    let items = Items::read(data)?;
-    let tone_map = items.tone_map()?;
-    if Some(tone_map.base) != items.primary() {
+fn decode_gain(
+    file: &HeifFile,
+    id: ItemId,
+    base: &SdrBase,
+    budget: Option<u64>,
+) -> Option<GainImage> {
+    let info = heifer::item_info(file, id).ok()?;
+    if info.width as usize > base.width || info.height as usize > base.height {
         return None;
     }
-    let (version, metadata) = tone_map.metadata.split_first()?;
+    // The size above is after `clap`, but the whole gain map is decoded.
+    let (width, height) = coded_size(file, file.primary_id).ok()?;
+    let max_pixels =
+        (u64::from(width) + LARGEST_BLOCK).saturating_mul(u64::from(height) + LARGEST_BLOCK);
+    let options = options(budget).with_max_pixels(max_pixels);
+    let image = heifer::decode_item(file, id, &options).ok()?;
+    let gain = GainImage {
+        width: image.width as usize,
+        height: image.height as usize,
+        channels: 3,
+        recovery: unit_rgb(&image),
+    };
+    Some(like_primary(
+        gain,
+        &transforms(file, file.primary_id),
+        &transforms(file, id),
+    ))
+}
+
+fn transforms(file: &HeifFile, id: ItemId) -> Vec<Transform> {
+    properties(file, id)
+        .filter_map(|p| match p {
+            Property::Rotation(0) => None,
+            Property::Rotation(quarters) => Some(Transform::RotateCcw(90 * u16::from(*quarters))),
+            Property::Mirror(true) => Some(Transform::MirrorTopBottom),
+            Property::Mirror(false) => Some(Transform::MirrorLeftRight),
+            _ => None,
+        })
+        .take(MAX_TRANSFORMS)
+        .collect()
+}
+
+fn tone_map(file: &HeifFile) -> Option<(ItemId, ItemId)> {
+    let tmap = file.items.iter().find(|i| i.item_type.0 == *b"tmap")?.id;
+    match file.referenced_items(tmap, b"dimg") {
+        [base, gain_map] if *base == file.primary_id => Some((tmap, *gain_map)),
+        _ => None,
+    }
+}
+
+fn iso(file: &HeifFile, base: &SdrBase, budget: Option<u64>) -> Option<SourceHdr> {
+    let (tmap, gain_map) = tone_map(file)?;
+    let data = file.item_data(tmap).ok()?;
+    let (version, metadata) = data.split_first()?;
     if *version != TMAP_VERSION {
         return None;
     }
     let params = GainMapParams::from_iso(metadata)?;
-    let handle = ctx.image_handle(tone_map.gain_map).ok()?;
-    if !within(&handle, base) {
-        return None;
-    }
-    let image = like_primary(
-        decode_gain(&handle)?,
-        &items.transforms(tone_map.base),
-        &items.transforms(tone_map.gain_map),
-    );
+    let image = decode_gain(file, gain_map, base, budget)?;
     let gain = source_gain(&params, &image, base);
     Some(SourceHdr {
         kind: SourceHdrKind::GainMap,
@@ -79,40 +115,28 @@ fn iso(data: &[u8], ctx: &HeifContext, base: &SdrBase) -> Option<SourceHdr> {
     })
 }
 
-fn maker_note(primary: &ImageHandle) -> Option<Vec<u8>> {
-    let count = usize::try_from(primary.number_of_metadata_blocks(b"Exif")).ok()?;
-    let mut ids = vec![0; count];
-    let found = primary.metadata_block_ids(&mut ids, b"Exif");
-    ids.truncate(found);
-    let block = ids.into_iter().find_map(|id| primary.metadata(id).ok())?;
-    let skip = u32::from_be_bytes(block.get(..EXIF_OFFSET)?.try_into().ok()?) as usize;
-    let tiff = block.get(EXIF_OFFSET.checked_add(skip)?..)?;
-    let exif = Reader::new().read_raw(tiff.to_vec()).ok()?;
+fn maker_note(file: &HeifFile) -> Option<Vec<u8>> {
+    let exif = Reader::new()
+        .read_raw(file.exif(file.primary_id).ok()??)
+        .ok()?;
     match &exif.get_field(Tag::MakerNote, In::PRIMARY)?.value {
         Value::Undefined(bytes, _) => Some(bytes.clone()),
         _ => None,
     }
 }
 
-fn apple_gain_map(primary: &ImageHandle) -> Option<ImageHandle> {
-    primary
-        .auxiliary_images(None)
+fn apple_gain_map(file: &HeifFile) -> Option<ItemId> {
+    file.auxiliary_items(file.primary_id)
         .into_iter()
-        .find(|aux| aux.auxiliary_type().is_ok_and(|t| t == APPLE_GAIN_MAP))
+        .find(|&aux| {
+            properties(file, aux)
+                .any(|p| matches!(p, Property::AuxiliaryType(urn) if urn == APPLE_GAIN_MAP))
+        })
 }
 
-fn apple(data: &[u8], primary: &ImageHandle, base: &SdrBase) -> Option<SourceHdr> {
-    let stops = apple::headroom_stops(&maker_note(primary)?)?;
-    let handle = apple_gain_map(primary)?;
-    if !within(&handle, base) {
-        return None;
-    }
-    let items = Items::read(data)?;
-    let image = like_primary(
-        decode_gain(&handle)?,
-        &items.transforms(primary.item_id()),
-        &items.transforms(handle.item_id()),
-    );
+fn apple(file: &HeifFile, base: &SdrBase, budget: Option<u64>) -> Option<SourceHdr> {
+    let stops = apple::headroom_stops(&maker_note(file)?)?;
+    let image = decode_gain(file, apple_gain_map(file)?, base, budget)?;
     let scale = stops.exp2() - 1.0;
     let log2 = image
         .recovery
@@ -134,22 +158,25 @@ fn apple(data: &[u8], primary: &ImageHandle, base: &SdrBase) -> Option<SourceHdr
 }
 
 pub(in crate::decode) fn gain_map(
-    data: &[u8],
-    ctx: &HeifContext,
-    primary: &ImageHandle,
+    file: &HeifFile,
     base: &SdrBase,
+    budget: Option<u64>,
 ) -> Option<SourceHdr> {
-    iso(data, ctx, base).or_else(|| apple(data, primary, base))
+    iso(file, base, budget).or_else(|| apple(file, base, budget))
+}
+
+fn kind(meta: &[u8]) -> Option<SourceHdrKind> {
+    let file = HeifFile::parse(meta).ok()?;
+    if let Some(encoding) = hdr_encoding(&file) {
+        return Some(encoding.kind());
+    }
+    let gain_map = apple_gain_map(&file).is_some() || tone_map(&file).is_some();
+    gain_map.then_some(SourceHdrKind::GainMap)
 }
 
 pub(in crate::decode) fn announced(meta: &[u8]) -> Option<SourceHdrKind> {
-    crate::libheif::libheif();
-    let ctx = HeifContext::read_from_bytes(meta).ok()?;
-    let primary = ctx.primary_image_handle().ok()?;
-    if let Some(encoding) = hdr_encoding(&primary) {
-        return Some(encoding.kind());
-    }
-    let gain_map = apple_gain_map(&primary).is_some()
-        || Items::read(meta).is_some_and(|items| items.tone_maps_primary());
-    gain_map.then_some(SourceHdrKind::GainMap)
+    catch_unwind(|| kind(meta)).ok()?
 }
+
+#[cfg(test)]
+mod tests;

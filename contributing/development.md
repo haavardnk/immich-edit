@@ -7,14 +7,14 @@ Install Rust from `rust-toolchain.toml`, Node 26, and the native image libraries
 macOS:
 
 ```shell
-brew install nasm ninja jpeg-turbo libheif exiftool
+brew install nasm ninja jpeg-turbo exiftool
 ```
 
 Debian or Ubuntu:
 
 ```shell
 sudo apt-get install -y nasm cmake ninja-build pkg-config libclang-dev \
-  libturbojpeg0-dev libheif-dev libimage-exiftool-perl libio-compress-brotli-perl
+  libturbojpeg0-dev libimage-exiftool-perl libio-compress-brotli-perl
 ```
 
 The `export_metadata` test reads every export back with ExifTool 12.50 or newer. On Linux it also

@@ -270,3 +270,50 @@ fn a_raw_header_over_the_memory_budget_is_refused_before_decoding() {
     let refused = super::decode_within(&bytes, Develop::Fast, Some(1 << 30));
     assert!(matches!(refused, Err(PipelineError::OverBudget(_))));
 }
+
+#[test]
+fn a_heic_over_the_memory_budget_is_refused_whatever_its_crop() {
+    use heifer_isobmff::boxes::HevcConfig;
+    use heifer_isobmff::writer::{HeifWriter, ImageSpec};
+    for crop in [None, Some((64, 64))] {
+        let config = HevcConfig::new(1, 90, 1, 8, Vec::new());
+        let mut writer = HeifWriter::new();
+        let mut spec = ImageSpec::new(20_000, 20_000, config, &[]);
+        spec.crop = crop;
+        let photo = writer.add_image(&spec);
+        writer.set_primary(photo);
+        let refused = super::decode_within(&writer.finish(), Develop::Fast, Some(1 << 30));
+        match refused {
+            Err(PipelineError::OverBudget(message)) if message.contains("MiB of memory") => {}
+            Err(e) => panic!("crop {crop:?}: refused with the wrong error: {e}"),
+            Ok(_) => panic!("crop {crop:?}: decoded over the budget"),
+        }
+    }
+}
+
+#[test]
+fn a_heic_whose_header_lies_about_its_size_stays_in_the_budget() {
+    let rgb = vec![100u8; 512 * 512 * 3];
+    let image = ImageRgb8 {
+        rgb: &rgb,
+        width: 512,
+        height: 512,
+    };
+    let mut heic = crate::encode::encode_heic_rgb(image, 90, OutputColorSpace::SRgb, None).unwrap();
+    let budget = Some(512 * 512 * 3);
+    let size = [0, 0, 2, 0, 0, 0, 2, 0];
+    let mut found = 0;
+    for at in 0..heic.len() - 16 {
+        if &heic[at..at + 4] == b"ispe" && heic[at + 8..at + 16] == size {
+            heic[at + 8..at + 16].copy_from_slice(&[0, 0, 0, 8, 0, 0, 0, 8]);
+            found += 1;
+        }
+    }
+    assert!(found > 0);
+    let refused = super::decode_within(&heic, Develop::Fast, budget);
+    assert!(
+        matches!(refused, Err(PipelineError::OverBudget(_))),
+        "{:?}",
+        refused.err()
+    );
+}

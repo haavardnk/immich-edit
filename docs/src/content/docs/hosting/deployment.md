@@ -75,7 +75,7 @@ HTTP the browser's upload dialog opens instead, and importing still works.
 | Endpoint | Auth | Purpose |
 | --- | --- | --- |
 | `GET /api/health/live` | None | Liveness probe (used by Docker `HEALTHCHECK`) |
-| `GET /api/health` | Session | Renderer, Immich, DB, codec, and redacted config state |
+| `GET /api/health` | Session | Renderer, Immich, DB, and redacted config state |
 | `GET /api/immich/ping` | Session | `204` when Immich responds; `502`/`504` otherwise |
 
 Third-party license notices for the Docker image are served under `/licenses/`.

@@ -202,6 +202,51 @@ fn gain_maps_match_imageio_where_it_puts_light_above_white() {
     }
 }
 
+/// `imageio_gainmap_rot.heic` with its photo mirrored instead of turned (`irot` and `imir` have the
+/// same size), and a gain map that is not turned, as in the files of iPhones.
+fn mirrored(axis: u8) -> Vec<u8> {
+    let mut heic = bytes("imageio_gainmap_rot.heic");
+    let turns: Vec<usize> = (0..heic.len() - 4)
+        .filter(|&at| &heic[at..at + 4] == b"irot")
+        .collect();
+    let [photo, gain] = turns[..] else {
+        panic!("expected two turns, found {turns:?}");
+    };
+    heic[photo..photo + 4].copy_from_slice(b"imir");
+    heic[photo + 4] = axis;
+    heic[gain + 4] = 0;
+    heic
+}
+
+#[test]
+fn a_gain_map_is_mirrored_with_its_photo() {
+    let light = |frame: &RawFrame| {
+        let at = |x: usize, y: usize| frame.data[(y * frame.meta.width + x) * 3 + 1];
+        quadrants(frame.meta.width as u32, frame.meta.height as u32, at)
+    };
+    let gains = |frame: &RawFrame| {
+        let gain = source_gain("mirrored", frame);
+        let at = |x: usize, y: usize| gain.log2[y * gain.width as usize + x].to_f32();
+        quadrants(gain.width, gain.height, at)
+    };
+    let upright = decoded("imageio_gainmap.heic");
+    let cases = [
+        ("top to bottom", 0, [2, 3, 0, 1]),
+        ("left to right", 1, [1, 0, 3, 2]),
+    ];
+    for (name, axis, order) in cases {
+        let frame = decode::decode(&mirrored(axis)).unwrap();
+        for (what, got, from) in [
+            ("photo", light(&frame), light(&upright)),
+            ("gain", gains(&frame), gains(&upright)),
+        ] {
+            let expected = order.map(|q: usize| from[q]);
+            let close = got.iter().zip(expected).all(|(a, b)| (a - b).abs() < 0.1);
+            assert!(close, "{name} {what}: {got:?}, expected {expected:?}");
+        }
+    }
+}
+
 #[test]
 fn our_pq_exports_open_as_pq_hdr() {
     let frame = decoded("DJI_FC7303_16-9.dng");

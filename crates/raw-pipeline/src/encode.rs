@@ -1,4 +1,3 @@
-pub mod codecs;
 mod heif;
 pub mod jpeg;
 mod jxl;

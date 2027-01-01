@@ -1,7 +1,6 @@
 use half::f16;
-use libheif_rs::{
-    ColorPrimaries, ColorSpace, HeifContext, LibHeif, RgbChroma, TransferCharacteristics,
-};
+use heifer::HeifFile;
+use heifer_isobmff::boxes::{ColorInfo, Property};
 use moxcms::{CicpColorPrimaries, ColorProfile, TransferCharacteristics as IccTransfer};
 use raw_pipeline::edits::Edits;
 use raw_pipeline::encode::pq::{SDR_WHITE_NITS, encode_pq, pq_decode, pq_encode, pq_rec2020};
@@ -80,6 +79,9 @@ fn check_levels(label: &str, signal_at: impl Fn(u32, u32) -> [f32; 3]) {
     }
 }
 
+const BT2020: u16 = 9;
+const PQ: u16 = 16;
+
 struct Decoded {
     width: u32,
     signal: Vec<f32>,
@@ -93,35 +95,35 @@ impl Decoded {
 }
 
 fn decode_heif(label: &str, bytes: &[u8]) -> Decoded {
-    let ctx = HeifContext::read_from_bytes(bytes).unwrap();
-    let handle = ctx.primary_image_handle().unwrap();
-    let nclx = handle
-        .color_profile_nclx()
+    let file = HeifFile::parse(bytes).unwrap();
+    let tags = file
+        .item_properties(file.primary_id)
+        .unwrap()
+        .find_map(|p| match p {
+            Property::Color(ColorInfo::Nclx {
+                primaries,
+                transfer,
+                ..
+            }) => Some((*primaries, *transfer)),
+            _ => None,
+        })
         .unwrap_or_else(|| panic!("{label}: no nclx"));
-    let tags = (nclx.color_primaries(), nclx.transfer_characteristics());
-    let want = (
-        ColorPrimaries::ITU_R_BT_2020_2_and_2100_0,
-        TransferCharacteristics::ITU_R_BT_2100_0_PQ,
-    );
-    if tags != want || handle.luma_bits_per_pixel() != 10 {
-        panic!(
-            "{label}: nclx {tags:?}, {} bits",
-            handle.luma_bits_per_pixel()
-        );
+    let image = heifer::decode(bytes).unwrap();
+    if tags != (BT2020, PQ) || image.bit_depth != 10 {
+        panic!("{label}: nclx {tags:?}, {} bits", image.bit_depth);
     }
-    let image = LibHeif::new()
-        .decode(&handle, ColorSpace::Rgb(RgbChroma::HdrRgbLe), None)
-        .unwrap();
-    let (width, height) = (handle.width(), handle.height());
-    let plane = image.planes().interleaved.unwrap();
-    let signal = plane
+    let signal = image
         .data
-        .chunks(plane.stride)
-        .take(height as usize)
-        .flat_map(|row| row[..width as usize * 6].as_chunks::<2>().0.iter())
-        .map(|b| f32::from(u16::from_le_bytes(*b)) / 1023.0)
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .flat_map(|px| &px[..3])
+        .map(|&v| f32::from(v) / 1023.0)
         .collect();
-    Decoded { width, signal }
+    Decoded {
+        width: image.width,
+        signal,
+    }
 }
 
 fn decode_jxl(label: &str, bytes: &[u8], peak_nits: Option<f32>) -> Decoded {

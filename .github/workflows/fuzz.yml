@@ -45,8 +45,6 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             nasm cmake ninja-build pkg-config libclang-dev \
-            libheif-dev libheif-plugin-aomenc libheif-plugin-dav1d \
-            libheif-plugin-libde265 libheif-plugin-x265 \
             libimage-exiftool-perl gh
       - run: rustup toolchain install
       - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3

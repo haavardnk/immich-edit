@@ -136,7 +136,7 @@ pub(super) fn decode_image(
         Some(InputFormat::Png) => decode_png(data, &admit),
         Some(InputFormat::Tiff) => decode_tiff(data, &admit),
         Some(InputFormat::Webp) => decode_webp(data),
-        Some(InputFormat::Heif) => decode_heif(data, &admit),
+        Some(InputFormat::Heif) => decode_heif(data, &admit, budget),
         Some(InputFormat::Jxl) => decode_jxl(data),
         Some(InputFormat::Gif | InputFormat::Bmp) => decode_via_image_crate(data),
         None => Err(PipelineError::Unsupported(format!(
