@@ -1,5 +1,11 @@
-use super::heif_items::Transform;
 use super::plane::GainImage;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in crate::decode) enum Transform {
+    RotateCcw(u16),
+    MirrorLeftRight,
+    MirrorTopBottom,
+}
 
 fn remap(
     gain: &GainImage,

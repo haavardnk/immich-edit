@@ -13,10 +13,6 @@ export function formatBytes(b: number): string {
   return `${(b / 1024 / 1024 / 1024).toFixed(2)}GiB`;
 }
 
-export function codecLabel(ok: boolean): string {
-  return ok ? 'yes' : 'missing';
-}
-
 export function hitRate(hits: number, misses: number): string {
   const total = hits + misses;
   if (total === 0) return '—';

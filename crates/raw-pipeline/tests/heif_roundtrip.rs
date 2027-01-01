@@ -20,9 +20,9 @@ fn roundtrip(encode_fn: EncodeFn) {
         OutputColorSpace::SRgb,
         None,
     )
-    .expect("encode failed; the libheif codec plugin is missing");
+    .unwrap();
 
-    let frame = decode(&encoded).expect("decode failed; the libheif codec plugin is missing");
+    let frame = decode(&encoded).unwrap();
     assert_split_tone(&frame);
 }
 

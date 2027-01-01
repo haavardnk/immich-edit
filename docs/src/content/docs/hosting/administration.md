@@ -11,7 +11,7 @@ Open **Settings** from the avatar menu. Press `/` inside Settings to search any 
   **Export presets**.
 - **Administration** (Immich admins only): **Server**, **Map**, **External libraries**, **Users**, and
   **Models**.
-- **Diagnostics**: live server, GPU, browser renderer, codec, latency, cache, and redacted config
+- **Diagnostics**: live server, GPU, browser renderer, latency, cache, and redacted config
   status, with **Copy support bundle** for bug reports.
 
 <!-- SCREENSHOT: capture.cjs admin-desktop + compose.cjs admin-desktop -->

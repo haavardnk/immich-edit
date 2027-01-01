@@ -49,11 +49,6 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     cmake \
     libclang-dev \
-    libheif-dev \
-    libheif-plugin-aomenc \
-    libheif-plugin-dav1d \
-    libheif-plugin-libde265 \
-    libheif-plugin-x265 \
     nasm \
     pkg-config && \
     rm -rf /var/lib/apt/lists/*
@@ -116,11 +111,6 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \
-    libheif1 \
-    libheif-plugin-aomenc \
-    libheif-plugin-dav1d \
-    libheif-plugin-libde265 \
-    libheif-plugin-x265 \
     libvulkan1 \
     mesa-vulkan-drivers && \
     rm -rf /var/lib/apt/lists/*

@@ -6,7 +6,7 @@ pub(crate) const RGBA8: u64 = 4;
 pub(crate) const RGB16: u64 = 6;
 const GAIN_MAP: u64 = 4;
 const PQ_BUFFERS: u64 = 12;
-const TEN_BIT_ENCODER: u64 = 8;
+const TEN_BIT_AVIF: u64 = 16;
 
 #[derive(Clone, Copy)]
 pub(crate) enum EncodeInput {
@@ -44,9 +44,10 @@ pub(crate) fn hdr_encode_bytes(gain: bool, format: &OutputFormat, dims: (u32, u3
             };
             pixel_bytes(dims, PQ_BUFFERS) + working_bytes(&sixteen, dims)
         }
-        OutputFormat::Avif { .. } | OutputFormat::Heic { .. } => {
-            pixel_bytes(dims, PQ_BUFFERS + TEN_BIT_ENCODER) + working_bytes(format, dims)
+        OutputFormat::Avif { .. } => {
+            pixel_bytes(dims, PQ_BUFFERS + TEN_BIT_AVIF) + working_bytes(format, dims)
         }
+        OutputFormat::Heic { .. } => pixel_bytes(dims, PQ_BUFFERS) + working_bytes(format, dims),
         _ => 0,
     }
 }
@@ -83,8 +84,8 @@ pub fn working_bytes(format: &OutputFormat, dims: (u32, u32)) -> u64 {
         OutputFormat::Jxl { .. } => (360, 10),
         OutputFormat::Webp { lossless: true, .. } => (0, 43),
         OutputFormat::Webp { .. } => (8, 29),
-        OutputFormat::Avif { .. } => (16, 30),
-        OutputFormat::Heic { .. } => (60, 33),
+        OutputFormat::Avif { .. } => (16, 21),
+        OutputFormat::Heic { .. } => (8, 3),
     };
     fixed_mib * MIB + pixel_bytes(dims, per_px)
 }

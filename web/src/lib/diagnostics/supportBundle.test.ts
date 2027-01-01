@@ -27,7 +27,6 @@ const health = {
     memory_total_bytes: null,
     memory_limit_bytes: null
   },
-  heif_codecs: { hevc_decode: true, hevc_encode: true, av1_decode: true, av1_encode: true },
   immich_reachable: true,
   immich_status: { ok: true, kind: 'ok', message: 'Connected', status_code: null },
   immich_version: '3.2.2',

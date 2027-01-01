@@ -2,7 +2,6 @@ mod apple;
 #[cfg(fuzzing)]
 mod fuzz;
 pub(super) mod heif;
-mod heif_items;
 mod jpeg;
 pub(super) mod jxl;
 mod orient;

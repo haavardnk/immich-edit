@@ -1,12 +1,5 @@
 import { getJson } from './client';
 
-export interface HeifCodecs {
-  hevc_decode: boolean;
-  hevc_encode: boolean;
-  av1_decode: boolean;
-  av1_encode: boolean;
-}
-
 export interface RedactedConfig {
   bind_addr: string;
   data_dir: string;
@@ -67,7 +60,6 @@ export interface HealthInfo {
   gpu_software: boolean;
   gpu_memory: GpuMemory | null;
   host: HostInfo;
-  heif_codecs: HeifCodecs;
   immich_reachable: boolean;
   immich_status: ImmichConnectionStatus;
   immich_version: string | null;

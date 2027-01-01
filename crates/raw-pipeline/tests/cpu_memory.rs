@@ -316,7 +316,11 @@ fn noise<T>(len: usize, sample: impl Fn(u32) -> T) -> Vec<T> {
 }
 
 fn rust_encoded_formats() -> Vec<OutputFormat> {
-    let mut formats = vec![OutputFormat::Rgb8];
+    let mut formats = vec![
+        OutputFormat::Rgb8,
+        OutputFormat::Avif { quality: 90 },
+        OutputFormat::Heic { quality: 90 },
+    ];
     for bit_depth in [BitDepth::Eight, BitDepth::Sixteen] {
         for compression in [PngCompression::Fast, PngCompression::Default] {
             formats.push(OutputFormat::Png {

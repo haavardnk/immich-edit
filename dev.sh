@@ -19,7 +19,7 @@ export WASM_PROFILE="${WASM_PROFILE:-release}"
 
 if [[ "$(uname -s)" == Darwin ]] && command -v brew >/dev/null; then
   brew_prefix="$(brew --prefix)"
-  export PKG_CONFIG_PATH="${brew_prefix}/opt/jpeg-turbo/lib/pkgconfig:${brew_prefix}/opt/libheif/lib/pkgconfig:${brew_prefix}/lib/pkgconfig${PKG_CONFIG_PATH:+:${PKG_CONFIG_PATH}}"
+  export PKG_CONFIG_PATH="${brew_prefix}/opt/jpeg-turbo/lib/pkgconfig:${brew_prefix}/lib/pkgconfig${PKG_CONFIG_PATH:+:${PKG_CONFIG_PATH}}"
 fi
 
 if ! cargo watch --version >/dev/null 2>&1; then

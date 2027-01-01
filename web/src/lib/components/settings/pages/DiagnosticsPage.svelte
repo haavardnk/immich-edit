@@ -9,13 +9,7 @@
   import Notice from '#lib/components/Notice.svelte';
   import RenderPlans from '#lib/components/settings/RenderPlans.svelte';
   import RenderStages from '#lib/components/settings/RenderStages.svelte';
-  import {
-    codecLabel,
-    formatBytes,
-    formatUs,
-    gpuMemoryRows,
-    perMegapixel
-  } from '#lib/diagnostics/format.ts';
+  import { formatBytes, formatUs, gpuMemoryRows, perMegapixel } from '#lib/diagnostics/format.ts';
   import { buildSupportBundle } from '#lib/diagnostics/supportBundle.ts';
   import { docsUrl } from '#lib/docs.ts';
   import { renderer } from '#lib/stores/renderer.svelte.ts';
@@ -231,34 +225,6 @@
           : ''}
       </dd>
     </dl>
-  </section>
-
-  <section class="space-y-2 pt-5">
-    <Heading tag="h2" size="tiny" color="muted" fontWeight="medium">HEIF codecs</Heading>
-    <dl class="grid grid-cols-[160px_1fr] gap-y-1 text-xs">
-      <dt class="text-dark/65">HEIC decode</dt>
-      <dd class={health.heif_codecs.hevc_decode ? 'text-emerald-400' : 'text-red-400'}>
-        {codecLabel(health.heif_codecs.hevc_decode)}
-      </dd>
-      <dt class="text-dark/65">HEIC export</dt>
-      <dd class={health.heif_codecs.hevc_encode ? 'text-emerald-400' : 'text-red-400'}>
-        {codecLabel(health.heif_codecs.hevc_encode)}
-      </dd>
-      <dt class="text-dark/65">AVIF decode</dt>
-      <dd class={health.heif_codecs.av1_decode ? 'text-emerald-400' : 'text-red-400'}>
-        {codecLabel(health.heif_codecs.av1_decode)}
-      </dd>
-      <dt class="text-dark/65">AVIF export</dt>
-      <dd class={health.heif_codecs.av1_encode ? 'text-emerald-400' : 'text-red-400'}>
-        {codecLabel(health.heif_codecs.av1_encode)}
-      </dd>
-    </dl>
-    {#if !health.heif_codecs.hevc_decode || !health.heif_codecs.hevc_encode || !health.heif_codecs.av1_decode || !health.heif_codecs.av1_encode}
-      <Text size="tiny" color="muted">
-        Missing codecs come from libheif plugin packages: libheif-plugin-libde265 and
-        libheif-plugin-x265 for HEIC, libheif-plugin-dav1d and libheif-plugin-aomenc for AVIF.
-      </Text>
-    {/if}
   </section>
 
   {#if timings}
