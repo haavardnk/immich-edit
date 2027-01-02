@@ -151,6 +151,7 @@ test('the rail scrolls inside a library that spans one month', async ({ page }) 
 test('the rail seeks photos deep inside a month larger than the loaded window', async ({
   page
 }) => {
+  await page.clock.setFixedTime(new Date('2026-11-05T12:00:00Z'));
   await page.setViewportSize({ width: 1440, height: 900 });
   await installMocks(page, { assets: ONE_MONTH });
   const log = await smallPages(page, 20);
